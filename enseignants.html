@@ -109,6 +109,8 @@ body.calc-mode #sylTestBox{display:none!important}
 .sound-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px 7px 7px;border-radius:999px;background:#f2f5fb;color:#1b2433;border:2px solid #dfe5f0;font-weight:750;font-size:.95rem}
 .sound-chip:hover{border-color:#9db8e8}
 .sound-chip .chip-n{display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:999px;background:#fff;color:#5a6476;font-size:.75rem;font-weight:800}
+.sound-chip.retired{background:#e8ebef;color:#414d5b;border-style:dashed}
+.sound-chip.retired.selected{outline:2px solid #526275}
 .sound-chip.selected{background:#1b2433;color:#fff;border-color:#1b2433}
 .sound-chip.selected .chip-n{background:#ffd54a;color:#1b2433}
 .chip-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;border-radius:14px;background:var(--soft)}
@@ -624,7 +626,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
 <section class="panel feature-card peda-card" data-section="reglages" id="listenExoPanel" data-sub="exoecoute"><div class="section-head"><div class="section-icon">👂</div><div><h2>Modifier l’exercice d’écoute</h2><p class="muted">Une voix dit une syllabe ou un mot : l’élève touche comment il s’écrit. Choisissez ce que la voix doit dire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="lxSave" role="status"></p><label for="lxSound">Son</label><select id="lxSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="lxItems">Syllabes ou sons à écouter <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="lxItems" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="lxWords">Mots à écouter <span class="muted">(dernière série du son, à partir de « r »)</span></label><textarea id="lxWords" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Les propositions de l’élève sont fabriquées automatiquement à partir de chaque élément. Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetListenExo">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série d’écoute</h3><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Questions <input type="number" id="lxQ" min="3" max="20" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="lxErr" min="0" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="lxPasses" min="1" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="lxCoins" min="0" max="50" style="width:80px"></label></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="dicteePanel" data-sub="dictee"><div class="section-head"><div class="section-icon">✏️</div><div><h2>Modifier l’exercice de dictée</h2><p class="muted">L’élève entend un son, une syllabe ou un mot et l’écrit avec des lettres à toucher. Choisissez ce qu’il doit écrire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="dicteeSave" role="status"></p><label for="dicteeSound">Son</label><select id="dicteeSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="dicteeSyl">Syllabes ou sons à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeSyl" rows="3" placeholder="ex. la li lo lu" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="dicteeWords">Mots à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeWords" rows="3" placeholder="ex. lune lire" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetDictee">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série de dictée</h3><p class="muted">Une série compte au moins 8 questions en tout (syllabes + mots). Si la liste d’un son est plus courte, certaines questions reviennent dans un autre ordre.</p><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Syllabes <input type="number" id="dicSylN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Mots <input type="number" id="dicWordN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="dicErr" min="0" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="dicPasses" min="1" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="dicCoins" min="0" max="50" style="width:80px"></label></div></section>
 <p class="muted" data-section="reglages" id="readingScope">Ces réglages s’appliquent à vos classes qui utilisent vos réglages personnels.</p>
-<section class="panel feature-card peda-card" data-section="reglages" id="soundOrderPanel" data-sub="sons"><div class="section-head"><div class="section-icon">🔤</div><div><h2>Progression des phonèmes</h2><p class="muted">Touchez un son pour le sélectionner, puis avancez-le ou reculez-le dans la progression. Enregistrement automatique.</p></div></div><p class="save-state" id="soundSave" role="status"></p><div id="soundOrderList" class="sound-chips" role="listbox" aria-label="Ordre des sons"></div><div class="chip-tools" id="soundTools" hidden><span id="soundToolsLabel"></span><button type="button" class="secondary" id="soundUp">◀ Avancer</button><button type="button" class="secondary" id="soundDown">Reculer ▶</button><button type="button" class="secondary danger-soft" id="soundRemove">Retirer</button></div><div class="row sound-add"><input id="newSound" placeholder="Nouveau son (ex. oi)" maxlength="24"><button type="button" id="addSound">Ajouter</button><button type="button" class="secondary" id="resetSounds">Ordre d’origine</button></div></section>
+<section class="panel feature-card peda-card" data-section="reglages" id="soundOrderPanel" data-sub="sons"><div class="section-head"><div class="section-icon">🔤</div><div><h2>Progression des phonèmes</h2><p class="muted">Les changements s’appliquent à vos classes qui utilisent vos réglages. Une classe avec une copie des réglages de l’admin garde cette copie. Le phonème retiré est grisé. Pour déplacer un phonème, il doit être encore inédit pour vos élèves.</p></div></div><p class="save-state" id="soundSave" role="status"></p><div id="soundOrderList" class="sound-chips" role="listbox" aria-label="Ordre des sons"></div><div class="chip-tools" id="soundTools" hidden><span id="soundToolsLabel"></span><span id="soundOrderFeedback" role="status"></span><button type="button" class="secondary" id="soundUp">◀ Avancer</button><button type="button" class="secondary" id="soundDown">Reculer ▶</button><button type="button" class="secondary danger-soft" id="soundRemove">Retirer</button></div><div class="row sound-add"><input id="newSound" placeholder="Nouveau son (ex. oi)" maxlength="24"><button type="button" id="addSound">Ajouter</button><button type="button" class="secondary" id="resetSounds">Ordre d’origine</button></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="evalPanel" data-sub="eval">
   <div class="section-head"><div class="section-icon">🏅</div><div><h2>Explication des médailles</h2><p class="muted">Les entraînements font avancer la mission. Seules les lectures que vous validez alimentent le suivi de fluence.</p></div></div>
   <div class="rec-warn" id="recWarn">
@@ -729,7 +731,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=7"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=49"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=8"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=49"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -922,10 +924,11 @@ async function refreshNow(){
  renderAdmin(profile.data.role).catch(e=>msg("adminMsg",errorText(e),true));
  allStudents=students.data;allClasses=classes.data;$("nextSteps").classList.toggle("hidden",!allStudents.some(s=>s.teacher_id===currentUser.id));renderGuide();
  renderStudentsTab(profile.data.role).catch(e=>msg("studentsMsg",errorText(e),true));
+ const settingsRevision=soundEditRevision;
  const settings=await client.from("teacher_zoo_settings").select("settings").eq("teacher_id",currentUser.id).maybeSingle();
  await refreshVocabularyCatalog().catch(()=>{});
  {const dd=await client.rpc("get_exo_defaults");exoDef=(!dd.error&&dd.data&&typeof dd.data==="object")?dd.data:{};}
- if(!settings.error){const cfg=exoMerge((settings.data&&settings.data.settings)||{});cfgComprOverride=cfg.comprehension&&typeof cfg.comprehension==="object"?cfg.comprehension:null;window.pedaAllo=Array.isArray(cfg.allo)?cfg.allo.filter(x=>typeof x==="string"):[];window.pedaAssign=cfg.assign&&typeof cfg.assign==="object"&&!Array.isArray(cfg.assign)?cfg.assign:{};window.pedaVocabGiven=cfg.vocabGiven&&typeof cfg.vocabGiven==="object"&&!Array.isArray(cfg.vocabGiven)?cfg.vocabGiven:{};window.pedaTracks=cfg.tracks&&typeof cfg.tracks==="object"&&!Array.isArray(cfg.tracks)?cfg.tracks:{};window.pedaRecDec=cfg.recDec&&typeof cfg.recDec==="object"&&!Array.isArray(cfg.recDec)?cfg.recDec:{};window.pedaGsCfg=cfg.gs&&typeof cfg.gs==="object"?cfg.gs:undefined;window.pedaCe1Cfg=cfg.ce1&&typeof cfg.ce1==="object"&&!Array.isArray(cfg.ce1)?cfg.ce1:undefined;listenPassesCfg=Math.min(10,Math.max(1,Math.round(Number(cfg.listenCfg&&cfg.listenCfg.passes))||2));cfgSounds=Array.isArray(cfg.sounds)&&cfg.sounds.length?withVoy2(cfg.sounds):structuredClone(ORIGINAL_SOUNDS);cfgTexts=cfg.texts||{};cfgListen=cfg.listenCfg&&typeof cfg.listenCfg==="object"?cfg.listenCfg:null;if(cfgListen&&cfgListen.items&&typeof cfgListen.items==="object"){const it={};Object.keys(cfgListen.items).slice(0,80).forEach(k=>{const v=cfgListen.items[k],syl=dicWords((Array.isArray(v)?v:(v&&v.syl)||[]).join(" ")),words=dicWords(((v&&!Array.isArray(v)&&v.words)||[]).join(" "));if(syl.length||words.length)it[k]={syl,words}});cfgListen.items=it}cfgDictee=cleanDictee(cfg.dictee);savedReadingExercises=stable(exoValues());fillDicteeNums();cfgRewards=Array.isArray(cfg.rewards)?cfg.rewards.map(r=>r&&r.to&&r.to.t?r:{...r,to:{t:"all"}}):[];   /* récompenses d’avant : pour toutes les classes */const t=cfg.thr||{};$("thrS").value=t.s??25;$("thrM").value=t.m??20;$("thrT").value=t.t??15;$("lockSounds").checked=cfg.lock??true;$("rewardMode").checked=cfg.reward??true;$("soundEffects").checked=cfg.sfx??true;$("musicEnabled").checked=cfg.music??true;$("pinChange").checked=cfg.pinChange??true;$("aideEcoute").checked=cfg.aideEcoute===true;{const mp=cfg.maxPlays??6;$("unlimitedPlays").checked=mp===0;$("maxPlays").value=mp===0?6:mp;$("maxPlays").disabled=mp===0;}$("packPrice").value=cfg.packPrice??10;$("wheelPrice").value=cfg.wheelPrice??7;$("gamePrice").value=cfg.gamePrice??3;}
+ if(!settings.error){const cfg=exoMerge((settings.data&&settings.data.settings)||{});cfgComprOverride=cfg.comprehension&&typeof cfg.comprehension==="object"?cfg.comprehension:null;window.pedaAllo=Array.isArray(cfg.allo)?cfg.allo.filter(x=>typeof x==="string"):[];window.pedaAssign=cfg.assign&&typeof cfg.assign==="object"&&!Array.isArray(cfg.assign)?cfg.assign:{};window.pedaVocabGiven=cfg.vocabGiven&&typeof cfg.vocabGiven==="object"&&!Array.isArray(cfg.vocabGiven)?cfg.vocabGiven:{};window.pedaTracks=cfg.tracks&&typeof cfg.tracks==="object"&&!Array.isArray(cfg.tracks)?cfg.tracks:{};window.pedaRecDec=cfg.recDec&&typeof cfg.recDec==="object"&&!Array.isArray(cfg.recDec)?cfg.recDec:{};window.pedaGsCfg=cfg.gs&&typeof cfg.gs==="object"?cfg.gs:undefined;window.pedaCe1Cfg=cfg.ce1&&typeof cfg.ce1==="object"&&!Array.isArray(cfg.ce1)?cfg.ce1:undefined;listenPassesCfg=Math.min(10,Math.max(1,Math.round(Number(cfg.listenCfg&&cfg.listenCfg.passes))||2));if(settingsRevision===soundEditRevision&&!soundUnsaved)cfgSounds=loadSoundOrder(cfg.sounds);cfgTexts=cfg.texts||{};cfgListen=cfg.listenCfg&&typeof cfg.listenCfg==="object"?cfg.listenCfg:null;if(cfgListen&&cfgListen.items&&typeof cfgListen.items==="object"){const it={};Object.keys(cfgListen.items).slice(0,80).forEach(k=>{const v=cfgListen.items[k],syl=dicWords((Array.isArray(v)?v:(v&&v.syl)||[]).join(" ")),words=dicWords(((v&&!Array.isArray(v)&&v.words)||[]).join(" "));if(syl.length||words.length)it[k]={syl,words}});cfgListen.items=it}cfgDictee=cleanDictee(cfg.dictee);savedReadingExercises=stable(exoValues());fillDicteeNums();cfgRewards=Array.isArray(cfg.rewards)?cfg.rewards.map(r=>r&&r.to&&r.to.t?r:{...r,to:{t:"all"}}):[];   /* récompenses d’avant : pour toutes les classes */const t=cfg.thr||{};$("thrS").value=t.s??25;$("thrM").value=t.m??20;$("thrT").value=t.t??15;$("lockSounds").checked=cfg.lock??true;$("rewardMode").checked=cfg.reward??true;$("soundEffects").checked=cfg.sfx??true;$("musicEnabled").checked=cfg.music??true;$("pinChange").checked=cfg.pinChange??true;$("aideEcoute").checked=cfg.aideEcoute===true;{const mp=cfg.maxPlays??6;$("unlimitedPlays").checked=mp===0;$("maxPlays").value=mp===0?6:mp;$("maxPlays").disabled=mp===0;}$("packPrice").value=cfg.packPrice??10;$("wheelPrice").value=cfg.wheelPrice??7;$("gamePrice").value=cfg.gamePrice??3;}
  fillDicteeNums();fillListenNums();renderSoundOrder();renderExercise();renderDictee();renderListenExo();renderRewards();fillRewardTarget();
  const limit=profile.data.student_limit;const used=students.data.filter(s=>s.teacher_id===currentUser.id).length;const ownClasses=classes.data.filter(c=>c.teacher_id===currentUser.id);
  {const qt=$("quota"),adm=profile.data.role==="admin";qt.textContent=used+" "+pl(used,"élève","élèves")+(adm?" · Administrateur":" · "+limit+" "+pl(limit,"place","places"));if(!adm&&used>=limit){const qa=document.createElement("button");qa.type="button";qa.className="link-btn quota-more";qa.textContent="➕ Demander des places";qa.onclick=()=>{const sb=document.querySelector("[data-sub-btn=\"ajout\"]");if(sb)sb.click();else showTab("eleves");setTimeout(()=>{const b=$("seatRequestBox");if(b){b.scrollIntoView({behavior:"smooth",block:"center"});const i=$("seatCount");if(i)i.focus({preventScroll:true})}},60)};qt.append(qa)}}renderSeatRequest(profile.data);
@@ -957,19 +960,100 @@ async function refreshNow(){
 }
 
 
-let selSound=null;
-function renderSoundOrder(){const box=$("soundOrderList");box.replaceChildren();if(selSound&&!cfgSounds.some(x=>x.id===selSound))selSound=null;
- cfgSounds.forEach((sound,i)=>{const c=document.createElement("button");c.type="button";c.className="sound-chip"+(sound.id===selSound?" selected":"");c.setAttribute("role","option");c.setAttribute("aria-selected",String(sound.id===selSound));
-  const n=document.createElement("span");n.className="chip-n";n.textContent=i+1;c.append(n,document.createTextNode(sound.label));
-  c.onclick=()=>{selSound=sound.id===selSound?null:sound.id;renderSoundOrder();};box.append(c)});
- const i=cfgSounds.findIndex(x=>x.id===selSound);$("soundTools").hidden=i<0;
- if(i>=0){$("soundToolsLabel").textContent="« "+cfgSounds[i].label+" » : position "+(i+1)+" sur "+cfgSounds.length;$("soundUp").disabled=i===0;$("soundDown").disabled=i===cfgSounds.length-1;}}
-$("soundUp").onclick=()=>{const i=cfgSounds.findIndex(x=>x.id===selSound);if(i>0)swap(i,-1);};
-$("soundDown").onclick=()=>{const i=cfgSounds.findIndex(x=>x.id===selSound);if(i>=0)swap(i,1);};
-$("soundRemove").onclick=async()=>{const i=cfgSounds.findIndex(x=>x.id===selSound);if(i<0)return;if(!await dlg("Retirer « "+cfgSounds[i].label+" » de la progression ?",{ok:"Retirer",danger:true}))return;cfgSounds.splice(i,1);selSound=null;renderSoundOrder();renderExercise();queueSave("pedaSave");};
-function swap(i,d){const j=i+d;if(j<0||j>=cfgSounds.length)return;[cfgSounds[i],cfgSounds[j]]=[cfgSounds[j],cfgSounds[i]];renderSoundOrder();renderExercise();queueSave("pedaSave");}
-$("addSound").onclick=()=>{const label=$("newSound").value.trim().slice(0,24);if(!label)return;cfgSounds.push({id:"custom_"+crypto.randomUUID(),label});$("newSound").value="";selSound=cfgSounds[cfgSounds.length-1].id;renderSoundOrder();renderExercise();renderDictee();queueSave("pedaSave");};
-$("resetSounds").onclick=async()=>{if(await dlg("Rétablir l’ordre d’origine ?",{ok:"Rétablir"})){cfgSounds=structuredClone(ORIGINAL_SOUNDS);selSound=null;renderSoundOrder();renderExercise();queueSave("pedaSave");}};
+let selSound=null,soundEditRevision=0,soundUnsaved=false,checkingSoundOrder=false;
+function activeSounds(){return cfgSounds.filter(sound=>!sound.retired)}
+function loadSoundOrder(saved){
+ const sounds=Array.isArray(saved)&&saved.length?withVoy2(saved):structuredClone(ORIGINAL_SOUNDS);
+ const ids=new Set(sounds.map(sound=>sound.id));
+ return sounds.concat(ORIGINAL_SOUNDS.filter(sound=>!ids.has(sound.id)).map(sound=>({...sound,retired:true})));
+}
+function renderSoundOrder(){
+ const box=$("soundOrderList");box.replaceChildren();
+ cfgSounds.forEach((sound,i)=>{
+  const selected=sound.id===selSound,c=document.createElement("button");
+  c.type="button";c.className="sound-chip"+(selected?" selected":"")+(sound.retired?" retired":"");
+  c.setAttribute("role","option");c.setAttribute("aria-selected",String(selected));
+  const n=document.createElement("span");n.className="chip-n";n.textContent=i+1;
+  c.append(n,document.createTextNode(sound.label+(sound.retired?" · Retiré":"")));
+  c.onclick=()=>{selSound=selected?null:sound.id;$("soundOrderFeedback").textContent="";renderSoundOrder();};
+  box.append(c);
+ });
+ const i=cfgSounds.findIndex(sound=>sound.id===selSound),sound=cfgSounds[i];
+ $("soundTools").hidden=!sound;
+ if(!sound)return;
+ $("soundToolsLabel").textContent="« "+sound.label+" » · "+(sound.retired?"Retiré":"Position "+(i+1));
+ $("soundUp").disabled=checkingSoundOrder||sound.retired||i===0||cfgSounds[i-1].retired;
+ $("soundDown").disabled=checkingSoundOrder||sound.retired||i===cfgSounds.length-1||cfgSounds[i+1].retired;
+ $("soundRemove").textContent=sound.retired?"Réactiver":"Retirer";
+}
+function soundOrderChanged(){
+ soundEditRevision++;soundUnsaved=true;
+ renderSoundOrder();renderExercise();renderDictee();renderListenExo();queueSave("pedaSave");
+}
+async function workedSoundOrder(){
+ const ids=allStudents.filter(s=>s.teacher_id===currentUser.id).map(s=>s.id), worked=new Set();
+ for(let i=0;i<ids.length;i+=100){
+  const result=await client.from("student_progress").select("student_id,progress").in("student_id",ids.slice(i,i+100));
+  if(result.error)throw result.error;
+  const scope=new Set(ids.slice(i,i+100));
+  (result.data||[]).forEach(row=>{
+   if(scope.has(row.student_id))Object.keys(ZooExo.workedSounds(row.progress)).forEach(id=>worked.add(id));
+  });
+ }
+ return worked;
+}
+async function checkSoundMove(action){
+ if(checkingSoundOrder||!currentUser)return;
+ checkingSoundOrder=true;renderSoundOrder();
+ const rev=soundEditRevision;
+ try{
+  const worked=await workedSoundOrder();
+  if(rev===soundEditRevision)action(worked);
+ }catch(error){$("soundOrderFeedback").textContent="Impossible de vérifier les activités des élèves. Réessayez.";}
+ finally{checkingSoundOrder=false;renderSoundOrder();}
+}
+function swap(d){
+ const id=selSound;
+ checkSoundMove(worked=>{
+  const i=cfgSounds.findIndex(sound=>sound.id===id),j=i+d,a=cfgSounds[i],b=cfgSounds[j];
+  if(!a||!b||a.retired||b.retired)return;
+  if(worked.has(a.id)||worked.has(b.id)){
+   $("soundOrderFeedback").textContent="Position protégée : un élève a déjà travaillé un de ces phonèmes.";
+   return;
+  }
+  [cfgSounds[i],cfgSounds[j]]=[b,a];soundOrderChanged();
+ });
+}
+$("soundUp").onclick=()=>swap(-1);
+$("soundDown").onclick=()=>swap(1);
+$("soundRemove").onclick=async()=>{
+ const sound=cfgSounds.find(s=>s.id===selSound);if(!sound)return;
+ const enable=!!sound.retired;
+ if(!await dlg((enable?"Réactiver « ":"Retirer « ")+sound.label+" » ?",{ok:enable?"Réactiver":"Retirer",danger:!enable}))return;
+ if(!cfgSounds.includes(sound))return;
+ sound.retired=!enable;
+ if(enable)sound.since=Date.now();
+ soundOrderChanged();
+};
+$("addSound").onclick=()=>{
+ const label=$("newSound").value.trim().slice(0,24);if(!label)return;
+ const sound={id:"custom_"+crypto.randomUUID(),label,since:Date.now()};
+ cfgSounds.push(sound);$("newSound").value="";selSound=sound.id;soundOrderChanged();
+};
+$("resetSounds").onclick=async()=>{
+ if(!await dlg("Rétablir l’ordre d’origine des phonèmes actifs ?",{ok:"Rétablir"}))return;
+ checkSoundMove(worked=>{
+  const order=new Map(ORIGINAL_SOUNDS.map((s,i)=>[s.id,i])), draft=cfgSounds.slice();
+  // Les phonèmes retirés et déjà travaillés restent à leur rang.
+  let start=0;
+  function restore(end){
+   const sorted=draft.slice(start,end).sort((a,b)=>(order.get(a.id)??Infinity)-(order.get(b.id)??Infinity));
+   sorted.forEach((s,i)=>{draft[start+i]=s;});
+  }
+  draft.forEach((s,i)=>{if(s.retired||worked.has(s.id)){restore(i);start=i+1;}});
+  restore(draft.length);cfgSounds=draft;soundOrderChanged();
+ });
+};
 function renderExercise(){const select=$("exerciseSound"),prev=editSound;select.replaceChildren();cfgSounds.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.label;select.append(o)});editSound=cfgSounds.some(s=>s.id===prev)?prev:(cfgSounds[0]?.id||"");select.value=editSound;document.querySelectorAll("#exerciseKinds [data-kind]").forEach(b=>b.classList.toggle("active",b.dataset.kind===editKind));$("exerciseContent").value=(cfgTexts[editKind+":"+editSound]||"").trim()?cfgTexts[editKind+":"+editSound]:(ORIGINAL_TEXTS[editKind+":"+editSound]??"");updateExerciseCount();}
 function updateExerciseCount(){$("exerciseCount").textContent=$("exerciseContent").value.trim().split(/\s+/).filter(Boolean).length+" éléments";}
 $("exerciseSound").onchange=()=>{editSound=$("exerciseSound").value;renderExercise();};
@@ -1326,7 +1410,7 @@ $("addReward").onclick=()=>{const label=$("rewardName").value.trim(),price=Numbe
 async function loadPendingRewards(){const {data,error}=await client.from("student_progress").select("student_id,progress,given_vouchers").eq("teacher_id",currentUser.id);const box=$("pendingRewards");box.replaceChildren();if(error){box.textContent=errorText(error);return;}let count=0;(data||[]).forEach(row=>{const given=Array.isArray(row.given_vouchers)?row.given_vouchers:[];(row.progress?.vouchers||[]).filter(v=>!v.done&&!given.includes(v.id)).forEach(v=>{count++;const div=document.createElement("div");div.className="row";const name=allStudents.find(s=>s.id===row.student_id)?.nickname||"Élève";const label=document.createElement("span");label.textContent=(v.icon||"🎁")+" "+name+" : "+v.label;const done=document.createElement("button");done.type="button";done.textContent="✅ Remis";done.title="La récompense a été donnée : le bon disparaît du Zoo de l’élève";done.onclick=async()=>{done.disabled=true;const {error}=await client.rpc("teacher_give_voucher",{p_student:row.student_id,p_voucher:String(v.id)});if(error){done.disabled=false;msg("settingsMsg",errorText(error),true);return;}await loadPendingRewards();};div.append(label,done);box.append(div)})});if(!count)box.textContent="Aucune récompense à remettre.";}
 
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
-window.ZooPedaCtx=()=>({refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds,comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+window.ZooPedaCtx=()=>({refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 window.ZooExercisePreview=function(path,payload){
  const dialog=document.createElement("dialog"), header=document.createElement("div"), close=document.createElement("button"), frame=document.createElement("iframe");
@@ -1467,22 +1551,23 @@ document.querySelectorAll("[data-sub-btn]").forEach(button=>button.onclick=()=>{
  if(panel)panel.scrollIntoView({behavior:"smooth",block:"nearest"});
 });
 function collectSettings(){return {allo:(window.pedaAllo||[]).slice(0,200),assign:Object.fromEntries(Object.entries(window.pedaAssign||{}).slice(0,200)),vocabGiven:window.pedaVocabGiven||{},tracks:window.pedaTracks||{},recDec:window.pedaRecDec||{},gs:window.pedaGsCfg||undefined,ce1:window.pedaCe1Cfg||undefined,thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)},lock:$("lockSounds").checked,reward:$("rewardMode").checked,sfx:$("soundEffects").checked,music:$("musicEnabled").checked,pinChange:$("pinChange").checked,aideEcoute:currentRole==="admin"&&$("aideEcoute").checked?true:undefined,allowRec:true,evalCode:true,maxPlays:$("unlimitedPlays").checked?0:Number($("maxPlays").value),packPrice:Number($("packPrice").value),wheelPrice:Number($("wheelPrice").value),gamePrice:Number($("gamePrice").value),rewards:cfgRewards,...(currentRole==="admin"?exoValues():exoOwn())};}
-async function saveTeacherSettings(){if(!currentUser)return {message:"Session expirée"};const {error}=await client.from("teacher_zoo_settings").upsert({teacher_id:currentUser.id,settings:collectSettings(),updated_at:new Date().toISOString()});if(error)return error;if(currentRole==="admin"&&["pedaSave","soundSave","objSave"].some(id=>saveStates.has(id))){
- const model={...exoDef,thr:collectSettings().thr,lock:$("lockSounds").checked};
+async function saveTeacherSettings(){const revision=soundEditRevision;if(!currentUser)return {message:"Session expirée"};const settings=structuredClone(collectSettings()),exercises=structuredClone(exoValues());const {error}=await client.from("teacher_zoo_settings").upsert({teacher_id:currentUser.id,settings,updated_at:new Date().toISOString()});if(error)return error;if(currentRole==="admin"&&["pedaSave","soundSave","objSave"].some(id=>saveStates.has(id))){
+ const model={...exoDef,thr:settings.thr,lock:settings.lock};
  delete model.comprehension;
- const exercises=exoValues(), fingerprint=stable(exercises);
+ const fingerprint=stable(exercises);
  if(fingerprint!==savedReadingExercises)Object.assign(model,exercises);
  const r=await client.from("app_settings").upsert({key:"exo_defaults",value:model,updated_at:new Date().toISOString()});if(r.error)return r.error;
  exoDef=model;savedReadingExercises=fingerprint;
- }return null;}
+ }if(revision===soundEditRevision)soundUnsaved=false;return null;}
 /* Enregistrement automatique (réglages péda, boutique) : 1 s après la dernière modification */
-let saveTimer=null,savePending=false,saveStates=new Set();
+let saveTimer=null,savePending=false,saveInFlight=false,saveStates=new Set();
 function setSaveState(text,cls){saveStates.forEach(id=>{const el=$(id);if(el){el.textContent=text;el.className="save-state "+(cls||"")}});}
 function queueSave(stateId){if(!currentUser)return;saveStates.add(stateId);if(stateId==="pedaSave")saveStates.add("soundSave");savePending=true;setSaveState("Modifications en cours…","pending");clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,1000);}
-async function flushSave(){clearTimeout(saveTimer);if(!savePending)return;savePending=false;const error=await saveTeacherSettings();
+async function flushSave(){clearTimeout(saveTimer);if(!savePending||saveInFlight)return;savePending=false;saveInFlight=true;let error;try{error=await saveTeacherSettings();}catch(e){error=e;}finally{saveInFlight=false;}
  if(error){savePending=true;setSaveState("⚠️ Non enregistré : vérifiez la connexion. Nouvel essai dans quelques secondes.","err");saveTimer=setTimeout(flushSave,5000);}
- else if(!savePending){setSaveState("✓ Enregistré","ok");saveStates.clear();}}
-window.addEventListener("beforeunload",e=>{if(savePending){flushSave();e.preventDefault();e.returnValue="";}});
+ else if(savePending){saveTimer=setTimeout(flushSave,0);}
+ else {setSaveState("✓ Enregistré","ok");saveStates.clear();}}
+window.addEventListener("beforeunload",e=>{if(savePending||saveInFlight){flushSave();e.preventDefault();e.returnValue="";}});
 /* Objectifs de lecture, jeux et sons, prix, code secret : enregistrement automatique comme le reste (nombre vide ou hors limites → ramené dans les limites) */
 [["objSave","thrS thrM thrT lockSounds"],["zooSave","rewardMode soundEffects musicEnabled maxPlays unlimitedPlays"],["shopSave","packPrice wheelPrice gamePrice"],["pinSave","pinChange"],["aideSave","aideEcoute"]].forEach(([st,ids])=>ids.split(" ").forEach(id=>{const i=$(id);i.addEventListener("change",()=>{
  if(i.type==="number"){let v=Math.round(Number(i.value));if(i.value===""||!isFinite(v))v=Number(i.defaultValue);i.value=String(Math.min(Number(i.max),Math.max(Number(i.min),v)));}
@@ -1597,7 +1682,7 @@ function studentDetail(s,row,after){
    const fraudN=readings.filter(r=>r&&Number(r.fraud)>0).length;
    const latestEval=evaluations.filter(r=>!(Number(r.fraud)>0)).slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0))[0];
    const lis=p.listen&&typeof p.listen==="object"?p.listen:{},lisPasses=lis.passes&&typeof lis.passes==="object"?lis.passes:{},lisDone=lis.done&&typeof lis.done==="object"?lis.done:{};
-   const lisOrder=cfgSounds.filter(x=>x&&x.id!=="h"&&x.id!=="sz"),lisIr=lisOrder.findIndex(x=>x.id==="r");
+   const lisOrder=activeSounds().filter(x=>x&&x.id!=="h"&&x.id!=="sz"),lisIr=lisOrder.findIndex(x=>x.id==="r");
    const lisNeed=id=>listenPassesCfg+(lisIr>=0&&lisOrder.findIndex(x=>x.id===id)>=lisIr?1:0);
    const lisRows=lisOrder.map(x=>({x,n:Number(lisPasses[x.id])||0,ok:!!lisDone[x.id]||(Number(lisPasses[x.id])||0)>=lisNeed(x.id)})).filter(r=>r.n>0||r.ok);
    const lisOk=lisRows.filter(r=>r.ok).length;
@@ -1644,7 +1729,7 @@ function studentDetail(s,row,after){
     bm.onclick=()=>run(-1);bp.onclick=()=>run(1);
     box.append(mk("strong",null,"🎚️ "+o.count(o.steps.slice(0,lv))+" "+pl(o.count(o.steps.slice(0,lv)),"son","sons")+" sur "+o.count(o.steps)),inp,bm,bp);return box};
    const own=s.teacher_id===currentUser.id;
-   const stepsT=[];cfgSounds.forEach(x=>{if(!x||!x.id||x.id==="h"||x.id==="sz")return;["s","m","t"].forEach(k=>{if(!x.only||x.only.includes(k))stepsT.push(x.id+":"+k)})});
+   const stepsT=[];activeSounds().forEach(x=>{if(!x||!x.id||x.id==="h"||x.id==="sz")return;["s","m","t"].forEach(k=>{if(!x.only||x.only.includes(k))stepsT.push(x.id+":"+k)})});
    const readCtl=own?levelCtl({steps:stepsT,count:a=>new Set(a.map(k=>k.split(":")[0])).size,isOn:k=>certified.includes(k),name:k=>{const [sn,kd]=k.split(":");return soundName(sn)+" · "+KN[kd]},upTxt:"Médaille 🏅 donnée d’office pour : ",downTxt:"Retirer la médaille 🏅 de : ",keepTxt:"Les entraînements ⭐ de "+s.nickname+" sont gardés.",step:(k,on)=>{const [sn,kd]=k.split(":");return on?{sound:sn,k:kd,on:true,mclm:thrOf[kd]}:{sound:sn,k:kd,on:false}}}):null;
    const lisAll=lisOrder.map(x=>({id:x.id,ok:!!lisDone[x.id]||(Number(lisPasses[x.id])||0)>=lisNeed(x.id)})),lisOkSet=new Set(lisAll.filter(r=>r.ok).map(r=>r.id));
    const lisCtl=own?levelCtl({steps:lisOrder.map(x=>x.id),count:a=>a.length,isOn:id=>lisOkSet.has(id),name:id=>soundName(id),upTxt:"Sons reconnus d’office : ",downTxt:"Retirer la validation des sons : ",keepTxt:"Ses autres résultats sont gardés.",step:(id,on)=>({sound:id,k:"l",on})}):null;

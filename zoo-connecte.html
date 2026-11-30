@@ -1846,7 +1846,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=7"></script>
+<script src="exo-data.js?v=8"></script>
 <script src="gs-data.js?v=8"></script>
 <script src="gs-lecture.js?v=9"></script>
 <script src="vocabulaire.js?v=5"></script>
@@ -2306,6 +2306,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     hiv: 2,
     reviews: [],
     readOnce: {},
+    phonemeStarted: {}, phonemePlan: {}, phonemeCatalog: [],
     notes: [],
     evos: [],   /* scènes d’évolution en attente (lecture notée plus tard par le maître) */
     listen: {},
@@ -2425,6 +2426,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       playLog:data.playLog.filter(function(x){return x.sid===sid}),
       hi:data.hi[sid]||{}, vouchers:data.vouchers.filter(function(x){return x.sid===sid}),
       readOnce:data.readOnce[sid]||{},
+      phonemeStarted:data.phonemeStarted[sid]||{}, phonemePlan:data.phonemePlan[sid]||{},
       reviews:data.reviews.filter(function(x){return x.sid===sid}),
       listen:data.listen[sid]||{},
       dictee:data.dictee[sid]||{},
@@ -2613,6 +2615,47 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function hasContent(sound, kind) { return parseItems(contentOf(sound, kind)).words.length > 0; }
   /* Mots que l'élève sait écrire à ce stade : seulement ceux dont tous les graphèmes sont déjà enseignés (ordre des sons de l'enseignant) */
   function wordsOf(id) { return ZooExo.wordsFor(id, data.sounds.map(function (s) { return s.id; })); }
+  function markPhonemeStarted(sid, id) {
+    if (previewMode || !sid || !id || !soundById(id)) return;
+    var started = data.phonemeStarted[sid] || (data.phonemeStarted[sid] = {});
+    if (!started[id]) { started[id] = true; save(); }
+  }
+  function applyPhonemeOrder(settings, sid) {
+    var saved = settings.sounds, catalog = Array.isArray(saved) && saved.length
+      ? withVoy2(saved.filter(function (sound) { return sound && typeof sound.id === "string" && typeof sound.label === "string"; }))
+      : defaultSounds();
+    var active = catalog.filter(function (sound) { return !sound.retired; });
+    var changed = JSON.stringify(catalog) !== JSON.stringify(data.phonemeCatalog);
+    data.phonemeCatalog = catalog;
+    data.sounds = active;
+    var plan = data.phonemePlan[sid] || {};
+    var worked = ZooExo.workedSounds(cloudSnapshot()), past = false, next = {};
+    for (var i = active.length - 1; i >= 0; i--) {
+      var sound = active[i], since = Number(sound.since), stored = plan[sound.id];
+      if (since > 0) next[sound.id] = stored && stored[0] === since ? stored : [since, past];
+      if (worked[sound.id]) past = true;
+    }
+    if (JSON.stringify(next) !== JSON.stringify(plan)) { data.phonemePlan[sid] = next; save(); }
+    if (!soundById(data.sel.sound)) applySuggestion();
+    return changed;
+  }
+  function phonemeSkipped(sid, id) {
+    var entry = (data.phonemePlan[sid] || {})[id];
+    return !!(entry && entry[1]);
+  }
+  var phonemeRefresh = null, phonemeChecked = 0;
+  function refreshPhonemeOrder(force) {
+    if (!cloudToken || !cloudStudentId || previewMode) return Promise.resolve(false);
+    if (phonemeRefresh) return phonemeRefresh;
+    if (!force && Date.now() - phonemeChecked < 15000) return Promise.resolve(false);
+    phonemeChecked = Date.now();
+    phonemeRefresh = Promise.resolve(cloudClient.rpc("student_get_teacher_settings", { p_token: cloudToken })).then(function (response) {
+      if (response.error || !response.data || $("v-home").hidden) return false;
+      if (response.data.texts && typeof response.data.texts === "object") data.texts = response.data.texts;
+      return applyPhonemeOrder(response.data, cloudStudentId);
+    }).catch(function () { return false; }).then(function (changed) { phonemeRefresh = null; return changed; });
+    return phonemeRefresh;
+  }
   function soundById(id) { return data.sounds.filter(function (s) { return s.id === id; })[0] || null; }
   function studentById(id) { return data.students.filter(function (s) { return s.id === id; })[0] || null; }
   function missingTag(s, kind) {
@@ -2671,7 +2714,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return idx > 0 ? av[idx - 1] : null;
   }
   function readingReady(sid, sound) {
-    return soundSent(sid, sound) || KINDS.every(function (k) {
+    return phonemeSkipped(sid, sound) || soundSent(sid, sound) || KINDS.every(function (k) {
       return !hasContent(sound, k.k) || isPassed(sid, sound, k.k);
     });
   }
@@ -2685,7 +2728,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function nextStep(sid) {
     var st = stepsList();
     for (var i = 0; i < st.length; i++) {
-      if (isUnlocked(sid, st[i].sound) && !isPassed(sid, st[i].sound, st[i].kind)) return st[i];
+      if (!phonemeSkipped(sid, st[i].sound) && isUnlocked(sid, st[i].sound) && !isPassed(sid, st[i].sound, st[i].kind)) return st[i];
     }
     return null;
   }
@@ -3410,6 +3453,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   });
 
   $("btn-start").addEventListener("click", function () {
+    markPhonemeStarted(S.sid, S.sound);
     if (S.single) { startSingleReading(); return; }
     if (S.rec) { startRecordedRun(); return; }
     try {
@@ -4264,7 +4308,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function listenUnlocked(sid, id) {
     if (!data.lock) return true;
     var p = listenPrev(id);
-    if (p && !listenDone(sid, p.id) && !soundCertified(sid, p.id)) return false;   /* un son déjà médaillé 🏅 en lecture ne bloque pas la suite */
+    if (p && !phonemeSkipped(sid, p.id) && !listenDone(sid, p.id) && !soundCertified(sid, p.id)) return false;   /* un son déjà médaillé 🏅 en lecture ne bloque pas la suite */
     /* pas plus de 2 sons d’avance sur les entraînements de lecture (aussi dans « Mes cartes ») ; un son déjà commencé ou réussi reste ouvert */
     return aheadOK(sid, id) || listenDone(sid, id) || (listenMine(sid).passes[id] || 0) > 0;
   }
@@ -4652,6 +4696,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       ? (my.words.length ? my.words.map(listenCustomItem) : wordsOf(soundId).map(wordItem))
       : (my.syl.length ? my.syl.map(listenCustomItem) : (listenSylItems(sid, sound) || listenItems(sound))));
     if (!sound || !items.length) { if (previewMode) previewMessage("Aucun exercice pour ce son et ce contenu."); else toast("Ce son n’a pas encore d’exercice."); return; }
+    markPhonemeStarted(sid, soundId);
     listenClear();
     LS.run = { sid: sid, sound: sound, items: items, order: [], n: 0, failed: 0, q: null };
     for (var i = 0; i < data.listenCfg.questions; i++) {
@@ -4855,7 +4900,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function dicteeUnlocked(sid, id) {
     if (!data.lock) return true;
     var p = listenPrev(id);
-    if (p && !dicteeDone(sid, p.id) && !soundCertified(sid, p.id)) return false;
+    if (p && !phonemeSkipped(sid, p.id) && !dicteeDone(sid, p.id) && !soundCertified(sid, p.id)) return false;
     return aheadOK(sid, id) || dicteeDone(sid, id) || (dicteeMine(sid).passes[id] || 0) > 0;
   }
   function dicteeLevel(sid) { return listenSounds().filter(function (s) { return dicteeDone(sid, s.id); }).length; }
@@ -4897,6 +4942,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function phonoStart(sid, soundId) {
     var sound = soundById(soundId), items = sound ? phonoBuild(soundId, PHONO_N) : [];
     if (!sound || !items.length) { toast("Ce son n’a pas encore d’exercice."); goTo("home"); return; }
+    markPhonemeStarted(sid, soundId);
     phonoClear();
     PH.run = { sid: sid, sound: sound, items: items, n: 0, failed: 0, q: null };
     listenFocus(true);
@@ -5074,6 +5120,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function comprStart(sid, soundId) {
     var sound = soundById(soundId), boards = sound ? ZooExo.comprBuild(soundId, comprOrder(), COMPR_BOARDS, COMPR_SIZE, comprCustom) : [];
     if (!sound || !boards.length) { toast("Ce son n’a pas encore d’exercice."); goTo("home"); return; }
+    markPhonemeStarted(sid, soundId);
     comprClear();
     CP.run = { sid: sid, sound: sound, boards: boards, n: 0, failed: 0, q: null, said: false };
     listenFocus(true);
@@ -5268,7 +5315,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!a) return null;
     if (R.ts !== a.ts) { R.ts = a.ts; R.done = {}; R.ok = 0; R.tries = 0; }   /* nouvel exercice donné */
     if (R.ok) return null;
-    var keys = a.type === "tiles" ? ["tiles"] : a.type === "vocabulaire"
+    var keys = a.type === "tiles" ? (a.pair.some(function (id) { return data.phonemeCatalog.some(function (sound) { return sound.id === id && sound.retired; }); }) ? [] : ["tiles"]) : a.type === "vocabulaire"
       ? ZooVocabulary.blocks(ZooVocabulary.get(a.corpus)).map(function (_, i) { return "v" + (i + 1); })
       : a.sons.filter(function (id) { return remedCan(a.type, id); });
     var next = null, steps = [];
@@ -5512,6 +5559,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var out = { sound: null, kind: null, level: null, steps: [], medal: null, capped: false };
     for (var i = 0; i < data.sounds.length; i++) {
       var s = data.sounds[i], inL = !LISTEN_SKIP[s.id];
+      if (phonemeSkipped(sid, s.id)) continue;
       var cert = soundCertified(sid, s.id);   /* son déjà médaillé 🏅 en lecture : écoute et dictée comptées comme faites (pas de rattrapage imposé) */
       var L = !inL || cert || listenDone(sid, s.id), W = !inL || cert || dicteeDone(sid, s.id), todo = null, hasR = false;
       var hasP = inL && phonoHas(s.id), P = !hasP || L || phonoDone(sid, s.id);   /* son déjà écouté : « J’entends » compté comme fait (élèves qui avaient commencé avant cette étape) */
@@ -5643,6 +5691,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function dicteeStart(sid, soundId) {
     var sound = soundById(soundId), items = sound ? dicteeBuild(sid, sound) : [];
     if (!sound || !items.length) { if (previewMode) previewMessage("Aucun exercice pour ce son et ce contenu."); else toast("Ce son n’a pas encore d’exercice."); return; }
+    markPhonemeStarted(sid, soundId);
     dicteeClear();
     DS.run = { sid: sid, sound: sound, items: items, n: 0, failed: 0, q: null };
     listenFocus(true);
@@ -5867,7 +5916,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
 
   function renderHome() {
-    if (cloudToken) claimGifts();
+    if (cloudToken) {
+      claimGifts();
+      refreshPhonemeOrder(false).then(function (changed) { if (changed && !$("v-home").hidden) renderHome(); });
+    }
     var body = $("home-body");
     body.innerHTML = "";
     var sid = ses.sid, st = studentById(sid);
@@ -5907,7 +5959,17 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (n) go.appendChild(el("span", "ms-n", String(n)));
       go.appendChild(document.createTextNode(a.btn));
       if (a.sub) go.appendChild(el("small", "home-sub", a.sub));
-      go.addEventListener("click", a.go);
+      go.addEventListener("click", function () {
+        if (!a.kind || !cloudToken || previewMode) { a.go(); return; }
+        if (go.disabled) return;
+        go.disabled = true;
+        refreshPhonemeOrder(true).then(function (changed) {
+          go.disabled = false;
+          if (!go.isConnected || $("v-home").hidden) return;
+          if (changed) { renderHome(); return; }
+          a.go();
+        });
+      });
       r.appendChild(go); r.appendChild(sayBtn(calm ? a.say.replace("le gros bouton", "ce bouton") : (a === act ? say : a.say), "Écouter la consigne"));
       return r;
     }
@@ -8177,7 +8239,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     save();
   }
   function reviewTitle(rv) {
-    var snd = soundById(rv.sound);
+    var snd = soundById(rv.sound) || data.phonemeCatalog.filter(function (sound) { return sound.id === rv.sound; })[0];
     return kindInfo(rv.kind).name + ", son " + q(snd ? snd.label : "supprimé");
   }
   /* Élève connecté : le maître(sse) écoute sur la tablette de l'élève, après son mot de passe (jalon 4) */
@@ -8908,7 +8970,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.aideEcoute=teacherSettings.aideEcoute===true;   /* essai de l’aide automatique à l’écoute (réglage admin) */
       if(typeof teacherSettings.allowRec==="boolean")data.allowRec=teacherSettings.allowRec;
       if(Number.isInteger(teacherSettings.maxPlays)&&teacherSettings.maxPlays>=0&&teacherSettings.maxPlays<=500)data.maxPlays=teacherSettings.maxPlays;
-      if(Array.isArray(teacherSettings.sounds)&&teacherSettings.sounds.length)data.sounds=withVoy2(teacherSettings.sounds.filter(function(s){return s&&typeof s.id==="string"&&typeof s.label==="string";}));
       if(teacherSettings.texts&&typeof teacherSettings.texts==="object")data.texts=teacherSettings.texts;
 
       cloudStudentId=st.student_id;cloudClassId=st.class_id||null;
@@ -8947,7 +9008,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(typeof p.sfx==="boolean"&&teacherSettings.sfx==null)data.sfx=p.sfx;
       data.sel.sid=st.student_id;data.sel.sound=p.selSound||null;
       if(["s","m","t"].includes(p.selKind))data.sel.kind=p.selKind;
-      if(!data.sel.sound)applySuggestion();
+      data.phonemeStarted[st.student_id]=p.phonemeStarted||{};
+      data.phonemePlan[st.student_id]=p.phonemePlan||{};
+      applyPhonemeOrder(teacherSettings, st.student_id);
+      phonemeChecked = Date.now();
       applyRecDecisions(teacherSettings.recDec, st.student_id);   /* lectures validées ou à refaire depuis l'espace enseignant */
       ses.role="student";ses.sid=st.student_id;ses.viaTeacher=false;ses.unlocked=false;ses.teacherAuth=false;
       /* ?vue=boutique|jeux : ouvre directement la boutique ou la salle d’arcade (liens du Zoo de Calcul vers ces espaces partagés) */
