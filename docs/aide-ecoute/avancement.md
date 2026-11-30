@@ -1,5 +1,7 @@
 # Aide automatique à l'écoute — avancement et passation
 
+**État au 30/11/2026.** La Lecture CP en un passage (#398) et les alertes réservées à l’enseignant (#409) sont en ligne. L’accès protégé reste disponible pour les enregistrements déjà effectués. La PR #385 de Claude porte sur l’ancien rappel rouge. La mesure automatique reste à confronter à des voix d’enfants en classe.
+
 À lire avec `mesures.md` (résultats chiffrés et limites) et `CLAUDE.md` (règles du projet, §6 « Médaille = lecture enregistrée » et « Valider une lecture depuis la fiche »). Tenu à jour à chaque étape. Dernière mise à jour : 26/11/2026 (Claude).
 
 ## Mission Lecture CP en un seul passage
