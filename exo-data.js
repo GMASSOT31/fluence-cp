@@ -238,6 +238,15 @@
   var PHONO_SOLO = { voy: 1 };   /* voyelles : l’image piège n’exclut que la voyelle demandée */
   function phonoKey(id) { var t = PHONO_SOUNDS[id]; return t ? t.map(function (x) { return x[0]; }).join(",") : ""; }
   function phonoShuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function phonoOffered(id, order) {
+    var key = phonoKey(id);
+    if (!key || LISTEN_SKIP[id]) return false;
+    for (var i = 0; i < order.length; i++) {
+      if (order[i].id === id) return true;
+      if (phonoKey(order[i].id) === key) return false;
+    }
+    return true;
+  }
   function phonoHas(p, code) { return p[2].indexOf(code) >= 0; }
   /* n questions pour un son : { code, say, show, good: [image, mot, sons], opts: 3 images mélangées } */
   function phonoBuild(id, n) {
@@ -333,11 +342,28 @@
     return out;
   }
 
+  /* Traces pédagogiques antérieures au réglage, y compris tentative ratée. */
+  function workedSounds(progress) {
+    var p = progress || {}, worked = Object.create(null);
+    (Array.isArray(p.results) ? p.results : []).forEach(function (r) { if (r && r.sound && !r.void) worked[r.sound] = true; });
+    (Array.isArray(p.reviews) ? p.reviews : []).forEach(function (r) { if (r && r.sound) worked[r.sound] = true; });
+    ["listen", "dictee", "phono", "compr"].forEach(function (kind) {
+      var state = p[kind] || {};
+      ["done", "passes"].forEach(function (key) {
+        Object.keys(state[key] || {}).forEach(function (id) { if (state[key][id]) worked[id] = true; });
+      });
+    });
+    var stats = (p.stats || {}).snd || {};
+    Object.keys(stats).forEach(function (id) { if (Object.keys(stats[id] || {}).length) worked[id] = true; });
+    Object.keys(p.readOnce || {}).forEach(function (key) { if (p.readOnce[key]) worked[key.split(":")[0]] = true; });
+    Object.keys(p.phonemeStarted || {}).forEach(function (id) { if (p.phonemeStarted[id]) worked[id] = true; });
+    return worked;
+  }
   window.ZooExo = {
-    LISTEN_ITEMS: LISTEN_ITEMS, LISTEN_SKIP: LISTEN_SKIP, SYL_VOWELS: SYL_VOWELS, SYL_E_WORDS: SYL_E_WORDS, LISTEN_SYL_CONS: LISTEN_SYL_CONS,
+    workedSounds: workedSounds, LISTEN_ITEMS: LISTEN_ITEMS, LISTEN_SKIP: LISTEN_SKIP, SYL_VOWELS: SYL_VOWELS, SYL_E_WORDS: SYL_E_WORDS, LISTEN_SYL_CONS: LISTEN_SYL_CONS,
     LISTEN_SYL_VOW: LISTEN_SYL_VOW, SYL_NO_INVERSE: SYL_NO_INVERSE, SYL_SAY_FIX: SYL_SAY_FIX, LISTEN_WORDS: LISTEN_WORDS,
     wordsFor: wordsFor, sylConsAll: sylConsAll, sylConsByG: sylConsByG, sylOK: sylOK, sylVowSay: sylVowSay, sylSay: sylSay, exoAuto: exoAuto,
-    PHONO_PICS: PHONO_PICS, PHONO_SOUNDS: PHONO_SOUNDS, phonoKey: phonoKey, phonoBuild: phonoBuild,
+    PHONO_PICS: PHONO_PICS, PHONO_SOUNDS: PHONO_SOUNDS, phonoKey: phonoKey, phonoOffered: phonoOffered, phonoBuild: phonoBuild,
     COMPR_PICS: COMPR_PICS, comprWords: comprWords, comprHas: comprHas, comprBuild: comprBuild
   };
 })();

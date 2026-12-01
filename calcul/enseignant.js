@@ -185,7 +185,7 @@
   });
   function renderProgress() {
     var box = $("#calcProgress"); clear(box);
-    box.appendChild(head("🏫", "Ma classe · calcul", "Écouter les nombres, additions et soustractions : ce qui demande votre attention, puis chaque élève. Les résultats de lecture sont dans l’espace Lecture."));
+    box.appendChild(head("🏫", "Ma classe · calcul"));
     var msg = el("p", "msg", "Chargement…"); msg.id = "calcMsg"; msg.setAttribute("role", "status"); box.appendChild(msg);
     var board = el("div", "calc-board pb-scope"); box.appendChild(board);
     Promise.all([rpc("lab_teacher_settings_get").catch(function () { return {}; }), rpc("lab_teacher_results"), rpc("lab_teacher_assignments").catch(function () { return null; })]).then(function (r) {
@@ -208,13 +208,13 @@
       sel.value = cls.id; sel.addEventListener("change", function () { view.classId = sel.value; view.open = {}; view.filter = "all"; paintBoard(board); });
       left.appendChild(el("span", "pb-lbl", "Classe")); left.appendChild(sel);
     } else { left.appendChild(el("span", "pb-lbl", "Classe")); left.appendChild(el("strong", "pb-cname", "📚 " + cls.name)); }
-    var acts = el("div", "pb-acts"), rl = el("button", "secondary pb-refresh", "↻"); rl.type = "button"; rl.title = "Actualiser les résultats"; rl.setAttribute("aria-label", rl.title); rl.addEventListener("click", renderProgress); left.appendChild(rl);
+    var acts = el("div", "pb-acts"), rl = el("button", "secondary pb-refresh", "↻"); rl.type = "button"; rl.title = "Actualiser les résultats"; rl.setAttribute("aria-label", rl.title); rl.addEventListener("click", renderProgress); var tools = el("div", "pb-class-tools"); tools.appendChild(rl); left.appendChild(tools);
     /* ⋯ Classe (ancien onglet « Mes classes ») : même menu que Ma classe de la Lecture */
     var fullCls = (ctx().allClasses || []).filter(function (x) { return x.id === cls.id; })[0];
-    if (fullCls && ctx().classMenu) left.appendChild(ctx().classMenu(fullCls));
+    if (fullCls && ctx().classMenu) tools.appendChild(ctx().classMenu(fullCls));
     var pc = ctx().allClasses && ctx().printLoginCards ? ctx().allClasses.filter(function (x) { return x.id === cls.id; })[0] : null;
     if (pc) { var cm = el("button", "secondary", "🖨️ QR codes"); cm.type = "button"; cm.title = "Fiches de connexion au Zoo de Calcul (adresse zoodelecture.fr/calcul et QR code), à donner aux familles"; cm.addEventListener("click", function () { ctx().printLoginCards(pc, "calcMsg", cm, true); }); acts.appendChild(cm); }
-    if (ficheOK()) { var fa = el("button", "secondary"); fa.appendChild(el("span", "pb-pdf-icon", "PDF")); fa.appendChild(document.createTextNode(" Araignées de suivi")); fa.type = "button"; fa.title = "Une fiche par élève, avec sa toile des 6 compétences"; fa.addEventListener("click", function () { makeFiches(view.rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls.name, fa, "fiches-calcul-" + (ctx().pdfSlug(cls.name) || "classe")); }); acts.appendChild(fa); }
+    if (ficheOK()) { var fa = el("button", "secondary"); fa.appendChild(window.ZooPeda.webIcon()); fa.appendChild(document.createTextNode(" Araignées de suivi")); fa.type = "button"; fa.title = "Une fiche par élève, avec sa toile des 6 compétences"; fa.addEventListener("click", function () { makeFiches(view.rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls.name, fa, "fiches-calcul-" + (ctx().pdfSlug(cls.name) || "classe")); }); acts.appendChild(fa); }
     hd.appendChild(left);
     if (view.loadedAt) {
       var tm = el("span", "pb-updated", view.loadedAt.getHours() + " h " + ("0" + view.loadedAt.getMinutes()).slice(-2));
@@ -225,7 +225,8 @@
     var fr = view.focus && rows.filter(function (x) { return x.s.student_id === view.focus; })[0];
     if (fr) { board.appendChild(calcFiche(fr, rows)); return; }
     view.focus = null;
-    board.appendChild(figuresCalc(rows)); board.appendChild(todoCalc(rows)); board.appendChild(listCalc(rows));
+    var criteria = {}, alerts = todoCalc(rows, criteria);
+    board.appendChild(listCalc(rows, criteria)); board.appendChild(alerts); board.appendChild(figuresCalc(rows));
     board.querySelector(".pb-students").appendChild(legend());
   }
   function nameBtns(list) {
@@ -245,9 +246,10 @@
     var line = document.querySelector('#calcProgress .pb-row[data-sid="' + id + '"]'); if (window.ZooPeda) window.ZooPeda.scrollToStudent(line);
   }
   /* 1. À faire aujourd’hui : élèves bloqués (par étape), élèves en retard, élèves absents */
-  function todoCalc(rows) {
+  function plurAlert(n, group) { return n + " " + pl(n, group[1], group[2]); }
+  function todoCalc(rows, criteria) {
     var sec = section("📌 À faire aujourd’hui"), grid = el("div", "pb-alerts"), n = 0, groups = {};
-    function card(cls, title, list, tip) { var c = el("div", "pb-alert " + cls); c.appendChild(el("strong", "", title)); c.appendChild(nameBtns(list)); if (tip) c.appendChild(el("small", "pb-tip", tip)); if (!groups[cls]) groups[cls] = []; groups[cls].push(c); n++; }
+    function card(cls, title, list, tip) { var c = el("div", "pb-alert " + cls); c.appendChild(el("strong", "", title)); c.appendChild(nameBtns(list)); if (tip) c.appendChild(el("small", "pb-tip", tip)); if (!groups[cls]) groups[cls] = []; groups[cls].push(c); n++; window.ZooPeda.recordCriterion(criteria, cls, list); }
     var by = {}; rows.filter(function (r) { return r.stuck && !r.inactive; }).forEach(function (r) { var k = r.stuck.act + ":" + r.stuck.id; (by[k] = by[k] || []).push(r); });
     Object.keys(by).sort(function (a, b) { return by[b].length - by[a].length; }).slice(0, 4).forEach(function (k) {
       var a = k.split(":"), lvi = E.levelInfo(a[0], a[1]);
@@ -261,23 +263,25 @@
     if (idle.length) card("a-idle", "💤 " + idle.length + " " + pl(idle.length, "élève n’est pas venu", "élèves ne sont pas venus") + " depuis " + IDLE_DAYS + " jours ou plus", idle);
     var assigned = rows.filter(function (r) { var a = (view.assignments || {})[r.s.student_id]; return a && !a.done; });
     if (assigned.length) card("a-asg", assigned.length + " " + pl(assigned.length,"exercice donné","exercices donnés"), assigned);
-    [["a-asg","🎯 Exercices donnés"],["a-block","⚠️ Élèves bloqués ou en retard"],["a-idle","💤 En sommeil"]].forEach(function (group) {
+    [["a-asg","exercice donné à suivre","exercices donnés à suivre"],["a-block","élève bloqué ou en retard","élèves bloqués ou en retard"],["a-idle","élève en sommeil","élèves en sommeil"]].forEach(function (group) {
       if (!groups[group[0]]) return;
-      var fold = window.ZooPeda.compactDetails(group[1], "pb-alert-group", view.classId + ":" + group[0], view.folded);
+      var fold = window.ZooPeda.compactDetails(plurAlert(criteria[group[0]].size, group), "pb-alert-group", view.classId + ":" + group[0], view.folded);
       groups[group[0]].forEach(function (c) { fold.appendChild(c); }); grid.appendChild(fold);
     });
     if (!n) grid.appendChild(el("p", "pb-calm", "✅ Rien d’urgent aujourd’hui."));
     sec.appendChild(grid); return sec;
   }
   /* 2. Mes élèves : filtres, une ligne par élève, « Détails » sous la ligne */
-  var FILTERS = [["all", "Tous"], ["late", "En difficulté"], ["ahead", "En avance"], ["idle", "Pas venus"]];
+  var FILTERS = [["all", "Tous les élèves"], ["late", "En difficulté"], ["ahead", "En avance"], ["idle", "Pas venus"], ["a-asg", "Exercices donnés"], ["a-block", "Bloqués ou en retard"]];
   function keepRow(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive); }
-  function listCalc(rows) {
-    var sec = window.ZooPeda.compactDetails("🧒 Les élèves · " + rows.length, "pb-sec pb-students", view.classId + ":students", view.folded), bar = el("div", "pb-filters"), list = el("div", "pb-kids"), tot = totalSteps();
-    bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Filtrer les élèves");
+  function listCalc(rows, criteria) {
+    var sec = section("🧒 Les élèves · " + rows.length), list = el("div", "pb-kids");
+    sec.classList.add("pb-students");
+    function matches(r, f) { return keepRow(r, f) || (criteria[f] && criteria[f].has(r)); }
+    window.ZooPeda.studentFilter(sec, rows, FILTERS, view.filter, matches, function (value) { view.filter = value; paint(); });
     function paint() {
       clear(list);
-      var shown = rows.filter(function (r) { return keepRow(r, view.filter); });
+      var shown = rows.filter(function (r) { return matches(r, view.filter); });
       shown.sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); });
       if (!shown.length) list.appendChild(el("p", "muted", "Aucun élève dans ce filtre."));
       shown.forEach(function (r) {
@@ -288,19 +292,12 @@
         b.addEventListener("click", function () { openDetail(r.s.student_id); });
         list.appendChild(b);
       });
-      Array.prototype.forEach.call(bar.children, function (b) { var on = b.getAttribute("data-f") === view.filter; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); });
     }
     view.paint = paint;
-    FILTERS.forEach(function (f) {
-      var n = rows.filter(function (r) { return keepRow(r, f[0]); }).length, b = el("button", "pb-filter", f[1] + " (" + n + ")"); b.type = "button"; b.setAttribute("data-f", f[0]);
-      b.addEventListener("click", function () { view.filter = f[0]; paint(); }); bar.appendChild(b);
-    });
-    sec.appendChild(bar);
     sec.appendChild(el("p", "muted pb-legend", "🔴 en difficulté (bloqué sur une étape, ou " + LATE + " étapes de retard sur l’élève du milieu de la classe) · 🟡 avance normalement · 🟢 en avance de " + AHEAD + " étapes ou plus · ⚪ pas venu depuis " + IDLE_DAYS + " jours"));
     sec.appendChild(list); paint();
-    /* changement de parcours de plusieurs élèves (même volet que la Lecture, matière « Calcul seul » proposée) */
+    /* changement de parcours de plusieurs élèves (même volet que la Lecture) */
     if (window.ZooPeda && window.ZooPeda.trackBulk) {
-      if (!view.bulkInit) { view.bulkInit = true; if (window.ZooPeda.state && window.ZooPeda.state.bulk) window.ZooPeda.state.bulk.dom = "calcul"; }
       var C = ctx(), bulk = window.ZooPeda.trackBulk(rows.map(function (r) { var st = (C.allStudents || []).find(function (x) { return x.id === r.s.student_id; }) || {}; return { s: { id: r.s.student_id, teacher_id: st.teacher_id, nickname: r.s.nickname } }; }),
         function () { paintBoard(); }, "calc:" + view.classId);
       if (bulk) sec.appendChild(bulk);
@@ -453,8 +450,8 @@
   var GS_ST = { nouveau: "pas commencé", en_cours: "en cours", maitrise: "maîtrisé", difficulte: "en difficulté" };
   var GS_TIP = { chiffres: "Trouver le chiffre entendu", ordre: "Ranger des nombres du plus petit au plus grand", denombre: "Compter une collection d’animaux", compare: "Où y en a-t-il le plus / le moins ?", collec: "Mettre n animaux dans l’enclos" };
   function gsCfg() { return window.ZooGSData.calcConfig(window.pedaGsCfg); }
-  function gsAxes(r) {
-    var D = window.ZooGSData, wk = window.ZooPeda.schoolWeeks();
+  function gsAxes(r, now) {
+    var D = window.ZooGSData, wk = window.ZooPeda.schoolWeeks(now);
     return { wk: wk, list: D.calcRadar(gsCfg(), r.gs.st, r.gs.gsh, wk / window.ZooPeda.YEAR_WEEKS).map(function (a) {
       return { k: a.k, name: a.name, v: a.v, txt: a.done + "/" + a.total + " étapes · attendu " + a.exp + " · " + GS_ST[a.status], tip: GS_TIP[a.k] || "" };
     }) };
@@ -535,24 +532,28 @@
   var GOAL = { first: 80, ms: 5000, alone: 90 };
   function ctx() { return window.ZooPedaCtx ? window.ZooPedaCtx() : {}; }
   function ficheOK() { return !!(window.ZooPeda && window.ZooPeda.drawWeb && ctx().pdfMake); }
-  function calcAxes(r) {
-    var P = window.ZooPeda, wk = P.schoolWeeks(), lv = r.lv, q = 0, c = 0, h = 0, ms = [], list = [];
+  function calcAxes(r, now) {
+    var P = window.ZooPeda, wk = P.schoolWeeks(now), lv = r.lv, q = 0, c = 0, h = 0, ms = [], list = [];
     Object.keys(ACT).forEach(function (a) {
-      var ids = stepsOf(a, r.ce1), done = ids.filter(function (id) { return (lv[a + ":" + id] || {}).ok >= 1; }).length, exp = Math.max(1, Math.round(ids.length * wk / P.YEAR_WEEKS));
+      var ids = stepsOf(a, r.ce1), done = ids.filter(function (id) { return (lv[a + ":" + id] || {}).ok >= 1; }).length, exp = P.expected(ids.length, now);
       if (!ids.length) return;   /* CE1 : pas encore d'addition ni de soustraction */
       ids.forEach(function (id) { var e = lv[a + ":" + id]; if (!e || !e.q) return; q += e.q; c += e.c || 0; h += (e.h || 0) + (e.rp || 0); if (e.ms > 0) ms.push(e.ms); });
       list.push({ name: r.ce1 && a === "nombres" ? "Nombres jusqu’à 1 000" : ACT[a].title, v: Math.round(done * 100 / exp), txt: done + " " + pl(done, "étape", "étapes") + " · " + exp + " " + pl(exp, "attendue", "attendues"), tip: ids.length + " étapes dans l’année" });
     });
     var first = q ? Math.round(c * 100 / q) : null, alone = q ? Math.max(0, 100 - Math.round(h * 100 / q)) : null, med = ms.length ? median(ms) : null;
-    list.push({ name: "Du premier coup", v: first === null ? null : Math.round(first * 100 / GOAL.first), txt: first === null ? "pas encore mesuré" : first + " % des réponses", tip: "Objectif : " + GOAL.first + " % de bonnes réponses du premier coup" });
-    list.push({ name: "Rapidité", v: med === null ? null : Math.round(GOAL.ms * 100 / med), txt: med === null ? "pas encore mesuré" : String(Math.round(med / 100) / 10).replace(".", ",") + " s par réponse", tip: "Objectif : " + GOAL.ms / 1000 + " s par réponse ou moins" });
-    list.push({ name: "Sans aide", v: alone === null ? null : Math.round(alone * 100 / GOAL.alone), txt: alone === null ? "pas encore mesuré" : alone + " % sans aide", tip: "Sans « Je m’aide » ni réécoute ; objectif " + GOAL.alone + " %" });
+    var fraction = wk / P.YEAR_WEEKS;
+    var firstGoal = Math.max(1, Math.round(GOAL.first * fraction));
+    var aloneGoal = Math.max(1, Math.round(GOAL.alone * fraction));
+    var timeGoal = Math.round(GOAL.ms / fraction / 100) * 100;
+    list.push({ name: "Du premier coup", v: first === null ? null : Math.round(first * 100 / firstGoal), txt: first === null ? "pas encore mesuré" : first + " % des réponses", tip: "Objectif à cette date : " + firstGoal + " % de bonnes réponses du premier coup" });
+    list.push({ name: "Rapidité", v: med === null ? null : Math.round(timeGoal * 100 / med), txt: med === null ? "pas encore mesuré" : String(Math.round(med / 100) / 10).replace(".", ",") + " s par réponse", tip: "Objectif à cette date : " + String(timeGoal / 1000).replace(".", ",") + " s par réponse ou moins" });
+    list.push({ name: "Sans aide", v: alone === null ? null : Math.round(alone * 100 / aloneGoal), txt: alone === null ? "pas encore mesuré" : alone + " % sans aide", tip: "Objectif à cette date : " + aloneGoal + " %" });
     return { list: list, wk: wk };
   }
   function ascii(t) { var T = ctx().pdfText; return T ? T(t) : String(t); }
-  function drawCalcFiche(doc, r, clsName, ref) {
-    if (r.gs) { drawGsFiche(doc, r, clsName, ref); return; }
-    var P = window.ZooPeda, ax = calcAxes(r), W = 210, M = 16, T = ascii, now = new Date(), y;
+  function drawCalcFiche(doc, r, clsName, ref, date) {
+    if (r.gs) { drawGsFiche(doc, r, clsName, ref, date); return; }
+    var P = window.ZooPeda, ax = calcAxes(r, date), W = 210, M = 16, T = ascii, now = new Date(date), y;
     var dd = ("0" + now.getDate()).slice(-2) + "/" + ("0" + (now.getMonth() + 1)).slice(-2) + "/" + now.getFullYear();
     doc.setFillColor(7, 95, 93); doc.roundedRect(M, 12, W - 2 * M, 14, 3, 3, "F");
     doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text("Zoo de Calcul", M + 5, 21.4);
@@ -591,8 +592,8 @@
     doc.text(T("zoodelecture.fr · 100 % = attendu à cette date (semaine " + Math.round(ax.wk) + " sur " + P.YEAR_WEEKS + ") ou objectif indiqué. Bord de la toile : 150 %."), M, 290);
   }
   /* Fiche PDF d'un élève en parcours GS : même en-tête et même toile, branches du cahier 10.2 */
-  function drawGsFiche(doc, r, clsName, ref) {
-    var P = window.ZooPeda, D = window.ZooGSData, ax = gsAxes(r), sm = r.gs.sm, W = 210, M = 16, T = ascii, now = new Date(), y;
+  function drawGsFiche(doc, r, clsName, ref, date) {
+    var P = window.ZooPeda, D = window.ZooGSData, ax = gsAxes(r, date), sm = r.gs.sm, W = 210, M = 16, T = ascii, now = new Date(date), y;
     var dd = ("0" + now.getDate()).slice(-2) + "/" + ("0" + (now.getMonth() + 1)).slice(-2) + "/" + now.getFullYear();
     doc.setFillColor(7, 95, 93); doc.roundedRect(M, 12, W - 2 * M, 14, 3, 3, "F");
     doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text("Zoo de Calcul", M + 5, 21.4);
@@ -632,14 +633,14 @@
   }
   function makeFiches(list, clsName, btn, file) {
     var C2 = ctx(); if (!C2.pdfMake || !list.length) return;
-    var ref = null, refGs = null;
-    ref = window.ZooPeda.refOf(view.rows.filter(function (r) { return !r.inactive && !r.gs && !r.ce1; }).map(function (r) { return calcAxes(r).list; }));   /* sans les absents ni les extrêmes */
-    var refCe1 = window.ZooPeda.refOf(view.rows.filter(function (r) { return !r.inactive && r.ce1; }).map(function (r) { return calcAxes(r).list; }));   /* élève moyen parmi ceux du parcours CE1 */
-    refGs = window.ZooPeda.refOf(view.rows.filter(function (r) { return !r.inactive && r.gs; }).map(function (r) { return gsAxes(r).list; }));   /* élève moyen parmi ceux du parcours GS */
+    var ref = null, refGs = null, date = Date.now();
+    ref = window.ZooPeda.refOf(view.rows.filter(function (r) { return !r.inactive && !r.gs && !r.ce1; }).map(function (r) { return calcAxes(r, date).list; }));   /* sans les absents ni les extrêmes */
+    var refCe1 = window.ZooPeda.refOf(view.rows.filter(function (r) { return !r.inactive && r.ce1; }).map(function (r) { return calcAxes(r, date).list; }));   /* élève moyen parmi ceux du parcours CE1 */
+    refGs = window.ZooPeda.refOf(view.rows.filter(function (r) { return !r.inactive && r.gs; }).map(function (r) { return gsAxes(r, date).list; }));   /* élève moyen parmi ceux du parcours GS */
     C2.pdfMake({ btn: btn, msgId: "calcMsg", wait: "Création de la fiche…", file: file,
       title: list.length > 1 ? "Fiches de calcul de « " + clsName + " »" : "Fiche de calcul de " + list[0].s.nickname,
       ok: "📄 " + (list.length > 1 ? list.length + " fiches de suivi pour « " + clsName + " »" : "Fiche de suivi de " + list[0].s.nickname) + " : le PDF s’ouvre (sinon, regardez dans vos téléchargements).",
-      build: function (doc) { list.forEach(function (r, i) { if (i) doc.addPage(); drawCalcFiche(doc, r, clsName, r.gs ? refGs : r.ce1 ? refCe1 : ref); }); } });
+      build: function (doc) { list.forEach(function (r, i) { if (i) doc.addPage(); drawCalcFiche(doc, r, clsName, r.gs ? refGs : r.ce1 ? refCe1 : ref, date); }); } });
   }
   function statusTxt(e) { var s = E.status(e); return s === "mastered" ? "⭐ maîtrisé" : s === "done" ? "✓ réussi" : s === "todo" ? "🕒 à travailler" : "pas encore commencé"; }
   function detailGrid(lv, ce1) {
@@ -846,7 +847,7 @@
     pickClass: function (id) {
       if (id !== view.classId) { view.classId = id; view.open = {}; view.filter = "all"; }
     },
-    _fiche: { draw: function (d, r, n, f) { drawCalcFiche(d, r, n, f); }, view: view },
+    _fiche: { draw: function (d, r, n, f) { drawCalcFiche(d, r, n, f, Date.now()); }, view: view },
     init: function (a) {
       if (document.getElementById("calc-teacher-css") || !E || !C.url) return;
       role = a && a.role === "admin" ? "admin" : "teacher"; css();

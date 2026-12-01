@@ -130,6 +130,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .w.err { background: var(--bad-bg); color: var(--bad); text-decoration: underline wavy; text-underline-offset: 6px; }
   .w.stop { box-shadow: inset 0 -5px 0 var(--ok); }
   .w.after { opacity: 0.3; }
+  .w.sugg { outline: 3px dashed #e08a00; outline-offset: -3px; background: #fff4e0; }
+  .rv-auto { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .rv-auto .hint { margin: 0; }
 
   .result { text-align: center; }
   .result .big { font-size: max(2.4rem, min(9vw, 3.4rem)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -194,20 +197,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .ticket .ico { font-size: 1.8rem; }
   .wheel-card { text-align: center; position: relative; }
   .wheel-pet { font-size: 3.4rem; line-height: 1; margin-bottom: 4px; }
-  .wheel-wrap { --size: min(78vw, 340px); position: relative; width: var(--size); margin: 38px auto 26px; }
-  .wheel { width: 100%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 6px var(--ink); will-change: transform; }
-  .wheel svg { display: block; width: 100%; height: 100%; }
-  .pointer { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); transform-origin: 50% 25%; transition: transform 0.06s; font-size: 2.6rem; line-height: 1; color: var(--ink); z-index: 3; }
-  .bulbs { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
-  .bulb { position: absolute; top: 50%; left: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #8a7a3a; transform: rotate(var(--a)) translateY(calc(var(--size) / -2 - 16px)); }
-  .wheel-wrap.spinning .bulb, .wheel-wrap.suspense .bulb, .wheel-wrap.win .bulb { background: #ffd54a; box-shadow: 0 0 8px #ffd54a; }
   .announce { position: absolute; top: -16px; right: -16px; bottom: -16px; left: -16px; z-index: 4; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px; background: #1b2433; color: #fff; box-shadow: 0 0 0 4px #f5c542; }
   .announce.good { background: #2b3f9a; }
   .announce.jackpot { background: linear-gradient(135deg, #ffe27a, #f5c542 45%, #f0904a); color: #1b2433; box-shadow: 0 0 0 6px #fff, 0 0 44px 10px #f5c542; }
   .ann-lead { font-size: 1.5rem; font-weight: 800; }
   .announce.jackpot .ann-lead { font-size: max(2.2rem, min(11vw, 3.4rem)); line-height: 1; }
-  .ann-emoji { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font-size: 2.4rem; line-height: 1.15; }
-  .ann-emoji .gold-coin { font-size: 2.1rem; }
   .ann-big { font-size: max(1.6rem, min(7.5vw, 2.4rem)); font-weight: 800; line-height: 1.1; }
   .ann-name { font-size: 1.2rem; font-weight: 600; }
   .big-btn { font-size: 1.3rem; padding: 16px 28px; }
@@ -215,15 +209,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .confetti { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; z-index: 50; }
   @media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
   @media (prefers-reduced-motion: no-preference) {
-    .wheel-wrap.spinning .bulb:nth-child(odd), .wheel-wrap.suspense .bulb:nth-child(odd) { animation: bulb-a 0.4s steps(1) infinite; }
-    .wheel-wrap.spinning .bulb:nth-child(even), .wheel-wrap.suspense .bulb:nth-child(even) { animation: bulb-b 0.4s steps(1) infinite; }
-    .wheel-wrap.win .bulb { animation: bulb-a 0.16s steps(1) infinite; }
-    @keyframes bulb-a { 0% { background: #ffd54a; box-shadow: 0 0 8px #ffd54a; } 50% { background: #8a7a3a; box-shadow: none; } }
-    @keyframes bulb-b { 0% { background: #8a7a3a; box-shadow: none; } 50% { background: #ffd54a; box-shadow: 0 0 8px #ffd54a; } }
     .announce:not([hidden]) { animation: ann-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1); }
-    .announce.jackpot:not([hidden]) { animation: ann-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1), ann-glow 0.7s ease-in-out 0.55s infinite alternate; }
+    .announce.jackpot:not([hidden]) { animation: ann-pop 0.42s ease-out; }
     @keyframes ann-pop { 0% { transform: scale(0.3) rotate(-6deg); opacity: 0; } 70% { transform: scale(1.08) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); } }
-    @keyframes ann-glow { from { box-shadow: 0 0 0 6px #fff, 0 0 30px 6px #f5c542; } to { box-shadow: 0 0 0 6px #fff, 0 0 60px 16px #ffd54a; } }
     .wheel-pet { animation: hop 0.8s ease 3; }
     .big-btn.pulse:not(:disabled) { animation: pulse 1.2s ease-in-out infinite; }
     @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
@@ -304,11 +292,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .ms-step small { display: block; font-size: .8rem; font-weight: 600; }
   .ms-step.done { background: #e6f8ec; border-color: #a9dfbd; color: #1f6b3a; }
   .ms-step.done .ms-n { border-color: #a9dfbd; }
-  .reading-alert { display: block; width: 100%; margin: 10px 0 0; min-height: 44px; color: #fff; background: #a62337; border: 2px solid #ffb4bf; font-weight: 800; }
-  @media (prefers-reduced-motion: no-preference) {
-    .reading-alert { animation: reading-alert-pulse 2.5s ease-in-out infinite; }
-    @keyframes reading-alert-pulse { 50% { box-shadow: 0 0 0 5px rgba(225, 60, 88, .35); } }
-  }
   .ms-medal { width: 100%; margin: 0; text-align: left; cursor: pointer; background: #fff7e0; border: 2px dashed #e0a500; color: #6b4700; font-family: inherit; box-shadow: none; }
   .ms-medal .ms-n { border-color: #e0a500; }
   .home-next .ms-n { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-right: 10px; border-radius: 50%; background: #fff; color: #333; font-size: .95rem; text-shadow: none; vertical-align: middle; }
@@ -724,7 +707,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   body.mode-student .zoo-top-stat.zoo-top-gold strong { color: #ffdc51; }
   body.mode-student .zoo-top-stat .gold-coin { display: inline-block; width: 25px; height: 25px; flex-shrink: 0; }
   body.mode-student #panel-left .pcard.stats > .stat { display: none; }
-  body.mode-student #panel-left .pcard.stats:has(#btn-panel-wheel[hidden]) { display: none; }
   @media (max-width: 1000px) {
     body.mode-student header .zoo-hero { padding-right: 265px; }
     body.mode-student header .zoo-hero-art { display: none; }
@@ -1088,13 +1070,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   body.path-write, .go-yellow { --go1: #ffe14d; --go2: #f5b800; --go-bd: #b88700; --go-glow: 245, 184, 0; --go-glow2: 255, 205, 40; --go-pale: #fffbe6; }
   .go-green { --go1: #3ddc77; --go2: #16a34a; --go-bd: #15803d; --go-glow: 22, 163, 74; --go-glow2: 34, 197, 94; --go-pale: #effcf3; }
   .go-next, body.mode-student #btn-open:not(:disabled), body.mode-student #btn-start:not(:disabled), body.mode-student #btn-validate, body.mode-student #btn-save,
-  body.mode-student #btn-spin:not(:disabled), body.mode-student #btn-wheel-done, body.mode-student #btn-panel-wheel {
+  body.mode-student #btn-wheel-done, body.mode-student #btn-panel-wheel {
     background: linear-gradient(135deg, var(--go1), var(--go2)) !important; color: #fff !important; border-color: var(--go-bd) !important;
     text-shadow: 0 1px 2px rgba(0, 0, 0, .25); animation: go-pulse 1.4s ease-in-out infinite;
   }
   /* Parcours jaune (dictée) : texte foncé, le blanc serait illisible sur du jaune */
   body.path-write .go-next, .go-yellow.go-next, body.path-write.mode-student #btn-open:not(:disabled), body.path-write.mode-student #btn-start:not(:disabled), body.path-write.mode-student #btn-validate, body.path-write.mode-student #btn-save,
-  body.path-write.mode-student #btn-spin:not(:disabled), body.path-write.mode-student #btn-wheel-done, body.path-write.mode-student #btn-panel-wheel { color: #3d2c00 !important; text-shadow: none; }
+  body.path-write.mode-student #btn-wheel-done, body.path-write.mode-student #btn-panel-wheel { color: #3d2c00 !important; text-shadow: none; }
   body.path-write .zoo-card .go-badge, .go-yellow .go-badge { color: #3d2c00; }
   .go-next:disabled { animation: none; opacity: .6; }
   .go-next.go-calm { animation: none; opacity: .8; }   /* l'autre parcours, visible mais calme */
@@ -1248,7 +1230,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     #v-roue .wheel-pet { display: none; }
     #v-roue #wheel-title { margin: 0 0 4px; font-size: 1.25rem; }
     #v-roue #wheel-msg { margin: 0; font-size: 1rem; }
-    #v-roue .wheel-wrap { --size: min(78vw, 340px, max(180px, calc(100dvh - 330px))); margin: 26px auto 16px; }
     #v-roue .row { margin-top: 0; }
   }
   /* Salle de jeux : en-tête compact et symboles des récompenses */
@@ -1327,11 +1308,39 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 .vocab-answer .vocab-picture{font-size:1.75rem;font-size:max(1.35rem, min(6vw, 3rem));white-space:nowrap}
 .vocab-answer.vocab-correct{outline:3px solid #18865b;opacity:1}
 .vocab-feedback{min-height:1.4em}
+
+/* La galerie privilégie la capture et le titre lisible sur un petit écran. */
+.arcade-gallery { background: #fbf5e8; color: #164735; border: 1px solid #e7dcc8; border-radius: 20px; padding: 16px; max-width: 1000px; margin: 0 auto; }
+.gallery-top, .gallery-balances, .gallery-extras { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.gallery-top { justify-content: space-between; }
+.gallery-balances { justify-content: flex-end; }
+.gallery-pill, .arcade-price { display: inline-flex; align-items: center; gap: 4px; border-radius: 20px; font-weight: 800; }
+.gallery-pill { padding: 5px 8px; border: 1px solid #c4cfae; background: #fffaf0; font-size: .88rem; }
+.gallery-back { border: 0; border-radius: 50%; height: 44px; width: 44px; background: #e5ebd6; color: #164735; font-size: 1.45rem; }
+.gallery-title { text-align: center; color: inherit; font: 700 clamp(1.75rem, 6vw, 2.75rem)/1.1 Fredoka, system-ui, sans-serif; margin: 18px 0; }
+.gallery-hint { text-align: center; margin: 0 0 12px; font-size: .88rem; }
+.gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.arcade-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; border: 1px solid #e1d6bd; padding: 0 0 9px; border-radius: 15px; overflow: hidden; background: #fffaf0; color: #164735; font: inherit; text-align: center; min-width: 0; box-shadow: none; }
+.arcade-tile img { display: block; width: 100%; height: auto; background: #e5ebd6; }
+.arcade-name { font: 650 1rem/1.2 Fredoka, system-ui, sans-serif; padding: 0 6px; margin-top: 3px; }
+.arcade-price, .arcade-action { padding: 4px 8px; font-weight: 800; font-size: .86rem; }
+.arcade-price { background: #f4e8c8; }
+.arcade-action { border-radius: 16px; background: #e5ebd6; }
+.arcade-tile:disabled { opacity: 1; cursor: default; }
+.arcade-tile:disabled .arcade-action { color: #445448; background: #ecece2; }
+.arcade-tile:focus, .gallery-back:focus { outline: 3px solid #31735a; outline-offset: 2px; }
+.gallery-extras { justify-content: center; margin-top: 15px; }
+@media (max-width: 650px) {
+  .arcade-gallery { padding: 10px; }
+  .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+}
 </style>
 <style>
 .exercise-preview-mode header,.exercise-preview-mode #panel-left,.exercise-preview-mode #panel-right,.exercise-preview-mode #bottom-nav,.exercise-preview-mode #nav{display:none!important}
 .exercise-preview-mode #layout{grid-template-columns:minmax(0,1fr)!important}
-</style></head>
+</style><link rel="stylesheet" href="reward-wheel.css?v=1">
+<script src="reward-wheel.js?v=1"></script>
+</head>
 <body>
 <main>
   <header>
@@ -1368,7 +1377,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
           <button type="button" class="ghost-sm" id="btn-back-teacher" hidden>Retour au maître(sse)</button>
         </div>
       </div>
-      <div class="pcard stats">
+      <div class="pcard stats" id="panel-wheel-card" hidden>
         <div class="stat needs-reward" id="st-coins" role="img"><span class="gold-coin" aria-hidden="true"></span><span id="pl-coins">0</span></div>
         <div class="stat needs-reward" id="st-games" role="img"><span class="sym" aria-hidden="true">🎮</span><span id="pl-games">0</span></div>
         <div class="stat" id="st-level" role="img"><span class="sym" aria-hidden="true">📚</span><span id="pl-level">N0</span></div>
@@ -1523,12 +1532,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
           <button type="button" class="primary go-next" id="btn-again" hidden>🔁 Je recommence</button>
           <button type="button" class="secondary" id="btn-discard">Ne pas enregistrer</button>
         </div>
-        <div id="r-reading-reminder"></div>
       </div>
       <div class="card result" id="rec-done" hidden>
         <div class="big-emoji" aria-hidden="true">🎧</div>
-        <p class="msg">Bravo ! Ta lecture est enregistrée.</p>
-        <p class="muted">Le maître(sse) va l’écouter. Tu auras ton score dès qu’il ou elle l’aura fait.</p>
+        <p class="msg" id="rec-done-msg">Bravo ! Ta lecture est enregistrée.</p>
+        <p class="muted" id="rec-done-detail">Le maître(sse) va l’écouter. Tu auras ton score dès qu’il ou elle l’aura fait.</p>
         <button type="button" class="primary go-next" id="btn-rec-back">Continuer ➜</button>
       </div>
     </div>
@@ -1586,20 +1594,18 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     <div class="card wheel-card">
       <div class="wheel-pet" id="wheel-pet" aria-hidden="true" hidden></div>
       <h2 id="wheel-title">La roue des récompenses</h2>
-      <p class="instruction" id="wheel-msg" role="status">Touche le bouton pour lancer la roue !</p>
-      <div class="wheel-wrap" id="wheel-wrap">
-        <div class="bulbs" id="bulbs" aria-hidden="true"></div>
-        <div class="pointer" id="pointer" aria-hidden="true">▼</div>
-        <div class="wheel" id="wheel"></div>
-        <div class="announce" id="announce" aria-hidden="true" hidden>
+      <p class="instruction" id="wheel-msg" role="status">Touche le centre pour faire tourner la roue !</p>
+      <div class="reward-wheel-stage" id="wheel-wrap">
+        <div class="reward-wheel-pointer" aria-hidden="true">▼</div>
+        <div class="reward-wheel-disc" id="wheel"></div>
+        <button type="button" class="reward-wheel-hub" id="btn-spin" aria-label="Tourner la roue">Tourner</button>
+      </div>
+        <div class="announce wheel-reveal" id="announce" aria-hidden="true" hidden>
           <div class="ann-lead" id="ann-lead"></div>
-          <div class="ann-emoji" id="ann-emoji"></div>
           <div class="ann-big" id="ann-big"></div>
           <div class="ann-name" id="ann-name"></div>
         </div>
-      </div>
       <div class="row" style="justify-content:center">
-        <button type="button" class="primary big-btn pulse" id="btn-spin">Lancer la roue</button>
         <button type="button" class="secondary big-btn" id="btn-wheel-done" hidden>Continuer</button>
       </div>
     </div>
@@ -1817,7 +1823,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 </main>
 <div class="toast" id="toast" role="status"></div>
 
-<script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){if(/[?&]apercu=1(&|$)/.test(location.search))return;var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;/* Connexion élève : le jeton arrive aussi dans l’adresse (#zt=…) pour les appareils qui ne gardent pas sessionStorage d’une page à l’autre (application ajoutée à l’écran d’accueil) ; on le range puis on l’efface de l’adresse */var hm=location.hash.match(/[#&]zt=([0-9a-f]{64})/);if(hm&&!d){window.ZOO_HASH_TOKEN=hm[1];try{sessionStorage.setItem("zoo_student_token",hm[1])}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=28"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script><script src="vendor/supabase-lite.js?v=1"><\/script>');})();</script>
+<script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){if(/[?&]apercu=1(&|$)/.test(location.search))return;var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;/* Connexion élève : le jeton arrive aussi dans l’adresse (#zt=…) pour les appareils qui ne gardent pas sessionStorage d’une page à l’autre (application ajoutée à l’écran d’accueil) ; on le range puis on l’efface de l’adresse */var hm=location.hash.match(/[#&]zt=([0-9a-f]{64})/);if(hm&&!d){window.ZOO_HASH_TOKEN=hm[1];try{sessionStorage.setItem("zoo_student_token",hm[1])}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script><script src="vendor/supabase-lite.js?v=1"><\/script>');})();</script>
 <script src="profils.js?v=2"></script>
 <script>/* Filet de sécurité : si on ouvre la démo sur un appareil qui a déjà servi à un élève (profil « Qui es-tu ? » mémorisé), un écran demande d'abord « Tu es élève ? » (un élève en autonomie arrivait ici par erreur et croyait être dans sa classe). Enseignants et visiteurs : un seul bouton pour continuer. */
 (function(){
@@ -1840,12 +1846,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=6"></script>
-<script src="gs-data.js?v=6"></script>
-<script src="gs-lecture.js?v=6"></script>
-<script src="vocabulaire.js?v=4"></script>
+<script src="exo-data.js?v=8"></script>
+<script src="gs-data.js?v=8"></script>
+<script src="gs-lecture.js?v=9"></script>
+<script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
+<script src="aide-ecoute.js?v=2"></script>
 <script>/* Anciens iPad (iOS 12 et avant) : le navigateur ne connaît pas les événements « pointer » → les jeux au doigt (Serpent, Oiseau, Tuiles, Tour, Safari) ne réagissaient pas. On les traduit en événements tactiles (ou souris sur un vieil ordinateur). Rien ne change sur les appareils récents. */
 (function () {
   if (window.PointerEvent || !window.EventTarget) return;
@@ -2283,6 +2290,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     lock: true,
     reward: true,
     sfx: true,
+    aideEcoute: false, /* essai de l’aide automatique à l’écoute (aide-ecoute.js), activé par l’admin seulement */
     pinChange: true,   /* l’élève peut changer son code secret : réglage du maître(sse), lu à la connexion */
     music: true,   /* musique de la salle de jeux : réglage du maître(sse), lu à la connexion */
     allowRec: false,  /* décochée par défaut ; le maître(sse) peut l’activer (réglages péda) */
@@ -2291,12 +2299,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     wheels: [],
     playLog: [],
     maxPlays: 6,
-    shop: { packPrice: 10, wheelPrice: 7, rewards: [] },
+    shop: { packPrice: 10, wheelPrice: 7, gamePrice: 3, rewards: [] },
     vouchers: [],
     teacher: null,
     hi: {},
     hiv: 2,
     reviews: [],
+    readOnce: {},
+    phonemeStarted: {}, phonemePlan: {}, phonemeCatalog: [],
     notes: [],
     evos: [],   /* scènes d’évolution en attente (lecture notée plus tard par le maître) */
     listen: {},
@@ -2359,6 +2369,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
           var c = data.hi[k] && data.hi[k].count;
           if (c) ["best", "last"].forEach(function (f) { if (typeof c[f] === "number" && c[f] <= 6) c[f] = c[f] > 0 ? c[f] * 1000 - 999 : 0; });
         });
+        if (d.readOnce && typeof d.readOnce === "object") data.readOnce = d.readOnce;
         if (Array.isArray(d.reviews)) data.reviews = d.reviews;
         if (Array.isArray(d.notes)) data.notes = d.notes;
         if (Array.isArray(d.evos)) data.evos = d.evos;
@@ -2414,6 +2425,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       wheels:data.wheels.filter(function(x){return x.sid===sid}),
       playLog:data.playLog.filter(function(x){return x.sid===sid}),
       hi:data.hi[sid]||{}, vouchers:data.vouchers.filter(function(x){return x.sid===sid}),
+      readOnce:data.readOnce[sid]||{},
+      phonemeStarted:data.phonemeStarted[sid]||{}, phonemePlan:data.phonemePlan[sid]||{},
       reviews:data.reviews.filter(function(x){return x.sid===sid}),
       listen:data.listen[sid]||{},
       dictee:data.dictee[sid]||{},
@@ -2426,6 +2439,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       evos:data.evos.filter(function(x){return x.sid===sid}),
       avatar:(studentById(sid)||{}).avatar||null,
       avatarStyle:(studentById(sid)||{}).avatarStyle||null,
+      arcadeUnlocked:arcadeUnlocks(sid),
       selSound:data.sel.sound||null, selKind:data.sel.kind||"s",
       shop:data.shop, maxPlays:data.maxPlays, reward:data.reward, sfx:data.sfx };
   }
@@ -2494,7 +2508,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Cadeau du maître(sse) : pièces en attente sur le serveur, récupérées ici sans conflit de sauvegarde */
   var giftsChecking = false, giftsChecked = 0;
   async function claimGifts(force) {
-    if(!cloudToken||!cloudStudentId||cloudConflict||giftsChecking||(!force&&Date.now()-giftsChecked<10000))return;
+    if(!cloudToken||!cloudStudentId||cloudConflict||giftsChecking||arcadePurchase||(!force&&Date.now()-giftsChecked<10000))return;
     giftsChecking=true;giftsChecked=Date.now();
     try{
       if(!(await cloudSettle()))return;
@@ -2506,6 +2520,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         data.coins[cloudStudentId]=Number(r.coins)||0;
         renderPanels();
         showGift(n);
+        if (!$("v-jeux").hidden) renderJeux();
       }
       /* Parties de jeu gagnées à la roue du Zoo de Calcul : elles attendent sur le serveur (pending_credits) comme les pièces */
       try{
@@ -2516,6 +2531,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
           cloudVersion=Number(cr.version);
           data.credits[cloudStudentId]=Number(cr.credits)||0;
           renderPanels();
+          if (!$("v-jeux").hidden) renderJeux();
           toast("🎮 Tu as gagné "+cr.claimed+(cr.claimed>1?" parties de jeu":" partie de jeu")+" !");
         }
       }catch(e2){
@@ -2608,6 +2624,47 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function hasContent(sound, kind) { return parseItems(contentOf(sound, kind)).words.length > 0; }
   /* Mots que l'élève sait écrire à ce stade : seulement ceux dont tous les graphèmes sont déjà enseignés (ordre des sons de l'enseignant) */
   function wordsOf(id) { return ZooExo.wordsFor(id, data.sounds.map(function (s) { return s.id; })); }
+  function markPhonemeStarted(sid, id) {
+    if (previewMode || !sid || !id || !soundById(id)) return;
+    var started = data.phonemeStarted[sid] || (data.phonemeStarted[sid] = {});
+    if (!started[id]) { started[id] = true; save(); }
+  }
+  function applyPhonemeOrder(settings, sid) {
+    var saved = settings.sounds, catalog = Array.isArray(saved) && saved.length
+      ? withVoy2(saved.filter(function (sound) { return sound && typeof sound.id === "string" && typeof sound.label === "string"; }))
+      : defaultSounds();
+    var active = catalog.filter(function (sound) { return !sound.retired; });
+    var changed = JSON.stringify(catalog) !== JSON.stringify(data.phonemeCatalog);
+    data.phonemeCatalog = catalog;
+    data.sounds = active;
+    var plan = data.phonemePlan[sid] || {};
+    var worked = ZooExo.workedSounds(cloudSnapshot()), past = false, next = {};
+    for (var i = active.length - 1; i >= 0; i--) {
+      var sound = active[i], since = Number(sound.since), stored = plan[sound.id];
+      if (since > 0) next[sound.id] = stored && stored[0] === since ? stored : [since, past];
+      if (worked[sound.id]) past = true;
+    }
+    if (JSON.stringify(next) !== JSON.stringify(plan)) { data.phonemePlan[sid] = next; save(); }
+    if (!soundById(data.sel.sound)) applySuggestion();
+    return changed;
+  }
+  function phonemeSkipped(sid, id) {
+    var entry = (data.phonemePlan[sid] || {})[id];
+    return !!(entry && entry[1]);
+  }
+  var phonemeRefresh = null, phonemeChecked = 0;
+  function refreshPhonemeOrder(force) {
+    if (!cloudToken || !cloudStudentId || previewMode) return Promise.resolve(false);
+    if (phonemeRefresh) return phonemeRefresh;
+    if (!force && Date.now() - phonemeChecked < 15000) return Promise.resolve(false);
+    phonemeChecked = Date.now();
+    phonemeRefresh = Promise.resolve(cloudClient.rpc("student_get_teacher_settings", { p_token: cloudToken })).then(function (response) {
+      if (response.error || !response.data || $("v-home").hidden) return false;
+      if (response.data.texts && typeof response.data.texts === "object") data.texts = response.data.texts;
+      return applyPhonemeOrder(response.data, cloudStudentId);
+    }).catch(function () { return false; }).then(function (changed) { phonemeRefresh = null; return changed; });
+    return phonemeRefresh;
+  }
   function soundById(id) { return data.sounds.filter(function (s) { return s.id === id; })[0] || null; }
   function studentById(id) { return data.students.filter(function (s) { return s.id === id; })[0] || null; }
   function missingTag(s, kind) {
@@ -2633,7 +2690,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     data.results.forEach(function (r) { if (r.sid === sid && r.sound === sound && r.k === kind && r.src === "train" && !r.short && (m === null || r.mclm > m)) m = r.mclm; });
     return m;
   }
-  function isPassed(sid, sound, kind) { if (isValid(sid, sound, kind)) return true; var b = bestTrain(sid, sound, kind); return b !== null && b >= data.thr[kind]; }
+  function readOnce(sid, sound, kind) { return !!(data.readOnce[sid] || {})[sound + ":" + kind]; }
+  function isPassed(sid, sound, kind) { if (readOnce(sid, sound, kind) || isValid(sid, sound, kind)) return true; var b = bestTrain(sid, sound, kind); return b !== null && b >= data.thr[kind]; }
   /* ⭐ étoile = niveau réussi en ENTRAÎNEMENT ; 🏅 médaille (isValid) = niveau réussi en ÉVALUATION. Les deux sont indépendants : une médaille ne vaut jamais une étoile.
      isPassed (l'un OU l'autre) ne sert qu'à choisir « quoi faire ensuite » : un niveau déjà réussi n'est pas reproposé. */
   function isTrained(sid, sound, kind) { var b = bestTrain(sid, sound, kind); return b !== null && b >= data.thr[kind]; }
@@ -2652,8 +2710,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Médaille = lecture ENREGISTRÉE avec le code du maître(sse), puis écoutée par lui (décidé le 17/11/2026, jalon 4).
      Une lecture envoyée (en attente d'écoute) suffit pour avancer ; au plus REC_PENDING_MAX lectures en attente par élève. */
   var REC_PENDING_MAX = 4;
-  function recCount(sid) { return data.reviews.filter(function (r) { return r.sid === sid; }).length; }
-  function recPending(sid, sound) { return data.reviews.some(function (r) { return r.sid === sid && r.sound === sound; }); }
+  function recCount(sid) { return data.reviews.filter(function (r) { return r.sid === sid && !r.single; }).length; }
+  function recPending(sid, sound) { return data.reviews.some(function (r) { return r.sid === sid && r.sound === sound && !r.single; }); }
   function soundSent(sid, sound) { return soundCertified(sid, sound) || recPending(sid, sound); }
   /* un son où l'élève a déjà un résultat (entraînement ou évaluation) reste ouvert : personne n'est re-bloqué en cours de route */
   function hasAnyResult(sid, sound) {
@@ -2665,7 +2723,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return idx > 0 ? av[idx - 1] : null;
   }
   function readingReady(sid, sound) {
-    return soundSent(sid, sound) || KINDS.every(function (k) {
+    return phonemeSkipped(sid, sound) || soundSent(sid, sound) || KINDS.every(function (k) {
       return !hasContent(sound, k.k) || isPassed(sid, sound, k.k);
     });
   }
@@ -2679,12 +2737,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function nextStep(sid) {
     var st = stepsList();
     for (var i = 0; i < st.length; i++) {
-      if (isUnlocked(sid, st[i].sound) && !isPassed(sid, st[i].sound, st[i].kind)) return st[i];
+      if (!phonemeSkipped(sid, st[i].sound) && isUnlocked(sid, st[i].sound) && !isPassed(sid, st[i].sound, st[i].kind)) return st[i];
     }
     return null;
   }
   /* Plus rien à travailler dans les sons ouverts, mais des étapes restent à faire certifier (la suite attend une évaluation) */
-  function evalWaiting(sid) { return !nextStep(sid) && stepsList().some(function (x) { return !isValid(sid, x.sound, x.kind); }); }
+  function evalWaiting(sid) { return !nextStep(sid) && stepsList().some(function (x) { return !readOnce(sid, x.sound, x.kind) && !isValid(sid, x.sound, x.kind); }); }
   /* Niveau N = rang (à partir de 1) de l'étape certifiée la plus haute ; les entraînements ne comptent pas */
   function readLevel(sid) {
     var lv = 0; stepsList().forEach(function (x, i) { if (isValid(sid, x.sound, x.kind)) lv = i + 1; });
@@ -2797,6 +2855,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function stopEverything() {
     if (S.timerId) { clearInterval(S.timerId); S.timerId = null; }
+    if (S.singleRun) { S.singleRun = null; abortRecording(); }
     S.phase = "idle"; current = null; setReadingFocus("idle");
     $("session").hidden = true; $("setup").hidden = false;
     stopGame(); wheelCleanup(); abortRecording(); listenStop();
@@ -2834,6 +2893,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (STUDENT_VIEWS.indexOf(v) >= 0 && ses.role !== "student") v = "login";
     if (TEACHER_VIEWS.indexOf(v) >= 0 && ses.role !== "teacher" && !(v === "ecoute" && ses.role === "student")) v = "login";
     if (v !== "ecoute") ses.ear = false;
+    if (v !== "lecture" && S.singleRun) { leaveSession(false); }
     if (v !== "lecture" && !ses.viaTeacher) { ses.unlocked = false; ses.evalTarget = null; }
     if (v !== "jeu") { stopGame(); gameFullscreen(false); if (G.remed) { G.remed = false; $("game-back").textContent = "Retour aux jeux"; } }
     closeGameResult();
@@ -3040,7 +3100,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!sound || !kind) return;
     data.sel.sid = ses.sid; data.sel.sound = sound; data.sel.kind = kind; save();
     ses.goal = goal; LR.goal = goal; LR.picked = true;
-    if (goal === "train") { ses.mode = "live"; $("btn-open").disabled = false; $("btn-open").click(); }
+    if (goal === "train" || goal === "mission") { ses.mode = "live"; $("btn-open").disabled = false; $("btn-open").click(); }
     else renderSetup();
   }
   function renderLireMenu(sid) {
@@ -3313,7 +3373,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function setInstruction() {
     if (S.rec) {
       var tr = "";
-      if (S.phase === "ready") tr = "Au signal, touche Démarrer : le micro s’allume. Lis à voix haute.";
+      if (S.phase === "ready") tr = S.single ? "Touche Démarrer, puis lis à voix haute." : "Au signal, touche Démarrer : le micro s’allume. Lis à voix haute.";
       if (S.phase === "running") tr = "Lis à voix haute. Touche « J’ai fini » quand tu as terminé.";
       if (S.phase === "saving") tr = "J’enregistre ta lecture…";
       $("instruction").textContent = tr;
@@ -3379,7 +3439,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!studentById(sid) || !soundById(sound) || !items.words.length) return;
     S.sid = sid; S.sound = sound; S.kind = kind; S.words = items.words; S.breaks = items.breaks;
     S.errs = {}; S.endIdx = -1; S.elapsed = 0; S.mode = "end";
-    S.rec = ses.role === "student" && ses.goal === "eval" && ses.mode === "rec" && !ses.viaTeacher;
+    S.single = ses.role === "student" && ses.goal === "mission" && !ses.viaTeacher;
+    S.rec = S.single || ses.role === "student" && ses.goal === "eval" && ses.mode === "rec" && !ses.viaTeacher;
     S.train = ses.role === "student" && ses.goal === "train" && !ses.viaTeacher;
     $("btn-finished").textContent = S.train ? "✅ J’ai tout lu" : S.rec || ses.role === "student" ? "✅ J’ai fini" : "Terminé";
     $("btn-stop").textContent = S.train ? "Je n’ai pas tout lu" : "Arrêter";
@@ -3401,6 +3462,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   });
 
   $("btn-start").addEventListener("click", function () {
+    markPhonemeStarted(S.sid, S.sound);
+    if (S.single) { startSingleReading(); return; }
     if (S.rec) { startRecordedRun(); return; }
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -3449,7 +3512,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   });
   $("btn-validate").addEventListener("click", function () { if (S.endIdx >= 0) showResult(); });
   $("btn-back").addEventListener("click", function () {
-    if (S.train) { leaveSession(false); show("home"); }
+    if (S.train || S.single) { leaveSession(false); show("home"); }
     else leaveSession(false);
   });
 
@@ -3542,7 +3605,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     badge.className = "badge" + (ok ? " ok" : "");
     $("btn-save").textContent = S.train ? "Enregistrer mon entraînement" : "Enregistrer";
     $("btn-save").hidden = false; $("btn-again").hidden = true; $("btn-discard").hidden = false; $("btn-discard").textContent = "Ne pas enregistrer";
-    $("r-reading-reminder").textContent = "";
     $("btn-save").classList.remove("go-next");
     renderResultPet(mclm, ok);
     /* L’entraînement est sauvegardé ; la mission décide de la suite, y compris pour la médaille. */
@@ -3554,8 +3616,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       $("btn-save").classList.toggle("go-next", ok);
       $("btn-again").hidden = ok;
       $("btn-discard").hidden = ok; $("btn-discard").textContent = "← Ma mission";
-      var reminder = readingReminder(S.sid, true);
-      if (reminder) $("r-reading-reminder").appendChild(reminder);
       if (ok) $("r-msg").textContent = wasPassed ? "Bravo pour ta lecture !" : "Bravo, tu as gagné une étoile ⭐ !";
       renderPanels();
     }
@@ -4195,6 +4255,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     $("st-games").setAttribute("aria-label", nb(cr, "partie de jeu", "parties de jeu")); $("st-games").title = "Parties de jeu";
     var wb = $("btn-panel-wheel");
     wb.hidden = !(data.reward && pw > 0);
+    $("panel-wheel-card").hidden = wb.hidden;
     wb.textContent = pw > 1 ? "Lancer la roue (" + pw + ")" : "Lancer la roue";
     var pms = mission(sid);
     if (window.ZooGS && ZooGS.track(sid, "lecture") === "gs") $("pr-next").textContent = "les lettres"; else
@@ -4256,7 +4317,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function listenUnlocked(sid, id) {
     if (!data.lock) return true;
     var p = listenPrev(id);
-    if (p && !listenDone(sid, p.id) && !soundCertified(sid, p.id)) return false;   /* un son déjà médaillé 🏅 en lecture ne bloque pas la suite */
+    if (p && !phonemeSkipped(sid, p.id) && !listenDone(sid, p.id) && !soundCertified(sid, p.id)) return false;   /* un son déjà médaillé 🏅 en lecture ne bloque pas la suite */
     /* pas plus de 2 sons d’avance sur les entraînements de lecture (aussi dans « Mes cartes ») ; un son déjà commencé ou réussi reste ouvert */
     return aheadOK(sid, id) || listenDone(sid, id) || (listenMine(sid).passes[id] || 0) > 0;
   }
@@ -4512,7 +4573,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     if (window.ZooAudio) ZooAudio.stop();
   }
-  function listenSpeak(text, onEnd) {
+  function listenSpeak(text, onEnd, gesture) {
     try {
       if (window.ZooAudio) ZooAudio.stop();
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { if (onEnd) onEnd(); return; }
@@ -4527,10 +4588,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (fr) u.voice = fr;
       var mine = ++LS_SEQ;
       window.speechSynthesis.cancel();
-      setTimeout(function () {
-        if (mine !== LS_SEQ) return;   // une demande plus récente (ou un arrêt) a pris la place
+      function play() {
+        if (mine !== LS_SEQ) return;
         try { window.speechSynthesis.speak(u); } catch (e) { if (onEnd) onEnd(); }
-      }, 90);
+      }
+      if (gesture) play(); else setTimeout(play, 90);
     } catch (e) { if (onEnd) onEnd(); }
   }
   /* Voyelles é / è : quand l’élève se trompe, une phrase et une image pour retenir l’accent (fusée qui monte, flèche qui tombe) */
@@ -4643,6 +4705,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       ? (my.words.length ? my.words.map(listenCustomItem) : wordsOf(soundId).map(wordItem))
       : (my.syl.length ? my.syl.map(listenCustomItem) : (listenSylItems(sid, sound) || listenItems(sound))));
     if (!sound || !items.length) { if (previewMode) previewMessage("Aucun exercice pour ce son et ce contenu."); else toast("Ce son n’a pas encore d’exercice."); return; }
+    markPhonemeStarted(sid, soundId);
     listenClear();
     LS.run = { sid: sid, sound: sound, items: items, order: [], n: 0, failed: 0, q: null };
     for (var i = 0; i < data.listenCfg.questions; i++) {
@@ -4846,7 +4909,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function dicteeUnlocked(sid, id) {
     if (!data.lock) return true;
     var p = listenPrev(id);
-    if (p && !dicteeDone(sid, p.id) && !soundCertified(sid, p.id)) return false;
+    if (p && !phonemeSkipped(sid, p.id) && !dicteeDone(sid, p.id) && !soundCertified(sid, p.id)) return false;
     return aheadOK(sid, id) || dicteeDone(sid, id) || (dicteeMine(sid).passes[id] || 0) > 0;
   }
   function dicteeLevel(sid) { return listenSounds().filter(function (s) { return dicteeDone(sid, s.id); }).length; }
@@ -4863,12 +4926,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function phonoMine(sid) { if (!data.phono[sid]) data.phono[sid] = listenClean(null); return data.phono[sid]; }
   function phonoDone(sid, id) { var P = phonoMine(sid); return !!P.done[id] || (P.passes[id] || 0) >= 1; }
   /* Un son a son étape « J’entends » s’il a des images, et si aucun son placé avant lui dans l’ordre de l’enseignant ne fait déjà entendre la même chose (en après an, ph après f…) */
-  function phonoHas(id) {
-    var k = phonoKey(id);
-    if (!k || LISTEN_SKIP[id]) return false;
-    for (var i = 0; i < data.sounds.length; i++) { if (data.sounds[i].id === id) return true; if (phonoKey(data.sounds[i].id) === k) return false; }
-    return true;
-  }
+  function phonoHas(id) { return ZooExo.phonoOffered(id, data.sounds); }
   /* ce que la voix dit du son (« on », « feu »…) — nom distinct de phonoSay plus bas (deux fonctions du même nom : la 2e écrasait la 1re, d’où « le son undefined ») */
   function phonoName(id) { var t = (ZooExo.PHONO_SOUNDS || {})[id]; return t ? t.map(function (x) { return x[1]; }).join(", ") : id; }
   function phonoClear() { PH.timers.forEach(clearTimeout); PH.timers = []; }
@@ -4893,6 +4951,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function phonoStart(sid, soundId) {
     var sound = soundById(soundId), items = sound ? phonoBuild(soundId, PHONO_N) : [];
     if (!sound || !items.length) { toast("Ce son n’a pas encore d’exercice."); goTo("home"); return; }
+    markPhonemeStarted(sid, soundId);
     phonoClear();
     PH.run = { sid: sid, sound: sound, items: items, n: 0, failed: 0, q: null };
     listenFocus(true);
@@ -5070,6 +5129,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function comprStart(sid, soundId) {
     var sound = soundById(soundId), boards = sound ? ZooExo.comprBuild(soundId, comprOrder(), COMPR_BOARDS, COMPR_SIZE, comprCustom) : [];
     if (!sound || !boards.length) { toast("Ce son n’a pas encore d’exercice."); goTo("home"); return; }
+    markPhonemeStarted(sid, soundId);
     comprClear();
     CP.run = { sid: sid, sound: sound, boards: boards, n: 0, failed: 0, q: null, said: false };
     listenFocus(true);
@@ -5221,12 +5281,17 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return sons.length ? { type: a.type, sons: sons, pair: null, ts: Number(a.ts) } : null;
   }
   function remedClean(o) {
-    var r = { ts: 0, done: {}, ok: 0, tries: 0, hist: [], vocabCompleted: {}, vocabReview: ZooVocabulary.reviewHistory(o), individualDone: 0 };
+    var r = { ts: 0, done: {}, ok: 0, tries: 0, hist: [], vocabCompleted: {}, vocabWords: {}, vocabReview: ZooVocabulary.reviewHistory(o), individualDone: 0 };
     if (!o || typeof o !== "object") return r;
     r.ts = Number(o.ts) || 0; r.ok = Number(o.ok) || 0; r.individualDone = Number(o.individualDone) || 0; r.tries = listenInt(o.tries, 0, 99999, 0);
     if (o.done && typeof o.done === "object") Object.keys(o.done).slice(0, 10).forEach(function (k) { if (o.done[k]) r.done[k] = 1; });
     if (o.vocabCompleted && typeof o.vocabCompleted === "object") Object.keys(o.vocabCompleted).forEach(function (id) {
       if (/^[0-9a-f-]{36}$/.test(id) && o.vocabCompleted[id]) r.vocabCompleted[id] = 1;
+    });
+    Object.keys(o.vocabWords || {}).forEach(function (id) {
+      if (/^[0-9a-f-]{36}$/.test(id) && Array.isArray(o.vocabWords[id])) {
+        r.vocabWords[id] = o.vocabWords[id].filter(function (word) { return typeof word === "string"; }).slice(0, 18);
+      }
     });
     if (Array.isArray(o.hist)) r.hist = o.hist.filter(function (h) { return h && typeof h === "object" && REMED_NAMES[h.type]; }).slice(0, 10);
     return r;
@@ -5259,7 +5324,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!a) return null;
     if (R.ts !== a.ts) { R.ts = a.ts; R.done = {}; R.ok = 0; R.tries = 0; }   /* nouvel exercice donné */
     if (R.ok) return null;
-    var keys = a.type === "tiles" ? ["tiles"] : a.type === "vocabulaire"
+    var keys = a.type === "tiles" ? (a.pair.some(function (id) { return data.phonemeCatalog.some(function (sound) { return sound.id === id && sound.retired; }); }) ? [] : ["tiles"]) : a.type === "vocabulaire"
       ? ZooVocabulary.blocks(ZooVocabulary.get(a.corpus)).map(function (_, i) { return "v" + (i + 1); })
       : a.sons.filter(function (id) { return remedCan(a.type, id); });
     var next = null, steps = [];
@@ -5271,11 +5336,18 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return next ? { a: a, R: R, steps: steps, next: next } : null;
   }
   /* Une série terminée : si elle fait partie de l’exercice donné et qu’elle est réussie, l’étape est faite (toutes faites = exercice réussi, +3 pièces) */
-  function remedMark(sid, type, id, ok) {
+  function remedMark(sid, type, id, ok, correctWords) {
     var cur = remedNow(sid), key = type === "tiles" ? "tiles" : id;
     if (!cur || cur.a.type !== type || (type === "vocabulaire" && cur.next !== key) || !cur.steps.some(function (x) { return x.id === key && x.st !== "done"; })) return null;
     cur.R.tries++;
     if (!ok) return null;
+    if (type === "vocabulaire" && correctWords) {
+      var book = ZooVocabulary.get(cur.a.corpus), known = cur.R.vocabWords[book.id];
+      if (!known) known = cur.R.vocabCompleted[book.id] ? book.words.map(function (card) { return ZooVocabulary.wordKey(card[0]); }) : [];
+      cur.R.vocabWords[book.id] = known.concat(correctWords).filter(function (word, index, all) {
+        return all.indexOf(word) === index && book.words.some(function (card) { return ZooVocabulary.wordKey(card[0]) === word; });
+      });
+    }
     cur.R.done[key] = 1;
     var all = cur.steps.every(function (x) { return x.id === key || x.st === "done"; }), gained = 0;
     if (type === "vocabulaire" && data.reward) {
@@ -5325,7 +5397,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     else if (a.type === "write") { goTo("dictee"); dicteeStart(sid, k); }
     else tilesRemed(sid, a.pair);
   }
-  var vocabRun = null;
+  var VOCAB_PASS = 4, vocabRun = null;
   function vocabStop() {
     if (vocabRun) listenStopVoice();
     vocabRun = null;
@@ -5341,7 +5413,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!assigned || assigned.a.type !== "vocabulaire") { goTo("home"); return; }
     var book = ZooVocabulary.get(assigned.a.corpus), groups = ZooVocabulary.blocks(book);
     var block = Number(assigned.next.slice(1)) - 1, words = groups[block];
-    var run = { stage: "learn", index: 0, correct: 0, prompts: [], selected: false };
+    var run = { stage: "learn", index: 0, correct: 0, correctWords: [], prompts: [], selected: false };
     vocabStop(); vocabRun = run;
     var body = $("vocabulaire-body");
     function button(text, cls, action) {
@@ -5388,7 +5460,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
           var b = button("", "secondary vocab-answer", function () {
             if (run.selected) return;
             run.selected = true;
-            if (answer === word) run.correct++;
+            if (answer === word) {
+              run.correct++;
+              run.correctWords.push(ZooVocabulary.wordKey(word[0]));
+            }
             Array.prototype.forEach.call(answers.children, function (choice) { choice.disabled = true; });
             feedback.textContent = answer === word ? "✅ Bravo !" : "La bonne image est mise en évidence.";
             Array.prototype.forEach.call(answers.children, function (choice) {
@@ -5413,7 +5488,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     function finish() {
       if (run.stage !== "test") return;
       run.stage = "result"; listenStopVoice();
-      var res = remedMark(sid, "vocabulaire", assigned.next, run.correct === 6);
+      var res = remedMark(sid, "vocabulaire", assigned.next, run.correct >= VOCAB_PASS, run.correctWords);
       statExercise(sid, !!res);
       save(); renderPanels();
       var card = el("div", "card vocab-screen");
@@ -5424,7 +5499,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         listenCoinBox(card, res.gained);
         card.appendChild(button("🎡 Tourner ma roue", "primary big-btn go-next", function () { openWheel(sid, "Bravo pour ton imagier !"); }));
       } else if (!res) {
-        card.appendChild(el("p", "", "Retrouve les six mots et réessaie ce bloc."));
+        card.appendChild(el("p", "", "Il faut " + VOCAB_PASS + " bonnes réponses. Revois les mots et réessaie."));
         card.appendChild(button("Revoir les mots", "primary big-btn go-next", vocabStart));
       }
       card.appendChild(button(res && !res.all ? "Bloc suivant" : "Ma mission", res && !res.gained ? "primary big-btn go-next" : "secondary", function () {
@@ -5493,12 +5568,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var out = { sound: null, kind: null, level: null, steps: [], medal: null, capped: false };
     for (var i = 0; i < data.sounds.length; i++) {
       var s = data.sounds[i], inL = !LISTEN_SKIP[s.id];
+      if (phonemeSkipped(sid, s.id)) continue;
       var cert = soundCertified(sid, s.id);   /* son déjà médaillé 🏅 en lecture : écoute et dictée comptées comme faites (pas de rattrapage imposé) */
       var L = !inL || cert || listenDone(sid, s.id), W = !inL || cert || dicteeDone(sid, s.id), todo = null, hasR = false;
       var hasP = inL && phonoHas(s.id), P = !hasP || L || phonoDone(sid, s.id);   /* son déjà écouté : « J’entends » compté comme fait (élèves qui avaient commencé avant cette étape) */
       KINDS.forEach(function (k) { if (hasContent(s.id, k.k)) { hasR = true; if (!todo && !isPassed(sid, s.id, k.k)) todo = k.k; } });
-      var hasC = hasR && comprHas(s.id), C = !hasC || cert || comprDone(sid, s.id);   /* son déjà médaillé : « Je comprends » compté comme fait */
-      var R = !hasR ? "none" : (todo ? (isUnlocked(sid, s.id) ? "wait" : "lock") : (cert ? "done" : (recPending(sid, s.id) ? "sent" : "medal")));
+      var single = KINDS.some(function (k) { return readOnce(sid, s.id, k.k); });
+      var hasC = hasR && comprHas(s.id), C = !hasC || (!single && cert) || comprDone(sid, s.id);   /* son déjà médaillé : « Je comprends » compté comme fait */
+      var R = !hasR ? "none" : (todo ? (isUnlocked(sid, s.id) ? "wait" : "lock") : (cert || single ? "done" : (recPending(sid, s.id) ? "sent" : "medal")));
       if (R === "medal" && !out.medal) out.medal = s;
       var kind = null;
       if (!P || !L || !W) {
@@ -5507,7 +5584,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       }
       if (!kind && R === "wait") kind = "read";
       /* « Je comprends » : dès que les entraînements de lecture sont réussis, même si la médaille attend l’enseignant (ne bloque rien) */
-      if (!kind && !C && (R === "medal" || R === "sent")) kind = "compr";
+      if (!kind && !C && !todo) kind = "compr";
       if (!kind) continue;
       out.sound = s; out.kind = kind; out.level = todo;
       if (hasP) out.steps.push({ k: "phono", st: P ? "done" : (kind === "phono" ? "go" : "wait") });
@@ -5527,7 +5604,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (ms.kind === "listen") return { pet: s.id, kind: "listen", cls: " listen-go", btn: "👂 J’écoute le son " + q(s.label), say: "Tu vas écouter et retrouver le son " + s.label + ". Touche le gros bouton pour commencer.", go: function () { setPath("listen"); LS.pick = s.id; goTo("audition"); } };
     if (ms.kind === "write") return { pet: s.id, kind: "write", cls: " write-go", btn: "✏️ J’écris le son " + q(s.label), say: "Tu vas écouter et écrire le son " + s.label + ". Touche le gros bouton pour commencer.", go: function () { setPath("write"); DS.pick = s.id; goTo("dictee"); } };
     if (ms.kind === "compr") return { pet: s.id, kind: "compr", btn: "🧩 Je comprends les mots du son " + q(s.label), say: "Tu vas lire des mots et trouver leurs images. Touche le gros bouton pour commencer.", go: function () { setPath("read"); CP.pick = s.id; goTo("compr"); } };
-    return { pet: s.id, kind: "read", btn: "📖 Je lis le son " + q(s.label), sub: "Je lis " + KW[ms.level], say: "Tu vas t’entraîner à lire " + KW[ms.level] + " du son " + s.label + ", avec un adulte ou un camarade qui t’écoute. Touche le gros bouton pour commencer.", go: function () { setPath("read"); openStep(sid, s.id, ms.level); } };
+    return { pet: s.id, kind: "read", btn: "📖 Je lis le son " + q(s.label), sub: "Je lis " + KW[ms.level], say: "Tu vas lire à voix haute " + KW[ms.level] + " du son " + s.label + ". Touche le gros bouton pour commencer.", go: function () { setPath("read"); openStep(sid, s.id, ms.level, "mission"); } };
   }
   function dicteeClear() { DS.timers.forEach(clearTimeout); DS.timers = []; }
   function dicteeStop() { dicteeClear(); if (DS.run) { listenStopVoice(); DS.run = null; } }
@@ -5623,6 +5700,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function dicteeStart(sid, soundId) {
     var sound = soundById(soundId), items = sound ? dicteeBuild(sid, sound) : [];
     if (!sound || !items.length) { if (previewMode) previewMessage("Aucun exercice pour ce son et ce contenu."); else toast("Ce son n’a pas encore d’exercice."); return; }
+    markPhonemeStarted(sid, soundId);
     dicteeClear();
     DS.run = { sid: sid, sound: sound, items: items, n: 0, failed: 0, q: null };
     listenFocus(true);
@@ -5839,40 +5917,18 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function dayKey() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function dayGet(sid) { try { var o = JSON.parse(localStorage.getItem("zoo_day_" + sid) || "{}"); return o && o.d === dayKey() ? o : { d: dayKey() }; } catch (e) { return { d: dayKey() }; } }
   function dayMark(sid, k) { if (previewMode) return; try { var o = dayGet(sid); o[k] = 1; localStorage.setItem("zoo_day_" + sid, JSON.stringify(o)); } catch (e) {} }
-  function readingReminder(sid, onlyAlert) {
-    var readings = data.results.filter(function (r) { return r.sid === sid && !r.void && !r.short && !r.fraud && r.src !== "adj"; });
-    /* dernière lecture validée par le maître(sse), y compris une validation sans nombre de mots (« adj » depuis la fiche de l’élève) :
-       après elle, le rappel rouge s’éteint (demandé par Gabriel le 24/11/2026) */
-    var lastReview = data.results.reduce(function (last, r) {
-      if (r.sid !== sid || r.void || r.src === "train" || (r.src === "adj" && !r.reviewId)) return last;
-      return Math.max(last, Number(r.reviewedAt || r.ts) || 0);
-    }, 0);
-    var recent = readings.filter(function (r) { return r.src === "train" && Number(r.ts) > lastReview; });
-    var alert = recent.length >= 3, waiting = recCount(sid);
-    if (onlyAlert && !alert) return null;
-    var candidates = stepsList().filter(function (x) {
-      return !isValid(sid, x.sound, x.kind) && isTrained(sid, x.sound, x.kind) && !recPending(sid, x.sound);
-    });
-    var target = candidates[0];
-    if (!target && alert) {
-      var latest = recent[recent.length - 1];
-      target = { sound: latest.sound, kind: latest.k };
-      if (!hasContent(target.sound, target.kind) || !isUnlocked(sid, target.sound)) target = null;
-    }
-    if (!waiting && !target) return null;
-    var label = waiting ? "🎧 Mon maître ou ma maîtresse écoute" :
-      recSupport() ? "🏅 Je lis avec mon maître ou ma maîtresse" : "🎙 Je m’enregistre avec mon maître ou ma maîtresse";
-    var b = el("button", alert ? "reading-alert" : "secondary", label); b.type = "button";
-    if (alert) b.appendChild(el("small", "", " · Préviens ton enseignant"));
-    b.addEventListener("click", function () {
-      if (waiting) { ses.ear = false; RV.id = null; show("ecoute"); return; }
-      show("lecture"); lireLaunch("eval", target.sound, target.kind);
-    });
+  function recordingsToListen(sid) {
+    if (!recCount(sid)) return null;
+    var b = el("button", "secondary", "🎧 Mon maître ou ma maîtresse écoute"); b.type = "button";
+    b.addEventListener("click", function () { ses.ear = false; RV.id = null; show("ecoute"); });
     return b;
   }
 
   function renderHome() {
-    if (cloudToken) claimGifts();
+    if (cloudToken) {
+      claimGifts();
+      refreshPhonemeOrder(false).then(function (changed) { if (changed && !$("v-home").hidden) renderHome(); });
+    }
     var body = $("home-body");
     body.innerHTML = "";
     var sid = ses.sid, st = studentById(sid);
@@ -5912,7 +5968,17 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (n) go.appendChild(el("span", "ms-n", String(n)));
       go.appendChild(document.createTextNode(a.btn));
       if (a.sub) go.appendChild(el("small", "home-sub", a.sub));
-      go.addEventListener("click", a.go);
+      go.addEventListener("click", function () {
+        if (!a.kind || !cloudToken || previewMode) { a.go(); return; }
+        if (go.disabled) return;
+        go.disabled = true;
+        refreshPhonemeOrder(true).then(function (changed) {
+          go.disabled = false;
+          if (!go.isConnected || $("v-home").hidden) return;
+          if (changed) { renderHome(); return; }
+          a.go();
+        });
+      });
       r.appendChild(go); r.appendChild(sayBtn(calm ? a.say.replace("le gros bouton", "ce bouton") : (a === act ? say : a.say), "Écouter la consigne"));
       return r;
     }
@@ -5928,7 +5994,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       ms.steps.forEach(function (x, i) {
         if (x.st === "go") col.appendChild(bigRow(step, i + 1, !!wheels));
         else if (x.st === "done") col.appendChild(smallRow(" done", "✅", x.label || NAMES[x.k], ""));
-        else if (x.st === "medal") col.appendChild(smallRow(" done", "⭐", NAMES[x.k], "🎙 enregistre ta lecture pour ta médaille"));
+        else if (x.st === "medal") col.appendChild(smallRow(" done", "⭐", NAMES[x.k], ""));
         else if (x.st === "sent") col.appendChild(smallRow(" done", "⏳", NAMES[x.k], "ta lecture attend ton maître(sse)"));
         else col.appendChild(smallRow("", String(i + 1), x.label || NAMES[x.k], x.st === "lock" ? "🔒 après les entraînements du son d’avant" : ""));
       });
@@ -5940,7 +6006,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       doneRow.appendChild(sayBtn(say, "Écouter"));
       col.appendChild(doneRow);
     }
-    var recall = readingReminder(sid, false);
+    var recall = recordingsToListen(sid);
     if (recall) col.appendChild(recall);
     row.appendChild(col);
     card.appendChild(row);
@@ -6031,86 +6097,107 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     body.appendChild(gc);
   }
 
-  function arcadeSign() {
-    var sign = el("div", "arcade-sign");
-    var bulbs = el("div", "a-bulbs"); bulbs.setAttribute("aria-hidden", "true");
-    for (var i = 0; i < 18; i++) bulbs.appendChild(el("i"));
-    sign.appendChild(bulbs);
-    sign.appendChild(el("div", "a-title", "Salle de jeux"));
-    sign.appendChild(el("div", "a-sub", "Bats tes records !"));
-    return sign;
+  function gamePrice(value) { return Number.isInteger(value) && value >= 1 && value <= 500 ? value : 3; }
+  function arcadeUnlocks(sid) {
+    var unlocked = (studentById(sid) || {}).arcadeUnlocked;
+    return Array.isArray(unlocked) ? GAMES.filter(function (g) { return unlocked.indexOf(g.id) >= 0; }).map(function (g) { return g.id; }) : [];
   }
-  function cabinet(g, sid, cr, lim) {
-    var off = cr <= 0 || lim;
-    var cab = el("div", "cab" + (off ? " off" : ""));
-    cab.style.setProperty("--neon", g.neon);
-    cab.appendChild(el("div", "cab-marquee", g.name));
-    var screen = el("div", "cab-screen");
-    var ico = el("span", "cab-ico", g.ico); ico.setAttribute("aria-hidden", "true");
-    screen.appendChild(ico); screen.appendChild(el("span", "cab-tag", "🎯 " + g.tag));
-    cab.appendChild(screen);
-    /* Records : 🏆 le tien, 👑 celui de la classe (la légende est en haut de la salle) */
-    var h = hiOf(sid, g.id);
-    var hi = el("div", "cab-hi cab-sym");
-    function symLine(sym, label, text, cls) {
-      var l = el("div", "cab-line" + (cls ? " " + cls : ""));
-      var sp = el("span", "cab-s", sym); sp.setAttribute("role", "img"); sp.setAttribute("aria-label", label); sp.title = label;
-      l.appendChild(sp); l.appendChild(el("b", "", text)); return l;
+  function arcadeUnlocked(sid, id) { return arcadeUnlocks(sid).indexOf(id) >= 0; }
+  var arcadePurchase = null, arcadeSavePending = null;
+  function arcadeSaveNeedsRetry() {
+    if (!arcadeSavePending || arcadeSavePending !== ses.sid) return false;
+    if (!cloudDirty && !cloudBusy) { arcadeSavePending = null; return false; }
+    return true;
+  }
+  async function unlockArcadeGame(g, sid, displayedPrice) {
+    var student = studentById(sid);
+    if (!student || ses.sid !== sid || !data.reward || arcadePurchase || cloudConflict || arcadeUnlocked(sid, g.id)) return;
+    if (displayedPrice !== gamePrice(data.shop.gamePrice)) { toast("Le prix a changé. Touche le jeu pour voir le nouveau prix."); return; }
+    if (coins(sid) < displayedPrice) { toast("Il te manque des pièces pour ouvrir ce jeu."); return; }
+    var pending = { sid: sid, id: g.id };
+    arcadePurchase = pending;
+    for (var i = 0; giftsChecking && i < 40; i++) await new Promise(function (resolve) { setTimeout(resolve, 150); });
+    if (cloudMode && (giftsChecking || !await cloudSettle())) {
+      if (arcadePurchase === pending) arcadePurchase = null;
+      toast("Vérifie ta connexion, puis réessaie.");
+      return;
     }
-    hi.appendChild(symLine("🏆", "Ton record", h.best !== null ? g.fmt(h.best) : "à établir"));
-    var a = absRecord(g.id), mates = cloudMode ? classSize : data.students.length;
-    if (a || mates >= 2) hi.appendChild(symLine("👑", "Record de la classe", a ? g.fmt(a.value) + " · " + (a.sid === sid ? "toi !" : holderName(a)) : "à établir", "abs"));
-    var lastTxt = h.lastTry ? "Dernière partie : " + nb(h.lastTry.stars, "étoile", "étoiles") + " sur " + h.lastTry.goal : (h.n ? "Dernier score : " + g.fmt(h.last) : "");
-    if (lastTxt) hi.appendChild(el("span", "last", lastTxt));
-    cab.appendChild(hi);
-    /* Les commandes décoratives ont été retirées pour libérer la place des boutons Jouer. */
-    var b = el("button", "cab-play", off ? (lim ? "Reviens demain" : "Il te faut une partie") : "Jouer !"); b.type = "button";
-    b.disabled = off;
-    b.setAttribute("aria-label", g.name + " : " + (h.best !== null ? "record " + g.fmt(h.best) : "pas encore de record") + (off ? ", indisponible" : ", jouer"));
-    b.addEventListener("click", function () { playGame(g.id, sid); });
-    cab.appendChild(b);
-    return cab;
+    if (ses.sid !== sid || studentById(sid) !== student || displayedPrice !== gamePrice(data.shop.gamePrice) ||
+        coins(sid) < displayedPrice || arcadeUnlocked(sid, g.id)) {
+      arcadePurchase = null;
+      if (!$("v-jeux").hidden) renderJeux();
+      return;
+    }
+    student.arcadeUnlocked = arcadeUnlocks(sid).concat(g.id);
+    data.coins[sid] = coins(sid) - displayedPrice;
+    save();
+    renderPanels();
+    if (!$("v-jeux").hidden) renderJeux();
+    var saved = !cloudMode || await cloudSettle();
+    if (arcadePurchase === pending) arcadePurchase = null;
+    if (!saved) arcadeSavePending = sid;
+    if (ses.sid !== sid) return;
+    if (!$("v-jeux").hidden) renderJeux();
+    toast(saved ? g.name + " est débloqué !" : "Achat en attente de sauvegarde. Garde ton Zoo ouvert.");
+  }
+  function arcadeCard(g, sid, cr, lim) {
+    var unlocked = arcadeUnlocked(sid, g.id), price = gamePrice(data.shop.gamePrice);
+    var pending = arcadePurchase && arcadePurchase.sid === sid && arcadePurchase.id === g.id;
+    var b = el("button", "arcade-tile"); b.type = "button"; b.dataset.game = g.id;
+    b.disabled = !data.reward || !!pending || (unlocked && (lim || cr <= 0));
+    var poster = document.createElement("img");
+    poster.src = "img/arcade/" + g.id + ".jpg"; poster.alt = ""; poster.width = 480; poster.height = 360;
+    b.appendChild(poster);
+    b.appendChild(el("span", "arcade-name", g.name));
+    if (pending) b.appendChild(el("span", "arcade-action", "Sauvegarde…"));
+    else if (unlocked) b.appendChild(el("span", "arcade-action", lim ? "Reviens demain" : cr ? "Jouer" : "Il te faut une partie"));
+    else {
+      var lock = el("span", "arcade-price", "🔒 ");
+      lock.appendChild(coinEl()); lock.appendChild(document.createTextNode(" " + price));
+      b.appendChild(lock);
+      b.setAttribute("aria-label", g.name + ", débloquer définitivement pour " + nb(price, "pièce", "pièces"));
+    }
+    b.onclick = function () {
+      if (unlocked) { playGame(g.id, sid); return; }
+      if (arcadePurchase) return;
+      var missing = price - coins(sid);
+      if (missing > 0) { toast("Il te manque " + nb(missing, "pièce", "pièces") + " pour débloquer ce jeu."); return; }
+      buyConfirm({ icon: g.ico, label: g.name, price: price, title: "Débloquer « " + g.name + " » ?", detail: "Tu paies une seule fois. Pour jouer, utilise ensuite une partie.", onBuy: function () { unlockArcadeGame(g, sid, price); } });
+    };
+    return b;
   }
   function renderJeux() {
-    if (cloudToken) { refreshClassRecords(); claimGifts(); }
-    var body = $("jeux-body");
+    if (cloudToken) { claimGifts(); refreshShopSettings(); }
+    var body = $("jeux-body"), sid = ses.sid;
     body.innerHTML = "";
-    var sid = ses.sid;
     if (!studentById(sid)) return;
     takeNote(body);
-    var room = el("div", "arcade");
-    /* En-tête compact : titre à gauche, légende des récompenses à droite, puis l’état des parties en deux pastilles */
-    var head = el("div", "arc-head"), headLeft = el("div", "arc-left");
-    headLeft.appendChild(arcadeSign());
-    head.appendChild(headLeft);
-    var legend = el("ul", "arc-legend"); legend.setAttribute("aria-label", "Pièces gagnées dans les jeux");
-    [["🎯", "Objectif réussi", "objectif", 1], ["🏆", "Ton record battu", "ton record", 3], ["👑", "Record pris à un camarade", "record de la classe", 10]].forEach(function (it) {
-      var li = el("li");
-      li.appendChild(el("span", "lg-sym", it[0]));
-      var lb = el("span", "lg-label"); lb.appendChild(el("span", "lg-long", it[1])); lb.appendChild(el("span", "lg-short", it[2])); li.appendChild(lb);
-      var gain = el("span", "lg-gain"); gain.appendChild(document.createTextNode("+" + it[3] + " ")); gain.appendChild(coinEl()); li.appendChild(gain);
-      legend.appendChild(li);
-    });
-    head.appendChild(legend);
-    room.appendChild(head);
-    var today = playsToday(sid);
+    var room = el("div", "arcade-gallery"), top = el("div", "gallery-top");
+    var back = el("button", "gallery-back", "←"); back.type = "button"; back.setAttribute("aria-label", "Retour à ma mission");
+    back.onclick = function () { show("home"); };
+    if (!document.documentElement.classList.contains("embed")) top.appendChild(back);
+    var balances = el("div", "gallery-balances"), wallet = el("span", "gallery-pill");
+    wallet.appendChild(coinEl()); wallet.appendChild(document.createTextNode(" " + nb(coins(sid), "pièce", "pièces")));
+    balances.appendChild(wallet);
     var cr = credits(sid), lim = limitReached(sid);
-    var status = el("div", "arc-status");
-    if (lim) status.appendChild(el("span", "arc-pill warn", "Tu as terminé tes parties pour aujourd’hui. Reviens demain !"));
-    else if (cr <= 0) status.appendChild(el("span", "arc-pill warn", "Tu n’as plus de partie. Va à la boutique ou gagne des parties en lecture et en écoute."));
-    else status.appendChild(el("span", "arc-pill", "🎮 " + nb(cr, "partie", "parties") + " à jouer"));
-    if (!lim) status.appendChild(el("span", "arc-pill soft", "📅 Aujourd’hui : " + today + (data.maxPlays > 0 ? " sur " + data.maxPlays : "")));
-    status.appendChild(musicBtn());   /* juste à côté du compteur « Aujourd’hui » */
-    headLeft.appendChild(status);
-    wheelCard(room, sid);
-    var floor = el("div", "cabs");
-    GAMES.forEach(function (g) { floor.appendChild(cabinet(g, sid, cr, lim)); });
+    balances.appendChild(el("span", "gallery-pill", "🎮 " + nb(cr, "partie", "parties")));
+    top.appendChild(balances); room.appendChild(top);
+    room.appendChild(el("h2", "gallery-title", "Salle de jeux"));
+    if (lim || !cr) room.appendChild(el("p", "gallery-hint", lim ? "Reviens demain pour jouer." : "Gagne une partie dans ta mission ou va à la boutique."));
+    var floor = el("div", "gallery-grid");
+    ["safari", "tiles", "tiles_e", "memory", "snake", "flap", "order", "simon", "stack"].forEach(function (id) {
+      floor.appendChild(arcadeCard(gameInfo(id), sid, cr, lim));
+    });
     room.appendChild(floor);
-    if (!lim && cr <= 0) room.appendChild(el("p", "arcade-hint", "Fais certifier une étape par ton maître ou ta maîtresse, ou réussis un son dans J’écoute, pour gagner des parties."));
+    var extras = el("div", "gallery-extras");
+    if (data.reward && pendingWheels(sid).length) {
+      var wheel = el("button", "secondary", "🎡 Lancer la roue"); wheel.type = "button";
+      wheel.onclick = function () { openWheel(sid); }; extras.appendChild(wheel);
+    }
+    extras.appendChild(musicBtn()); room.appendChild(extras);
     body.appendChild(room);
     Music.refresh();
   }
-
 
   /* Roue des récompenses : toutes les cases sont des gains */
   var SLICES = [
@@ -6238,7 +6325,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     });
     inputs.old.focus();
   }
-  /* Musique de la salle de jeux : composée ici avec Web Audio (aucun fichier). Elle joue dans la salle de jeux et pendant les parties,
+  /* La salle joue « Le Pas de la girafe » et les parties gardent la musique Web Audio composée ici. La musique
      se coupe avec le bouton 🎵/🔇 (choix gardé sur l’appareil) et n’existe pas si le maître(sse) l’a désactivée ou coupé les bruitages. */
   var Music = (function () {
     var BPM = 124, STEP = 60 / BPM / 2, LOOK = 0.35;
@@ -6246,7 +6333,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var THIRD = [4, 4, 3, 4, 4, 4, 4, 4];
     var MEL = [[76, 79, 76, 72, 76, 79, 81, 79], [74, 79, 74, 71, 74, 79, 83, 79], [72, 76, 72, 69, 72, 76, 81, 76], [77, 81, 77, 72, 77, 81, 84, 81],
                [79, 76, 79, 84, 79, 76, 72, 76], [79, 74, 79, 83, 79, 74, 71, 74], [81, 77, 81, 84, 81, 77, 72, 77], [79, 83, 79, 74, 79, 83, 84, 0]];
-    var running = false, timer = null, step = 0, next = 0, master = null, noise = null, ctx = null, view = "";
+    var running = false, timer = null, step = 0, next = 0, master = null, noise = null, ctx = null, view = "", lobby = null;
     function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
     function voice(type, m, t, d, vol) {
       var o = ctx.createOscillator(), g = ctx.createGain();
@@ -6296,7 +6383,25 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       try { m.gain.cancelScheduledValues(ctx.currentTime); m.gain.setValueAtTime(Math.max(0.0001, m.gain.value), ctx.currentTime); m.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3); } catch (e) {}
       setTimeout(function () { try { m.disconnect(); } catch (e) {} }, 500);
     }
-    function sync() { if (allowed() && (view === "jeux" || view === "jeu") && !document.hidden) start(); else stop(); refresh(); }
+    function sync() {
+      var enabled = allowed() && !document.hidden;
+      if (enabled && view === "jeu") start(); else stop();
+      if (enabled && view === "jeux") {
+        if (!lobby) {
+          lobby = document.createElement("audio");
+          lobby.loop = true;
+          lobby.preload = "none";
+          lobby.src = "audio/salle-le-pas-de-la-girafe.mp3";
+        }
+        if (lobby.paused) {
+          try {
+            var playing = lobby.play();
+            if (playing && playing.catch) playing.catch(function () { /* Safari : nouvel essai au prochain toucher. */ });
+          } catch (e) {}
+        }
+      } else if (lobby) lobby.pause();
+      refresh();
+    }
     function refresh() {
       var off = muted(), hide = !(data.sfx && data.music !== false);
       Array.prototype.forEach.call(document.querySelectorAll(".music-btn"), function (b) {
@@ -6307,9 +6412,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       });
     }
     function toggle() { try { localStorage.setItem("zoo_music_off", muted() ? "0" : "1"); } catch (e) {} sync(); }
-    document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".music-btn"); if (b) toggle(); });
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".music-btn");
+      if (b) toggle();
+      else if (view === "jeux" && (!lobby || lobby.paused)) sync();
+    });
     document.addEventListener("visibilitychange", sync);
-    return { sync: function (v) { if (v !== undefined) view = v; sync(); }, refresh: refresh, isOn: function () { return running; } };
+    return { sync: function (v) { if (v !== undefined) view = v; sync(); }, refresh: refresh, isOn: function () { return running || !!(lobby && !lobby.paused); } };
   })();
   function musicBtn() { var b = el("button", "secondary music-btn"); b.type = "button"; return b; }
   /* Petits sons discrets : bonne réponse (deux notes qui montent), erreur (note grave qui descend) */
@@ -6419,26 +6528,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     requestAnimationFrame(step);
   }
 
-  (function buildBulbs() {
-    var box = $("bulbs"), n = 20;
-    for (var i = 0; i < n; i++) {
-      var b = document.createElement("span"); b.className = "bulb"; b.style.setProperty("--a", (i * 360 / n) + "deg"); box.appendChild(b);
-    }
-  })();
-
-  var W = { sid: null, spun: false, timers: [], raf: null };
+  var W = { sid: null, spun: false, animation: null, angle: 0 };
   function wheelCleanup() {
-    W.timers.forEach(clearTimeout); W.timers = [];
-    if (W.raf) { cancelAnimationFrame(W.raf); W.raf = null; }
+    if (W.animation) { W.animation.cancel(); W.animation = null; }
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     $("confetti").innerHTML = "";
-    $("pointer").style.transform = "translateX(-50%)";
-  }
-  function wheelTick() {
-    tone(1000, 0, 0.035, "square", 0.05);
-    var pt = $("pointer");
-    pt.style.transform = "translateX(-50%) rotate(-18deg)";
-    W.timers.push(setTimeout(function () { pt.style.transform = "translateX(-50%)"; }, 70));
   }
   function openWheel(sid, intro, pet) {
     if (!pendingWheels(sid).length) { show("jeux"); return; }
@@ -6446,21 +6540,21 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     W.sid = sid; W.spun = false;
     show("roue");
     $("wheel-title").textContent = "La roue de " + studentById(sid).name;
-    $("wheel-msg").textContent = (intro ? intro + " " : "") + "Touche le bouton pour lancer la roue !";
+    $("wheel-msg").textContent = (intro ? intro + " " : "") + "Touche le centre pour faire tourner la roue !";
     var hp = $("wheel-pet"); hp.textContent = pet || ""; hp.hidden = !pet;
-    $("announce").hidden = true; $("announce").className = "announce";
-    $("wheel-wrap").className = "wheel-wrap";
+    $("announce").hidden = true; $("announce").className = "announce wheel-reveal";
+    $("wheel-wrap").removeAttribute("data-phase");
+    $("wheel").style.transition = "none";
     $("wheel").style.transform = "rotate(0deg)";
+    W.angle = 0;
+    $("wheel").querySelectorAll(".reward-wheel-winner").forEach(function (path) { path.classList.remove("reward-wheel-winner"); });
     $("btn-wheel-done").hidden = true;
-    /* La consigne est dite à voix haute, et le bouton ne s'active qu'ensuite : pas de lancer par erreur pendant les félicitations */
-    var sp = $("btn-spin"), wait = !reduceMotion() && data.sfx;
-    sp.hidden = false; sp.disabled = wait; sp.textContent = wait ? "🔊 Écoute…" : "Lancer la roue";
-    if (wait) {
-      speak(($("wheel-msg").textContent || "").replace(/[🎡🏅👂✨✏\uFE0F]/g, ""));
-      W.timers.push(setTimeout(function () { sp.disabled = false; sp.textContent = "Lancer la roue"; }, 3200));
-    }
+    var sp = $("btn-spin");
+    sp.hidden = false; sp.disabled = false; sp.textContent = "Tourner";
+    sp.setAttribute("aria-label", "Tourner la roue");
+    if (data.sfx) speak("Touche le centre pour tourner la roue.");
   }
-  function reduceMotion() { try { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
+  function reduceMotion() { return ZooRewardWheel.reduce(); }
   $("btn-spin").addEventListener("click", function () {
     if (W.spun) return;
     var pend = pendingWheels(W.sid);
@@ -6473,59 +6567,38 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var k = Math.floor(Math.random() * SLICES.length), sl = SLICES[k];
     if (sl.t === "plays") data.credits[sid] = credits(sid) + sl.n; else data.coins[sid] = coins(sid) + sl.n;
     save();
-    var target = 360 * 5 + (360 - (k * (360 / SLICES.length) + 180 / SLICES.length)) + (Math.random() * 20 - 10);
-    var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    var wheel = $("wheel"), wrap = $("wheel-wrap");
+    var wheel = $("wheel"), wrap = $("wheel-wrap"), spin = $("btn-spin");
     $("announce").hidden = true;
-    wrap.className = "wheel-wrap spinning";
+    spin.textContent = "…";
     $("wheel-msg").textContent = "La roue tourne…";
 
     function reveal() {
       var jackpot = sl.tier === "jackpot";
-      wrap.className = "wheel-wrap win";
       $("ann-lead").textContent = jackpot ? "JACKPOT !" : (sl.tier === "good" ? "Super !" : "Bravo !");
-      var em = $("ann-emoji");
-      em.innerHTML = "";
-      if (sl.t === "plays") em.textContent = new Array(Math.min(sl.n, 10) + 1).join("🎮");
-      else for (var ci = 0; ci < Math.min(sl.n, 10); ci++) em.appendChild(coinEl());
       $("ann-big").textContent = sl.big;
       $("ann-name").textContent = (jackpot ? "Incroyable " : "Bravo ") + name + " !";
-      $("announce").className = "announce " + sl.tier;
+      $("announce").className = "announce wheel-reveal " + sl.tier;
       $("announce").hidden = false;
       $("wheel-msg").textContent = sl.t === "plays"
         ? "Tu gagnes " + sl.n + (sl.n > 1 ? " parties" : " partie") + " de jeu !"
         : "Tu gagnes " + sl.n + " pièces d’or !";
       fanfare(sl);
-      if (!reduce) confetti(jackpot ? 140 : 70, sl.t === "coins");
+      speak("Et c’est… " + sl.spoken + " ! Bravo " + name + " !");
       try { if (data.sfx && navigator.vibrate) navigator.vibrate(jackpot ? [120, 60, 120, 60, 240] : [100]); } catch (e) {}
       var more = pendingWheels(sid).length > 0;
       /* Un seul gros bouton à la fois : « Relancer la roue » s'il reste des tours, sinon « Continuer » */
-      if (more) { W.spun = false; $("btn-spin").disabled = false; $("btn-spin").textContent = "Relancer la roue"; $("btn-spin").hidden = false; $("btn-wheel-done").hidden = true; }
+      if (more) { W.spun = false; $("btn-spin").disabled = false; $("btn-spin").textContent = "Encore"; $("btn-spin").setAttribute("aria-label", "Relancer la roue"); $("btn-spin").hidden = false; $("btn-wheel-done").hidden = true; }
       else { $("btn-spin").hidden = true; $("btn-wheel-done").hidden = false; $("btn-wheel-done").classList.add("go-next"); }
+      (more ? spin : $("btn-wheel-done")).focus({ preventScroll: true });
       renderPanels();
     }
-    function stopped() {
-      wrap.className = "wheel-wrap suspense";
-      $("wheel-msg").textContent = "Et c’est…";
-      var lead = sl.tier === "jackpot" ? "le jackpot ! " : "";
-      var close = sl.tier === "jackpot" ? "Incroyable " : (sl.tier === "good" ? "Super " : "Bravo ");
-      speak("Et c'est... " + lead + sl.spoken + " ! " + close + name + " !");
-      W.timers.push(setTimeout(reveal, reduce ? 50 : 1400));
-    }
-
-    if (reduce) { wheel.style.transform = "rotate(" + target + "deg)"; stopped(); return; }
-    var startTs = null, last = -1, DUR = 5000;
-    function frame(ts) {
-      if (startTs === null) startTs = ts;
-      var t = Math.min(1, (ts - startTs) / DUR);
-      var ang = target * (1 - Math.pow(1 - t, 4));
-      wheel.style.transform = "rotate(" + (t < 1 ? ang : target) + "deg)";
-      var idx = Math.floor((((-ang) % 360) + 360) % 360 / (360 / SLICES.length));
-      if (idx !== last) { if (last !== -1) wheelTick(); last = idx; }
-      if (t < 1) W.raf = requestAnimationFrame(frame);
-      else { W.raf = null; stopped(); }
-    }
-    W.raf = requestAnimationFrame(frame);
+    W.animation = ZooRewardWheel.spin({
+      stage: wrap, disc: wheel, count: SLICES.length, index: k, from: W.angle,
+      tick: data.sfx ? function () { tone(980, 0, .035, "triangle", .045); } : null,
+      stopped: function () { $("wheel-msg").textContent = "Et c’est…"; },
+      reveal: reveal
+    });
+    W.angle = W.animation.angle;
   });
   $("btn-wheel-done").addEventListener("click", function () { show(ses.role === "student" ? "home" : "jeux"); });   /* l'étape suivante (gros bouton) attend à l'accueil */
 
@@ -6553,7 +6626,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     } catch (e) {}
   }
   function playGame(gameId, sid) {
-    if (!data.reward || credits(sid) <= 0 || limitReached(sid)) return;
+    if (!data.reward || !arcadeUnlocked(sid, gameId) || credits(sid) <= 0 || limitReached(sid)) return;
+    if (cloudMode && (cloudConflict || arcadePurchase || arcadeSaveNeedsRetry())) { toast("Attends que ton Zoo soit sauvegardé."); return; }
     data.credits[sid] = credits(sid) - 1;
     G.objCoin = false;
     if (G.remed) { G.remed = false; $("game-back").textContent = "Retour aux jeux"; }
@@ -7762,17 +7836,31 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var card = el("div", "game-result-card");
     var preview = el("div", "bc-icon", it.icon || "🎁");
     card.appendChild(preview);
-    card.appendChild(el("h2", "gr-title", "Tu veux acheter « " + it.label + " » ?"));
+    var title = el("h2", "gr-title", it.title || "Tu veux acheter « " + it.label + " » ?");
+    title.id = "buy-confirm-title"; ov.setAttribute("aria-labelledby", title.id);
+    card.appendChild(title);
     var pr = el("p", "bc-price"); pr.appendChild(coinEl()); pr.appendChild(document.createTextNode(" " + nb(it.price, "pièce d’or", "pièces d’or"))); card.appendChild(pr);
+    if (it.detail) card.appendChild(el("p", "muted", it.detail));
     var acts = el("div", "gr-actions");
     var yes = el("button", "primary", "✅ Oui, j’achète"); yes.type = "button";
     var no = el("button", "secondary", "Non"); no.type = "button";
-    function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
+    var trigger = document.activeElement;
+    function close() {
+      if (ov.parentNode) ov.parentNode.removeChild(ov);
+      if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+    }
+    ov.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") { event.preventDefault(); close(); }
+      if (event.key === "Tab" && ((!event.shiftKey && event.target === no) || (event.shiftKey && event.target === yes))) {
+        event.preventDefault();
+        (event.shiftKey ? no : yes).focus();
+      }
+    });
     yes.addEventListener("click", function () { close(); it.onBuy(); });
     no.addEventListener("click", close);
     acts.appendChild(yes); acts.appendChild(no); card.appendChild(acts); ov.appendChild(card);
     document.body.appendChild(ov);
-    yes.focus({ preventScroll: true });
+    (it.detail ? no : yes).focus({ preventScroll: true });
   }
   var shopSettingsRefreshing=false,shopSettingsChecked=0;
   async function refreshShopSettings(){
@@ -7789,6 +7877,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       }
       if(Number.isInteger(settings.packPrice)&&settings.packPrice>0)data.shop.packPrice=settings.packPrice;
       if(Number.isInteger(settings.wheelPrice)&&settings.wheelPrice>0)data.shop.wheelPrice=settings.wheelPrice;
+      var price = gamePrice(settings.gamePrice), priceChanged = price !== data.shop.gamePrice;
+      data.shop.gamePrice = price;
+      if (priceChanged && ses.role === "student" && !$("v-jeux").hidden) renderJeux();
       if(typeof settings.allowRec==="boolean")data.allowRec=settings.allowRec;
     }catch(err){console.warn("Actualisation boutique",err);}
     finally{shopSettingsRefreshing=false;}
@@ -7918,10 +8009,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     REC.stream = null;
   }
   /* WAV : le contexte audio est créé tout de suite (dans le toucher de l’élève, sinon iOS le garde muet) */
-  function startRecording() {
+  function startRecording(stillWanted) {
     var ac = null;
     if (!window.MediaRecorder) { try { ac = new (recAC())(); if (ac.state === "suspended" && ac.resume) ac.resume(); } catch (e) { ac = null; } }
     return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      if (stillWanted && !stillWanted()) { stream.getTracks().forEach(function (t) { t.stop(); }); if (ac && ac.close) ac.close(); return; }
       REC.stream = stream; REC.chunks = [];
       if (!window.MediaRecorder) {
         if (!ac) throw new Error("no audio");
@@ -8009,6 +8101,65 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function audioGet(id) { return audioTx("readonly", function (st) { return st.get(id); }); }
   function audioDelete(id) { return audioTx("readwrite", function (st) { return st.delete(id); }).catch(function () {}); }
 
+  /* Lecture autonome : on mesure si possible, sans conserver de fichier audio. */
+  function startSingleReading() {
+    $("btn-start").disabled = true;
+    var run = {}; S.singleRun = run;
+    function active() { return S.singleRun === run && S.phase === "ready"; }
+    function begin() {
+      if (!active()) return;
+      S.startTs = Date.now();
+      setPhase("running");
+      S.timerId = setInterval(tick, 100);
+      tick();
+    }
+    try {
+      if (previewMode || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+          !window.ZooAideEcoute || !ZooAideEcoute.supported()) { begin(); return; }
+      $("instruction").textContent = "Préparation du micro…";
+      var timeout = setTimeout(begin, 3500);
+      startRecording(active).then(function () {
+        clearTimeout(timeout);
+        if (!active()) return;
+        run.recorded = true;
+        begin();
+      }, function () {
+        clearTimeout(timeout);
+        if (active()) { cleanupStream(); begin(); }
+      });
+    } catch (e) { begin(); }
+  }
+  function finishSingleReading(secs) {
+    var run = S.singleRun, sid = S.sid, sound = S.sound, kind = S.kind;
+    var words = S.words.slice(), id = uid(), ts = Date.now();
+    S.singleRun = null;
+    var completed = data.readOnce[sid] || (data.readOnce[sid] = {});
+    completed[sound + ":" + kind] = true;
+    var rv = { id: id, sid: sid, sound: sound, kind: kind, ts: ts, secs: secs, single: true };
+    if (!previewMode) {
+      data.reviews.push(rv);
+      statDay(sid, 3);
+    }
+    dayMark(sid, "r");
+    save();
+    $("rec-done-msg").textContent = "Bravo ! Tu as terminé ta lecture.";
+    $("rec-done-detail").textContent = "Tu peux passer à la suite.";
+    setPhase("recdone");
+    if (!run || !run.recorded) return;
+    /* Une mesure trop courte ou incertaine laisse le suivi manuel disponible. */
+    Promise.resolve().then(stopRecording).then(function (blob) {
+      if (blob && blob.size && secs >= Math.min(MIN_TRAIN_SEC, words.length * 2)) return ZooAideEcoute.propose(blob, words);
+    }).then(function (res) {
+      if (!res || !res.matched || res.endIdx < 0 || data.reviews.indexOf(rv) < 0 ||
+          (res.unknown && res.unknown.some(function (i) { return i <= res.endIdx; }))) return;
+      var n = res.endIdx + 1, e = res.errs.filter(function (i) { return i <= res.endIdx; }).length;
+      var m = Math.round(Math.max(0, n - e) / secs * 60);
+      if (!m || m > MCLM_MAX) return;
+      rv.auto = { mclm: m };
+      recordReview(rv, { n: n, e: e, t: secs, mclm: m }, "auto", false, m < data.thr[kind]);
+    }).catch(function () {});
+  }
+
   function startRecordedRun() {
     $("btn-start").disabled = true;
     $("instruction").textContent = "Le micro s’allume…";
@@ -8031,6 +8182,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (S.timerId) { clearInterval(S.timerId); S.timerId = null; }
     var secs = Math.max(1, Math.round(Math.min(DURATION, (Date.now() - S.startTs) / 1000)));
     $("timer").textContent = fmtTime(DURATION - secs);
+    if (S.single) { finishSingleReading(secs); return; }
+    $("rec-done-msg").textContent = "Bravo ! Ta lecture est enregistrée.";
+    $("rec-done-detail").textContent = "Le maître(sse) va l’écouter. Tu auras ton score dès qu’il ou elle l’aura fait.";
     setPhase("saving");
     stopRecording().then(function (blob) {
       if (!blob || !blob.size) throw new Error("empty");
@@ -8039,6 +8193,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         data.reviews.push({ id: id, sid: S.sid, sound: S.sound, kind: S.kind, ts: Date.now(), secs: secs, tab: tabNum() || undefined }); statDay(S.sid, 3);
         ses.unlocked = false;   /* un mot de passe = un enregistrement */
         save();
+        autoAnalyse(id);
         setPhase("recdone");
       });
     }).catch(function () {
@@ -8076,9 +8231,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
 
   /* ---------- Côté maître(sse) : écouter, noter, valider ---------- */
-  var RV = { id: null, words: [], breaks: {}, errs: {}, endIdx: -1, mode: "err", url: null, rate: 1, result: null };
+  var RV = { id: null, words: [], breaks: {}, errs: {}, sugg: {}, auto: "", endIdx: -1, mode: "err", url: null, rate: 1, result: null };
   function updateRecBadge() {
-    var n = data.reviews.length, b = $("badge-rec");
+    var n = data.reviews.filter(function (r) { return !r.single; }).length, b = $("badge-rec");
     b.hidden = n === 0; b.textContent = n ? String(n) : "";
   }
   function closeReviewMedia() {
@@ -8093,7 +8248,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     save();
   }
   function reviewTitle(rv) {
-    var snd = soundById(rv.sound);
+    var snd = soundById(rv.sound) || data.phonemeCatalog.filter(function (sound) { return sound.id === rv.sound; })[0];
     return kindInfo(rv.kind).name + ", son " + q(snd ? snd.label : "supprimé");
   }
   /* Élève connecté : le maître(sse) écoute sur la tablette de l'élève, après son mot de passe (jalon 4) */
@@ -8137,7 +8292,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var card = el("div", "card");
     card.appendChild(el("h2", "", "Lectures à écouter"));
     card.appendChild(tabLine());
-    var list = data.reviews.filter(function (r) { return !kid || r.sid === ses.sid; }).sort(function (a, b) { return a.ts - b.ts; });
+    var list = data.reviews.filter(function (r) { return !r.single && (!kid || r.sid === ses.sid); }).sort(function (a, b) { return a.ts - b.ts; });
     if (kid) card.appendChild(earBack());
     if (!list.length) {
       card.appendChild(el("p", "empty", kid ? "Toutes les lectures ont été écoutées. Merci !" : "Aucune lecture en attente. Quand un élève lit seul avec l’enregistrement, elle apparaît ici."));
@@ -8170,7 +8325,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     audioGet(id).then(function (blob) {
       if (!blob) { toast("Cette lecture n’est pas sur cette tablette : elle a été enregistrée sur une autre. Écoutez-la sur celle-ci, ou supprimez la ligne."); return; }
       closeReviewMedia();
-      RV = { id: id, words: items.words, breaks: items.breaks, errs: {}, endIdx: -1, mode: "err", url: URL.createObjectURL(blob), rate: 1, result: null };
+      RV = { id: id, words: items.words, breaks: items.breaks, errs: {}, sugg: {}, auto: "", endIdx: -1, mode: "err", url: URL.createObjectURL(blob), rate: 1, result: null };
+      /* calcul déjà fait par la tablette après l'enregistrement : pré-rempli, à vérifier */
+      var a = rv.auto;
+      if (a && a.v === 1 && a.end >= 0 && a.end < items.words.length) {
+        RV.endIdx = a.end;
+        (a.errs || []).forEach(function (i) { if (i <= a.end) RV.sugg[i] = true; });
+        RV.auto = "🤖 Calcul de la tablette : " + a.c + " " + kindInfo(rv.kind).unit + " bien lus, " + a.mclm + " par minute. Dernier mot lu et mots douteux (orange) pré-remplis : vérifiez, puis « Voir le résultat ».";
+      }
       renderEcoute();
     }, function () { toast("Impossible de lire l’enregistrement."); });
   }
@@ -8180,6 +8342,72 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var c = Math.max(0, n - e), t = Math.max(1, Math.min(DURATION, rv.secs));
     var m = Math.round(c / t * 60);
     return { n: n, e: e, c: c, t: t, mclm: m > MCLM_MAX ? 0 : m, fraud: m > MCLM_MAX ? m : undefined };
+  }
+  /* Aide automatique à l'écoute (prototype, aide-ecoute.js) : seulement si l'admin l'a activée et si l'appareil le permet (jamais sur iOS 12).
+     Tout reste sur la tablette ; l'aide PRÉ-REMPLIT le dernier mot lu et entoure les mots douteux, le maître(sse) vérifie et valide. */
+  /* mode "demande" : bouton de l'écoute, permis aussi sur les anciens iPad (iOS 12, essai) ; sans mode : calcul automatique, tablettes récentes seulement */
+  function aideOK(mode) {
+    try { return data.aideEcoute === true && !!window.ZooAideEcoute && ZooAideEcoute.supported(mode); } catch (e) { return false; }
+  }
+  /* Fluence calculée par la tablette juste après l'enregistrement (25/11/2026, choix de Gabriel : « auto + vérification en 1 geste »).
+     Le son reste sur la tablette ; seul le résultat (rv.auto) part avec la lecture. L'enseignant le valide d'un geste (espace enseignant ou écoute). */
+  function autoAnalyse(id) {
+    if (!aideOK()) return;
+    setTimeout(function () {
+      var rv = data.reviews.filter(function (r) { return r.id === id; })[0];
+      if (!rv || rv.auto) return;
+      var words = parseItems(contentOf(rv.sound, rv.kind)).words;
+      audioGet(id).then(function (blob) {
+        if (!blob) throw new Error("absent");
+        return ZooAideEcoute.propose(blob, words);
+      }).then(function (res) {
+        var r2 = data.reviews.filter(function (r) { return r.id === id; })[0];
+        if (!r2 || r2.auto || !res.matched || res.endIdx < 0) return;
+        var errs = r2.kind === "s" ? [] : res.errs.slice(0, 60);
+        var n = res.endIdx + 1, c = Math.max(0, n - errs.length), t = Math.max(1, Math.min(DURATION, Number(r2.secs) || DURATION)), m = Math.round(c / t * 60);
+        r2.auto = { v: 1, end: res.endIdx, errs: errs, n: n, c: c, mclm: m > MCLM_MAX ? 0 : m, at: Date.now() };
+        save();
+      }).catch(function () {});
+    }, 1500);
+  }
+  function aideBox(rv, paint, textBox) {
+    var box = el("div", "rv-auto");
+    var b = el("button", "secondary small", "🤖 Proposer automatiquement"); b.type = "button"; b.id = "rv-auto";
+    var m = el("p", "hint", RV.auto || "Essai : l’aide écoute l’enregistrement sur cette tablette et propose un résultat à vérifier.");
+    m.setAttribute("role", "status");
+    box.appendChild(b); box.appendChild(m);
+    b.addEventListener("click", function () {
+      var id = RV.id, words = RV.words.slice();
+      b.disabled = true;
+      var vieux = ZooAideEcoute.ancien();
+      m.textContent = "Préparation de l’aide… (la première fois, environ 45 Mo à télécharger, ensuite gardés sur la tablette)" + (vieux ? ". Sur cet iPad ancien, cela peut prendre une minute ou plus : laissez l’écran ouvert." : "");
+      audioGet(id).then(function (blob) {
+        if (!blob) throw new Error("absent");
+        return ZooAideEcoute.propose(blob, words, { onStep: function (st, p) {
+          if (RV.id !== id) return;
+          if (st === "decode") m.textContent = "Préparation de l’enregistrement…";
+          if (st === "listen") m.textContent = "L’aide écoute la lecture… " + Math.round(p * 100) + " %";
+        } });
+      }).then(function (res) {
+        if (RV.id !== id) return;
+        b.disabled = false;
+        if (!res.matched || res.endIdx < 0) { RV.auto = "L’aide n’a reconnu aucun mot de cet exercice. Notez la lecture comme d’habitude."; m.textContent = RV.auto; return; }
+        /* syllabes : trop de fausses alertes aux essais (25/11/2026) → seulement le dernier mot lu */
+        var syl = rv.kind === "s", errs = syl ? [] : res.errs;
+        RV.endIdx = res.endIdx; RV.sugg = {};
+        errs.forEach(function (i) { if (!RV.errs[i]) RV.sugg[i] = true; });
+        RV.result = null;
+        var hors = syl ? " Pour les syllabes, l’aide ne repère pas les erreurs : écoutez-les." : res.unknown.length ? " L’aide ne connaît pas " + nb(res.unknown.length, "mot", "mots") + " (" + res.unknown.slice(0, 4).map(function (i) { return q(RV.words[i]); }).join(", ") + ") : vérifiez-les à l’oreille." : "";
+        RV.auto = "🤖 Proposition à vérifier : dernier mot lu placé sur " + q(RV.words[res.endIdx]) + (syl ? "." : errs.length ? ", " + nb(errs.length, "mot douteux entouré", "mots douteux entourés") + " en orange : touchez ceux qui sont vraiment faux." : ", aucun mot douteux.") + hors + " Corrigez si besoin, puis « Voir le résultat ».";
+        m.textContent = RV.auto;
+        if (textBox.isConnected) paint();
+      }).catch(function () {
+        if (RV.id !== id) return;
+        b.disabled = false;
+        m.textContent = "L’aide n’a pas pu écouter cette lecture sur cet appareil" + (ZooAideEcoute.ancien() ? " (iPad trop ancien ou mémoire insuffisante)" : "") + ". Notez-la comme d’habitude.";
+      });
+    });
+    return box;
   }
   function renderReview(body) {
     var rv = data.reviews.filter(function (r) { return r.id === RV.id; })[0];
@@ -8247,20 +8475,24 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         nodes[i].classList.toggle("err", !!RV.errs[i]);
         nodes[i].classList.toggle("stop", i === RV.endIdx);
         nodes[i].classList.toggle("after", RV.endIdx >= 0 && i > RV.endIdx);
+        nodes[i].classList.toggle("sugg", !!RV.sugg[i] && !RV.errs[i] && (RV.endIdx < 0 || i <= RV.endIdx));
       }
-      var e = 0, k; for (k in RV.errs) { if (RV.errs[k]) e++; }
-      count.textContent = "Erreurs marquées : " + e + (RV.endIdx >= 0 ? ". Dernier mot lu : n°" + (RV.endIdx + 1) + "." : ". Dernier mot lu : à choisir.");
+      var e = 0, k, sg = 0; for (k in RV.errs) { if (RV.errs[k]) e++; }
+      for (k in RV.sugg) { if (RV.sugg[k] && !RV.errs[k] && (RV.endIdx < 0 || parseInt(k, 10) <= RV.endIdx)) sg++; }
+      count.textContent = "Erreurs marquées : " + e + (RV.endIdx >= 0 ? ". Dernier mot lu : n°" + (RV.endIdx + 1) + "." : ". Dernier mot lu : à choisir.") + (sg ? " " + nb(sg, "mot", "mots") + " à vérifier (pointillés orange)." : "");
       show1.disabled = RV.endIdx < 0;
     }
     textBox.addEventListener("click", function (ev) {
       var b = ev.target.closest(".w");
       if (!b) return;
       var i = parseInt(b.getAttribute("data-i"), 10);
-      if (RV.mode === "err") { if (RV.errs[i]) delete RV.errs[i]; else RV.errs[i] = true; }
+      /* un mot proposé par l'aide (pointillés) devient une erreur quand on le touche ; le retoucher l'efface */
+      if (RV.mode === "err") { if (RV.errs[i]) delete RV.errs[i]; else RV.errs[i] = true; delete RV.sugg[i]; }
       else RV.endIdx = i;
       RV.result = null; resultBox.hidden = true;
       paint();
     });
+    if (aideOK("demande")) card.appendChild(aideBox(rv, function () { resultBox.hidden = true; paint(); }, textBox));
     card.appendChild(textBox);
     var count = el("p", "muted");
     card.appendChild(count);
@@ -8296,9 +8528,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     paint();
   }
   /* Range le résultat d'une lecture validée (écoutée sur la tablette, ou décidée depuis l'espace enseignant) : médaille, roue, évolution, message */
-  function recordReview(rv, r, src, fromTeacher) {
+  function recordReview(rv, r, src, fromTeacher, keepReview) {
     var was = isValid(rv.sid, rv.sound, rv.kind), petBefore = petState(rv.sid, rv.sound);
-    data.results.push({ id: uid(), sid: rv.sid, sound: rv.sound, k: rv.kind, n: r.n, e: r.e, t: Math.round(r.t), mclm: r.mclm, ts: rv.ts, reviewId: rv.id, reviewedAt: Date.now(), src: src || "rec", fraud: r.fraud });
+    if (rv.single) data.results = data.results.filter(function (x) { return x.reviewId !== rv.id; });
+    data.results.push({ id: rv.single ? rv.id : uid(), sid: rv.sid, sound: rv.sound, k: rv.kind, n: r.n, e: r.e, t: Math.round(r.t), mclm: r.mclm, ts: rv.ts, reviewId: rv.id, reviewedAt: Date.now(), src: src || "rec", fraud: r.fraud });
     var newly = !was && isValid(rv.sid, rv.sound, rv.kind);
     var thr = data.thr[rv.kind];
     var note = (src === "adj" || fromTeacher ? "Le maître(sse) a validé ta lecture" : "Le maître(sse) a écouté ta lecture") + (src === "adj" ? "." : " : " + r.mclm + " " + kindInfo(rv.kind).unit + " par minute.");
@@ -8315,8 +8548,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     } else {
       note += " On s’entraîne encore, tu vas y arriver.";
     }
-    data.notes.push({ sid: rv.sid, text: note });
-    removeReview(rv.id);
+    if (src !== "auto") data.notes.push({ sid: rv.sid, text: note });
+    if (keepReview) save(); else removeReview(rv.id);
     return newly;
   }
   async function saveReview(rv, r) {
@@ -8336,6 +8569,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var d = dec[rv.id];
       if (!d || typeof d !== "object" || d.sid !== sid) return;
       n++;
+      if (rv.single) {
+        if (d.ok === true && Number.isInteger(d.mclm) && d.mclm >= 0 && d.mclm <= MCLM_MAX) {
+          recordReview(rv, { n: d.mclm, e: 0, t: 60, mclm: d.mclm }, "rec", true);
+        }
+        return;
+      }
       if (d.ok !== true) { data.notes.push({ sid: rv.sid, text: "Le maître(sse) te demande de relire cette étape : " + reviewTitle(rv).toLowerCase() + ". Tu peux t’enregistrer à nouveau." }); removeReview(rv.id); return; }
       var c = Number(d.c), t = Math.max(1, Math.min(DURATION, Number(rv.secs) || DURATION));
       if (d.c != null && isFinite(c) && c >= 0 && c <= 300) {
@@ -8420,11 +8659,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return s + "</svg>";
   }
 
-  function openStep(sid, sound, kind) {
+  function openStep(sid, sound, kind, goal) {
     data.sel.sid = sid; data.sel.sound = sound; data.sel.kind = kind; save();
     if (ses.role === "teacher") enterStudent(sid, true, true);
     show("lecture");
-    if (ses.role === "student" && !ses.viaTeacher) lireLaunch("train", sound, kind);   /* le niveau de la case cliquée (syllabes, mots ou texte), pas le premier non validé */
+    if (ses.role === "student" && !ses.viaTeacher) lireLaunch(goal || "train", sound, kind);   /* le niveau de la case cliquée (syllabes, mots ou texte), pas le premier non validé */
   }
 
   /* Récapitulatif, courbe et historique : partagés entre le maître(sse) et l’élève */
@@ -8701,6 +8940,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Contexte donné au parcours GS (gs-lecture.js) : le grand script est fermé, comme ZooPedaCtx côté enseignant */
   window.ZooGSCtx = function () {
     return { get data() { return data; }, el: el, $: $, save: save, renderPanels: renderPanels, listenSpeak: listenSpeak, listenStopVoice: listenStopVoice,
+      diagnosticPop: function () { tone(245, 0, .07, "sine", .15); tone(760, .035, .10, "sine", .07); },
       sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
       listenFocus: listenFocus, studentById: studentById, statDay: statDay, statExercise: statExercise };
   };
@@ -8736,14 +8976,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(typeof teacherSettings.sfx==="boolean")data.sfx=teacherSettings.sfx;
       if(typeof teacherSettings.music==="boolean")data.music=teacherSettings.music;
       if(typeof teacherSettings.pinChange==="boolean")data.pinChange=teacherSettings.pinChange;
+      data.aideEcoute=teacherSettings.aideEcoute===true;   /* essai de l’aide automatique à l’écoute (réglage admin) */
       if(typeof teacherSettings.allowRec==="boolean")data.allowRec=teacherSettings.allowRec;
       if(Number.isInteger(teacherSettings.maxPlays)&&teacherSettings.maxPlays>=0&&teacherSettings.maxPlays<=500)data.maxPlays=teacherSettings.maxPlays;
-      if(Array.isArray(teacherSettings.sounds)&&teacherSettings.sounds.length)data.sounds=withVoy2(teacherSettings.sounds.filter(function(s){return s&&typeof s.id==="string"&&typeof s.label==="string";}));
       if(teacherSettings.texts&&typeof teacherSettings.texts==="object")data.texts=teacherSettings.texts;
 
       cloudStudentId=st.student_id;cloudClassId=st.class_id||null;
       p=voy2Fix(p,Number(data.thr.s)||25);
-      data.students=[{id:st.student_id,name:st.nickname,avatar:typeof p.avatar==="string"?p.avatar:undefined,avatarStyle:p.avatarStyle}];
+      data.students=[{id:st.student_id,name:st.nickname,avatar:typeof p.avatar==="string"?p.avatar:undefined,avatarStyle:p.avatarStyle,arcadeUnlocked:p.arcadeUnlocked}];
       data.results=Array.isArray(p.results)?cleanFraud(p.results):[];
       data.coins={[st.student_id]:Number(p.coins)||0};
       data.credits={[st.student_id]:Number(p.credits)||0};
@@ -8751,6 +8991,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.playLog=Array.isArray(p.playLog)?p.playLog:[];
       data.hi={[st.student_id]:p.hi||{}};
       data.vouchers=Array.isArray(p.vouchers)?p.vouchers:[];
+      data.readOnce={}; data.readOnce[st.student_id]=p.readOnce||{};
       data.reviews=Array.isArray(p.reviews)?p.reviews:[];
       data.notes=Array.isArray(p.notes)?p.notes:[];
       data.evos=Array.isArray(p.evos)?p.evos:[];
@@ -8770,12 +9011,16 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(Array.isArray(teacherSettings.rewards))data.shop.rewards=teacherSettings.rewards;
       if(Number.isInteger(teacherSettings.packPrice)&&teacherSettings.packPrice>0)data.shop.packPrice=teacherSettings.packPrice;
       if(Number.isInteger(teacherSettings.wheelPrice)&&teacherSettings.wheelPrice>0)data.shop.wheelPrice=teacherSettings.wheelPrice;
+      data.shop.gamePrice=gamePrice(teacherSettings.gamePrice);
       if(Number.isInteger(p.maxPlays)&&p.maxPlays>=0&&teacherSettings.maxPlays==null)data.maxPlays=p.maxPlays;
       if(typeof p.reward==="boolean"&&teacherSettings.reward==null)data.reward=p.reward;
       if(typeof p.sfx==="boolean"&&teacherSettings.sfx==null)data.sfx=p.sfx;
       data.sel.sid=st.student_id;data.sel.sound=p.selSound||null;
       if(["s","m","t"].includes(p.selKind))data.sel.kind=p.selKind;
-      if(!data.sel.sound)applySuggestion();
+      data.phonemeStarted[st.student_id]=p.phonemeStarted||{};
+      data.phonemePlan[st.student_id]=p.phonemePlan||{};
+      applyPhonemeOrder(teacherSettings, st.student_id);
+      phonemeChecked = Date.now();
       applyRecDecisions(teacherSettings.recDec, st.student_id);   /* lectures validées ou à refaire depuis l'espace enseignant */
       ses.role="student";ses.sid=st.student_id;ses.viaTeacher=false;ses.unlocked=false;ses.teacherAuth=false;
       /* ?vue=boutique|jeux : ouvre directement la boutique ou la salle d’arcade (liens du Zoo de Calcul vers ces espaces partagés) */

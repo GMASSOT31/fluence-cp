@@ -109,6 +109,8 @@ body.calc-mode #sylTestBox{display:none!important}
 .sound-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px 7px 7px;border-radius:999px;background:#f2f5fb;color:#1b2433;border:2px solid #dfe5f0;font-weight:750;font-size:.95rem}
 .sound-chip:hover{border-color:#9db8e8}
 .sound-chip .chip-n{display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:999px;background:#fff;color:#5a6476;font-size:.75rem;font-weight:800}
+.sound-chip.retired{background:#e8ebef;color:#414d5b;border-style:dashed}
+.sound-chip.retired.selected{outline:2px solid #526275}
 .sound-chip.selected{background:#1b2433;color:#fff;border-color:#1b2433}
 .sound-chip.selected .chip-n{background:#ffd54a;color:#1b2433}
 .chip-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;border-radius:14px;background:var(--soft)}
@@ -254,7 +256,7 @@ body.teacher-mode .teacher-header .teacher-nav button.active{background:#1b2433;
 .pb-fweb{text-align:center}.pb-web{width:100%;max-width:340px;height:auto}
 .pb-now{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .pb-now li{padding:10px 12px;border-radius:12px;background:#f6f3ff;border:1px solid #e3dcf5}
-.pb-now li.pb-now-rec{background:#fff6dc;border-color:#f0d58a;font-weight:600}.pb-recdec{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-weight:400}.pb-recform{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-weight:400}.pb-recform input{width:110px;flex:0 0 110px;margin:0 0 0 6px}.pb-reclab{display:flex;flex-wrap:wrap;align-items:center;margin:0;font-weight:600}.pb-rechelp{flex-basis:100%}.pb-recform[hidden]{display:none}.pb-recpanel{margin-top:8px}.pb-recpanel .pb-now{margin-top:8px}.pb-now li.pb-now-warn{background:#fdecec;border-color:#f3c3c3}.pb-now li.pb-now-ok{background:#ecf8f1;border-color:#c9ebd8}
+.pb-now li.pb-now-rec{background:#fff6dc;border-color:#f0d58a;font-weight:600}.pb-recdec{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-weight:400}.pb-recform{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-weight:400}.pb-recform input{width:110px;flex:0 0 110px;margin:0 0 0 6px}.pb-reclab{display:flex;flex-wrap:wrap;align-items:center;margin:0;font-weight:600}.pb-rechelp{flex-basis:100%}.pb-recform[hidden]{display:none}.pb-recauto{margin-top:6px;font-weight:400;color:#3b2a6b}.pb-recpanel{margin-top:8px}.pb-recpanel .pb-now{margin-top:8px}.pb-now li.pb-now-warn{background:#fdecec;border-color:#f3c3c3}.pb-now li.pb-now-ok{background:#ecf8f1;border-color:#c9ebd8}
 .pb-factions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pb-fall>summary{font-weight:800;padding:10px 0;cursor:pointer}
 @media(max-width:700px){.pb-ftop{grid-template-columns:1fr}.pb-kids{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -263,11 +265,15 @@ body.teacher-mode .teacher-header .teacher-nav button.active{background:#1b2433;
 .pb-trk{padding:8px 14px;border-radius:999px;background:#fff;color:#3c3472;border:1px solid #cfd6e3;font-weight:700}
 .pb-trk.on{background:#3c3472;color:#fff;border-color:#3c3472}.pb-trk:disabled{opacity:.55;cursor:not-allowed}
 .pb-track2{flex-direction:column;align-items:stretch}.pb-trkline{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.pb-trkline strong{min-width:170px}
-.pb-cp{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:800;background:#f1eefb;color:#3c3472}.pb-kid .pb-gs,.pb-bulk-kid .pb-gs,.pb-bulk-kid .pb-cp{margin-left:auto}
+.pb-cp{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:800;background:#f1eefb;color:#3c3472}.pb-kid .pb-gs{margin-left:auto}
 .pb-bulk{margin-top:12px}.pb-bulk-body{padding:4px 2px}.pb-bulk-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.pb-bulk-kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
-.pb-bulk-kid{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #e3e7ef;font-weight:700;cursor:pointer}
-.pb-bulk-kid input{width:22px;height:22px;margin:0;flex:none}.pb-bulk-confirm p{margin:8px 0}
+.pb-bulk-kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px;margin:8px 0}
+.pb-bulk-kid{min-width:0;padding:10px;border-radius:12px;background:#fff;border:1px solid #e3e7ef}
+.pb-bulk-kid>.pb-kname{display:block;margin-bottom:6px;overflow-wrap:anywhere}
+.pb-bulk-subjects{display:flex;flex-wrap:wrap;gap:6px}
+.pb-bulk-subject{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-height:38px;margin:0;padding:4px 6px;border:1px solid #e3e7ef;border-radius:8px;font-size:.87rem;cursor:pointer}
+.pb-bulk-subject input{width:18px;height:18px;margin:0;flex:none}
+.pb-bulk-confirm p{margin:8px 0}
 .gs-set h3{margin:16px 0 6px;font-size:1rem}.pb-gscheck{display:flex;align-items:center;gap:10px;cursor:pointer}.pb-gscheck input{width:22px;height:22px;margin:0;flex:none}
 .pb-gsgroups{margin:4px 0;padding-left:24px}.pb-gsgroups li{margin:6px 0}.pb-gsgroups li>div{display:flex;align-items:center;gap:4px}
 .gs-set .pb-gsgroups input{flex:1;min-width:0;max-width:300px;width:auto;margin:0;font-family:Andika,Figtree,sans-serif;font-size:1.1rem;letter-spacing:3px;text-transform:uppercase}
@@ -419,7 +425,7 @@ body.teacher-mode .teacher-header .teacher-nav button.nav-improve.active,.teache
 .more-menu{position:relative;display:inline-block}.more-btn{min-width:46px;padding:6px 12px;font-size:1.25rem;font-weight:900;line-height:1}
 .more-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;display:flex;flex-direction:column;gap:6px;padding:8px;background:#fff;border:1px solid #dfe3ec;border-radius:14px;box-shadow:0 12px 30px rgba(20,25,40,.2)}
 .more-pop button{width:100%;text-align:left;margin:0}
-.class-more .more-btn{font-size:.86rem;font-weight:800;padding:7px 12px;min-width:0;white-space:nowrap}.class-more .more-pop{left:0;right:auto;min-width:min(270px,calc(100vw - 64px));max-width:calc(100vw - 64px)}
+.pb-class-tools{display:flex;align-items:center;gap:6px}.class-more .more-btn{font-size:1.35rem;font-weight:800;padding:4px;width:44px;min-height:40px;background:white;color:#1b2433;border:1px solid #d9cff8}.class-more .more-pop{left:auto;right:0;min-width:min(270px,calc(100vw - 64px));max-width:calc(100vw - 64px)}
 .class-nav{display:none!important}.class-back{margin:0 0 12px}.dlg-list{max-height:55vh;overflow:auto;margin:6px 0 10px}.dlg-list .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #eef0f5}
 
 /* Invitation d’un collègue (admin) et page d’inscription par invitation ; « Changer de classe » */
@@ -479,7 +485,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
 .pb-head .pb-refresh{width:44px;min-height:40px;padding:4px;font-size:1.35rem;background:white;color:#1b2433;border:1px solid #d9cff8}
 .pb-head .pb-updated{padding-inline-start:2px;font-size:.75rem}
 .pb-head .pb-acts{display:grid;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.pb-pdf-icon{display:inline-block;padding:2px 3px;border-radius:3px;background:#a43238;color:#fff;font-size:.62rem;font-weight:800}
+.pb-web-icon{width:1.25em;height:1.25em;vertical-align:-.22em;fill:none;stroke:#247148;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .pb-head .pb-acts button{min-width:0;padding:6px 4px;min-height:40px;font-size:.83rem;line-height:1.1}
 .pb-scope .pb-sec{margin-top:12px}
 .pb-scope .pb-h{margin-bottom:6px}
@@ -487,10 +493,15 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
 .pb-scope .pb-alerts{grid-template-columns:1fr;gap:5px}
 .pb-fold>summary{min-height:40px;box-sizing:border-box;padding:9px 10px;cursor:pointer;font-weight:800}
 .pb-alert-group{background:#fff7e7;border:1px solid #ead49b;border-radius:10px}
+#vocabAssign{padding:0 10px 10px}
+#vocabAssign select{max-width:100%;min-width:0}
 .pb-alert-group .pb-alert{margin:4px 6px 6px}
 .pb-students{border:1px solid #cfc2ee;border-radius:12px;padding:0 7px 5px;background:#fff}
-.pb-students>summary{color:#2f2457}
-.pb-students:not([open]){padding-bottom:0}
+.pb-students>.pb-h{flex-wrap:wrap;justify-content:space-between;padding:8px 2px 0;color:#2f2457}
+.pb-filter-control{display:flex;align-items:center;gap:6px;font-size:.85rem;flex-wrap:wrap}
+.pb-filter-control select{width:auto;max-width:min(210px,75vw);min-height:40px;margin:0;padding:5px;font:inherit}
+.pb-class-corpus{margin-top:12px;border:1px solid #cfc2ee;border-radius:10px;background:#f0eaff;color:#38265d}
+.pb-class-corpus>summary{border-radius:10px}
 .pb-scope>.msg:empty,#calcMsg:empty{display:none}
 @media(max-width:600px){
  .pb-scope .pb-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -517,7 +528,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
   <nav class="teacher-nav" aria-label="Rubriques de l'espace enseignant">
    <button type="button" data-tab="pedagogie"><span class="nav-ico" aria-hidden="true">🏫</span><span class="nav-label">Ma classe</span><span class="nav-badge hidden" id="listenBadge" title="Lectures à écouter"></span></button>
    <!-- « À écouter » est intégré à Ma classe (fiche de l’élève et « À faire aujourd’hui ») depuis le 23/11/2026 ; la section reste accessible par showTab("ecouter") -->
-   <!-- « Mes classes » est intégré à Ma classe (bouton « ⋯ Classe » de l’en-tête) depuis le 24/11/2026 ; les formulaires « Créer une classe » / « Ajouter un élève » restent la section « eleves » -->
+   <!-- « Mes classes » est intégré à Ma classe (bouton « ⋯ » de l’en-tête) depuis le 24/11/2026 ; les formulaires « Créer une classe » / « Ajouter un élève » restent la section « eleves » -->
    <button type="button" data-tab="reglages"><span class="nav-ico" aria-hidden="true">🎓</span><span class="nav-label">Pédagogie</span></button>
    <button type="button" data-tab="general"><span class="nav-ico" aria-hidden="true">⚙️</span><span class="nav-label">Réglages<span class="nav-long"> généraux</span></span></button>
    <button type="button" data-tab="enseignants" data-role="admin" id="teachersAdminTab" class="hidden nav-extra"><span class="nav-ico" aria-hidden="true">🛡️</span><span class="nav-label">Enseignants</span><span class="nav-badge hidden" id="adminBadge"></span></button>
@@ -535,7 +546,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
  <button type="button" data-sub-btn="ajout">Ajouter un élève</button>
 </div>
 <section class="panel feature-card classes-card" id="classesSettings" data-section="eleves" data-sub="classes">
-  <div class="section-head"><div class="section-icon">📚</div><div><h2>Créer une classe</h2><p class="muted">Retrouvez ensuite le code et les fiches de connexion dans Ma classe, bouton « ⋯ Classe ».</p></div></div>
+  <div class="section-head"><div class="section-icon">📚</div><div><h2>Créer une classe</h2><p class="muted">Retrouvez ensuite le code et les fiches de connexion dans Ma classe, bouton « ⋯ ».</p></div></div>
   <div class="form-zone"><form id="classForm"><div id="classTeacherBox" class="hidden" data-admin-surface><span class="admin-scope-label">Administration</span><label for="classTeacher">Choisir l’enseignant</label><select id="classTeacher"></select><p class="muted" style="margin:4px 0 0">Administrateur : la classe sera créée dans le compte de cet enseignant.</p></div><label for="className">Nom de la classe</label><input id="className" required maxlength="80" placeholder="Ex. CP A"><label for="classCode">Code de classe (que vos élèves taperont)</label><input id="classCode" maxlength="30" autocomplete="off" autocapitalize="none" placeholder="Ex. cpmassot"><p class="muted" style="margin:4px 0 0">3 à 20 lettres ou chiffres. Majuscules, accents et espaces ne comptent pas. Évitez les codes trop faciles comme 1234.</p><div class="actions"><button>+ Ajouter la classe</button></div></form><div class="class-created hidden" id="classCreated"><p id="classCreatedText"></p><button type="button" id="goAddStudents">➕ Ajouter mes élèves à cette classe</button></div></div>
  </section>
  <section class="panel feature-card student-card" id="addStudentSettings" data-section="eleves" data-sub="ajout">
@@ -550,7 +561,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
   <p class="msg" id="studentsMsg" role="status"></p>
   <div id="studentsAdminList"></div>
  </section>
- <section class="panel feature-card peda-board" id="pedaPanel" data-section="pedagogie"><div class="section-head"><div class="section-icon">🏫</div><div><h2>Ma classe</h2><p class="muted">Ce qui demande votre attention, puis chaque élève : touchez « Détails » pour voir ses résultats.</p></div></div><div id="pedaBoard"></div><div id="gameRankBox"></div></section>
+ <section class="panel feature-card peda-board" id="pedaPanel" data-section="pedagogie"><div class="section-head"><div class="section-icon">🏫</div><div><h2>Ma classe</h2></div></div><div id="pedaBoard"></div><div id="gameRankBox"></div></section>
 
 <section class="panel feature-card pin-card" id="pinSettings" data-section="eleves">
   <div class="section-head"><div class="section-icon">🔐</div><div><h2>Codes secrets des élèves</h2><p class="muted">Créez ou modifiez le code secret de chaque élève.</p></div></div>
@@ -585,8 +596,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
 </details>
 <section class="panel feature-card" data-section="reglages" data-sub="decroches" id="readingDetached">
   <h2>Corpus de mots</h2>
-  <p class="muted">L’exercice donné passe en tête de la mission de l’élève. À la fin, il reprend son parcours de lecture là où il en était.</p>
-  <div id="vocabAssign"></div>
+  <p class="muted">Pour donner ou retirer un corpus, ouvrez « Corpus de la classe » dans Ma classe.</p>
   <section class="panel" data-admin-surface id="vocabImport" hidden>
     <span class="admin-scope-label">Administration</span>
     <details id="vocabLibrary">
@@ -616,7 +626,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
 <section class="panel feature-card peda-card" data-section="reglages" id="listenExoPanel" data-sub="exoecoute"><div class="section-head"><div class="section-icon">👂</div><div><h2>Modifier l’exercice d’écoute</h2><p class="muted">Une voix dit une syllabe ou un mot : l’élève touche comment il s’écrit. Choisissez ce que la voix doit dire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="lxSave" role="status"></p><label for="lxSound">Son</label><select id="lxSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="lxItems">Syllabes ou sons à écouter <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="lxItems" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="lxWords">Mots à écouter <span class="muted">(dernière série du son, à partir de « r »)</span></label><textarea id="lxWords" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Les propositions de l’élève sont fabriquées automatiquement à partir de chaque élément. Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetListenExo">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série d’écoute</h3><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Questions <input type="number" id="lxQ" min="3" max="20" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="lxErr" min="0" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="lxPasses" min="1" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="lxCoins" min="0" max="50" style="width:80px"></label></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="dicteePanel" data-sub="dictee"><div class="section-head"><div class="section-icon">✏️</div><div><h2>Modifier l’exercice de dictée</h2><p class="muted">L’élève entend un son, une syllabe ou un mot et l’écrit avec des lettres à toucher. Choisissez ce qu’il doit écrire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="dicteeSave" role="status"></p><label for="dicteeSound">Son</label><select id="dicteeSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="dicteeSyl">Syllabes ou sons à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeSyl" rows="3" placeholder="ex. la li lo lu" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="dicteeWords">Mots à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeWords" rows="3" placeholder="ex. lune lire" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetDictee">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série de dictée</h3><p class="muted">Une série compte au moins 8 questions en tout (syllabes + mots). Si la liste d’un son est plus courte, certaines questions reviennent dans un autre ordre.</p><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Syllabes <input type="number" id="dicSylN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Mots <input type="number" id="dicWordN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="dicErr" min="0" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="dicPasses" min="1" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="dicCoins" min="0" max="50" style="width:80px"></label></div></section>
 <p class="muted" data-section="reglages" id="readingScope">Ces réglages s’appliquent à vos classes qui utilisent vos réglages personnels.</p>
-<section class="panel feature-card peda-card" data-section="reglages" id="soundOrderPanel" data-sub="sons"><div class="section-head"><div class="section-icon">🔤</div><div><h2>Progression des phonèmes</h2><p class="muted">Touchez un son pour le sélectionner, puis avancez-le ou reculez-le dans la progression. Enregistrement automatique.</p></div></div><p class="save-state" id="soundSave" role="status"></p><div id="soundOrderList" class="sound-chips" role="listbox" aria-label="Ordre des sons"></div><div class="chip-tools" id="soundTools" hidden><span id="soundToolsLabel"></span><button type="button" class="secondary" id="soundUp">◀ Avancer</button><button type="button" class="secondary" id="soundDown">Reculer ▶</button><button type="button" class="secondary danger-soft" id="soundRemove">Retirer</button></div><div class="row sound-add"><input id="newSound" placeholder="Nouveau son (ex. oi)" maxlength="24"><button type="button" id="addSound">Ajouter</button><button type="button" class="secondary" id="resetSounds">Ordre d’origine</button></div></section>
+<section class="panel feature-card peda-card" data-section="reglages" id="soundOrderPanel" data-sub="sons"><div class="section-head"><div class="section-icon">🔤</div><div><h2>Progression des phonèmes</h2><p class="muted">Les changements s’appliquent à vos classes qui utilisent vos réglages. Une classe avec une copie des réglages de l’admin garde cette copie. Le phonème retiré est grisé. Pour déplacer un phonème, il doit être encore inédit pour vos élèves.</p></div></div><p class="save-state" id="soundSave" role="status"></p><div id="soundOrderList" class="sound-chips" role="listbox" aria-label="Ordre des sons"></div><div class="chip-tools" id="soundTools" hidden><span id="soundToolsLabel"></span><span id="soundOrderFeedback" role="status"></span><button type="button" class="secondary" id="soundUp">◀ Avancer</button><button type="button" class="secondary" id="soundDown">Reculer ▶</button><button type="button" class="secondary danger-soft" id="soundRemove">Retirer</button></div><div class="row sound-add"><input id="newSound" placeholder="Nouveau son (ex. oi)" maxlength="24"><button type="button" id="addSound">Ajouter</button><button type="button" class="secondary" id="resetSounds">Ordre d’origine</button></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="evalPanel" data-sub="eval">
   <div class="section-head"><div class="section-icon">🏅</div><div><h2>Explication des médailles</h2><p class="muted">Les entraînements font avancer la mission. Seules les lectures que vous validez alimentent le suivi de fluence.</p></div></div>
   <div class="rec-warn" id="recWarn">
@@ -674,11 +684,12 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
 <div class="sub-picker set-pick" data-section="general" role="group" aria-label="Choisir un réglage"><button type="button" data-sub-btn="zoo"><span class="sp-ico">🎮</span><strong>Jeux et sons</strong><small>Roue, parties de jeu, bruitages, musique</small></button><button type="button" data-sub-btn="boutique"><span class="sp-ico">🛍️</span><strong>Boutique</strong><small>Récompenses et prix</small></button><button type="button" data-sub-btn="motsdepasse"><span class="sp-ico">🔐</span><strong>Mots de passe</strong><small>Codes de classe, codes secrets, le vôtre</small></button><button type="button" data-sub-btn="messons" data-role="admin" class="hidden"><span class="sp-ico">🎙</span><strong>Mes sons</strong><small>Enregistrer la voix des sons du Zoo</small></button></div>
 <section class="panel feature-card" id="mesSons" data-section="general" data-sub="messons" data-role="admin"><div class="section-head"><div class="section-icon">🎙</div><div><h2>Mes sons</h2><p class="muted">Réservé à l’administrateur. Enregistrez votre voix pour un son : tous les élèves l’entendront à la place de la voix du Zoo. Écoutez ▶, enregistrez 🎙, puis gardez ✅.</p></div></div><div id="mesSonsBox"></div></section>
 <div class="panel" data-section="general" data-role="admin" id="sylTestBox" style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button type="button" class="secondary" id="btnSylTest">🔊 Tester les syllabes</button><span class="muted">Réservé à l’administrateur : lit toutes les syllabes de l’écoute pour repérer celles que la voix épelle.</span></div>
+<div class="panel" data-section="general" data-role="admin" id="aideEcouteBox" style="margin-top:14px"><label><input type="checkbox" id="aideEcoute" style="display:inline;width:auto"> 🤖 Essai : fluence calculée par la tablette</label><p class="muted">Réservé à l’administrateur, pour vos classes seulement. Juste après chaque lecture enregistrée, la tablette de l’élève l’écoute elle-même (le son n’est envoyé nulle part) et calcule la fluence. Dans Ma classe, vous n’avez plus qu’à toucher « ✅ Valider » (ou corriger). Sur la tablette, « Mon maître(sse) écoute » montre le calcul pré-rempli et un bouton « 🤖 Proposer automatiquement ». Premier usage : environ 45 Mo à télécharger sur la tablette. Pas sur les iPad trop anciens.</p><p class="save-state" id="aideSave" role="status"></p></div>
 <div class="panel" data-section="general" data-role="admin" id="voixTestBox" style="margin-top:14px"><div class="share-teacher" data-share data-share-url="https://zoodelecture.fr/test" data-share-title="Test de la voix de la tablette" data-share-text="Pour tester la voix de votre tablette sur Zoo de Lecture (1 minute, 3 touches) : ouvrez ce lien, touchez « Lancer le test » et répondez Oui ou Non."><strong>🔊 Test de la voix</strong> <span class="muted">Réservé à l’administrateur : envoyez ce lien (zoodelecture.fr/test) à un collègue dont la tablette pose problème ; son rapport arrive dans l’onglet Feedback.</span>
   <button type="button" class="secondary" data-share-btn>🔗 Partager le test</button>
   <span class="share-more" data-share-more hidden><a data-share-wa href="https://wa.me/">WhatsApp</a><a data-share-mail href="mailto:">E-mail</a><button type="button" class="secondary" data-share-copy>Copier le lien</button></span>
   <span class="share-status" data-share-status role="status" aria-live="polite"></span></div></div>
-<section class="panel feature-card shop-card" data-section="general" id="rewardsPanel" data-sub="boutique"><div class="section-head"><div class="section-icon">🎁</div><div><h2>Boutique des pièces d’or</h2><p class="muted">Les récompenses que vos élèves peuvent acheter avec leurs pièces. Enregistrement automatique.</p></div></div><p class="save-state" id="shopSave" role="status"></p><h3>Prix du Zoo</h3><div class="zoo-form"><label>Prix de trois parties supplémentaires<input id="packPrice" type="number" min="1" max="500" value="10" required></label><label>Prix d’un tour de roue<input id="wheelPrice" type="number" min="1" max="500" value="7" required></label></div><h3 style="margin-top:24px">Récompenses de l’enseignant</h3><div id="rewardList"></div><div class="row"><input id="rewardIcon" value="🎁" maxlength="4" aria-label="Emoji" style="width:90px"><input id="rewardName" placeholder="Nom de la récompense" style="flex:1;min-width:160px"><input id="rewardPrice" type="number" value="10" min="1" max="500" aria-label="Prix" style="width:100px"><select id="rewardScope" aria-label="Pour qui ?" style="min-width:190px"><option value="all">👥 Toutes les classes</option><option value="class">🏫 Une classe seulement</option><option value="student">🧒 Un élève seulement</option></select><select id="rewardTarget" aria-label="Laquelle ?" hidden style="min-width:190px"></select><button type="button" id="addReward">Ajouter</button></div><p class="muted">Choisissez une image :</p><div class="row" id="rewardEmojis"></div><h3>Récompenses à remettre</h3><div id="pendingRewards"></div></section>
+<section class="panel feature-card shop-card" data-section="general" id="rewardsPanel" data-sub="boutique"><div class="section-head"><div class="section-icon">🎁</div><div><h2>Boutique des pièces d’or</h2><p class="muted">Les récompenses que vos élèves peuvent acheter avec leurs pièces. Enregistrement automatique.</p></div></div><p class="save-state" id="shopSave" role="status"></p><h3>Prix du Zoo</h3><div class="zoo-form"><label>Prix de trois parties supplémentaires<input id="packPrice" type="number" min="1" max="500" value="10" required></label><label>Prix d’un tour de roue<input id="wheelPrice" type="number" min="1" max="500" value="7" required></label><label>Prix pour débloquer définitivement un jeu<input id="gamePrice" type="number" min="1" max="500" value="3" required></label></div><h3 style="margin-top:24px">Récompenses de l’enseignant</h3><div id="rewardList"></div><div class="row"><input id="rewardIcon" value="🎁" maxlength="4" aria-label="Emoji" style="width:90px"><input id="rewardName" placeholder="Nom de la récompense" style="flex:1;min-width:160px"><input id="rewardPrice" type="number" value="10" min="1" max="500" aria-label="Prix" style="width:100px"><select id="rewardScope" aria-label="Pour qui ?" style="min-width:190px"><option value="all">👥 Toutes les classes</option><option value="class">🏫 Une classe seulement</option><option value="student">🧒 Un élève seulement</option></select><select id="rewardTarget" aria-label="Laquelle ?" hidden style="min-width:190px"></select><button type="button" id="addReward">Ajouter</button></div><p class="muted">Choisissez une image :</p><div class="row" id="rewardEmojis"></div><h3>Récompenses à remettre</h3><div id="pendingRewards"></div></section>
 <section class="panel feature-card zoo-card" id="zooSettings" data-section="general" data-sub="zoo"><div class="section-head"><div class="section-icon">🎮</div><div><h2>Jeux et sons</h2><p class="muted">Ce que vos élèves gagnent et entendent dans le Zoo. Enregistrement automatique.</p></div></div><p class="save-state" id="zooSave" role="status"></p><div class="zoo-form">
  <h3>Récompenses</h3><label><input type="checkbox" id="rewardMode" checked style="display:inline;width:auto"> Activer la roue et les récompenses</label>
  <h3 style="margin-top:24px">Parties de jeu</h3><label>Nombre maximal de parties par jour<input id="maxPlays" type="number" min="1" max="500" value="6" required></label><label class="rec-choice"><input type="checkbox" id="unlimitedPlays" style="display:inline;width:auto"> Parties illimitées (aucune limite par jour)</label>
@@ -720,7 +731,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=28"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=6"></script><script src="gs-data.js?v=6"></script><script src="vocabulaire.js?v=4"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=37"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=8"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=49"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -913,10 +924,11 @@ async function refreshNow(){
  renderAdmin(profile.data.role).catch(e=>msg("adminMsg",errorText(e),true));
  allStudents=students.data;allClasses=classes.data;$("nextSteps").classList.toggle("hidden",!allStudents.some(s=>s.teacher_id===currentUser.id));renderGuide();
  renderStudentsTab(profile.data.role).catch(e=>msg("studentsMsg",errorText(e),true));
+ const settingsRevision=soundEditRevision;
  const settings=await client.from("teacher_zoo_settings").select("settings").eq("teacher_id",currentUser.id).maybeSingle();
  await refreshVocabularyCatalog().catch(()=>{});
  {const dd=await client.rpc("get_exo_defaults");exoDef=(!dd.error&&dd.data&&typeof dd.data==="object")?dd.data:{};}
- if(!settings.error){const cfg=exoMerge((settings.data&&settings.data.settings)||{});window.pedaAllo=Array.isArray(cfg.allo)?cfg.allo.filter(x=>typeof x==="string"):[];window.pedaAssign=cfg.assign&&typeof cfg.assign==="object"&&!Array.isArray(cfg.assign)?cfg.assign:{};window.pedaVocabGiven=cfg.vocabGiven&&typeof cfg.vocabGiven==="object"&&!Array.isArray(cfg.vocabGiven)?cfg.vocabGiven:{};window.pedaTracks=cfg.tracks&&typeof cfg.tracks==="object"&&!Array.isArray(cfg.tracks)?cfg.tracks:{};window.pedaRecDec=cfg.recDec&&typeof cfg.recDec==="object"&&!Array.isArray(cfg.recDec)?cfg.recDec:{};window.pedaGsCfg=cfg.gs&&typeof cfg.gs==="object"?cfg.gs:undefined;window.pedaCe1Cfg=cfg.ce1&&typeof cfg.ce1==="object"&&!Array.isArray(cfg.ce1)?cfg.ce1:undefined;listenPassesCfg=Math.min(10,Math.max(1,Math.round(Number(cfg.listenCfg&&cfg.listenCfg.passes))||2));cfgSounds=Array.isArray(cfg.sounds)&&cfg.sounds.length?withVoy2(cfg.sounds):structuredClone(ORIGINAL_SOUNDS);cfgTexts=cfg.texts||{};cfgListen=cfg.listenCfg&&typeof cfg.listenCfg==="object"?cfg.listenCfg:null;if(cfgListen&&cfgListen.items&&typeof cfgListen.items==="object"){const it={};Object.keys(cfgListen.items).slice(0,80).forEach(k=>{const v=cfgListen.items[k],syl=dicWords((Array.isArray(v)?v:(v&&v.syl)||[]).join(" ")),words=dicWords(((v&&!Array.isArray(v)&&v.words)||[]).join(" "));if(syl.length||words.length)it[k]={syl,words}});cfgListen.items=it}cfgDictee=cleanDictee(cfg.dictee);savedReadingExercises=stable(exoValues());fillDicteeNums();cfgRewards=Array.isArray(cfg.rewards)?cfg.rewards.map(r=>r&&r.to&&r.to.t?r:{...r,to:{t:"all"}}):[];   /* récompenses d’avant : pour toutes les classes */const t=cfg.thr||{};$("thrS").value=t.s??25;$("thrM").value=t.m??20;$("thrT").value=t.t??15;$("lockSounds").checked=cfg.lock??true;$("rewardMode").checked=cfg.reward??true;$("soundEffects").checked=cfg.sfx??true;$("musicEnabled").checked=cfg.music??true;$("pinChange").checked=cfg.pinChange??true;{const mp=cfg.maxPlays??6;$("unlimitedPlays").checked=mp===0;$("maxPlays").value=mp===0?6:mp;$("maxPlays").disabled=mp===0;}$("packPrice").value=cfg.packPrice??10;$("wheelPrice").value=cfg.wheelPrice??7;}
+ if(!settings.error){const cfg=exoMerge((settings.data&&settings.data.settings)||{});cfgComprOverride=cfg.comprehension&&typeof cfg.comprehension==="object"?cfg.comprehension:null;window.pedaAllo=Array.isArray(cfg.allo)?cfg.allo.filter(x=>typeof x==="string"):[];window.pedaAssign=cfg.assign&&typeof cfg.assign==="object"&&!Array.isArray(cfg.assign)?cfg.assign:{};window.pedaVocabGiven=cfg.vocabGiven&&typeof cfg.vocabGiven==="object"&&!Array.isArray(cfg.vocabGiven)?cfg.vocabGiven:{};window.pedaTracks=cfg.tracks&&typeof cfg.tracks==="object"&&!Array.isArray(cfg.tracks)?cfg.tracks:{};window.pedaRecDec=cfg.recDec&&typeof cfg.recDec==="object"&&!Array.isArray(cfg.recDec)?cfg.recDec:{};window.pedaGsCfg=cfg.gs&&typeof cfg.gs==="object"?cfg.gs:undefined;window.pedaCe1Cfg=cfg.ce1&&typeof cfg.ce1==="object"&&!Array.isArray(cfg.ce1)?cfg.ce1:undefined;listenPassesCfg=Math.min(10,Math.max(1,Math.round(Number(cfg.listenCfg&&cfg.listenCfg.passes))||2));if(settingsRevision===soundEditRevision&&!soundUnsaved)cfgSounds=loadSoundOrder(cfg.sounds);cfgTexts=cfg.texts||{};cfgListen=cfg.listenCfg&&typeof cfg.listenCfg==="object"?cfg.listenCfg:null;if(cfgListen&&cfgListen.items&&typeof cfgListen.items==="object"){const it={};Object.keys(cfgListen.items).slice(0,80).forEach(k=>{const v=cfgListen.items[k],syl=dicWords((Array.isArray(v)?v:(v&&v.syl)||[]).join(" ")),words=dicWords(((v&&!Array.isArray(v)&&v.words)||[]).join(" "));if(syl.length||words.length)it[k]={syl,words}});cfgListen.items=it}cfgDictee=cleanDictee(cfg.dictee);savedReadingExercises=stable(exoValues());fillDicteeNums();cfgRewards=Array.isArray(cfg.rewards)?cfg.rewards.map(r=>r&&r.to&&r.to.t?r:{...r,to:{t:"all"}}):[];   /* récompenses d’avant : pour toutes les classes */const t=cfg.thr||{};$("thrS").value=t.s??25;$("thrM").value=t.m??20;$("thrT").value=t.t??15;$("lockSounds").checked=cfg.lock??true;$("rewardMode").checked=cfg.reward??true;$("soundEffects").checked=cfg.sfx??true;$("musicEnabled").checked=cfg.music??true;$("pinChange").checked=cfg.pinChange??true;$("aideEcoute").checked=cfg.aideEcoute===true;{const mp=cfg.maxPlays??6;$("unlimitedPlays").checked=mp===0;$("maxPlays").value=mp===0?6:mp;$("maxPlays").disabled=mp===0;}$("packPrice").value=cfg.packPrice??10;$("wheelPrice").value=cfg.wheelPrice??7;$("gamePrice").value=cfg.gamePrice??3;}
  fillDicteeNums();fillListenNums();renderSoundOrder();renderExercise();renderDictee();renderListenExo();renderRewards();fillRewardTarget();
  const limit=profile.data.student_limit;const used=students.data.filter(s=>s.teacher_id===currentUser.id).length;const ownClasses=classes.data.filter(c=>c.teacher_id===currentUser.id);
  {const qt=$("quota"),adm=profile.data.role==="admin";qt.textContent=used+" "+pl(used,"élève","élèves")+(adm?" · Administrateur":" · "+limit+" "+pl(limit,"place","places"));if(!adm&&used>=limit){const qa=document.createElement("button");qa.type="button";qa.className="link-btn quota-more";qa.textContent="➕ Demander des places";qa.onclick=()=>{const sb=document.querySelector("[data-sub-btn=\"ajout\"]");if(sb)sb.click();else showTab("eleves");setTimeout(()=>{const b=$("seatRequestBox");if(b){b.scrollIntoView({behavior:"smooth",block:"center"});const i=$("seatCount");if(i)i.focus({preventScroll:true})}},60)};qt.append(qa)}}renderSeatRequest(profile.data);
@@ -948,19 +960,100 @@ async function refreshNow(){
 }
 
 
-let selSound=null;
-function renderSoundOrder(){const box=$("soundOrderList");box.replaceChildren();if(selSound&&!cfgSounds.some(x=>x.id===selSound))selSound=null;
- cfgSounds.forEach((sound,i)=>{const c=document.createElement("button");c.type="button";c.className="sound-chip"+(sound.id===selSound?" selected":"");c.setAttribute("role","option");c.setAttribute("aria-selected",String(sound.id===selSound));
-  const n=document.createElement("span");n.className="chip-n";n.textContent=i+1;c.append(n,document.createTextNode(sound.label));
-  c.onclick=()=>{selSound=sound.id===selSound?null:sound.id;renderSoundOrder();};box.append(c)});
- const i=cfgSounds.findIndex(x=>x.id===selSound);$("soundTools").hidden=i<0;
- if(i>=0){$("soundToolsLabel").textContent="« "+cfgSounds[i].label+" » : position "+(i+1)+" sur "+cfgSounds.length;$("soundUp").disabled=i===0;$("soundDown").disabled=i===cfgSounds.length-1;}}
-$("soundUp").onclick=()=>{const i=cfgSounds.findIndex(x=>x.id===selSound);if(i>0)swap(i,-1);};
-$("soundDown").onclick=()=>{const i=cfgSounds.findIndex(x=>x.id===selSound);if(i>=0)swap(i,1);};
-$("soundRemove").onclick=async()=>{const i=cfgSounds.findIndex(x=>x.id===selSound);if(i<0)return;if(!await dlg("Retirer « "+cfgSounds[i].label+" » de la progression ?",{ok:"Retirer",danger:true}))return;cfgSounds.splice(i,1);selSound=null;renderSoundOrder();renderExercise();queueSave("pedaSave");};
-function swap(i,d){const j=i+d;if(j<0||j>=cfgSounds.length)return;[cfgSounds[i],cfgSounds[j]]=[cfgSounds[j],cfgSounds[i]];renderSoundOrder();renderExercise();queueSave("pedaSave");}
-$("addSound").onclick=()=>{const label=$("newSound").value.trim().slice(0,24);if(!label)return;cfgSounds.push({id:"custom_"+crypto.randomUUID(),label});$("newSound").value="";selSound=cfgSounds[cfgSounds.length-1].id;renderSoundOrder();renderExercise();renderDictee();queueSave("pedaSave");};
-$("resetSounds").onclick=async()=>{if(await dlg("Rétablir l’ordre d’origine ?",{ok:"Rétablir"})){cfgSounds=structuredClone(ORIGINAL_SOUNDS);selSound=null;renderSoundOrder();renderExercise();queueSave("pedaSave");}};
+let selSound=null,soundEditRevision=0,soundUnsaved=false,checkingSoundOrder=false;
+function activeSounds(){return cfgSounds.filter(sound=>!sound.retired)}
+function loadSoundOrder(saved){
+ const sounds=Array.isArray(saved)&&saved.length?withVoy2(saved):structuredClone(ORIGINAL_SOUNDS);
+ const ids=new Set(sounds.map(sound=>sound.id));
+ return sounds.concat(ORIGINAL_SOUNDS.filter(sound=>!ids.has(sound.id)).map(sound=>({...sound,retired:true})));
+}
+function renderSoundOrder(){
+ const box=$("soundOrderList");box.replaceChildren();
+ cfgSounds.forEach((sound,i)=>{
+  const selected=sound.id===selSound,c=document.createElement("button");
+  c.type="button";c.className="sound-chip"+(selected?" selected":"")+(sound.retired?" retired":"");
+  c.setAttribute("role","option");c.setAttribute("aria-selected",String(selected));
+  const n=document.createElement("span");n.className="chip-n";n.textContent=i+1;
+  c.append(n,document.createTextNode(sound.label+(sound.retired?" · Retiré":"")));
+  c.onclick=()=>{selSound=selected?null:sound.id;$("soundOrderFeedback").textContent="";renderSoundOrder();};
+  box.append(c);
+ });
+ const i=cfgSounds.findIndex(sound=>sound.id===selSound),sound=cfgSounds[i];
+ $("soundTools").hidden=!sound;
+ if(!sound)return;
+ $("soundToolsLabel").textContent="« "+sound.label+" » · "+(sound.retired?"Retiré":"Position "+(i+1));
+ $("soundUp").disabled=checkingSoundOrder||sound.retired||i===0||cfgSounds[i-1].retired;
+ $("soundDown").disabled=checkingSoundOrder||sound.retired||i===cfgSounds.length-1||cfgSounds[i+1].retired;
+ $("soundRemove").textContent=sound.retired?"Réactiver":"Retirer";
+}
+function soundOrderChanged(){
+ soundEditRevision++;soundUnsaved=true;
+ renderSoundOrder();renderExercise();renderDictee();renderListenExo();queueSave("pedaSave");
+}
+async function workedSoundOrder(){
+ const ids=allStudents.filter(s=>s.teacher_id===currentUser.id).map(s=>s.id), worked=new Set();
+ for(let i=0;i<ids.length;i+=100){
+  const result=await client.from("student_progress").select("student_id,progress").in("student_id",ids.slice(i,i+100));
+  if(result.error)throw result.error;
+  const scope=new Set(ids.slice(i,i+100));
+  (result.data||[]).forEach(row=>{
+   if(scope.has(row.student_id))Object.keys(ZooExo.workedSounds(row.progress)).forEach(id=>worked.add(id));
+  });
+ }
+ return worked;
+}
+async function checkSoundMove(action){
+ if(checkingSoundOrder||!currentUser)return;
+ checkingSoundOrder=true;renderSoundOrder();
+ const rev=soundEditRevision;
+ try{
+  const worked=await workedSoundOrder();
+  if(rev===soundEditRevision)action(worked);
+ }catch(error){$("soundOrderFeedback").textContent="Impossible de vérifier les activités des élèves. Réessayez.";}
+ finally{checkingSoundOrder=false;renderSoundOrder();}
+}
+function swap(d){
+ const id=selSound;
+ checkSoundMove(worked=>{
+  const i=cfgSounds.findIndex(sound=>sound.id===id),j=i+d,a=cfgSounds[i],b=cfgSounds[j];
+  if(!a||!b||a.retired||b.retired)return;
+  if(worked.has(a.id)||worked.has(b.id)){
+   $("soundOrderFeedback").textContent="Position protégée : un élève a déjà travaillé un de ces phonèmes.";
+   return;
+  }
+  [cfgSounds[i],cfgSounds[j]]=[b,a];soundOrderChanged();
+ });
+}
+$("soundUp").onclick=()=>swap(-1);
+$("soundDown").onclick=()=>swap(1);
+$("soundRemove").onclick=async()=>{
+ const sound=cfgSounds.find(s=>s.id===selSound);if(!sound)return;
+ const enable=!!sound.retired;
+ if(!await dlg((enable?"Réactiver « ":"Retirer « ")+sound.label+" » ?",{ok:enable?"Réactiver":"Retirer",danger:!enable}))return;
+ if(!cfgSounds.includes(sound))return;
+ sound.retired=!enable;
+ if(enable)sound.since=Date.now();
+ soundOrderChanged();
+};
+$("addSound").onclick=()=>{
+ const label=$("newSound").value.trim().slice(0,24);if(!label)return;
+ const sound={id:"custom_"+crypto.randomUUID(),label,since:Date.now()};
+ cfgSounds.push(sound);$("newSound").value="";selSound=sound.id;soundOrderChanged();
+};
+$("resetSounds").onclick=async()=>{
+ if(!await dlg("Rétablir l’ordre d’origine des phonèmes actifs ?",{ok:"Rétablir"}))return;
+ checkSoundMove(worked=>{
+  const order=new Map(ORIGINAL_SOUNDS.map((s,i)=>[s.id,i])), draft=cfgSounds.slice();
+  // Les phonèmes retirés et déjà travaillés restent à leur rang.
+  let start=0;
+  function restore(end){
+   const sorted=draft.slice(start,end).sort((a,b)=>(order.get(a.id)??Infinity)-(order.get(b.id)??Infinity));
+   sorted.forEach((s,i)=>{draft[start+i]=s;});
+  }
+  draft.forEach((s,i)=>{if(s.retired||worked.has(s.id)){restore(i);start=i+1;}});
+  restore(draft.length);cfgSounds=draft;soundOrderChanged();
+ });
+};
 function renderExercise(){const select=$("exerciseSound"),prev=editSound;select.replaceChildren();cfgSounds.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.label;select.append(o)});editSound=cfgSounds.some(s=>s.id===prev)?prev:(cfgSounds[0]?.id||"");select.value=editSound;document.querySelectorAll("#exerciseKinds [data-kind]").forEach(b=>b.classList.toggle("active",b.dataset.kind===editKind));$("exerciseContent").value=(cfgTexts[editKind+":"+editSound]||"").trim()?cfgTexts[editKind+":"+editSound]:(ORIGINAL_TEXTS[editKind+":"+editSound]??"");updateExerciseCount();}
 function updateExerciseCount(){$("exerciseCount").textContent=$("exerciseContent").value.trim().split(/\s+/).filter(Boolean).length+" éléments";}
 $("exerciseSound").onchange=()=>{editSound=$("exerciseSound").value;renderExercise();};
@@ -998,6 +1091,7 @@ $("resetListenExo").onclick=()=>{if(!listenSound||!cfgListen||!cfgListen.items)r
 [["lxQ","questions",3,20],["lxErr","maxErrors",0,10],["lxPasses","passes",1,10],["lxCoins","coins",0,50]].forEach(([id,k,a,b])=>$(id).onchange=()=>{cfgListen=cfgListen||{};cfgListen[k]=dicInt($(id).value,a,b,LX_DEF[k]);{const q=lxNum("questions",3,20),e=lxNum("maxErrors",0,10);if(e>=q)cfgListen.maxErrors=q-1}if(k==="passes")listenPassesCfg=cfgListen.passes;fillListenNums();queueSave("lxSave")});
 /* Défauts de l’admin pour les nouveaux comptes (app_settings.exo_defaults) : tout ce que l’admin enregistre dans les exos (texts, listenCfg, dictee) et l’ordre des sons (sounds)
    devient le réglage par défaut des enseignants qui n’ont pas encore la clé (vide = absent). Chacun garde ses clés dès qu’il les a modifiées. */
+let cfgComprOverride=null;
 const EXO_KEYS=["sounds","texts","listenCfg","dictee","thr","lock"];
 function emptyVal(v){return v==null||(Array.isArray(v)?!v.length:(typeof v==="object"&&!Object.keys(v).length))}
 function stable(o){return JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v)}
@@ -1126,47 +1220,82 @@ function vocabularyEditor(book){
     });
     const catalogBook=ZooVocabulary.get(book.id);
     if(catalogBook&&catalogBook!==book)Object.assign(catalogBook,book);
-    renderVocabularyAssignment();status.textContent="✓ Modifications enregistrées.";
+    $("readingDetached").refreshPreview();status.textContent="✓ Modifications enregistrées.";
    }catch(error){status.textContent=error.code==="23505"?"Un autre corpus porte déjà ce nom.":errorText(error);}
    finally{fields.disabled=false;}
   };
  });
  return row;
 }
-function renderVocabularyAssignment(){
- if($("readingDetached").refreshPreview)$("readingDetached").refreshPreview();
- const host=$("vocabAssign");host.replaceChildren();
- const admin=currentRole==="admin";
- $("vocabImport").hidden=!admin;
- const classes=document.createElement("select"), corpora=document.createElement("select"), status=document.createElement("p");
- classes.setAttribute("aria-label","Classe entière");corpora.setAttribute("aria-label","Imagier");
- classes.append(new Option("Choisir une classe",""));
- allClasses.filter(c=>!c.ghosted_at&&(admin||c.teacher_id===currentUser.id)).forEach(c=>{
-  const owner=[...$("classTeacher").options].find(o=>o.value===c.teacher_id);
-  classes.append(new Option(c.name+(admin&&owner?" · "+owner.textContent:""),c.id));
- });
+function renderVocabularyAssignment(cls,onChange){
+ const host=document.createElement("div"), corpora=document.createElement("select"), status=document.createElement("p");
+ host.id="vocabAssign";corpora.setAttribute("aria-label","Imagier");
+ const id=cls.id;
  corpora.append(new Option("Choisir un imagier",""));
  ZooVocabulary.catalog.forEach(book=>corpora.append(new Option(book.title+" · "+book.words.length+" mots",book.id)));
+ const manage=document.createElement("details"), manageTitle=document.createElement("summary"), list=document.createElement("div");
+ manageTitle.textContent="Retirer un corpus attribué";manage.append(manageTitle,list);
+ let listVersion=0;
+ async function loadAssigned(){
+  const version=++listVersion;
+  list.textContent="Chargement…";
+  try{
+   const {data,error}=await client.rpc("teacher_class_vocabulary",{p_class:id});
+   if(version!==listVersion)return;
+   if(error)throw error;
+   const books=(data||[]).map(x=>ZooVocabulary.get(x)).filter(Boolean);
+   list.replaceChildren();
+   if(!books.length){list.textContent="Aucun corpus attribué à cette classe.";return;}
+   const assigned=document.createElement("select"), target=document.createElement("select"), remove=document.createElement("button");
+   assigned.setAttribute("aria-label","Corpus attribué à retirer");target.setAttribute("aria-label","Retirer pour");
+   books.forEach(book=>assigned.append(new Option(book.title,book.id)));
+   target.append(new Option("Toute la classe",""));
+   allStudents.filter(s=>s.class_id===id&&!s.ghosted_at)
+     .sort((a,b)=>a.nickname.localeCompare(b.nickname,"fr"))
+     .forEach(s=>target.append(new Option(s.nickname,s.id)));
+   remove.type="button";remove.className="secondary";remove.textContent="Retirer";
+   const controls=document.createElement("div");controls.className="actions";controls.append(assigned,target,remove);list.append(controls);
+   remove.onclick=async()=>{
+    const book=ZooVocabulary.get(assigned.value), student=target.value||null;
+    const who=student?target.options[target.selectedIndex].textContent:"toute la classe";
+    remove.disabled=true;
+    try{
+     if(!await dlg("Retirer « "+book.title+" » pour "+who+" ? Les réussites déjà enregistrées sont conservées.",{ok:"Retirer le corpus"}))return;
+     const {data,error}=await client.rpc("teacher_remove_class_vocabulary",{p_class:id,p_corpus:book.id,p_student:student});
+     if(error)throw error;
+     if(version!==listVersion)return;
+     status.textContent=data?"✓ Corpus retiré pour "+who+".":"Ce corpus est déjà retiré pour "+who+".";
+     if(!student){onChange(book.id,false);await loadAssigned();}
+     else if(!data)await loadAssigned();
+    }catch(error){if(version===listVersion)status.textContent=errorText(error);}
+    finally{remove.disabled=false;}
+   };
+  }catch(error){if(version===listVersion)list.textContent=errorText(error);}
+ }
+ manage.addEventListener("toggle",()=>{if(manage.open)loadAssigned();});
  const give=document.createElement("button");give.type="button";give.textContent="Donner à toute la classe";
  status.setAttribute("role","status");
  const description=document.createElement("p");description.className="muted";
- description.textContent=ZooVocabulary.catalog.length?"Chaque élève termine d’abord l’exercice qu’il a déjà commencé ou reçu. Pour un seul élève, utilisez Ma classe.":"Aucun corpus disponible. Les imagiers apparaîtront ici après leur import.";
- function change(){give.disabled=!classes.value||!corpora.value;status.textContent="";}
- classes.onchange=corpora.onchange=change;change();
+ description.textContent=ZooVocabulary.catalog.length?"Chaque élève termine d’abord l’exercice qu’il a déjà commencé ou reçu. ":"Aucun corpus disponible. Les imagiers apparaîtront ici après leur import.";
+ function change(){give.disabled=!corpora.value;status.textContent="";}
+ corpora.onchange=change;change();
  give.onclick=async()=>{
-  const id=classes.value, book=ZooVocabulary.get(corpora.value), label=classes.options[classes.selectedIndex].textContent;
+  const book=ZooVocabulary.get(corpora.value);
   if(!book||!id)return;
-  give.disabled=classes.disabled=corpora.disabled=true;
+  give.disabled=corpora.disabled=true;
   try{
-   if(!await dlg("Donner « "+book.title+" » à toute la classe « "+label+" » ?",{ok:"Donner à la classe"}))return;
+   if(!await dlg("Donner « "+book.title+" » à toute la classe « "+cls.name+" » ?",{ok:"Donner à la classe"}))return;
    const {data,error}=await client.rpc("teacher_queue_vocabulary",{p_class:id,p_corpus:book.id});
    if(error)throw error;
    status.textContent=data?"✓ "+book.title+" attribué à la classe.":"Ce corpus figure déjà dans la liste de cette classe.";
+   onChange(book.id,true);
+   if(manage.open)await loadAssigned();
   }catch(error){status.textContent=errorText(error);}
-  finally{give.disabled=classes.disabled=corpora.disabled=false;}
+  finally{give.disabled=corpora.disabled=false;}
  };
- const fields=document.createElement("div");fields.className="actions";fields.append(classes,corpora,give);
- host.append(description,fields,status);
+ const fields=document.createElement("div");fields.className="actions";fields.append(corpora,give);
+ host.append(description,fields,manage,status);
+ return host;
 }
 const vocabImport=(()=>{
  let groups=[], urls=[], busy=false, started=false;
@@ -1260,11 +1389,11 @@ const vocabImport=(()=>{
    }
    await refreshVocabularyCatalog();
    clear();input.value="";title.value="";
-   renderVocabularyAssignment();
+   $("readingDetached").refreshPreview();
    status.textContent="✓ "+names.join(", ")+" disponible"+(names.length>1?"s":"")+" pour l’attribution.";
   }catch(error){
    status.textContent=(started?"Certains corpus sont déjà enregistrés. Réessayez pour terminer. ":"")+errorText(error);
-   if(started)await refreshVocabularyCatalog().then(renderVocabularyAssignment).catch(()=>{});
+   if(started)await refreshVocabularyCatalog().then(()=>$("readingDetached").refreshPreview()).catch(()=>{});
   }finally{busy=false;buttons();}
  };
  buttons();
@@ -1281,7 +1410,7 @@ $("addReward").onclick=()=>{const label=$("rewardName").value.trim(),price=Numbe
 async function loadPendingRewards(){const {data,error}=await client.from("student_progress").select("student_id,progress,given_vouchers").eq("teacher_id",currentUser.id);const box=$("pendingRewards");box.replaceChildren();if(error){box.textContent=errorText(error);return;}let count=0;(data||[]).forEach(row=>{const given=Array.isArray(row.given_vouchers)?row.given_vouchers:[];(row.progress?.vouchers||[]).filter(v=>!v.done&&!given.includes(v.id)).forEach(v=>{count++;const div=document.createElement("div");div.className="row";const name=allStudents.find(s=>s.id===row.student_id)?.nickname||"Élève";const label=document.createElement("span");label.textContent=(v.icon||"🎁")+" "+name+" : "+v.label;const done=document.createElement("button");done.type="button";done.textContent="✅ Remis";done.title="La récompense a été donnée : le bon disparaît du Zoo de l’élève";done.onclick=async()=>{done.disabled=true;const {error}=await client.rpc("teacher_give_voucher",{p_student:row.student_id,p_voucher:String(v.id)});if(error){done.disabled=false;msg("settingsMsg",errorText(error),true);return;}await loadPendingRewards();};div.append(label,done);box.append(div)})});if(!count)box.textContent="Aucune récompense à remettre.";}
 
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
-window.ZooPedaCtx=()=>({refreshVocabularyCatalog,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds,voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+window.ZooPedaCtx=()=>({refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 window.ZooExercisePreview=function(path,payload){
  const dialog=document.createElement("dialog"), header=document.createElement("div"), close=document.createElement("button"), frame=document.createElement("iframe");
@@ -1392,7 +1521,7 @@ function showTab(tab){
   if(exercise&&exercise.refreshPreview)exercise.refreshPreview();
   $("comprPreviewAdmin").hidden=currentRole!=="admin";
  }
- if(tab==="reglages"&&activeSubs.reglages==="decroches"&&currentUser)renderVocabularyAssignment();
+ if(tab==="reglages"&&activeSubs.reglages==="decroches")$("vocabImport").hidden=currentRole!=="admin";
  if(tab==="reglages"&&activeSubs.reglages==="gslettres"&&window.ZooPeda)window.ZooPeda.gsSettings($("gsSettingsBody"));
  if(tab==="reglages"&&currentRole==="admin")renderClassPedagogy($("readingClassPedagogy"),"lecture",async()=>{if(savePending)await flushSave();return savePending?{message:"Les réglages n’ont pas encore été enregistrés."}:null;});
  if(tab==="reglages"&&activeSubs.reglages==="comprehension"&&currentRole==="admin"&&currentUser&&window.ZooComprAdmin)window.ZooComprAdmin.open(client,$("comprEditorBody"),cfgSounds,currentUser.id);
@@ -1421,25 +1550,26 @@ document.querySelectorAll("[data-sub-btn]").forEach(button=>button.onclick=()=>{
  const panel=document.querySelector('[data-section="'+tab+'"][data-sub="'+sub+'"]');
  if(panel)panel.scrollIntoView({behavior:"smooth",block:"nearest"});
 });
-function collectSettings(){return {allo:(window.pedaAllo||[]).slice(0,200),assign:Object.fromEntries(Object.entries(window.pedaAssign||{}).slice(0,200)),vocabGiven:window.pedaVocabGiven||{},tracks:window.pedaTracks||{},recDec:window.pedaRecDec||{},gs:window.pedaGsCfg||undefined,ce1:window.pedaCe1Cfg||undefined,thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)},lock:$("lockSounds").checked,reward:$("rewardMode").checked,sfx:$("soundEffects").checked,music:$("musicEnabled").checked,pinChange:$("pinChange").checked,allowRec:true,evalCode:true,maxPlays:$("unlimitedPlays").checked?0:Number($("maxPlays").value),packPrice:Number($("packPrice").value),wheelPrice:Number($("wheelPrice").value),rewards:cfgRewards,...(currentRole==="admin"?exoValues():exoOwn())};}
-async function saveTeacherSettings(){if(!currentUser)return {message:"Session expirée"};const {error}=await client.from("teacher_zoo_settings").upsert({teacher_id:currentUser.id,settings:collectSettings(),updated_at:new Date().toISOString()});if(error)return error;if(currentRole==="admin"&&["pedaSave","soundSave","objSave"].some(id=>saveStates.has(id))){
- const model={...exoDef,thr:collectSettings().thr,lock:$("lockSounds").checked};
+function collectSettings(){return {allo:(window.pedaAllo||[]).slice(0,200),assign:Object.fromEntries(Object.entries(window.pedaAssign||{}).slice(0,200)),vocabGiven:window.pedaVocabGiven||{},tracks:window.pedaTracks||{},recDec:window.pedaRecDec||{},gs:window.pedaGsCfg||undefined,ce1:window.pedaCe1Cfg||undefined,thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)},lock:$("lockSounds").checked,reward:$("rewardMode").checked,sfx:$("soundEffects").checked,music:$("musicEnabled").checked,pinChange:$("pinChange").checked,aideEcoute:currentRole==="admin"&&$("aideEcoute").checked?true:undefined,allowRec:true,evalCode:true,maxPlays:$("unlimitedPlays").checked?0:Number($("maxPlays").value),packPrice:Number($("packPrice").value),wheelPrice:Number($("wheelPrice").value),gamePrice:Number($("gamePrice").value),rewards:cfgRewards,...(currentRole==="admin"?exoValues():exoOwn())};}
+async function saveTeacherSettings(){const revision=soundEditRevision;if(!currentUser)return {message:"Session expirée"};const settings=structuredClone(collectSettings()),exercises=structuredClone(exoValues());const {error}=await client.from("teacher_zoo_settings").upsert({teacher_id:currentUser.id,settings,updated_at:new Date().toISOString()});if(error)return error;if(currentRole==="admin"&&["pedaSave","soundSave","objSave"].some(id=>saveStates.has(id))){
+ const model={...exoDef,thr:settings.thr,lock:settings.lock};
  delete model.comprehension;
- const exercises=exoValues(), fingerprint=stable(exercises);
+ const fingerprint=stable(exercises);
  if(fingerprint!==savedReadingExercises)Object.assign(model,exercises);
  const r=await client.from("app_settings").upsert({key:"exo_defaults",value:model,updated_at:new Date().toISOString()});if(r.error)return r.error;
  exoDef=model;savedReadingExercises=fingerprint;
- }return null;}
+ }if(revision===soundEditRevision)soundUnsaved=false;return null;}
 /* Enregistrement automatique (réglages péda, boutique) : 1 s après la dernière modification */
-let saveTimer=null,savePending=false,saveStates=new Set();
+let saveTimer=null,savePending=false,saveInFlight=false,saveStates=new Set();
 function setSaveState(text,cls){saveStates.forEach(id=>{const el=$(id);if(el){el.textContent=text;el.className="save-state "+(cls||"")}});}
 function queueSave(stateId){if(!currentUser)return;saveStates.add(stateId);if(stateId==="pedaSave")saveStates.add("soundSave");savePending=true;setSaveState("Modifications en cours…","pending");clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,1000);}
-async function flushSave(){clearTimeout(saveTimer);if(!savePending)return;savePending=false;const error=await saveTeacherSettings();
+async function flushSave(){clearTimeout(saveTimer);if(!savePending||saveInFlight)return;savePending=false;saveInFlight=true;let error;try{error=await saveTeacherSettings();}catch(e){error=e;}finally{saveInFlight=false;}
  if(error){savePending=true;setSaveState("⚠️ Non enregistré : vérifiez la connexion. Nouvel essai dans quelques secondes.","err");saveTimer=setTimeout(flushSave,5000);}
- else if(!savePending){setSaveState("✓ Enregistré","ok");saveStates.clear();}}
-window.addEventListener("beforeunload",e=>{if(savePending){flushSave();e.preventDefault();e.returnValue="";}});
+ else if(savePending){saveTimer=setTimeout(flushSave,0);}
+ else {setSaveState("✓ Enregistré","ok");saveStates.clear();}}
+window.addEventListener("beforeunload",e=>{if(savePending||saveInFlight){flushSave();e.preventDefault();e.returnValue="";}});
 /* Objectifs de lecture, jeux et sons, prix, code secret : enregistrement automatique comme le reste (nombre vide ou hors limites → ramené dans les limites) */
-[["objSave","thrS thrM thrT lockSounds"],["zooSave","rewardMode soundEffects musicEnabled maxPlays unlimitedPlays"],["shopSave","packPrice wheelPrice"],["pinSave","pinChange"]].forEach(([st,ids])=>ids.split(" ").forEach(id=>{const i=$(id);i.addEventListener("change",()=>{
+[["objSave","thrS thrM thrT lockSounds"],["zooSave","rewardMode soundEffects musicEnabled maxPlays unlimitedPlays"],["shopSave","packPrice wheelPrice gamePrice"],["pinSave","pinChange"],["aideSave","aideEcoute"]].forEach(([st,ids])=>ids.split(" ").forEach(id=>{const i=$(id);i.addEventListener("change",()=>{
  if(i.type==="number"){let v=Math.round(Number(i.value));if(i.value===""||!isFinite(v))v=Number(i.defaultValue);i.value=String(Math.min(Number(i.max),Math.max(Number(i.min),v)));}
  if(id==="unlimitedPlays")$("maxPlays").disabled=i.checked;
  queueSave(st);})}));
@@ -1449,7 +1579,7 @@ function validatedRecordings(progress){
 }
 function pendingRecordings(progress){
  const validated=validatedRecordings(progress);
- return (Array.isArray(progress?.reviews)?progress.reviews:[]).filter(review=>review&&!validated.some(result=>
+ return (Array.isArray(progress?.reviews)?progress.reviews:[]).filter(review=>review&&!review.single&&!validated.some(result=>
   result.reviewId ? result.reviewId===review.id :
    result.sid===review.sid&&result.ts===review.ts&&result.sound===review.sound&&result.k===review.kind));
 }
@@ -1552,7 +1682,7 @@ function studentDetail(s,row,after){
    const fraudN=readings.filter(r=>r&&Number(r.fraud)>0).length;
    const latestEval=evaluations.filter(r=>!(Number(r.fraud)>0)).slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0))[0];
    const lis=p.listen&&typeof p.listen==="object"?p.listen:{},lisPasses=lis.passes&&typeof lis.passes==="object"?lis.passes:{},lisDone=lis.done&&typeof lis.done==="object"?lis.done:{};
-   const lisOrder=cfgSounds.filter(x=>x&&x.id!=="h"&&x.id!=="sz"),lisIr=lisOrder.findIndex(x=>x.id==="r");
+   const lisOrder=activeSounds().filter(x=>x&&x.id!=="h"&&x.id!=="sz"),lisIr=lisOrder.findIndex(x=>x.id==="r");
    const lisNeed=id=>listenPassesCfg+(lisIr>=0&&lisOrder.findIndex(x=>x.id===id)>=lisIr?1:0);
    const lisRows=lisOrder.map(x=>({x,n:Number(lisPasses[x.id])||0,ok:!!lisDone[x.id]||(Number(lisPasses[x.id])||0)>=lisNeed(x.id)})).filter(r=>r.n>0||r.ok);
    const lisOk=lisRows.filter(r=>r.ok).length;
@@ -1599,7 +1729,7 @@ function studentDetail(s,row,after){
     bm.onclick=()=>run(-1);bp.onclick=()=>run(1);
     box.append(mk("strong",null,"🎚️ "+o.count(o.steps.slice(0,lv))+" "+pl(o.count(o.steps.slice(0,lv)),"son","sons")+" sur "+o.count(o.steps)),inp,bm,bp);return box};
    const own=s.teacher_id===currentUser.id;
-   const stepsT=[];cfgSounds.forEach(x=>{if(!x||!x.id||x.id==="h"||x.id==="sz")return;["s","m","t"].forEach(k=>{if(!x.only||x.only.includes(k))stepsT.push(x.id+":"+k)})});
+   const stepsT=[];activeSounds().forEach(x=>{if(!x||!x.id||x.id==="h"||x.id==="sz")return;["s","m","t"].forEach(k=>{if(!x.only||x.only.includes(k))stepsT.push(x.id+":"+k)})});
    const readCtl=own?levelCtl({steps:stepsT,count:a=>new Set(a.map(k=>k.split(":")[0])).size,isOn:k=>certified.includes(k),name:k=>{const [sn,kd]=k.split(":");return soundName(sn)+" · "+KN[kd]},upTxt:"Médaille 🏅 donnée d’office pour : ",downTxt:"Retirer la médaille 🏅 de : ",keepTxt:"Les entraînements ⭐ de "+s.nickname+" sont gardés.",step:(k,on)=>{const [sn,kd]=k.split(":");return on?{sound:sn,k:kd,on:true,mclm:thrOf[kd]}:{sound:sn,k:kd,on:false}}}):null;
    const lisAll=lisOrder.map(x=>({id:x.id,ok:!!lisDone[x.id]||(Number(lisPasses[x.id])||0)>=lisNeed(x.id)})),lisOkSet=new Set(lisAll.filter(r=>r.ok).map(r=>r.id));
    const lisCtl=own?levelCtl({steps:lisOrder.map(x=>x.id),count:a=>a.length,isOn:id=>lisOkSet.has(id),name:id=>soundName(id),upTxt:"Sons reconnus d’office : ",downTxt:"Retirer la validation des sons : ",keepTxt:"Ses autres résultats sont gardés.",step:(id,on)=>({sound:id,k:"l",on})}):null;
@@ -2079,7 +2209,7 @@ function classMenu(c){
  const pausedClasses=allClasses.filter(x=>x.ghosted_at&&(admin||x.teacher_id===currentUser.id));
  if(pausedClasses.length){const pc=mk("💤 Classes suspendues ("+pausedClasses.length+")");pc.removeAttribute("data-admin-action");pc.onclick=()=>pausedClassesDialog(pausedClasses);items.push(pc)}
  items.push(sus,del);
- const w=moreMenu("Gérer la classe « "+c.name+" »",items);w.classList.add("class-more");w.querySelector(".more-btn").textContent="⋯ Classe";
+ const w=moreMenu("Gérer la classe « "+c.name+" »",items);w.classList.add("class-more");
  return w;
 }
 /* Petite fenêtre avec une liste (élèves ou classes suspendus) */
@@ -2288,5 +2418,5 @@ refresh();
 <script src="share.js" defer></script>
 <script src="install.js?v=1" defer></script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=30" defer></script>
+<script src="labo-switch.js?v=35" defer></script>
 </body></html>

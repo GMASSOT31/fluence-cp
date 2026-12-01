@@ -34,6 +34,14 @@
       ".gs-abc span.seen{background:#dff3e8;color:#1d6b45}.gs-abc span.now{background:#2e9b6a;color:#fff}" +
       "@media (prefers-reduced-motion:reduce){.gs-abc span{transition:none}}" +
       "@media (max-width:600px){.gs-let{width:96px;height:96px;font-size:3rem;margin:6px}.gs-let.w-curs{height:136px;font-size:2.6rem}.gs-model .gs-let.w-curs{height:156px;font-size:3.1rem}.gs-demo{font-size:5.5rem}.gs-model .gs-let{width:120px;height:120px;font-size:3.8rem}.gs-slot{width:62px;height:72px;line-height:66px;font-size:2.1rem;margin:4px}.gs-stairs .gs-slot{width:52px;height:62px;line-height:56px;font-size:1.8rem;margin:3px 2px}.gs-step-arrow{font-size:1.3rem}.gs-pair{font-size:3.8rem}}";
+    s.textContent += ".gs-defi-stars{display:flex;align-items:center;justify-content:center;margin:8px 0;color:#68727e;font-size:1.65rem;line-height:1.3}" +
+      ".gs-defi-stars span{margin:0 3px}.gs-defi-stars .lit{color:#9a5900}.gs-defi-pet{font-size:1.8rem;margin-right:10px!important}.gs-defi-chest{text-align:center}.gs-defi-chest .gs-chest-icon{font-size:4rem;margin:10px 0}" +
+      ".gs-defi-effect{position:fixed!important;z-index:60;pointer-events:none;box-sizing:border-box;margin:0!important;transition:none!important}" +
+      ".gs-defi-effect.pop::after{content:'';position:absolute;top:50%;left:50%;width:6px;height:6px;border-radius:50%;box-shadow:22px 0 #efac41,-22px 0 #efac41,11px 18px #52a575,-11px 18px #52a575,11px -18px #52a575,-11px -18px #52a575}" +
+      ".gs-defi-effect.pop{animation:gs-defi-pop .32s ease-out both}.gs-defi-effect.fade{animation:gs-defi-fade .28s ease-out both}" +
+      "@keyframes gs-defi-pop{0%{transform:scale(1);opacity:1}35%{transform:scale(1.15);opacity:1}100%{transform:scale(1.5);opacity:0}}" +
+      "@keyframes gs-defi-fade{0%{opacity:1}100%{opacity:0;filter:blur(3px);transform:scale(.94)}}" +
+      "@media(prefers-reduced-motion:reduce){.gs-defi-effect.pop,.gs-defi-effect.fade{animation:none;opacity:0}}";
     document.head.appendChild(s);
     try { if (document.fonts && document.fonts.load) document.fonts.load("40px 'Marelle GS'"); } catch (e) {}   /* la cursive est prête avant la 1re question */
   }
@@ -59,26 +67,33 @@
   function audioStop() { try { if (A.howl) A.howl.stop(); } catch (e) {} A.cur = null; }
   function running() { try { return !window.Howler || !Howler.ctx || Howler.ctx.state === "running"; } catch (e) { return true; } }
   /* dit la clé enregistrée si elle existe (et si le son de la tablette est réveillé), sinon le texte avec la voix de l'appareil */
-  function say(key, text, done) {
+  function say(key, text, done, gesture) {
     var C = ctx();
     if (A.ok && A.map.sprite[key]) {
-      if (!running()) { try { Howler.ctx.resume(); } catch (e) {} }
-      if (running()) {
+      if (!running()) {
+        try { var resumed = Howler.ctx.resume(); if (resumed && resumed.catch) resumed.catch(function () {}); } catch (e) {}
+      }
+      if (gesture || running()) {
         try {
           C.listenStopVoice(); audioStop();
           var id = A.howl.play(key), fin = false; A.cur = id;
           var end = function () { if (fin) return; fin = true; if (done) done(); };
-          A.howl.once("end", end, id); A.howl.once("stop", end, id); A.howl.once("playerror", end, id);
+          A.howl.once("end", end, id); A.howl.once("stop", end, id);
+          A.howl.once("playerror", function () {
+            if (fin || A.cur !== id) return;
+            fin = true; A.cur = null;
+            C.listenSpeak(text, done);
+          }, id);
           return;
         } catch (e) {}
       }
     }
-    C.listenSpeak(text, done);
+    C.listenSpeak(text, done, gesture);
   }
   /* plusieurs morceaux à la suite : [[clé, texte], …] */
-  function sayAll(parts, done) {
+  function sayAll(parts, done, gesture) {
     var i = 0, tok = {}; sayAll.tok = tok;
-    function next() { if (sayAll.tok !== tok) return; if (i >= parts.length) { if (done) done(); return; } var p = parts[i++]; say(p[0], p[1], function () { later(next, 180); }); }
+    function next() { if (sayAll.tok !== tok) return; if (i >= parts.length) { if (done) done(); return; } var p = parts[i++]; say(p[0], p[1], function () { later(next, 180); }, gesture && i === 1); }
     next();
   }
   function letterPart(L) { return ["L:" + L, D.LETTER_SAY[L]]; }
@@ -89,34 +104,152 @@
     var series = Array.isArray(p.series) ? p.series.filter(function (x) { return x && typeof x.id === "string"; }).slice(-60) : [];
     var rw = Array.isArray(p.rw) ? p.rw.filter(function (x) { return typeof x === "string"; }).slice(-100) : [];
     var rit = {}; if (p.rituel && typeof p.rituel.lecture === "number") rit.lecture = p.rituel.lecture;
-    return { lecture: D.lecState(lec), series: series, rw: rw, rituel: rit };
+    return { lecture: D.lecState(lec), series: series, rw: rw, rituel: rit, diagnostic: D.diagnosticState(p.diagnostic) };
   }
   function mine(sid) { var d = ctx().data; d.gs = d.gs || {}; if (!d.gs[sid]) d.gs[sid] = clean(null); return d.gs[sid]; }
   function track(sid, dom) { var t = ctx().data.tracks && ctx().data.tracks[sid]; return t && t[dom] === "gs" ? "gs" : "cp"; }
   function cfg() { return D.config(ctx().data.gsCfg); }
-  function pathOf(sid) { var st = ctx().studentById(sid); return D.path(cfg(), st ? st.name : ""); }
-  function stepList(sid, comp) { var st = ctx().studentById(sid); return D.steps(comp, cfg(), st ? st.name : ""); }
+  function pathOf(sid, preview) { var st = ctx().studentById(sid); return D.path(cfg(), st ? st.name : "", preview ? null : mine(sid).diagnostic); }
+  function diagnosticNeeded(G) {
+    return !G.diagnostic.done && (Object.keys(G.diagnostic.answers).length || !G.series.length && !G.rituel.lecture);
+  }
+  function diagnostic(sid, review, gesture) {
+    var C = ctx(), G = mine(sid);
+    var letters = Object.keys(D.LETTER_SAY).filter(function (L) {
+      return review ? G.diagnostic.answers[L] === 1 : !Object.prototype.hasOwnProperty.call(G.diagnostic.answers,L);
+    });
+    if (!letters.length && review) { G.diagnostic.check = false; return false; }
+    R = { diagnostic: true, sid: sid, review: review, letters: letters, gesture: gesture };
+    audioLoad(); C.goTo("gs"); return true;
+  }
+  function diagnosticStars(card, count, happy) {
+    var C = ctx(), row = C.el("div", "gs-defi-stars");
+    row.setAttribute("role", "img"); row.setAttribute("aria-label", count + (count === 1 ? " étoile sur 5" : " étoiles sur 5"));
+    row.appendChild(C.el("span", "gs-defi-pet", happy ? "😺" : "🐱"));
+    for (var i = 0; i < 5; i++) row.appendChild(C.el("span", i < count ? "lit" : "", i < count ? "★" : "☆"));
+    card.appendChild(row);
+  }
+  function diagnosticChest(body, run, d) {
+    var C = ctx(), card = C.el("div", "card listen-card gs-defi-chest"), opened = false;
+    card.appendChild(C.el("h2", "", "Un coffre pour tes cinq étoiles !"));
+    var icon = C.el("div", "gs-chest-icon", "🎁"); icon.setAttribute("aria-hidden", "true"); card.appendChild(icon);
+    diagnosticStars(card, 5, true);
+    var msg = C.el("p", "instruction"); msg.setAttribute("role", "status"); card.appendChild(msg);
+    var action = C.el("button", "primary big-btn go-next", "Ouvrir le coffre"); action.type = "button";
+    action.onclick = function () {
+      if (R !== run) return;
+      if (opened) { diagnosticQuestion(true); return; }
+      opened = true; d.chests++;
+      C.data.coins[run.sid] = (C.data.coins[run.sid] || 0) + 1;
+      C.save(); C.renderPanels(); C.sfxGood();
+      icon.textContent = "🪙"; msg.textContent = "Tu as gagné 1 pièce d’or !"; action.textContent = "Continuer";
+    };
+    var pause = C.el("button", "secondary", "Faire une pause"); pause.type = "button";
+    pause.onclick = function () { stop(); C.goTo("home"); };
+    card.appendChild(action); card.appendChild(pause); body.appendChild(card);
+  }
+  function diagnosticEffect(body, button, good, rect) {
+    var C = ctx(), tile = C.el("div", "gs-let gs-defi-effect " + (good ? "pop" : "fade"), good ? "✦" : button.textContent);
+    tile.setAttribute("aria-hidden", "true");
+    tile.style.top = rect.top + "px"; tile.style.left = rect.left + "px";
+    tile.style.width = rect.width + "px"; tile.style.height = rect.height + "px";
+    body.appendChild(tile);
+    later(function () { tile.remove(); }, 340);
+  }
+  function diagnosticQuestion(gesture) {
+    var C = ctx(), run = R, sid = run.sid, G = mine(sid), d = G.diagnostic, body = C.$("gs-body");
+    clear(); body.innerHTML = "";
+    var correct = Object.keys(d.answers).filter(function (letter) { return d.answers[letter] > 0; }).length;
+    if (!run.review && C.data.reward && Math.floor(correct / 5) > d.chests) {
+      diagnosticChest(body, run, d);
+      return;
+    }
+    if (!run.letters.length) {
+      R = null; d.done = true; d.check = true;
+      var wheel = C.data.reward && G.rw.indexOf("diagnostic") < 0;
+      if (wheel) {
+        G.rw.push("diagnostic"); G.rw = G.rw.slice(-100);
+        C.data.wheels.push({id:"gs:diagnostic:" + sid, sid:sid, ts:Date.now()});
+      }
+      C.save(); C.renderPanels(); C.listenFocus(false);
+      var done = C.el("div","card listen-card");
+      done.appendChild(C.el("h2","","Bravo, tu as fait le défi des lettres !"));
+      var next = C.el("button","primary big-btn go-next",wheel ? "🎡 Lance ta roue !" : "Continuer");
+      next.type = "button";
+      next.onclick = function () { if (wheel) C.openWheel(sid,"Bravo pour ton effort !"); else C.goTo("home"); };
+      done.appendChild(next); body.appendChild(done);
+      C.listenSpeak(wheel ? "Bravo pour ton effort ! Tu as gagné un tour de roue." : "Bravo pour ton effort !");
+      return;
+    }
+    var card = C.el("div","card listen-card"), top = C.el("div","listen-top"), L = run.letters[Math.floor(Math.random()*run.letters.length)];
+    run.target = L;
+    var q = D.diagnosticQuestion(L), replied = false;
+    top.appendChild(C.el("span","listen-count",run.review ? "Une lettre à revoir" : (Object.keys(d.answers).length + 1) + " sur " + Object.keys(D.LETTER_SAY).length));
+    var stopBtn = C.el("button","secondary","Faire une pause"); stopBtn.type = "button";
+    stopBtn.onclick = function () { stop(); C.goTo("home"); }; top.appendChild(stopBtn); card.appendChild(top);
+    if (!run.review && C.data.reward) diagnosticStars(card, correct % 5, run.happy);
+    var listen = C.el("button","listen-play","🔊 Écouter"); listen.type = "button";
+    function prompt(gesture) {
+      if (R !== run || replied) return;
+      sayAll.tok = null;
+      var text = "Touche la lettre " + D.LETTER_SAY[L] + ".";
+      if (A.ok) sayAll([["c:touche", "Touche la lettre"], letterPart(L)], null, gesture);
+      else {
+        audioStop();
+        // Une seule phrase, appelée pendant le toucher si le fichier audio charge encore.
+        C.listenSpeak(text, null, gesture);
+      }
+    }
+    listen.onclick = function () { prompt(true); }; card.appendChild(listen);
+    card.appendChild(C.el("p","instruction","Touche la lettre que tu entends."));
+    var grid = C.el("div","gs-grid"), skip = C.el("button","secondary","Je ne sais pas"); skip.type = "button";
+    function answer(good, button) {
+      if (replied || R !== run || Date.now() < (run.nextAt || 0)) return;
+      var rect = button && button.getBoundingClientRect();
+      replied = true; clear(); sayAll.tok = null; audioStop(); C.listenStopVoice();
+      d.answers[L] = good ? (run.review ? 2 : 1) : 0;
+      if (run.review) {
+        d.check = false; R = null;
+        if (!good) {
+          G.lecture.cap.ok = 0; G.lecture.cap.ko = 0; G.lecture.cap.aid = false;
+        }
+        C.save(); start(sid); return;
+      }
+      run.letters.splice(run.letters.indexOf(L),1);
+      C.save();
+      run.happy = good;
+      if (button) run.nextAt = Date.now() + 280;
+      if (good) C.diagnosticPop();
+      diagnosticQuestion(true);
+      if (rect) diagnosticEffect(body, button, good, rect);
+    }
+    q.opts.forEach(function (letter) { var b = letBtn(letter,"cap"); b.onclick = function () { answer(letter === L, b); }; grid.appendChild(b); });
+    skip.onclick = function () { answer(false); };
+    card.appendChild(grid); card.appendChild(skip); body.appendChild(card);
+    if (gesture) prompt(true); else later(function () { prompt(false); }, 120);
+  }
   /* ---------- accueil GS : une seule grande action ---------- */
   function home(body, sid, st) {
-    var C = ctx(), G = mine(sid), items = pathOf(sid), i = D.pathCurrent(G.lecture, items), wheels = C.data.reward ? C.pendingWheels(sid).length : 0, first = !G.rituel.lecture;
+    var C = ctx(), G = mine(sid), items = pathOf(sid), i = D.pathCurrent(G.lecture, items), wheels = C.data.reward ? C.pendingWheels(sid).length : 0, first = !G.rituel.lecture, testing = diagnosticNeeded(G);
     css(); audioLoad();
     var card = C.el("div", "card home-hero");
     card.appendChild(C.el("h2", "", "Bonjour " + st.name + " !"));
     var key, text, btn, go;
-    if (wheels) { btn = "🎡 Lance ta roue !"; key = "c:roue"; text = "Une roue t’attend. Touche le gros bouton pour la lancer."; go = function () { C.openWheel(sid); }; }
+    if (testing) { audioLoad(); btn = "🔤 Le défi des lettres"; key = null; text = "Écoute le nom de la lettre, puis touche-la."; go = function () { diagnostic(sid, false, true); }; }
+    else if (wheels) { btn = "🎡 Lance ta roue !"; key = "c:roue"; text = "Une roue t’attend. Touche le gros bouton pour la lancer."; go = function () { C.openWheel(sid); }; }
     else if (first) { btn = "🎵 La comptine des lettres"; key = "c:rituel"; text = "D’abord, écoute la comptine des lettres. Touche le gros bouton."; go = function () { rituel(sid); }; }
     else if (i < 0) { btn = "🔤 Je m’entraîne avec les lettres"; key = "c:fini"; text = "Bravo, tu connais toutes les lettres ! Tu peux t’entraîner encore."; go = function () { start(sid); }; }
     else { btn = "🔤 Je joue avec les lettres"; key = "c:mission"; text = "Ta mission : reconnaître les lettres. Touche le gros bouton."; go = function () { start(sid); }; }
-    card.appendChild(C.el("p", "instruction", i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
+    card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
     var b = C.el("button", "primary big-btn go-next", btn); b.type = "button";
     b.addEventListener("click", function () { C.listenStopVoice(); audioStop(); go(); });
     var hear = C.el("button", "listen-play", "🔊"); hear.type = "button"; hear.setAttribute("aria-label", "Écouter la consigne");
-    hear.addEventListener("click", function () { C.listenSpeak("Bonjour " + st.name + " !", function () { say(key, text); }); });
+    hear.addEventListener("click", function () { if (testing) C.listenSpeak(text, null, true); else C.listenSpeak("Bonjour " + st.name + " !", function () { say(key, text); }); });
     var row = C.el("div", "row"); row.appendChild(b); row.appendChild(hear);
     card.appendChild(row);
     var small = C.el("div", "gs-small");
-    if (first && !wheels) { var skip = C.el("button", "secondary", "Plus tard"); skip.type = "button"; skip.addEventListener("click", function () { G.rituel.lecture = Date.now(); C.save(); C.goTo("home"); }); small.appendChild(skip); }
-    else if (!first) { var rb = C.el("button", "secondary", "🎵 La comptine des lettres"); rb.type = "button"; rb.addEventListener("click", function () { rituel(sid); }); small.appendChild(rb); }
+    if (!testing && first && !wheels) { var skip = C.el("button", "secondary", "Plus tard"); skip.type = "button"; skip.addEventListener("click", function () { G.rituel.lecture = Date.now(); C.save(); C.goTo("home"); }); small.appendChild(skip); }
+    else if (!testing && !first) { var rb = C.el("button", "secondary", "🎵 La comptine des lettres"); rb.type = "button"; rb.addEventListener("click", function () { rituel(sid); }); small.appendChild(rb); }
     if (small.children.length) card.appendChild(small);
     body.appendChild(card);
   }
@@ -157,7 +290,11 @@
   }
   /* ---------- une série ---------- */
   function start(sid) {
-    var C = ctx(), G = mine(sid), items = pathOf(sid), i = D.pathCurrent(G.lecture, items), free = i < 0;
+    var C = ctx(), G = mine(sid);
+    if (diagnosticNeeded(G)) { diagnostic(sid, false, true); return; }
+    if (G.diagnostic.check && diagnostic(sid, true, true)) return;
+    var items = pathOf(sid), i = D.pathCurrent(G.lecture, items), free = i < 0;
+    if (!items.length) items = pathOf(sid,true);
     if (!items.length) return;
     var it = free ? items[Math.floor(Math.random() * items.length)] : items[i], comp = it.comp, step = it.step, aid = !free && G.lecture[comp].aid;   /* tout validé : entraînement libre sur une étape au hasard */
     var s = D.buildSeries(step, cfg(), comp, aid);
@@ -167,7 +304,7 @@
   }
   /* Aperçu enseignant (Pédagogie › Visualiser) : une série de la 1re étape de l'activité, en entraînement libre (rien n'est validé ni enregistré) */
   function preview(sid, comp) {
-    var items = pathOf(sid).filter(function (x) { return x.comp === comp; });
+    var items = pathOf(sid, true).filter(function (x) { return x.comp === comp; });
     if (!items.length) return false;
     var it = items[0], s = D.buildSeries(it.step, cfg(), comp, false);
     R = { sid: sid, comp: comp, K: D.COMP[comp], step: it.step, free: true, aid: false, qs: s.qs, n: 0, good: 0, answers: [], id: ctx().uid() };
@@ -177,6 +314,7 @@
     var C = ctx(); clear(); css();
     if (!R) { C.goTo("home"); return; }
     if (R.rituel) { renderRituel(); return; }
+    if (R.diagnostic) { var gesture = R.gesture; R.gesture = false; C.listenFocus(true); diagnosticQuestion(gesture); return; }
     C.listenFocus(true);
     if (R.aid && !R.demoDone) { demo(); return; }
     question();
@@ -304,7 +442,7 @@
     later(function () { sayLetter(Q); }, 300);
   }
   function end() {
-    var C = ctx(), sid = R.sid, G = mine(sid), comp = R.comp, list = stepList(sid, comp), c = cfg(), now = Date.now(), body = C.$("gs-body");
+    var C = ctx(), sid = R.sid, G = mine(sid), comp = R.comp, list = pathOf(sid).filter(function (item) { return item.comp === comp; }).map(function (item) { return item.step; }), c = cfg(), now = Date.now(), body = C.$("gs-body");
     var res = R.free ? { ok: R.good * 100 >= c[comp].seuil * R.qs.length, validated: false } : D.record(G.lecture[comp], list, c, comp, R.good, R.qs.length, R.aid, now);
     G.series.push({ id: R.id, c: comp, k: R.step.key, q: R.qs.length, g: R.good, th: c[comp].seuil, aid: R.aid, ts: now, ok: res.ok, a: R.answers.join(" ") });
     G.series = G.series.slice(-60);
@@ -313,6 +451,7 @@
       G.rw.push(R.id); G.rw = G.rw.slice(-100);
       C.data.wheels.push({ id: "gs:" + R.id, sid: sid, ts: now }); wheel = true;
     }
+    if (G.diagnostic.done) G.diagnostic.check = true;
     C.statDay(sid, 1); C.statExercise(sid, res.ok);
     C.save(); C.renderPanels();
     C.listenFocus(false);

@@ -38,7 +38,7 @@
       if (k[5]) res.push({ id: "f" + i, sound: order[k[1]], k: "s", src: "train", mclm: k[5], ts: now - k[2] * DAY });
       if (k[3]) Object.keys(k[3]).forEach(function (s2) { snd[s2] = { l: k[3][s2][0], w: [2, 3] }; });
       if (k[2] < 7) for (var d = k[2]; d < 7; d += 2) days[key(now - d * DAY)] = [300 + i * 60, 2, 1, 1, 2];
-      st.progress["p" + i] = { student_id: "p" + i, updated_at: new Date(now - k[2] * DAY).toISOString(), pending_coins: 0, progress: { results: res, reviews: i === 1 ? [{ id: "rv1", sid: "p1", sound: order[k[1]], kind: "s", ts: now - DAY, secs: 60, tab: 3 }] : [], listen: { done: lis }, dictee: { done: dic }, stats: { snd: snd, conf: k[4], days: days } } };
+      st.progress["p" + i] = { student_id: "p" + i, updated_at: new Date(now - k[2] * DAY).toISOString(), pending_coins: 0, progress: { results: res, reviews: i === 1 ? [{ id: "rv1", sid: "p1", sound: order[k[1]], kind: "s", ts: now - DAY, secs: 60, tab: 3, auto: /[?&]aide=1/.test(location.search) ? { v: 1, end: 31, errs: [], n: 32, c: 32, mclm: 32, at: now - DAY } : undefined }] : [], listen: { done: lis }, dictee: { done: dic }, stats: { snd: snd, conf: k[4], days: days } } };
     });
     /* remédiation : Lucas a réussi « Tuiles b / d », Inaya a un exercice d’écoute pas encore fait */
     var T = now - 3 * DAY;
@@ -143,6 +143,23 @@
       if (name === "teacher_class_vocabulary") {
         var prefix = a.p_class + ":";
         return Promise.resolve({data: Array.from(st.vocabQueue || []).filter(function (key) { return key.indexOf(prefix) === 0; }).map(function (key) { return key.slice(prefix.length); }), error: null});
+      }
+      if (name === "teacher_remove_class_vocabulary") {
+        var owner = st.classes.find(function (item) { return item.id === a.p_class; });
+        if (!owner || (owner.teacher_id !== st.user.id && st.teachers[0].role !== "admin")) return Promise.resolve({data:null,error:{message:"Accès refusé"}});
+        var assignment = a.p_class + ":" + a.p_corpus;
+        if (!st.vocabQueue || !st.vocabQueue.has(assignment)) return Promise.resolve({data:false,error:null});
+        st.vocabExclusions = st.vocabExclusions || new Set();
+        if (a.p_student) {
+          if (!st.students.some(function (s) { return s.id === a.p_student && s.class_id === a.p_class && !s.ghosted_at; })) return Promise.resolve({data:null,error:{message:"Cet élève ne fait pas partie de cette classe"}});
+          var exclusion = assignment + ":" + a.p_student;
+          if (st.vocabExclusions.has(exclusion)) return Promise.resolve({data:false,error:null});
+          st.vocabExclusions.add(exclusion);
+        } else {
+          st.vocabQueue.delete(assignment);
+          st.vocabExclusions.forEach(function (key) { if (key.indexOf(assignment + ":") === 0) st.vocabExclusions.delete(key); });
+        }
+        return Promise.resolve({data:true,error:null});
       }
       if (name === "teacher_queue_vocabulary") {
         var c = st.classes.find(function (item) { return item.id === a.p_class; });

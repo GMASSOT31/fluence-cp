@@ -1,6 +1,19 @@
 # Parcours GS / CP / CE1 — avancement et passation
 
-À lire avec `cahier-des-charges.md` (la demande de Gabriel) et `CLAUDE.md` (règles du projet). **Ce fichier est tenu à jour à chaque étape** : Claude ou Codex doit pouvoir reprendre à tout moment. Dernière mise à jour : 24/11/2026 (Claude), étape E.
+**État au 30/11/2026.** Le Défi des lettres en ligne (#405, #406) déclenche l’audio au toucher et propose les coffres de cinq étoiles. Les réponses et coffres survivent à une pause. L’essai avec un vrai iPhone et la fluidité sur un iPad ancien restent à confirmer. Le chantier Phonèmes porte sur le parcours CP.
+
+
+- **Araignées et rythme annuel** : 100 % représente l’objectif de la date de la fiche. Les parcours GS et CE1 calculent les étapes attendues sur le parcours activé. En Calcul, les objectifs de justesse, de rapidité et d’autonomie se rapprochent de la cible annuelle au fil de l’année. L’axe Vocabulaire en Lecture (CP et GS) compte les mots distincts du catalogue actualisé et les réponses justes des blocs réussis, mémorisées dans `progress.remed.vocabWords`. Les anciens corpus terminés comptent en entier faute de détail. Aucune migration.
+À lire avec `cahier-des-charges.md` (la demande de Gabriel) et `CLAUDE.md` (règles du projet). **Ce fichier est tenu à jour à chaque étape** : Claude ou Codex doit pouvoir reprendre à tout moment. Dernière mise à jour : 26/11/2026 (Claude) : étapes A à F (partie automatique) faites ; reste l’essai réel avec Gabriel (voir étape F).
+
+- **Audio du défi GS sur iPhone** : le chargement des enregistrements commence à l’accueil GS. Le lancement, « Écouter » et la réponse qui ouvre la question suivante démarrent le son pendant le toucher. Tant que le fichier charge, la voix de l’appareil dit la consigne et la lettre dans la même phrase. En cas d’erreur de lecture du fichier, la voix prend le relais. Aucun changement de progression.
+
+- **Défi GS ludique** : une bonne réponse fait éclater la tuile et allume une étoile. Une erreur estompe la tuile et « Je ne sais pas » passe directement à la suite. Cinq bonnes lettres donnent un coffre d’une pièce. `progress.gs.diagnostic.chests` conserve les coffres ouverts et les réponses conservent les étoiles après pause. Une seule réponse par lettre et une roue finale offerte quel que soit le résultat. Aucun changement de base.
+
+## Défi des lettres en entrée de GS Lecture (26/11/2026)
+- Le nouveau parcours commence par 26 choix rapides parmi quatre capitales. On peut répondre « Je ne sais pas » ou faire une pause. À la fin, une roue récompense la participation, même avec zéro bonne réponse, si les récompenses sont actives.
+- `progress.gs.diagnostic` conserve les réponses, la fin du défi et la prochaine vérification. Les capitales reconnues sortent provisoirement des séries. Une vérification au démarrage de séries ultérieures confirme une lettre ou la remet au programme. Les paliers restants de capitales centrés sur quelques lettres ont des séries plus courtes. Les autres activités gardent leur parcours et les élèves déjà engagés gardent leur progression.
+- Tests : `node tools/test_gs.js`, `python3 tools/build_test_pages.py && node tools/test_gs_recette.js`. Le test navigateur vérifie notamment la roue à 0/26.
 
 ## Où en est-on ?
 - [x] Phase 0 — audit (constats ci-dessous).
