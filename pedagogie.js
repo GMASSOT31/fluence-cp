@@ -129,8 +129,8 @@
      Toutes les minutes, si Ma classe est affichée, seules les heures de sauvegarde sont relues et la liste est repeinte. */
   var ONLINE_MS = 3 * 60000, LIVE = { rows: null, ids: [] };
   function online(r) { return !!r.saved && Date.now() - r.saved < ONLINE_MS; }
-  function liveChip(r) {
-    var c = mk("span", "pb-live", "en ligne"); c.title = r.s.nickname + " utilise le Zoo en ce moment"; c.setAttribute("aria-label", "en ligne"); return c;
+  function liveChip(r, short) {
+    var c = mk("span", "pb-live", short ? "📱" : "📱 sur le Zoo"); c.title = r.s.nickname + " utilise le Zoo en ce moment"; c.setAttribute("aria-label", "sur le Zoo en ce moment"); return c;
   }
   setInterval(function () {
     var box = document.getElementById("pedaBoard");
@@ -449,13 +449,13 @@
         b.append(mk("span", "pb-dot", dots[r.color]), mk("span", "pb-kname", r.s.nickname));
         if (trackOf(r.s.id) === "gs") { var tg = mk("span", "pb-gs", "GS"); tg.title = "Parcours de lecture : GS (les lettres)"; b.append(tg); }
         r.liveShown = online(r);
-        if (r.liveShown) { b.classList.add("is-live"); b.append(liveChip(r)); }
+        if (r.liveShown) { b.classList.add("is-live"); b.append(liveChip(r, true)); }
         b.onclick = function () { openDetail(r.s.id); };
         list.append(b);
       });
     }
     state.paint = paint;
-    var legend = mk("p", "muted pb-legend", "🔴 en difficulté (bloqué, ou " + LATE + " sons de retard sur l’élève du milieu de la classe) · 🟡 avance normalement · 🟢 en avance de " + AHEAD + " sons ou plus · ⚪ pas venu depuis " + INACTIVE_DAYS + " jours · point vert qui clignote : utilise le Zoo en ce moment (mis à jour chaque minute)");
+    var legend = mk("p", "muted pb-legend", "🔴 en difficulté (bloqué, ou " + LATE + " sons de retard sur l’élève du milieu de la classe) · 🟡 avance normalement · 🟢 en avance de " + AHEAD + " sons ou plus · ⚪ pas venu depuis " + INACTIVE_DAYS + " jours · 📱 en bleu : sur le Zoo en ce moment (mis à jour chaque minute)");
     sec.append(list, legend);
     var bulk = trackBulk(rows);
     if (bulk) sec.append(bulk);
