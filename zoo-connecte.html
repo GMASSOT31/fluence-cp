@@ -2560,6 +2560,15 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if(!$("v-home").hidden)renderHome();
         toast("🏅 Ton maître(sse) a changé ton niveau : tu es au niveau "+readLevel(cloudStudentId)+" !");
       }
+      /* Lectures validées (ou à refaire) depuis l’espace enseignant pendant que l’élève est connecté : appliquées tout de suite,
+         sans attendre la prochaine connexion (le rappel rouge et « 🎧 Mon maître(sse) écoute » disparaissent) */
+      if(data.reviews.some(function(x){return x.sid===cloudStudentId;})){
+        var ts=await cloudClient.rpc("student_get_teacher_settings",{p_token:cloudToken});
+        if(!ts.error&&ts.data&&applyRecDecisions(ts.data.recDec,cloudStudentId)){
+          renderPanels();
+          if(!$("v-home").hidden)renderHome();
+        }
+      }
     }catch(e){
       if(String(e.message||"").includes("SYNC_CONFLICT"))showSyncConflict(cloudSnapshot());
       else console.warn("Cadeau du maître(sse)",e);

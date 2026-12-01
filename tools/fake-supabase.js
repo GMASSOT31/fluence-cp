@@ -21,7 +21,8 @@
   /* ?aide=1 : essai de l'aide automatique à l'écoute activé (réglage admin) + une lecture du texte « l » en attente (le son est à ranger dans IndexedDB par le test, id rvA) ; ?aide=0 : même lecture, réglage éteint */
   var AIDE = /[?&]aide=1/.test(location.search);
   if (/[?&]aide=[01]/.test(location.search)) srv.me.progress.reviews = (srv.me.progress.reviews || []).concat([{ id: "rvA", sid: srv.me.id, sound: "l", kind: "t", ts: 1763900000000, secs: 30, tab: 2 }]);
-  function recDecOpt() { if (!RECDEC) return undefined; var o = {}; o.rvT = RECDEC === "non" ? { sid: srv.me.id, ok: false, ts: 1 } : RECDEC === "ok" ? { sid: srv.me.id, ok: true, ts: 1 } : { sid: srv.me.id, ok: true, c: Number(RECDEC), ts: 1 }; return o; }
+  /* ?recdec=attente : la lecture attend, aucune décision au démarrage ; window.__recDecLive = "ok" | "40" | "non" simule une décision prise pendant que l'élève est connecté */
+  function recDecOpt() { var RECDEC = window.__recDecLive || (/[?&]recdec=(\w+)/.exec(location.search) || [])[1]; if (!RECDEC || RECDEC === "attente") return undefined; var o = {}; o.rvT = RECDEC === "non" ? { sid: srv.me.id, ok: false, ts: 1 } : RECDEC === "ok" ? { sid: srv.me.id, ok: true, ts: 1 } : { sid: srv.me.id, ok: true, c: Number(RECDEC), ts: 1 }; return o; }
   function gsOpt() { var o = {}; if (!/[?&]gs=1/.test(location.search)) return undefined; o[srv.me.id] = { lecture: "gs" }; return o; }
   function all() { return [{ id: srv.me.id, nickname: srv.me.nickname, avatar: srv.me.progress.avatar, hi: srv.me.progress.hi || {} }].concat(srv.others); }
   function best(game) {
