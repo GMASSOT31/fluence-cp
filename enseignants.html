@@ -307,7 +307,7 @@ body.teacher-mode .teacher-header .teacher-nav button.active{background:#1b2433;
 
 .nav-label{flex:1;min-width:0}
 .nav-badge{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#e5484d;color:#fff;font-size:.78rem;font-weight:800;display:inline-grid;place-items:center}
-.nav-badge.hidden{display:none}
+.nav-badge.hidden{display:none}.nav-badge.nav-gift{background:#ffc928;color:#3a2a00;margin-left:4px}.pb-now li.pb-now-gift{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#fff8e6;border-color:#f3d9a0;font-weight:600}.pb-now li.pb-now-gift button{padding:6px 12px}
 body.teacher-mode .quota-tag{display:block;margin:14px 2px 0;font-size:.85rem;text-align:center}
 @media(max-width:900px){
  body.teacher-mode .teacher-space{grid-template-columns:minmax(0,1fr)}
@@ -367,7 +367,7 @@ body:not(.teacher-mode) main{color:#eef0f7}
  body.teacher-mode .teacher-header .teacher-nav button{position:relative;justify-content:center;padding:5px 0;border-radius:10px;border-width:1.5px;margin:0}
  body.teacher-mode .teacher-header .teacher-nav .nav-ico{display:grid;width:30px;height:30px;flex-basis:30px;font-size:1.15rem;margin:0}
  body.teacher-mode .teacher-header .teacher-nav .nav-label{display:none}
- body.teacher-mode .teacher-header .teacher-nav .nav-badge{position:absolute;top:-2px;right:0;min-width:16px;height:16px;padding:0 4px;font-size:.6rem}
+ body.teacher-mode .teacher-header .teacher-nav .nav-badge{position:absolute;top:-2px;right:0;min-width:16px;height:16px;padding:0 4px;font-size:.6rem}body.teacher-mode .teacher-header .teacher-nav .nav-badge.nav-gift{right:auto;left:0;margin:0}
  #spaceMsg:not(.err),.teacher-footnote,.privacy-note,#space .section-head .muted,#space .section-icon,#space .sub-picker small,#space form .muted,#space .form-zone .muted,#space .feature-card>p.muted,#space .panel>p.muted,#space .pw-part>p.muted,#space .ph-label{display:none}
  #space .feature-card,#space .panel{padding:12px;margin-top:6px;border-radius:14px;border-top-width:3px}
  #space .section-head{margin:0 0 8px;gap:0}
@@ -526,7 +526,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
  <aside class="panel teacher-header" aria-label="Menu de l’espace enseignant">
   <div class="side-title">🧑‍🏫 Espace enseignant</div>
   <nav class="teacher-nav" aria-label="Rubriques de l'espace enseignant">
-   <button type="button" data-tab="pedagogie"><span class="nav-ico" aria-hidden="true">🏫</span><span class="nav-label">Ma classe</span><span class="nav-badge hidden" id="listenBadge" title="Lectures à écouter"></span></button>
+   <button type="button" data-tab="pedagogie"><span class="nav-ico" aria-hidden="true">🏫</span><span class="nav-label">Ma classe</span><span class="nav-badge hidden" id="listenBadge" title="Lectures à écouter"></span><span class="nav-badge nav-gift hidden" id="giftBadge" title="Cadeaux de la boutique à remettre"></span></button>
    <!-- « À écouter » est intégré à Ma classe (fiche de l’élève et « À faire aujourd’hui ») depuis le 23/11/2026 ; la section reste accessible par showTab("ecouter") -->
    <!-- « Mes classes » est intégré à Ma classe (bouton « ⋯ » de l’en-tête) depuis le 24/11/2026 ; les formulaires « Créer une classe » / « Ajouter un élève » restent la section « eleves » -->
    <button type="button" data-tab="reglages"><span class="nav-ico" aria-hidden="true">🎓</span><span class="nav-label">Pédagogie</span></button>
@@ -731,7 +731,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=8"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=51"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=8"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=52"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -953,7 +953,7 @@ async function refreshNow(){
  $("students").replaceChildren();
  students.data.forEach(s=>{const c=classes.data.find(x=>x.id===s.class_id);const d=document.createElement("div");d.className="row";d.textContent="🧒 "+s.nickname+" · "+(c?c.name:"Classe inconnue")+" · "+(s.pin_hash?"Code secret choisi":"Code secret à choisir");if(s.teacher_id!==currentUser.id){d.textContent+=" · géré par un autre enseignant";$("students").append(d);return}const btn=document.createElement("button");btn.className="secondary";btn.style.marginLeft="12px";btn.textContent=s.pin_hash?"Changer le code":"Choisir le code";btn.onclick=async()=>{const pin=await dlg("Code secret de 4 à 8 chiffres pour "+s.nickname+" :",{input:true,ok:"Enregistrer",label:"Code secret"});if(pin===null)return;if(!/^[0-9]{4,8}$/.test(pin)){msg("spaceMsg","Le code secret doit contenir 4 à 8 chiffres.",true);return;}const {error}=await client.rpc("set_student_pin",{p_student:s.id,p_pin:pin});if(error)msg("spaceMsg",errorText(error),true);else{msg("spaceMsg","PIN enregistré pour "+s.nickname+".");await refresh()}};d.append(btn);$("students").append(d)});
  if(!students.data.length)$("students").textContent="Aucun élève pour le moment.";
- showTab(activeTab);refreshListenBadge().catch(()=>{});
+ showTab(activeTab);refreshListenBadge().catch(()=>{});refreshGiftBadge().catch(()=>{});
  if(calcNotice&&document.body.classList.contains("calc-mode")&&window.CalcTeacher&&window.CalcTeacher.refreshBoard){window.CalcTeacher.refreshBoard(calcNotice);calcNotice=null}
  msg("spaceMsg","");
  }catch(e){msg("spaceMsg","Erreur technique pendant le chargement : "+errorText(e),true);console.error("Zoo enseignant refresh",e);}
@@ -1583,6 +1583,15 @@ function pendingRecordings(progress){
   result.reviewId ? result.reviewId===review.id :
    result.sid===review.sid&&result.ts===review.ts&&result.sound===review.sound&&result.k===review.kind));
 }
+/* Cadeaux achetés dans la boutique, pas encore remis (ses propres élèves) : pastille 🎁 sur « Ma classe » (01/12/2026) */
+async function refreshGiftBadge(){
+ if(!currentUser)return;
+ const {data,error}=await client.from("student_progress").select("progress,given_vouchers").eq("teacher_id",currentUser.id);
+ if(error)return;
+ const n=(data||[]).reduce((t,row)=>{const g=(Array.isArray(row.given_vouchers)?row.given_vouchers:[]).map(String);return t+(Array.isArray(row.progress?.vouchers)?row.progress.vouchers:[]).filter(v=>v&&v.id!=null&&!v.done&&!g.includes(String(v.id))).length},0);
+ const b=$("giftBadge");if(!b)return;b.textContent="🎁"+(n>99?"99+":n);b.classList.toggle("hidden",!n);b.setAttribute("aria-label",n+" "+pl(n,"cadeau à remettre","cadeaux à remettre"));
+}
+window.refreshGiftBadge=()=>refreshGiftBadge().catch(()=>{});
 async function refreshListenBadge(){
  const {data,error}=await client.from("student_progress").select("progress");
  if(error||activeTab==="ecouter")return;
