@@ -79,6 +79,9 @@
     var pending = pendingRecs(p).filter(function (x) { return !window.pedaRecDec[x.id]; });
     var recs = pending.filter(function (x) { return !x.single; });
     var fluChecks = pending.filter(function (x) { return x.single; });
+    /* cadeaux de la boutique achetés par l'élève, pas encore remis (bons `progress.vouchers`, remis = `given_vouchers` en attente de l'élève) */
+    var given = Array.isArray(row && row.given_vouchers) ? row.given_vouchers.map(String) : [];
+    var gifts = (Array.isArray(p.vouchers) ? p.vouchers : []).filter(function (v) { return v && v.id != null && !v.done && given.indexOf(String(v.id)) < 0 && (!v.sid || v.sid === s.id); });
     var legacyFlu = null;
     if (!pending.length && trackOf(s.id) !== "gs") {
       var readings = res.filter(function (r) { return !r.void && !r.short && !r.fraud && r.src !== "adj"; });
@@ -97,7 +100,7 @@
     var flu = res.filter(function (r) { return !r.void && !r.short && !(Number(r.fraud) > 0) && r.src !== "adj" && r.src !== "train" && Number(r.mclm) > 0; })
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
     return { s: s, row: row || null, saved: saved, canRec: canRec, p: p, certified: cert, nValid: nValid, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
-      fluChecks: fluChecks, legacyFlu: legacyFlu, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
+      fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asg: currentAssignment(s.id), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
   function classify(rows) {
@@ -208,7 +211,7 @@
     var wait = mk("p", "muted", "Chargement…"); box.append(wait);
     var seq = ++state.seq;
     var reads = await Promise.all([
-      C.client.from("student_progress").select("student_id,progress,updated_at,pending_coins").in("student_id", studs.map(function (s) { return s.id; })),
+      C.client.from("student_progress").select("student_id,progress,updated_at,pending_coins,given_vouchers").in("student_id", studs.map(function (s) { return s.id; })),
       Promise.resolve(C.client.rpc("teacher_class_vocabulary", { p_class: cls.id })).catch(function () { return {}; }),
       Promise.resolve(C.client.rpc("get_comprehension_exercises")).catch(function () { return {}; })
     ]);
@@ -302,6 +305,14 @@
       groups[cls].push(c); n++;
       recordCriterion(criteria, cls, list);
     }
+    /* cadeaux de la boutique à remettre (01/12/2026, demandé par Gabriel : avant, seulement dans Réglages › Boutique) */
+    var gifted = rows.filter(function (r) { return r.gifts.length; }), nG = 0;
+    if (gifted.length) {
+      var gl = mk("ul", "pb-now");
+      gifted.forEach(function (r) { r.gifts.forEach(function (v) { gl.append(giftItem(r, v, true)); }); });
+      nG = gifted.reduce(function (a, r) { return a + r.gifts.length; }, 0);
+      card("a-gift", "🎁 " + plur(nG, "cadeau à remettre", "cadeaux à remettre"), gifted, "Achetés dans la boutique du Zoo. Touchez « ✅ Remis » quand l’élève a reçu son cadeau.", gl);
+    }
     /* lectures enregistrées à écouter */
     var recs = rows.filter(function (r) { return r.recs > 0; }), nRec = recs.reduce(function (a, r) { return a + r.recs; }, 0);
     if (nRec) {
@@ -370,12 +381,12 @@
       reminders.forEach(function (reminder) { review.append(vocabularyReminderCard(reminder)); });
       grid.append(review); n++;
     }
-    [["a-conf","élève confond des sons","élèves confondent des sons"],
+    [["a-gift","cadeau à remettre","cadeaux à remettre"], ["a-conf","élève confond des sons","élèves confondent des sons"],
      ["a-rec","lecture à écouter","lectures à écouter"], ["a-flu","élève avec une fluence à suivre","élèves avec une fluence à suivre"], ["a-block","élève bloqué","élèves bloqués"]].forEach(function (group) {
       if (!groups[group[0]]) return;
       var key = state.classId + ":" + group[0];
-      var count = group[0] === "a-rec" ? nRec : criteria[group[0]].size;
-      var fold = compactDetails(plur(count, group[1], group[2]), "pb-alert-group", key, state.folded);
+      var count = group[0] === "a-rec" ? nRec : group[0] === "a-gift" ? nG : criteria[group[0]].size;
+      var fold = compactDetails((group[0] === "a-gift" ? "🎁 " : "") + plur(count, group[1], group[2]), "pb-alert-group", key, state.folded);
       groups[group[0]].forEach(function (c) { fold.append(c); });
       grid.append(fold);
     });
@@ -428,7 +439,7 @@
     sec.querySelector(".pb-h").append(label);
   }
   var FILTERS = [["all", "Tous les élèves"], ["late", "En difficulté"], ["ahead", "En avance"], ["idle", "Pas venus"], ["allo", "Apprennent le français"],
-    ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
+    ["a-gift", "Cadeaux à remettre"], ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
   function keep(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive) || (f === "allo" && r.allo); }
   function matrix(rows, criteria) {
     var sec = section("🧒 Les élèves · " + rows.length, null);
@@ -979,6 +990,27 @@
   function legacyFluLabel(r) {
     return "Fluence à mesurer en direct · " + KN[r.legacyFlu.k] + " du son « " + soundName(r.legacyFlu.sound) + " »";
   }
+  /* Un cadeau acheté à remettre : « ✅ Remis » (seulement pour ses propres élèves, `teacher_give_voucher`) ; le bon disparaît du Zoo de l'élève à sa prochaine connexion */
+  function giftItem(r, v, withName) {
+    var li = mk("li", "pb-now-gift"), own = C.currentUser && r.s.teacher_id === C.currentUser.id;
+    var when = Number(v.ts) ? " · acheté le " + new Date(Number(v.ts)).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
+    li.append(mk("span", null, (v.icon || "🎁") + " " + (withName ? r.s.nickname + " : " : "Cadeau à remettre : ") + (v.label || "cadeau") + when));
+    if (own) {
+      var b = mk("button", "primary", "✅ Remis"); b.type = "button"; b.title = "Le cadeau a été donné : le bon disparaît du Zoo de l’élève";
+      b.onclick = function () {
+        b.disabled = true;
+        Promise.resolve(C.client.rpc("teacher_give_voucher", { p_student: r.s.id, p_voucher: String(v.id) })).then(function (res) {
+          if (res && res.error) throw res.error;
+          r.gifts = r.gifts.filter(function (x) { return x !== v; });
+          if (r.row) r.row.given_vouchers = (Array.isArray(r.row.given_vouchers) ? r.row.given_vouchers : []).concat([String(v.id)]);
+          if (window.refreshGiftBadge) window.refreshGiftBadge();
+          draw();
+        }).catch(function (e) { b.disabled = false; var m = $("pedaMsg"); if (m) { m.textContent = "Impossible d’enregistrer le cadeau remis : " + ((e && e.message) || ""); m.className = "msg err"; } });
+      };
+      li.append(b);
+    }
+    return li;
+  }
   function recItem(r, v, own) {
     var li = mk("li", "pb-now-rec"), d = window.pedaRecDec[v.id], unit = v.kind === "s" ? "syllabes" : "mots", thr = thrOf()[v.kind];
     if (v.single) {
@@ -1093,6 +1125,7 @@
     /* 3. pour lui maintenant */
     var now = section("📌 Pour " + r.s.nickname + " maintenant", null), items = mk("ul", "pb-now");
     function item(txt, cls) { items.append(mk("li", cls || null, txt)); }
+    r.gifts.forEach(function (v) { items.append(giftItem(r, v, false)); });
     var recs = pendingRecs(r.p || {});
     recs.forEach(function (v) { items.append(recItem(r, v, own)); });
     if (r.legacyFlu) item("⚡ " + legacyFluLabel(r), "pb-now-warn");

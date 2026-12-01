@@ -41,6 +41,12 @@
       /* &enligne=1 : p1 et p2 viennent de sauvegarder (pastille « en ligne » de Ma classe) */
       st.progress["p" + i] = { student_id: "p" + i, updated_at: new Date(/[?&]enligne=1/.test(location.search) && i <= 2 ? now - 60000 : now - k[2] * DAY).toISOString(), pending_coins: 0, progress: { results: res, reviews: i === 1 ? [{ id: "rv1", sid: "p1", sound: order[k[1]], kind: "s", ts: now - DAY, secs: 60, tab: 3, auto: /[?&]aide=1/.test(location.search) ? { v: 1, end: 31, errs: [], n: 32, c: 32, mclm: 32, at: now - DAY } : undefined }] : [], listen: { done: lis }, dictee: { done: dic }, stats: { snd: snd, conf: k[4], days: days } } };
     });
+    /* &cadeaux=1 : Inaya a acheté 2 cadeaux de la boutique, Alya 1 (« 🎁 cadeaux à remettre ») */
+    kids.forEach(function (k, i) { st.progress["p" + i].given_vouchers = []; });
+    if (/[?&]cadeaux=1/.test(location.search)) {
+      st.progress.p1.progress.vouchers = [{ id: "v1", sid: "p1", label: "Choisir sa place", icon: "🪑", price: 10, ts: now - DAY, done: false }, { id: "v2", sid: "p1", label: "Un autocollant", icon: "⭐", price: 5, ts: now - 2 * DAY, done: false }];
+      st.progress.p4.progress.vouchers = [{ id: "v3", sid: "p4", label: "Être chef de rang", icon: "👑", price: 15, ts: now, done: false }, { id: "v0", sid: "p4", label: "Déjà reçu", icon: "🎁", price: 5, ts: now - 9 * DAY, done: true }];
+    }
     /* remédiation : Lucas a réussi « Tuiles b / d », Inaya a un exercice d’écoute pas encore fait */
     var T = now - 3 * DAY;
     st.progress.p0.progress.remed = { ts: T, done: { tiles: 1 }, ok: now - DAY, tries: 2, hist: [{ type: "tiles", pair: ["b", "d"], ts: T, ok: now - DAY, tries: 2 }] };
