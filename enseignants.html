@@ -751,6 +751,7 @@ function voy2Fix(p,thr){if(!p||typeof p!=="object")return p;const res=Array.isAr
  const ld=!!(L&&L.done&&L.done.voy);if(!add.length&&!ld)return p;
  const q={...p,results:res.concat(add)};
  if(ld)q.listen={...L,done:{...L.done,voy2:true},passes:{...L.passes,voy2:(L.passes&&L.passes.voy)||0}};return q}
+let settingsBase=null;   /* réglages tels qu’ils étaient sur le serveur au chargement (fusion à l’enregistrement) */
 let exoDef={},ownKeys={},savedReadingExercises=null,listenSound="",cfgListen=null,cfgDictee={syl:2,words:2,maxErrors:0,passes:1,coins:2,items:{}},dicteeSound="",listenPassesCfg=2,cfgSounds=structuredClone(ORIGINAL_SOUNDS),cfgTexts={},cfgRewards=[],editKind="s",editSound="";
 /* Fenêtres de confirmation DANS la page (prompt() et confirm() du navigateur sont souvent bloqués : iPad, « ne plus afficher », fenêtre intégrée… et le bouton semblait alors ne rien faire). Renvoie une promesse : texte saisi / true, ou null / false si annulé. */
 function dlg(text,o){o=o||{};return new Promise(res=>{
@@ -928,6 +929,7 @@ async function refreshNow(){
  const settings=await client.from("teacher_zoo_settings").select("settings").eq("teacher_id",currentUser.id).maybeSingle();
  await refreshVocabularyCatalog().catch(()=>{});
  {const dd=await client.rpc("get_exo_defaults");exoDef=(!dd.error&&dd.data&&typeof dd.data==="object")?dd.data:{};}
+ settingsBase=settings.error?null:structuredClone((settings.data&&settings.data.settings)||{});
  if(!settings.error){const cfg=exoMerge((settings.data&&settings.data.settings)||{});cfgComprOverride=cfg.comprehension&&typeof cfg.comprehension==="object"?cfg.comprehension:null;window.pedaAllo=Array.isArray(cfg.allo)?cfg.allo.filter(x=>typeof x==="string"):[];window.pedaAssign=cfg.assign&&typeof cfg.assign==="object"&&!Array.isArray(cfg.assign)?cfg.assign:{};window.pedaVocabGiven=cfg.vocabGiven&&typeof cfg.vocabGiven==="object"&&!Array.isArray(cfg.vocabGiven)?cfg.vocabGiven:{};window.pedaTracks=cfg.tracks&&typeof cfg.tracks==="object"&&!Array.isArray(cfg.tracks)?cfg.tracks:{};window.pedaRecDec=cfg.recDec&&typeof cfg.recDec==="object"&&!Array.isArray(cfg.recDec)?cfg.recDec:{};window.pedaGsCfg=cfg.gs&&typeof cfg.gs==="object"?cfg.gs:undefined;window.pedaCe1Cfg=cfg.ce1&&typeof cfg.ce1==="object"&&!Array.isArray(cfg.ce1)?cfg.ce1:undefined;listenPassesCfg=Math.min(10,Math.max(1,Math.round(Number(cfg.listenCfg&&cfg.listenCfg.passes))||2));if(settingsRevision===soundEditRevision&&!soundUnsaved)cfgSounds=loadSoundOrder(cfg.sounds);cfgTexts=cfg.texts||{};cfgListen=cfg.listenCfg&&typeof cfg.listenCfg==="object"?cfg.listenCfg:null;if(cfgListen&&cfgListen.items&&typeof cfgListen.items==="object"){const it={};Object.keys(cfgListen.items).slice(0,80).forEach(k=>{const v=cfgListen.items[k],syl=dicWords((Array.isArray(v)?v:(v&&v.syl)||[]).join(" ")),words=dicWords(((v&&!Array.isArray(v)&&v.words)||[]).join(" "));if(syl.length||words.length)it[k]={syl,words}});cfgListen.items=it}cfgDictee=cleanDictee(cfg.dictee);savedReadingExercises=stable(exoValues());fillDicteeNums();cfgRewards=Array.isArray(cfg.rewards)?cfg.rewards.map(r=>r&&r.to&&r.to.t?r:{...r,to:{t:"all"}}):[];   /* récompenses d’avant : pour toutes les classes */const t=cfg.thr||{};$("thrS").value=t.s??25;$("thrM").value=t.m??20;$("thrT").value=t.t??15;$("lockSounds").checked=cfg.lock??true;$("rewardMode").checked=cfg.reward??true;$("soundEffects").checked=cfg.sfx??true;$("musicEnabled").checked=cfg.music??true;$("pinChange").checked=cfg.pinChange??true;$("aideEcoute").checked=cfg.aideEcoute===true;{const mp=cfg.maxPlays??6;$("unlimitedPlays").checked=mp===0;$("maxPlays").value=mp===0?6:mp;$("maxPlays").disabled=mp===0;}$("packPrice").value=cfg.packPrice??10;$("wheelPrice").value=cfg.wheelPrice??7;$("gamePrice").value=cfg.gamePrice??3;}
  fillDicteeNums();fillListenNums();renderSoundOrder();renderExercise();renderDictee();renderListenExo();renderRewards();fillRewardTarget();
  const limit=profile.data.student_limit;const used=students.data.filter(s=>s.teacher_id===currentUser.id).length;const ownClasses=classes.data.filter(c=>c.teacher_id===currentUser.id);
@@ -1551,7 +1553,34 @@ document.querySelectorAll("[data-sub-btn]").forEach(button=>button.onclick=()=>{
  if(panel)panel.scrollIntoView({behavior:"smooth",block:"nearest"});
 });
 function collectSettings(){return {allo:(window.pedaAllo||[]).slice(0,200),assign:Object.fromEntries(Object.entries(window.pedaAssign||{}).slice(0,200)),vocabGiven:window.pedaVocabGiven||{},tracks:window.pedaTracks||{},recDec:window.pedaRecDec||{},gs:window.pedaGsCfg||undefined,ce1:window.pedaCe1Cfg||undefined,thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)},lock:$("lockSounds").checked,reward:$("rewardMode").checked,sfx:$("soundEffects").checked,music:$("musicEnabled").checked,pinChange:$("pinChange").checked,aideEcoute:currentRole==="admin"&&$("aideEcoute").checked?true:undefined,allowRec:true,evalCode:true,maxPlays:$("unlimitedPlays").checked?0:Number($("maxPlays").value),packPrice:Number($("packPrice").value),wheelPrice:Number($("wheelPrice").value),gamePrice:Number($("gamePrice").value),rewards:cfgRewards,...(currentRole==="admin"?exoValues():exoOwn())};}
-async function saveTeacherSettings(){const revision=soundEditRevision;if(!currentUser)return {message:"Session expirée"};const settings=structuredClone(collectSettings()),exercises=structuredClone(exoValues());const {error}=await client.from("teacher_zoo_settings").upsert({teacher_id:currentUser.id,settings,updated_at:new Date().toISOString()});if(error)return error;if(currentRole==="admin"&&["pedaSave","soundSave","objSave"].some(id=>saveStates.has(id))){
+/* Réglages enregistrés d'un seul bloc : sans précaution, une page restée ouverte ailleurs (autre onglet, autre appareil)
+   renvoyait son ancienne version au moindre clic et effaçait un changement fait entre-temps (ex. « é et è » retiré qui revenait, 02/12/2026).
+   Désormais : on relit la version enregistrée et, pour chaque réglage, on garde celle du serveur si cette page ne l'a pas modifié
+   depuis son chargement (fusion à 3 : chargé / ici / serveur ; un niveau de plus pour les objets comme recDec, assign…).
+   Pas d'enregistrement tant que les réglages n'ont pas été chargés (sinon des valeurs par défaut écraseraient tout). settingsBase : déclaré plus haut. */
+function settingsMerge(base,local,server){
+ const out={...local},adopted=[],obj=v=>v&&typeof v==="object"&&!Array.isArray(v);
+ new Set([...Object.keys(base||{}),...Object.keys(local||{}),...Object.keys(server||{})]).forEach(k=>{
+  const b=base?.[k],l=local?.[k],sv=server?.[k],here=stable(l)!==stable(b),there=stable(sv)!==stable(b);
+  if(!there)return;
+  if(!here){if(sv===undefined)delete out[k];else out[k]=sv;adopted.push(k);return;}
+  if(obj(l)&&obj(sv)){const m=settingsMerge(obj(b)?b:{},l,sv);out[k]=m.out;if(m.adopted.length)adopted.push(k);}
+ });
+ return {out,adopted};
+}
+function adoptSettings(s,keys){
+ if(keys.includes("sounds")){cfgSounds=loadSoundOrder(s.sounds);renderSoundOrder();renderExercise();renderDictee();renderListenExo();}
+ const g={allo:"pedaAllo",assign:"pedaAssign",vocabGiven:"pedaVocabGiven",tracks:"pedaTracks",recDec:"pedaRecDec",gs:"pedaGsCfg",ce1:"pedaCe1Cfg"};
+ keys.forEach(k=>{if(g[k])window[g[k]]=structuredClone(s[k]??(k==="allo"?[]:k==="gs"||k==="ce1"?undefined:{}));});
+ if(keys.includes("texts"))cfgTexts=structuredClone(s.texts||{});
+ if(keys.includes("rewards")){cfgRewards=Array.isArray(s.rewards)?structuredClone(s.rewards):[];renderRewards();}
+}
+async function saveTeacherSettings(){const revision=soundEditRevision;if(!currentUser)return {message:"Session expirée"};
+ if(settingsBase===null){const r0=await client.from("teacher_zoo_settings").select("settings").eq("teacher_id",currentUser.id).maybeSingle();if(r0.error)return r0.error;return {message:"Vos réglages n’ont pas pu être chargés : rechargez la page avant de les modifier."};}
+ const cur=await client.from("teacher_zoo_settings").select("settings").eq("teacher_id",currentUser.id).maybeSingle();if(cur.error)return cur.error;
+ const merged=settingsMerge(settingsBase,structuredClone(collectSettings()),(cur.data&&cur.data.settings)||{}),settings=merged.out,exercises=structuredClone(exoValues());
+ const {error}=await client.from("teacher_zoo_settings").upsert({teacher_id:currentUser.id,settings,updated_at:new Date().toISOString()});if(error)return error;
+ settingsBase=structuredClone(settings);if(merged.adopted.length)adoptSettings(settings,merged.adopted);if(currentRole==="admin"&&["pedaSave","soundSave","objSave"].some(id=>saveStates.has(id))){
  const model={...exoDef,thr:settings.thr,lock:settings.lock};
  delete model.comprehension;
  const fingerprint=stable(exercises);
@@ -1932,7 +1961,10 @@ $("passwordForm").onsubmit=e=>{e.preventDefault();const a=$("changePassword").va
   $("changePassword").value="";$("changePassword2").value="";msg("passwordMsg","✅ Mot de passe changé.");
  }).catch(err=>msg("passwordMsg",errorText(err),true)).finally(()=>{btn.disabled=false});
 };
-$("logout").onclick=async()=>{await client.auth.signOut();await refresh()};
+$("logout").onclick=async()=>{
+ /* un changement fait juste avant (ex. retirer un phonème) est enregistré avant la déconnexion */
+ const t0=Date.now();while((savePending||saveInFlight)&&Date.now()-t0<8000){if(savePending&&!saveInFlight)await flushSave();else await new Promise(r=>setTimeout(r,150));}
+ settingsBase=null;await client.auth.signOut();await refresh()};
 $("classForm").onsubmit=e=>{e.preventDefault();busy("classForm",async()=>{const name=$("className").value.trim();if(!name||!currentUser)return;const code=$("classCode").value.trim();if(code&&!validClassCode(code)){msg("spaceMsg",CLASS_CODE_RULE,true);return;}const tid=currentRole==="admin"&&$("classTeacher").value?$("classTeacher").value:currentUser.id;const {data:created,error}=await client.from("classes").insert(code?{teacher_id:tid,name,access_code:code}:{teacher_id:tid,name}).select("id,access_code").single();if(error)msg("spaceMsg",errorText(error),true);else{$("className").value="";$("classCode").value="";preferClassId=created.id;if(tid!==currentUser.id)$("studentTeacher").value=tid;await refresh();msg("spaceMsg","Classe créée. Code à donner aux élèves : "+created.access_code);$("classCreatedText").textContent="✅ Classe « "+name+" » créée. Code à donner aux élèves : "+created.access_code;$("goAddStudents").dataset.classId=created.id;$("classCreated").classList.remove("hidden");}})};
 const DEFAULT_PIN="1234";
 /* Administrateur : créer une classe ou inscrire un élève pour le compte d’un autre enseignant */

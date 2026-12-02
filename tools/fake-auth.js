@@ -100,6 +100,7 @@
           }
           else if (table === "teacher_zoo_settings") {   // réglages de l'enseignant : l'upsert est gardé dans window.__auth.zooSettings (relu au rechargement de la page dans le même test)
             if (op === "upsert") { st.zooSettings = payload; out = { data: null, error: null }; }
+            else if (/[?&]reglagesko=1/.test(location.search)) out = { data: null, error: { message: "Failed to fetch" } };   /* ?reglagesko=1 : la lecture des réglages échoue (aucune sauvegarde ne doit écraser ceux du serveur) */
             else out = { data: single ? (st.zooSettings ? { settings: st.zooSettings.settings } : null) : (st.zooSettings ? [{ settings: st.zooSettings.settings }] : []), error: null };
           }
           else if (table === "students" && op === "insert") { var srow = Object.assign({ id: "n" + (st.students.length + 1), pin_hash: null }, payload); st.students.push(srow); out = { data: single ? { id: srow.id } : [srow], error: null }; }
