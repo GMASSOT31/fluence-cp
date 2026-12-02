@@ -4,6 +4,9 @@
 
 Correctif préparé sur la branche `codex/phonemes-progression`, en attente de l’accord de mise en ligne. Aucune migration. Le cas « é et è » provenait de l’insertion automatique de `voy2` lorsqu’il manquait. Le retrait conserve désormais son identifiant dans la liste, ce qui distingue un retrait explicite d’un ancien réglage sans cette étape.
 
+## 02/12/2026 — retrait qui revenait encore
+Signalé par Gabriel après la PR 411 : une enseignante retire « é et è », se déconnecte, et le phonème revient. En base, ses réglages n’avaient plus de liste `sounds` : une autre page de son espace restée ouverte (ou un enregistrement lancé avant le chargement) renvoyait l’ancienne version et effaçait le retrait. Correctif dans `enseignants.html` : fusion à 3 à l’enregistrement (`settingsMerge`), aucun enregistrement sans réglages chargés, enregistrement terminé avant la déconnexion. Les retraits déjà perdus doivent être refaits une fois.
+
 ## Règles métier
 
 - **Retirer** garde le phonème à son rang, grisé avec la mention « Retiré ». Ses contenus et résultats sont conservés. Après enregistrement, les nouvelles missions et les exercices assignés qui ciblent ce phonème l’écartent. Un exercice déjà ouvert peut se terminer. La page élève recharge l’ordre au retour à la mission, puis vérifie de nouveau au démarrage d’une mission. Hors connexion, elle utilise le dernier ordre chargé.
