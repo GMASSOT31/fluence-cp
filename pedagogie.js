@@ -28,8 +28,10 @@
     return icon;
   }
   function plur(n, a, b) { return n + " " + (C.pl ? C.pl(n, a, b) : (n > 1 ? b : a)); }
-  function soundsOrder() { return (C.cfgSounds || []).filter(function (x) { return x && x.id && x.id !== "h" && x.id !== "sz"; }); }
-  function soundName(id) { var x = (C.cfgSounds || []).find(function (z) { return z && z.id === id; }); return x ? (x.label || x.id) : id; }
+  /* sons du parcours : sans h ni sz, ni les phonèmes retirés par l’enseignant (comme le Zoo de l’élève) */
+  function soundsOrder() { return (C.cfgSounds || []).filter(function (x) { return x && x.id && x.id !== "h" && x.id !== "sz" && !x.retired; }); }
+  var NAME_FIX = { voy: "voyelles", voy2: "é et è" };
+  function soundName(id) { var x = (C.cfgSounds || []).find(function (z) { return z && z.id === id; }); return x ? (x.label || x.id) : (NAME_FIX[id] || id); }
   function thrOf() { return { s: Number($("thrS").value) || 25, m: Number($("thrM").value) || 20, t: Number($("thrT").value) || 15 }; }
   function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
@@ -46,8 +48,31 @@
       readOn[r.sound] = (readOn[r.sound] || 0) + 1;
       if (r.src !== "train" && (r.src === "adj" || (Number(r.mclm) || 0) >= thr[r.k])) cert[r.sound] = true;
     });
-    var nValid = order.filter(function (x) { return cert[x.id]; }).length;
     var completed = p.readOnce || {};
+    /* Son validé (02/12/2026, demandé par Gabriel ; avant : seulement une lecture certifiée par l’enseignant) :
+       les activités du parcours proposées pour ce son sont faites (J’entends, J’écoute, J’écris, Je lis, Je comprends),
+       avec les mêmes équivalences que la mission de l’élève (missionBase de zoo-connecte.html). */
+    var X = exo(), ids = order.map(function (x) { return x.id; }), ir = ids.indexOf("r"), lp = Number(C.listenPasses) || 2, dp = Number(C.dicteePasses) || 1;
+    var comprCat = C.comprOverride || state.comprCatalog || {}, skipL = X.LISTEN_SKIP || {};
+    function hit(o, id, need) { o = o && typeof o === "object" ? o : {}; return !!(o.done && o.done[id]) || (Number(o.passes && o.passes[id]) || 0) >= need; }
+    function passed(id, k) {
+      return !!completed[id + ":" + k] || res.some(function (r) {
+        return r.sound === id && r.k === k && !r.void && !r.short && !(Number(r.fraud) > 0) && (r.src === "adj" || (Number(r.mclm) || 0) >= thr[k]);
+      });
+    }
+    var valid = {}, readDone = {};
+    order.forEach(function (x, i) {
+      var id = x.id, c = !!cert[id], inL = !skipL[id];
+      var L = !inL || c || hit(p.listen, id, lp + (ir >= 0 && i >= ir ? 1 : 0)), W = !inL || c || hit(p.dictee, id, dp);
+      var P = !(inL && X.phonoOffered && X.phonoOffered(id, order)) || L || hit(p.phono, id, 1);
+      var kinds = ["s", "m", "t"].filter(function (k) { return C.hasReading(id, k); });
+      var single = kinds.some(function (k) { return completed[id + ":" + k]; });
+      var R = kinds.every(function (k) { return passed(id, k); });
+      if (kinds.length && R) readDone[id] = true;
+      var Cd = !(kinds.length && X.comprHas && X.comprHas(id, ids, comprCat)) || (!single && c) || hit(p.compr, id, 1);
+      if (L && W && P && R && Cd) valid[id] = true;
+    });
+    var nValid = ids.filter(function (id) { return valid[id]; }).length, nRead = Object.keys(readDone).length;
     var curIdx = order.findIndex(function (x) {
       if (cert[x.id]) return false;
       var kinds = ["s", "m", "t"].filter(function (k) { return C.hasReading(x.id, k); });
@@ -101,7 +126,7 @@
     var canRec = !!cur && !curSent && res.some(function (r) { return r.sound === cur.id && r.src === "train" && !r.void && !r.short && !(Number(r.fraud) > 0) && !(p.readOnce || {})[r.sound + ":" + r.k] && thr[r.k] && (Number(r.mclm) || 0) >= thr[r.k]; });
     var flu = res.filter(function (r) { return !r.void && !r.short && !(Number(r.fraud) > 0) && r.src !== "adj" && r.src !== "train" && Number(r.mclm) > 0; })
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
-    return { s: s, row: row || null, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, nValid: nValid, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
+    return { s: s, row: row || null, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asg: currentAssignment(s.id), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
@@ -1280,7 +1305,7 @@
       phonoAxis(r, now, lp),
       { k: "ecoute", name: "Écoute", v: pct(nL), txt: sons(nL), tip: "Reconnaître l'écriture d'un son entendu" },
       { k: "dictee", name: "Dictée", v: pct(nD), txt: sons(nD), tip: "Écrire un son, une syllabe, un mot entendus" },
-      { k: "lecture", name: "Lecture", v: pct(r.nValid), txt: sons(r.nValid), tip: "Lecture validée par l'enseignant" },
+      { k: "lecture", name: "Lecture", v: pct(r.nRead), txt: sons(r.nRead), tip: "Lectures faites dans le parcours" },
       comprehensionAxis(p, now),
       { k: "vitesse", name: "Vitesse", v: sp, txt: sp === null ? "pas encore de lecture" : sp + " % du seuil attendu", tip: "3 dernières lectures, par rapport au seuil de réussite de la classe" },
       vocabularyAxis(p, now)
@@ -1351,7 +1376,7 @@
     if (gsm) doc.text(T("Parcours GS · " + gsm.sm.done + " " + (gsm.sm.done > 1 ? "étapes des lettres validées" : "étape des lettres validée") + " sur " + gsm.sm.total + (gsm.sm.item ? " · En cours : " + gsm.D.stepLabel(gsm.sm.item.step, gsm.sm.item.comp).replace(/ ↔ /g, "/") + " (" + gsm.sm.item.step.targets.join(" ") + ")" : " · Toutes les lettres sont validées")).slice(0, 110), M, 53);
     else {
       var cur = r.cur ? "Son en cours : « " + soundName(r.cur.id) + " »" : "Tous les sons sont validés";
-      doc.text(T(r.nValid + " " + (r.nValid > 1 ? "sons validés" : "son validé") + " en lecture sur " + r.total + " · " + cur), M, 53);
+      doc.text(T(r.nValid + " " + (r.nValid > 1 ? "sons validés" : "son validé") + " sur " + r.total + " · " + cur), M, 53);
     }
 
     /* Toile d'araignée */
