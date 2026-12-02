@@ -63,6 +63,8 @@
     week.forEach(function (k) { var d = days[k]; if (Array.isArray(d)) { secs += Number(d[0]) || 0; exercises += Number(d[6]) || 0; successes += Number(d[5]) || 0; for (var j = 1; j <= 4; j++) series[j - 1] += Number(d[j]) || 0; } });
     /* dernière activité : jours mesurés, lectures, parties, dernière sauvegarde */
     var saved = Date.parse((row && row.updated_at) || "") || 0, ts = [saved];
+    /* présence : la tablette envoie depuis combien de temps l’élève est actif (liveAge, ms) → moment côté serveur */
+    var liveAt = saved && typeof p.liveAge === "number" && p.liveAge >= 0 ? saved - p.liveAge : 0;
     res.forEach(function (r) { ts.push(Number(r.ts) || 0); });
     Object.keys(days).forEach(function (k) { var d = days[k]; if (Array.isArray(d) && d.some(function (v) { return Number(v) > 0; })) ts.push(Date.parse(k + "T12:00:00") || 0); });
     var last = Math.max.apply(null, ts.filter(function (x) { return x > 1e11; }).concat([0]));
@@ -99,7 +101,7 @@
     var canRec = !!cur && !curSent && res.some(function (r) { return r.sound === cur.id && r.src === "train" && !r.void && !r.short && !(Number(r.fraud) > 0) && !(p.readOnce || {})[r.sound + ":" + r.k] && thr[r.k] && (Number(r.mclm) || 0) >= thr[r.k]; });
     var flu = res.filter(function (r) { return !r.void && !r.short && !(Number(r.fraud) > 0) && r.src !== "adj" && r.src !== "train" && Number(r.mclm) > 0; })
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
-    return { s: s, row: row || null, saved: saved, canRec: canRec, p: p, certified: cert, nValid: nValid, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
+    return { s: s, row: row || null, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, nValid: nValid, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asg: currentAssignment(s.id), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
@@ -127,23 +129,28 @@
     return own;
   }
 
-  /* « En ligne » (01/12/2026, demandé par Gabriel) : la tablette de l’élève sauvegarde au moins toutes les 2 minutes
-     tant qu’il touche l’écran (zoo-connecte.html, temps actif) → une sauvegarde de moins de 3 minutes = il utilise le Zoo.
-     Toutes les minutes, si Ma classe est affichée, seules les heures de sauvegarde sont relues et la liste est repeinte. */
+  /* « En ligne » (01/12/2026, demandé par Gabriel ; fiabilisé le 02/12/2026) : tant que l’élève touche l’écran ou lit
+     (chronomètre de lecture en marche), la tablette sauvegarde toutes les minutes avec `liveAge` = temps écoulé depuis
+     son dernier signe d’activité (zoo-connecte.html). Une sauvegarde sans activité (page oubliée ouverte, réglages
+     relus…) a un `liveAge` ancien : elle n’allume plus la pastille. Heure du serveur moins liveAge → pas d’écart d’horloge.
+     Toutes les minutes, si Ma classe est affichée, seules ces deux valeurs sont relues et la liste repeinte. */
   var ONLINE_MS = 3 * 60000, LIVE = { rows: null, ids: [] };
-  function online(r) { return !!r.saved && Date.now() - r.saved < ONLINE_MS; }
+  function online(r) { return !!r.liveAt && Date.now() - r.liveAt < ONLINE_MS; }
   function liveChip(r, short) {
     var c = mk("span", "pb-live", short ? "📱" : "📱 sur le Zoo"); c.title = r.s.nickname + " utilise le Zoo en ce moment"; c.setAttribute("aria-label", "sur le Zoo en ce moment"); return c;
   }
   setInterval(function () {
     var box = document.getElementById("pedaBoard");
     if (document.hidden || !box || !box.offsetParent || !LIVE.rows || !LIVE.ids.length || !C.client) return;
-    Promise.resolve(C.client.from("student_progress").select("student_id,updated_at").in("student_id", LIVE.ids)).then(function (q) {
+    Promise.resolve(C.client.from("student_progress").select("student_id,updated_at,liveAge:progress->liveAge").in("student_id", LIVE.ids)).then(function (q) {
       if (!q || q.error || !LIVE.rows) return;
       var map = {}, changed = false;
-      (q.data || []).forEach(function (x) { map[x.student_id] = Date.parse(x.updated_at || "") || 0; });
+      (q.data || []).forEach(function (x) {
+        var t = Date.parse(x.updated_at || "") || 0, age = x.liveAge != null ? Number(x.liveAge) : (x.progress && x.progress.liveAge);
+        map[x.student_id] = t && typeof age === "number" && age >= 0 ? t - age : 0;
+      });
       LIVE.rows.forEach(function (r) {
-        if (map[r.s.id] > r.saved) r.saved = map[r.s.id];
+        if (map[r.s.id] > (r.liveAt || 0)) r.liveAt = map[r.s.id];
         if (online(r) !== !!r.liveShown) changed = true;   /* arrivé ou parti depuis le dernier affichage */
       });
       if (changed && state.paint && !state.focus) state.paint();
