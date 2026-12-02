@@ -965,7 +965,7 @@ async function refreshNow(){
 let selSound=null,soundEditRevision=0,soundUnsaved=false,checkingSoundOrder=false;
 function activeSounds(){return cfgSounds.filter(sound=>!sound.retired)}
 function loadSoundOrder(saved){
- const sounds=Array.isArray(saved)&&saved.length?withVoy2(saved):structuredClone(ORIGINAL_SOUNDS);
+ const sounds=Array.isArray(saved)&&saved.length?withVoy2(structuredClone(saved)):structuredClone(ORIGINAL_SOUNDS);
  const ids=new Set(sounds.map(sound=>sound.id));
  return sounds.concat(ORIGINAL_SOUNDS.filter(sound=>!ids.has(sound.id)).map(sound=>({...sound,retired:true})));
 }
@@ -1099,7 +1099,9 @@ function emptyVal(v){return v==null||(Array.isArray(v)?!v.length:(typeof v==="ob
 function stable(o){return JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v)}
 function exoValues(){return {sounds:cfgSounds,texts:cfgTexts,listenCfg:cfgListen||{},dictee:cfgDictee}}
 function exoBase(k){const d=exoDef[k];if(!emptyVal(d))return k==="dictee"?cleanDictee(d):d;return k==="sounds"?ORIGINAL_SOUNDS:(k==="dictee"?cleanDictee({}):{})}
-function exoMerge(own){ownKeys={};const o={...own};EXO_KEYS.forEach(k=>{ownKeys[k]=typeof own[k]==="boolean"||!emptyVal(own[k]);if(!ownKeys[k]&&!emptyVal(exoDef[k]))o[k]=exoDef[k]});return o}
+/* copie (structuredClone) : modifier ses propres réglages ne doit jamais modifier le modèle par défaut gardé en mémoire,
+   sinon exoOwn les croit identiques et ne les enregistre pas (« é et è » retiré non enregistré, 02/12/2026) */
+function exoMerge(own){ownKeys={};const o={...own};EXO_KEYS.forEach(k=>{ownKeys[k]=typeof own[k]==="boolean"||!emptyVal(own[k]);if(!ownKeys[k]&&!emptyVal(exoDef[k]))o[k]=structuredClone(exoDef[k])});return o}
 function exoOwn(){const v=exoValues(),o={};Object.keys(v).forEach(k=>{if(ownKeys[k]||(!emptyVal(v[k])&&stable(v[k])!==stable(exoBase(k)))){o[k]=v[k];ownKeys[k]=true}});return o}
 $("exoDefaultsReset").onclick=async()=>{
  if(!await dlg("Rétablir les exercices d’origine pour les prochaines inscriptions ?",{ok:"Rétablir"}))return;
