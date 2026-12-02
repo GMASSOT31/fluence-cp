@@ -2273,13 +2273,17 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (ks.length > 40) { ks.sort(function (p, q2) { return st.conf[p] - st.conf[q2]; }); delete st.conf[ks[0]]; }
     } catch (e) {}
   }
-  /* Temps actif : toutes les 15 s, si la page est visible et que l’élève a touché l’écran dans la dernière minute */
-  var STAT_LAST = 0, STAT_TICKS = 0;
+  /* Temps actif : toutes les 15 s, si la page est visible et que l’élève a touché l’écran dans la dernière minute.
+     Présence (pastille « 📱 sur le Zoo » de Ma classe, 02/12/2026) : tant qu’il touche l’écran ou lit (chronomètre en
+     marche), sauvegarde au plus toutes les minutes ; `liveAge` (cloudSnapshot) = temps depuis ce dernier signe d’activité. */
+  var STAT_LAST = 0, STAT_TICKS = 0, LIVE_AT = 0, LIVE_SENT = 0;
   ["pointerdown", "touchstart", "keydown", "mousedown"].forEach(function (t) { document.addEventListener(t, function () { STAT_LAST = Date.now(); }, true); });
   setInterval(function () {
-    if (ses.role !== "student" || !ses.sid || document.hidden || Date.now() - STAT_LAST > 60000) return;
-    statDay(ses.sid, 0, 15);
-    if (++STAT_TICKS % 8 === 0) save();   /* sauvegarde toutes les 2 minutes de travail (les fins de série sauvegardent aussi) */
+    if (ses.role !== "student" || !ses.sid || document.hidden) return;
+    var now = Date.now(), touched = now - STAT_LAST <= 60000, reading = typeof S !== "undefined" && S && S.phase === "running";
+    if (touched) { statDay(ses.sid, 0, 15); STAT_TICKS++; }
+    if (touched || reading) LIVE_AT = now;
+    if (LIVE_AT === now && now - LIVE_SENT >= 55000) { LIVE_SENT = now; save(); }
   }, 15000);
 
   var data = {
@@ -2441,7 +2445,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       avatarStyle:(studentById(sid)||{}).avatarStyle||null,
       arcadeUnlocked:arcadeUnlocks(sid),
       selSound:data.sel.sound||null, selKind:data.sel.kind||"s",
-      shop:data.shop, maxPlays:data.maxPlays, reward:data.reward, sfx:data.sfx };
+      shop:data.shop, maxPlays:data.maxPlays, reward:data.reward, sfx:data.sfx,
+      liveAge:LIVE_AT?Math.max(0,Date.now()-LIVE_AT):null };
   }
   function cloudQueue() {
     if(!cloudStudentId||!cloudToken||cloudConflict)return;
