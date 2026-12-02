@@ -6,6 +6,7 @@ Correctif préparé sur la branche `codex/phonemes-progression`, en attente de l
 
 ## 02/12/2026 — retrait qui revenait encore
 Signalé par Gabriel après la PR 411 : une enseignante retire « é et è », se déconnecte, et le phonème revient. En base, ses réglages n’avaient plus de liste `sounds` : une autre page de son espace restée ouverte (ou un enregistrement lancé avant le chargement) renvoyait l’ancienne version et effaçait le retrait. Correctif dans `enseignants.html` : fusion à 3 à l’enregistrement (`settingsMerge`), aucun enregistrement sans réglages chargés, enregistrement terminé avant la déconnexion. Les retraits déjà perdus doivent être refaits une fois.
+Seconde cause trouvée le même jour (le retrait n’était même pas enregistré pour une enseignante qui n’avait jamais modifié sa progression) : la liste affichée partageait ses objets avec le modèle par défaut en mémoire ; retirer modifiait les deux, et la page croyait que rien n’avait changé. `exoMerge` et `loadSoundOrder` travaillent désormais sur une copie. Test : `enseignants-test.html?teacher=1&defauts48=1`.
 
 ## Règles métier
 
