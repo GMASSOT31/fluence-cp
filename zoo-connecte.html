@@ -3597,6 +3597,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var fraud = mclm > MCLM_MAX ? mclm : undefined;
     if (fraud) mclm = 0;
     current = { n: n, e: e, c: c, t: Math.round(t), mclm: mclm, short: short, fraud: fraud };
+    /* Lecture lancée depuis Ma classe (▶️ de « Fluence à mesurer ») : le score part dans la case de l’enseignant */
+    if (previewMode) try { window.parent.postMessage({ zooExerciseResult: { mclm: mclm, kind: S.kind, sound: S.sound, short: !!short, fraud: !!fraud } }, location.origin); } catch (e) {}
     var info = kindInfo(S.kind);
     $("r-big").textContent = mclm;
     $("r-label").textContent = (S.kind === "s" ? "Syllabes lues" : "Mots lus") + " correctement en une minute";

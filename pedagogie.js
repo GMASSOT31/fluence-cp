@@ -1070,7 +1070,22 @@
       var label = mk("label", "pb-reclab", "Mesure en direct (" + unit + " bien lus par minute) ");
       if (v.kind === "s") label.textContent = "Mesure en direct (syllabes bien lues par minute) ";
       score.type = "number"; score.min = 0; score.max = 250; score.required = true; score.inputMode = "numeric";
-      action.type = "submit"; label.append(score); scoreForm.append(label, action); li.append(scoreForm);
+      action.type = "submit"; label.append(score); scoreForm.append(label, action);
+      /* ▶️ (03/12/2026, demandé par Gabriel) : l’élève lit sur l’ordinateur de l’enseignant, le score remplit la case */
+      if (window.ZooReadingRun && C.hasReading(v.sound, v.kind)) {
+        var play = mk("button", "secondary pb-playread", "▶️"), note = mk("small", "muted pb-playnote", "");
+        play.type = "button"; play.title = "Faire lire " + (KN[v.kind] || "") + " du son « " + soundName(v.sound) + " » sur cet ordinateur (1 minute) : le score s’inscrit ici";
+        play.setAttribute("aria-label", play.title);
+        play.onclick = function () {
+          window.ZooReadingRun(v.sound, v.kind, function (res) {
+            if (!res || res.kind !== v.kind || res.sound !== v.sound) return;
+            if (res.fraud || res.short) { note.textContent = " Lecture trop courte : score non reporté."; return; }
+            score.value = res.mclm; note.textContent = " Score de l’ordinateur : " + res.mclm + " / min. Vérifiez puis enregistrez.";
+          });
+        };
+        scoreForm.append(play, note);
+      }
+      li.append(scoreForm);
       scoreForm.onsubmit = function (ev) {
         ev.preventDefault();
         window.pedaRecDec[v.id] = { sid: r.s.id, ok: true, mclm: Number(score.value), ts: Date.now() };
