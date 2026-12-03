@@ -1,6 +1,6 @@
 # Ma classe (espace enseignant) — avancement et passation
 
-**État au 03/12/2026 (Claude).** `main` au commit `eee28c6` (#422). Tout ce qui suit est en ligne et vérifié sur zoodelecture.fr. À lire avec `CLAUDE.md` (§0 et §6). Code : `pedagogie.js` (v56, Lecture), `calcul/enseignant.js` (v41, Calcul), `enseignants.html` (pont `ZooPedaCtx`).
+**État au 03/12/2026 (Claude).** `main` au commit `62e5cdc` (#424). Tout ce qui suit est en ligne et vérifié sur zoodelecture.fr. À lire avec `CLAUDE.md` (§0 et §6). Code : `pedagogie.js` (v56, Lecture), `calcul/enseignant.js` (v41, Calcul), `enseignants.html` (pont `ZooPedaCtx`).
 
 ## Fait du 01 au 03/12/2026
 
@@ -10,6 +10,15 @@
 | #415 | Cadeaux de la boutique à remettre (🎁 sur Ma classe, « ✅ Remis ») | `giftItem`, `r.gifts` (pedagogie.js) ; `refreshGiftBadge` (enseignants.html) | aucune |
 | #420 | « Son validé » = activités du parcours faites (plus la médaille) | `analyse()` : `valid`, `nValid`, `nRead` ; `soundsOrder` sans phonèmes retirés | aucune |
 | #422 | ▶️ « Fluence à mesurer » : lecture d’une minute sur l’ordinateur de l’enseignant, score reporté dans la case | `recItem` (pedagogie.js) ; `ZooReadingRun`, `ZooExercisePreview(path, payload, onResult)` (enseignants.html) ; `zooExerciseResult` (zoo-connecte.html, mode `apercu`) | aucune |
+
+| #424 | Récompenses désactivées aussi dans le Zoo de Calcul | `S.noReward` (labo-calcul.html), voir `labo-calcul/README.md` | aucune |
+
+## Mesure de lenteur (03/12/2026, demande de Gabriel : « chargement plus long sur les tablettes »)
+Aucune régression mesurée, rien de modifié. Repères pour la prochaine fois :
+- Démarrage du Zoo de Lecture (faux serveur, processeur ralenti ×6, 10 Mb/s, 80 ms) : 1,5 à 2 s, identique à la version d’il y a deux semaines ; 11 appels serveur au démarrage dans les deux cas.
+- Premier chargement ≈ 1,5 Mo compressé : `zoo-connecte.html` 168 Ko (606 Ko non compressé, +7 % en 2 semaines), `vendor/supabase.js` 56 Ko, `audio/syllabes.mp3` 1,4 Mo (depuis le 17/11, gardé en cache ensuite). `vendor/vosk/` n’est jamais chargé au démarrage.
+- Serveur : `ping` ≈ 0,3 s aller-retour ; `pg_stat_statements` : fonctions élèves en 1 à 30 ms, `student_sign_in` ≈ 190 ms (vérification du code secret, normal), `set_student_pin` ≈ 160 ms.
+- Conclusion donnée à Gabriel : réseau de l’école quand toute la classe se connecte, premier chargement après une mise en ligne, ou ancien iPad. Méthode : construire les pages de test de l’ancien commit dans un `git worktree`, servir sur un autre port, comparer avec Playwright (`Emulation.setCPUThrottlingRate`, `Network.emulateNetworkConditions`).
 
 ## Présence « 📱 sur le Zoo » : comment ça marche
 - Deux signaux, le plus récent gagne, pastille si moins de 3 min (`ONLINE_MS`) :
