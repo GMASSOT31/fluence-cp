@@ -1,6 +1,6 @@
 # Aide automatique à l'écoute — avancement et passation
 
-**État au 30/11/2026.** La Lecture CP en un passage (#398) et les alertes réservées à l’enseignant (#409) sont en ligne. L’accès protégé reste disponible pour les enregistrements déjà effectués. La PR #385 de Claude porte sur l’ancien rappel rouge. La mesure automatique reste à confronter à des voix d’enfants en classe.
+**État au 03/12/2026.** Nouveau : ▶️ à côté de « Enregistrer la mesure » (#422) ouvre la lecture d’une minute sur l’ordinateur de l’enseignant et reporte le score dans la case (voir `docs/ma-classe/avancement.md`). **État au 30/11/2026.** La Lecture CP en un passage (#398) et les alertes réservées à l’enseignant (#409) sont en ligne. L’accès protégé reste disponible pour les enregistrements déjà effectués. La PR #385 de Claude porte sur l’ancien rappel rouge. La mesure automatique reste à confronter à des voix d’enfants en classe.
 
 À lire avec `mesures.md` (résultats chiffrés et limites) et `CLAUDE.md` (règles du projet, §6 « Médaille = lecture enregistrée » et « Valider une lecture depuis la fiche »). Tenu à jour à chaque étape. Dernière mise à jour : 26/11/2026 (Claude).
 
@@ -9,6 +9,7 @@
 - La fin du chronomètre ou « J’ai fini » mémorise le niveau dans `progress.readOnce` et ouvre la suite. La disponibilité du micro, la reconnaissance et l’objectif de fluence ne conditionnent pas l’avancement.
 - Le micro est demandé au démarrage si l’appareil permet la reconnaissance locale. Le son est transitoire en mémoire. Le Zoo utilise les données locales de l’exercice pour estimer la fluence et ne conserve ni ne transmet le fichier audio de la mission. Le mode séparé « Je m’enregistre » reste protégé par le mot de passe enseignant.
 - Un score automatique exploitable (`src: "auto"`) entre dans la courbe. Sans mesure exploitable ou sous l’objectif, une entrée `reviews[].single` apparaît dans « Ma classe › À faire aujourd’hui » et dans la fiche de l’élève. La mesure en direct saisie par l’enseignant remplace le score éventuel à la prochaine connexion élève (`settings.recDec[id].mclm`, même identifiant de passage). Aucune migration.
+- ▶️ (03/12/2026, #422) : dans « Fluence à mesurer », la vraie lecture du son et du niveau s’ouvre dans la fenêtre d’aperçu (`ZooReadingRun` d’enseignants.html) ; à la fin, `postMessage({zooExerciseResult})` remplit la case ; l’enseignant enregistre. Rien n’est enregistré par la fenêtre ; lecture trop courte = rien reporté. Faux serveur : `enseignants-test.html?teacher=1&pedago=1&fluence=1`.
 - Le fonctionnement du micro sur un ancien appareil et la fiabilité de la reconnaissance avec des voix d’enfants restent à vérifier en classe.
 
 ## Demande de Gabriel (25/11/2026)
@@ -53,3 +54,4 @@ Aider l'enseignant à écouter les lectures enregistrées, **100 % sur l'apparei
 
 ## Journal
 - 25/11/2026 — Claude : PR 386, 387, 388 fusionnées et vérifiées en ligne.
+- 03/12/2026 — Claude : PR 422 (▶️ fluence sur l’ordinateur de l’enseignant) fusionnée et vérifiée en ligne.
