@@ -1,0 +1,33 @@
+# Ma classe (espace enseignant) — avancement et passation
+
+**État au 03/12/2026 (Claude).** `main` au commit `eee28c6` (#422). Tout ce qui suit est en ligne et vérifié sur zoodelecture.fr. À lire avec `CLAUDE.md` (§0 et §6). Code : `pedagogie.js` (v56, Lecture), `calcul/enseignant.js` (v41, Calcul), `enseignants.html` (pont `ZooPedaCtx`).
+
+## Fait du 01 au 03/12/2026
+
+| PR | Sujet | Où regarder | Base |
+|---|---|---|---|
+| #413, #414, #418, #421 | Pastille « 📱 sur le Zoo » (élève en train d’utiliser le Zoo) | `online`, `liveChip`, `seenRead`, `isLive` (pedagogie.js) ; `liveRefresh` (calcul/enseignant.js) ; tick `LIVE_AT` (zoo-connecte.html) ; `HERE_*` (labo-calcul.html) | migration `20261213_presence_eleves.sql` appliquée |
+| #415 | Cadeaux de la boutique à remettre (🎁 sur Ma classe, « ✅ Remis ») | `giftItem`, `r.gifts` (pedagogie.js) ; `refreshGiftBadge` (enseignants.html) | aucune |
+| #420 | « Son validé » = activités du parcours faites (plus la médaille) | `analyse()` : `valid`, `nValid`, `nRead` ; `soundsOrder` sans phonèmes retirés | aucune |
+| #422 | ▶️ « Fluence à mesurer » : lecture d’une minute sur l’ordinateur de l’enseignant, score reporté dans la case | `recItem` (pedagogie.js) ; `ZooReadingRun`, `ZooExercisePreview(path, payload, onResult)` (enseignants.html) ; `zooExerciseResult` (zoo-connecte.html, mode `apercu`) | aucune |
+
+## Présence « 📱 sur le Zoo » : comment ça marche
+- Deux signaux, le plus récent gagne, pastille si moins de 3 min (`ONLINE_MS`) :
+  1. Zoo de Lecture : tant que l’élève touche l’écran ou lit (chronomètre en marche), sauvegarde au plus 1×/min avec `progress.liveAge` (ms depuis le dernier signe d’activité) → moment = `updated_at − liveAge` (heure du serveur).
+  2. Lecture, Calcul et salle de jeux : `student_here(p_token)` au plus 1×/min → `student_sessions.seen_at` ; l’enseignant lit `teacher_students_seen(ids)` (ses élèves, ou admin).
+- Une page oubliée ouverte qui sauvegarde sans activité n’allume rien (cas réel du 02/12 : Amélie allumée à tort, Ziyed éteint alors qu’il lisait).
+- Relu toutes les minutes quand Ma classe est affichée (Lecture et Calcul), liste repeinte seulement si quelqu’un arrive ou part.
+
+## « Son validé » (fiche, liste, PDF)
+- Validé = J’entends, J’écoute, J’écris, Je lis (chaque niveau lu une fois ou réussi) et Je comprends faits pour ce son, avec les équivalences de `missionBase` (médaille = écouté/écrit/compris ; écouté = entendu ; activité absente pour ce son = ignorée).
+- Axe « Lecture » de la toile = lectures faites dans le parcours (`nRead`).
+- Les anciens élèves qui n’ont lu que les syllabes d’un son ne l’ont pas validé : la mission leur propose les mots et le texte.
+
+## Faux serveurs
+- `enseignants-test.html?teacher=1&pedago=1&enligne=1` (Lucas, Inaya, Amine en ligne par la Lecture ; Alya et lea par le Calcul ; Mostafa sauvegarde sans activité → pas de pastille).
+- `…&cadeaux=1` (cadeaux à remettre), `…&fluence=1` (Inaya : « Fluence à mesurer » du son « l »).
+- Ma classe du Calcul : `enseignants-test.html?role=admin&enligne=1` avec un faux jeton `localStorage["sb-test-auth-token"] = {"access_token":"x"}` (sinon `labo-switch.js` ne charge pas le module Calcul), puis `CalcTeacher.sw.c.click()`.
+
+## À vérifier en classe (pas encore fait)
+- Pastille sur de vraies tablettes après rechargement du Zoo (une tablette qui garde l’ancienne page n’envoie pas le signal du Calcul).
+- ▶️ : lecture complète avec un élève sur l’ordinateur de l’enseignant.
