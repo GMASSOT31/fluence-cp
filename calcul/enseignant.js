@@ -222,6 +222,8 @@
     }
     hd.appendChild(acts); board.appendChild(hd);
     var rows = studs.map(analyse); classify(rows); view.rows = rows;
+    rows.forEach(function (r) { r.liveAt = (view.seen || {})[r.s.student_id] || 0; });
+    liveRefresh();
     var fr = view.focus && rows.filter(function (x) { return x.s.student_id === view.focus; })[0];
     if (fr) { board.appendChild(calcFiche(fr, rows)); return; }
     view.focus = null;
@@ -229,6 +231,18 @@
     board.appendChild(listCalc(rows, criteria)); board.appendChild(alerts); board.appendChild(figuresCalc(rows));
     board.querySelector(".pb-students").appendChild(legend());
   }
+  /* « 📱 sur le Zoo » (03/12/2026) : même signal que la Lecture (ZooPeda.seenRead), relu toutes les minutes si la page est affichée */
+  function liveRefresh() {
+    var rows = view.rows, P = window.ZooPeda;
+    if (!rows || !rows.length || !P || !P.seenRead) return;
+    P.seenRead(rows.map(function (r) { return r.s.student_id; })).then(function (m) {
+      if (rows !== view.rows) return;
+      view.seen = m; var changed = false;
+      rows.forEach(function (r) { r.liveAt = m[r.s.student_id] || 0; if (P.isLive(r.liveAt) !== !!r.liveShown) changed = true; });
+      if (changed && view.paint && !view.focus) view.paint();
+    });
+  }
+  setInterval(function () { var b = document.getElementById("calcProgress"); if (!document.hidden && b && b.offsetParent) liveRefresh(); }, 60000);
   function nameBtns(list) {
     var w = el("span", "pb-names");
     list.forEach(function (r) { var b = el("button", "pb-name", r.s.nickname); b.type = "button"; b.title = "Voir les résultats de " + r.s.nickname; b.addEventListener("click", function () { openDetail(r.s.student_id); }); w.appendChild(b); });
@@ -289,6 +303,8 @@
         b.appendChild(el("span", "pb-dot", { red: "🔴", yellow: "🟡", green: "🟢", idle: "⚪" }[r.color])); b.appendChild(el("span", "pb-kname", r.s.nickname));
         if (r.gs) { var tg = el("span", "pb-gs", "GS"); tg.title = "Parcours de calcul : GS"; b.appendChild(tg); }
         if (r.ce1) { var tc = el("span", "pb-gs pb-ce1", "CE1"); tc.title = "Parcours de calcul : CE1"; b.appendChild(tc); }
+        r.liveShown = window.ZooPeda.isLive && window.ZooPeda.isLive(r.liveAt);
+        if (r.liveShown) { b.classList.add("is-live"); b.appendChild(window.ZooPeda.liveChip(r, true)); }
         b.addEventListener("click", function () { openDetail(r.s.student_id); });
         list.appendChild(b);
       });
@@ -406,6 +422,7 @@
     var top = el("div", "pb-ftop"), tiles = el("div", "pb-tiles pb-ftiles");
     function tile(ico, val, lab) { var d = el("div", "pb-tile"); d.appendChild(el("span", "pb-ico", ico)); d.appendChild(el("b", "", val)); d.appendChild(el("small", "", lab)); tiles.appendChild(d); }
     if (r.gs) { chips.appendChild(el("span", "pb-tag pb-gs", "Parcours GS")); return gsFiche(w, r, rows, top, tiles, tile, own); }
+    if (window.ZooPeda.isLive && window.ZooPeda.isLive(r.liveAt)) chips.appendChild(window.ZooPeda.liveChip(r));
     if (r.ce1) chips.appendChild(el("span", "pb-tag pb-gs pb-ce1", "Parcours CE1"));
     tile("🐾", r.done + " / " + tot, "Étapes réussies");
     tile(r.stuck ? "🧱" : "➡️", r.stuck ? "Bloqué" : r.idle === null ? "À commencer" : "En route", r.idle === null ? "Pas encore commencé" : r.stuck ? "Bloqué : " + ACT[r.stuck.act].icon + " " + (E.levelInfo(r.stuck.act, r.stuck.id) || {}).label : "Prochaine étape : " + nextStep(r.lv, r.ce1));
