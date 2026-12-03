@@ -161,19 +161,30 @@
      Toutes les minutes, si Ma classe est affichée, seules ces deux valeurs sont relues et la liste repeinte. */
   var ONLINE_MS = 3 * 60000, LIVE = { rows: null, ids: [] };
   function online(r) { return !!r.liveAt && Date.now() - r.liveAt < ONLINE_MS; }
+  /* Présence commune Lecture / Calcul / jeux (03/12/2026) : student_sessions.seen_at, envoyé par les deux Zoo
+     au plus une fois par minute tant que l’élève touche l’écran ou lit (RPC student_here / teacher_students_seen). */
+  function seenRead(ids) {
+    var cl = C.client || (window.ZooPedaCtx && window.ZooPedaCtx().client);
+    if (!cl || !ids.length) return Promise.resolve({});
+    return Promise.resolve(cl.rpc("teacher_students_seen", { p_students: ids })).then(function (q) {
+      var m = {}; ((q && q.data) || []).forEach(function (x) { m[x.student_id] = Date.parse(x.seen_at || "") || 0; }); return m;
+    }, function () { return {}; });
+  }
   function liveChip(r, short) {
     var c = mk("span", "pb-live", short ? "📱" : "📱 sur le Zoo"); c.title = r.s.nickname + " utilise le Zoo en ce moment"; c.setAttribute("aria-label", "sur le Zoo en ce moment"); return c;
   }
   setInterval(function () {
     var box = document.getElementById("pedaBoard");
     if (document.hidden || !box || !box.offsetParent || !LIVE.rows || !LIVE.ids.length || !C.client) return;
-    Promise.resolve(C.client.from("student_progress").select("student_id,updated_at,liveAge:progress->liveAge").in("student_id", LIVE.ids)).then(function (q) {
+    Promise.all([Promise.resolve(C.client.from("student_progress").select("student_id,updated_at,liveAge:progress->liveAge").in("student_id", LIVE.ids)), seenRead(LIVE.ids)]).then(function (both) {
+      var q = both[0], seen = both[1];
       if (!q || q.error || !LIVE.rows) return;
       var map = {}, changed = false;
       (q.data || []).forEach(function (x) {
         var t = Date.parse(x.updated_at || "") || 0, age = x.liveAge != null ? Number(x.liveAge) : (x.progress && x.progress.liveAge);
         map[x.student_id] = t && typeof age === "number" && age >= 0 ? t - age : 0;
       });
+      Object.keys(seen).forEach(function (id) { if (seen[id] > (map[id] || 0)) map[id] = seen[id]; });
       LIVE.rows.forEach(function (r) {
         if (map[r.s.id] > (r.liveAt || 0)) r.liveAt = map[r.s.id];
         if (online(r) !== !!r.liveShown) changed = true;   /* arrivé ou parti depuis le dernier affichage */
@@ -245,7 +256,8 @@
     var reads = await Promise.all([
       C.client.from("student_progress").select("student_id,progress,updated_at,pending_coins,given_vouchers").in("student_id", studs.map(function (s) { return s.id; })),
       Promise.resolve(C.client.rpc("teacher_class_vocabulary", { p_class: cls.id })).catch(function () { return {}; }),
-      Promise.resolve(C.client.rpc("get_comprehension_exercises")).catch(function () { return {}; })
+      Promise.resolve(C.client.rpc("get_comprehension_exercises")).catch(function () { return {}; }),
+      seenRead(studs.map(function (s) { return s.id; }))
     ]);
     var q = reads[0];
     if (seq !== state.seq) return;   /* un chargement plus récent a pris la main */
@@ -254,6 +266,7 @@
     state.loadedAt = Date.now(); when.textContent = hhmm(new Date());
     var map = {}; (q.data || []).forEach(function (r) { map[r.student_id] = r; });
     var rows = studs.map(function (s) { return analyse(s, map[s.id]); });
+    rows.forEach(function (r) { var t = reads[3][r.s.id]; if (t > (r.liveAt || 0)) r.liveAt = t; });
     classify(rows);
     state.rows = rows; state.cls = cls;
     /* décisions déjà prises en compte par le Zoo de l'élève (la lecture n'est plus en attente) : on les retire */
@@ -1676,5 +1689,5 @@
 
   /* « Mes classes » › « Voir mes élèves » : ouvrir Ma classe sur cette classe */
   function pick(id) { if (id && id !== state.classId) { state.classId = id; state.open = {}; state.filter = "all"; } }
-  window.ZooPeda = { renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
+  window.ZooPeda = { seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
 })();

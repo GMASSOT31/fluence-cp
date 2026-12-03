@@ -2283,7 +2283,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var now = Date.now(), touched = now - STAT_LAST <= 60000, reading = typeof S !== "undefined" && S && S.phase === "running";
     if (touched) { statDay(ses.sid, 0, 15); STAT_TICKS++; }
     if (touched || reading) LIVE_AT = now;
-    if (LIVE_AT === now && now - LIVE_SENT >= 55000) { LIVE_SENT = now; save(); }
+    if (LIVE_AT === now && now - LIVE_SENT >= 55000) {
+      LIVE_SENT = now; save();
+      /* présence commune Lecture / Calcul / jeux (student_sessions.seen_at, 03/12/2026) */
+      try { if (cloudClient && cloudToken && cloudToken !== "demo") cloudClient.rpc("student_here", { p_token: cloudToken }).then(function () {}, function () {}); } catch (e) {}
+    }
   }, 15000);
 
   var data = {
@@ -9122,6 +9126,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 })();
 </script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=19" defer></script>
+<script src="labo-switch.js?v=20" defer></script>
 </body>
 </html>

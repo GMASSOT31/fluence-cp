@@ -53,6 +53,7 @@
       var r = {}; Object.keys(MODES).forEach(function (g) { var b = best(g); if (b) { delete b.ts; r[g] = b; } });
       return { classSize: all().length, records: all().length < 2 ? {} : r };
     },
+    student_here: function () { srv.here = (srv.here || 0) + 1; return null; },   /* présence (03/12/2026) */
     student_save_progress_v2: function (a) {
       if (a.p_version !== srv.version) throw { message: "SYNC_CONFLICT" };
       srv.me.progress = JSON.parse(JSON.stringify(a.p_progress)); return ++srv.version;

@@ -1097,6 +1097,15 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   });
   $("bn-me").addEventListener("click", function (ev) { ev.stopPropagation(); var m = $("me-menu"); m.hidden = !m.hidden; this.setAttribute("aria-expanded", String(!m.hidden)); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && !R) claimGifts(); });
+  /* Présence (« 📱 sur le Zoo » de Ma classe, 03/12/2026) : au plus une fois par minute tant que l’élève touche l’écran */
+  var HERE_TOUCH = 0, HERE_SENT = 0;
+  ["pointerdown", "touchstart", "keydown", "mousedown"].forEach(function (t) { document.addEventListener(t, function () { HERE_TOUCH = Date.now(); }, true); });
+  setInterval(function () {
+    var now = Date.now();
+    if (!client || !token || document.hidden || now - HERE_TOUCH > 60000 || now - HERE_SENT < 55000) return;
+    HERE_SENT = now;
+    try { client.rpc("student_here", { p_token: token }).then(function () {}, function () {}); } catch (e) {}
+  }, 15000);
   window.addEventListener("focus", function () { if (!R) claimGifts(); });
   function logout() { try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html"; }
   $("btn-logout").addEventListener("click", logout); $("me-logout").addEventListener("click", logout);

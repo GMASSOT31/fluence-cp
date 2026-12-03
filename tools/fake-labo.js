@@ -89,6 +89,7 @@
       if (!a.p_activity && !a.p_level) { delete lab.assignments[a.p_student]; return null; }
       return lab.assignments[a.p_student] = { activity: a.p_activity, level: a.p_level, assigned_at: new Date().toISOString(), done: false };
     },
+    student_here: function () { needStudent(); lab.here = (lab.here || 0) + 1; return null; },   /* présence (03/12/2026) */
     lab_student_state: function () { needStudent(); return mix({ progress: myProg(), settings: lab.settings, wheels: wheelsLeft() }); },
     lab_student_spin_wheel: function () {
       needStudent(); if (wheelsLeft() <= 0) throw { message: "Aucune roue à tourner" };
