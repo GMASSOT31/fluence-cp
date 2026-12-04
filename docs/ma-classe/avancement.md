@@ -14,6 +14,17 @@
 | (04/12) | Confusions des sons retirés masquées (« è / é » chez la CP A) | `retiredPair` (pedagogie.js v57) ; faux serveur `?confe=1&retirevoy2=1` | aucune |
 | #424 | Récompenses désactivées aussi dans le Zoo de Calcul | `S.noReward` (labo-calcul.html), voir `labo-calcul/README.md` | aucune |
 
+## Vitesse de l’espace enseignant (04/12/2026, demande de Gabriel)
+Cause trouvée et corrigée : `analyse()` appelait `ZooExo.comprHas` pour chaque élève et chaque son, qui refaisait `wordsFor` sur toute la banque de mots pour chaque son précédent (des milliers de passages). `wordsFor` (exo-data.js v9) trie maintenant la banque une seule fois par ordre des sons (`wordsByRank`, 6 ordres gardés) ; résultats identiques (735 comparaisons).
+Ma classe affichée (faux serveur, 12 élèves, 300 ms par demande en tablette) :
+| Profil | Avant | Après | Ouvrir une fiche |
+|---|---|---|---|
+| Ordinateur | 3,6 s (blocage 2,3 s) | 1,1 s (aucun blocage) | 0,3 s → 0,07 s |
+| Tablette (processeur ÷4, 10 Mb/s) | 12,6 s (blocage 10 s) | 2,4 s | 1,1 s → 0,14 s |
+| Vieil iPad (÷8, 5 Mb/s) | 22,6 s | 3,8 s | 2,0 s → 0,3 s |
+Restant : 14 demandes au serveur au démarrage en 6 vagues successives (≈ 2 s sur un réseau d’école) ; serveur rapide (moyenne < 20 ms par demande, `pg_stat_statements`). Ma classe du Calcul : 0,03 à 0,16 s. Zoo élève : inchangé (≈ 1 s, processeur ÷6).
+Méthode : `tools/fake-auth.js?lent=300` (chaque demande attend 300 ms, `window.__calls` les liste), Playwright avec `Emulation.setCPUThrottlingRate` et `Network.emulateNetworkConditions`, profil CPU par `Profiler.start`.
+
 ## Mesure de lenteur (03/12/2026, demande de Gabriel : « chargement plus long sur les tablettes »)
 Aucune régression mesurée, rien de modifié. Repères pour la prochaine fois :
 - Démarrage du Zoo de Lecture (faux serveur, processeur ralenti ×6, 10 Mb/s, 80 ms) : 1,5 à 2 s, identique à la version d’il y a deux semaines ; 11 appels serveur au démarrage dans les deux cas.
