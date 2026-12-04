@@ -1,5 +1,9 @@
 /* Faux client Supabase (page enseignant + page élève) : reproduit les règles du code de classe, aucun appel réseau */
 (function () {
+  /* ?lent=300 : chaque demande au serveur attend 300 ms (aller-retour réseau d'une école) ; window.__calls garde l'heure et le nom de chaque demande */
+  var LAG = Number((location.search.match(/[?&]lent=(\d+)/) || [])[1]) || 0;
+  window.__calls = [];
+  function lag(name) { window.__calls.push({ t: Math.round(performance.now()), n: name }); return LAG ? new Promise(function (ok) { setTimeout(ok, LAG); }) : Promise.resolve(); }
   function norm(v) { return String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(); }
   var st = window.__auth = {
     user: { id: "t1", email: "maitresse@test.invalid" },
@@ -119,7 +123,7 @@
           else if (op === "update") { var k = st.classes.filter(function (x) { return x[filt[0]] === filt[1]; })[0]; var nc = fixCode(payload.access_code, true, k.access_code); if (nc === k.access_code) { } k.access_code = nc; out = { data: single ? k : [k], error: null }; }
           else out = { data: st.classes.slice(), error: null };
         } catch (e) { out = { data: null, error: e }; }
-        return Promise.resolve(out).then(res, rej);
+        return lag("from:" + table + ":" + op).then(function () { return out; }).then(res, rej);
       }
     };
     return b;
@@ -272,4 +276,9 @@
       return Promise.resolve({ data: {}, error: null });
     }
   }; } };
+  var mk = window.supabase.createClient; window.supabase.createClient = function () {
+    var c = mk.apply(null, arguments), rpc = c.rpc;
+    c.rpc = function (name, a) { var r = rpc.call(c, name, a); return lag("rpc:" + name).then(function () { return r; }); };
+    return c;
+  };
 })();

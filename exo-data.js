@@ -130,19 +130,30 @@
 
   /* Mots qu'un élève sait ÉCRIRE : tous leurs graphèmes sont enseignés par ce son ou par un son placé avant lui (ordre de l'enseignant),
      et ce son est le dernier qui manquait au mot. Les graphèmes dont le son n'est pas dans l'ordre rendent le mot inutilisable. */
-  function wordsFor(soundId, order) {
-    var ids = order && order.length ? order : DEFAULT_ORDER, pos = {}, out = [];
+  /* Le tri de toute la banque ne dépend que de l’ordre des sons : il est fait une fois par ordre puis réutilisé
+     (Ma classe l’appelait des milliers de fois : 2 s de calcul sur ordinateur, 10 s sur tablette, mesuré le 04/12/2026) */
+  var WORDS_CACHE = [];
+  function wordsByRank(ids) {
+    var key = ids.join(","), hit = WORDS_CACHE.filter(function (c) { return c.key === key; })[0];
+    if (hit) return hit;
+    var pos = {}, byRank = {};
     ids.forEach(function (id, k) { if (!(id in pos)) pos[id] = k; });
-    if (!(soundId in pos)) return out;
     WORD_POOL.forEach(function (w) {
       var gs = w.split("-"), last = -1, ok = true;
       gs.forEach(function (g) {
         var sd = GRAPH_SOUND[g], k = sd in pos ? pos[sd] : -1;
         if (sd === undefined || k < 0) ok = false; else if (k > last) last = k;
       });
-      if (ok && last === pos[soundId]) out.push(gs.map(function (g) { return g.split("/")[0]; }).join(""));
+      if (ok) (byRank[last] = byRank[last] || []).push(gs.map(function (g) { return g.split("/")[0]; }).join(""));
     });
-    return out;
+    hit = { key: key, pos: pos, byRank: byRank };
+    WORDS_CACHE.unshift(hit); WORDS_CACHE.length = Math.min(WORDS_CACHE.length, 6);
+    return hit;
+  }
+  function wordsFor(soundId, order) {
+    var ids = order && order.length ? order : DEFAULT_ORDER, c = wordsByRank(ids);
+    if (!(soundId in c.pos)) return [];
+    return (c.byRank[c.pos[soundId]] || []).slice();
   }
   /* Ordre de progression d'origine (pour les listes « par défaut ») */
   var DEFAULT_ORDER = ["voy", "voy2", "l", "f", "ch", "s", "m", "r", "n", "v", "j", "z", "p", "t", "c", "b", "d", "g", "ou", "au", "h", "on", "oi", "an", "en", "ai", "er",
