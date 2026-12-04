@@ -11,6 +11,7 @@
 | #420 | « Son validé » = activités du parcours faites (plus la médaille) | `analyse()` : `valid`, `nValid`, `nRead` ; `soundsOrder` sans phonèmes retirés | aucune |
 | #422 | ▶️ « Fluence à mesurer » : lecture d’une minute sur l’ordinateur de l’enseignant, score reporté dans la case | `recItem` (pedagogie.js) ; `ZooReadingRun`, `ZooExercisePreview(path, payload, onResult)` (enseignants.html) ; `zooExerciseResult` (zoo-connecte.html, mode `apercu`) | aucune |
 
+| (04/12) | Confusions des sons retirés masquées (« è / é » chez la CP A) | `retiredPair` (pedagogie.js v57) ; faux serveur `?confe=1&retirevoy2=1` | aucune |
 | #424 | Récompenses désactivées aussi dans le Zoo de Calcul | `S.noReward` (labo-calcul.html), voir `labo-calcul/README.md` | aucune |
 
 ## Mesure de lenteur (03/12/2026, demande de Gabriel : « chargement plus long sur les tablettes »)

@@ -36,7 +36,16 @@
   function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
   /* « b|d » et « d|b » sont la même confusion */
-  function pairKey(k) { var p = String(k).split("|"); if (p.length !== 2 || p[0] === "∅" || p[1] === "∅") return null; return p.slice().sort().join(" / "); }
+  function pairKey(k) { var p = String(k).split("|"); if (p.length !== 2 || p[0] === "∅" || p[1] === "∅" || retiredPair(p)) return null; return p.slice().sort().join(" / "); }
+  /* Une confusion dont une écriture n’appartient qu’à des sons retirés de la progression (ex. « é et è ») n’est ni signalée ni proposée */
+  function retiredGraph(g) {
+    var ids = {}, sounds = [], items = exo().LISTEN_ITEMS || [];
+    if (!(C.cfgSounds || []).length) return false;
+    (C.cfgSounds || []).forEach(function (x) { if (x && x.id && !x.retired) ids[x.id] = true; });
+    items.forEach(function (it) { if (String(it[1]).split(",").indexOf(g) >= 0 && sounds.indexOf(it[0]) < 0) sounds.push(it[0]); });
+    return sounds.length > 0 && !sounds.some(function (id) { return ids[id]; });
+  }
+  function retiredPair(p) { return retiredGraph(p[0]) || retiredGraph(p[1]); }
 
   /* Tout ce que le tableau sait d'un élève */
   function analyse(s, row) {
@@ -1600,7 +1609,7 @@
     var best = null;
     Object.keys(r.conf || {}).forEach(function (k) {
       var p = String(k).split("|"), n = Number(r.conf[k]) || 0;
-      if (p.length !== 2 || !p[0] || !p[1] || p[0] === "∅" || p[1] === "∅" || p[0] === p[1] || p[0].length > 4 || p[1].length > 4 || n < 2) return;
+      if (p.length !== 2 || !p[0] || !p[1] || p[0] === "∅" || p[1] === "∅" || p[0] === p[1] || p[0].length > 4 || p[1].length > 4 || n < 2 || retiredPair(p)) return;
       if (!best || n > best.n) best = { n: n, pair: p };
     });
     if (best) return { a: { type: "tiles", pair: best.pair }, why: "confond " + q2(best.pair[0]) + " et " + q2(best.pair[1]) + " (" + plur(best.n, "fois", "fois") + ")" };
@@ -1644,8 +1653,8 @@
       } else if (pick.type === "tiles") {
         what.append(mk("p", "pb-as-lbl", "2. Les écritures confondues"));
         var pairs = [];
-        Object.keys(r.conf || {}).sort(function (a, b) { return r.conf[b] - r.conf[a]; }).forEach(function (k) { var p = k.split("|"); if (p.length === 2 && p[0] && p[1] && p[0] !== "∅" && p[1] !== "∅" && p[0].length <= 4 && p[1].length <= 4 && p[0] !== p[1]) pairs.push(p); });
-        TILE_PAIRS.forEach(function (p) { pairs.push(p); });
+        Object.keys(r.conf || {}).sort(function (a, b) { return r.conf[b] - r.conf[a]; }).forEach(function (k) { var p = k.split("|"); if (p.length === 2 && p[0] && p[1] && p[0] !== "∅" && p[1] !== "∅" && p[0].length <= 4 && p[1].length <= 4 && p[0] !== p[1] && !retiredPair(p)) pairs.push(p); });
+        TILE_PAIRS.forEach(function (p) { if (!retiredPair(p)) pairs.push(p); });
         var seen = {}, shown = 0;
         pairs.forEach(function (p) {
           var key = p.slice().sort().join("|"); if (seen[key] || shown >= 10) return; seen[key] = 1; shown++;
