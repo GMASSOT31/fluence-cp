@@ -1,12 +1,12 @@
 # Ma classe, tour de contrôle — audit UX et cahier des charges
 
-**État au 07/12/2026 : proposition à valider avec Gabriel. Rien n'est codé.** Demande de Gabriel : faire de « Ma classe » la tour de contrôle de l'enseignant (qui fait quoi, à qui donner la tablette, quoi lui donner, retardataires, compétences à revoir en grand groupe, données précises par élève, synthèse Lecture + Calcul), en plein écran, sans friction.
+**État au 07/12/2026 : validé par Gabriel (« fais toutes les recommandations »). Avancement des lots : `avancement.md`.** Demande de Gabriel : faire de « Ma classe » la tour de contrôle de l'enseignant (qui fait quoi, à qui donner la tablette, quoi lui donner, retardataires, compétences à revoir en grand groupe, données précises par élève, synthèse Lecture + Calcul), en plein écran, sans friction.
 
 ## Choix de Gabriel (07/12/2026)
 - **Ordre de la liste** : « à voir d'abord » par défaut (alphabétique en un geste).
 - **Plein écran** : toujours en grand (menu en colonne d'icônes permanente), pas de bouton « Agrandir ».
 - **Lecture + Calcul** : tout réuni dans Ma classe quand le Calcul est activé (lot 7, en dernier) ; la bascule ne reste que pour « Pédagogie ».
-- **Démarrage** : rien pour l'instant ; Gabriel lit l'audit avant de choisir le premier lot. Ne rien coder avant son accord.
+- **Démarrage** : après lecture, Gabriel a demandé de mettre en œuvre tous les lots et de les publier sans lui redemander.
 
 ## Méthode
 - Pages de test (`python3 tools/build_test_pages.py`, port 8766), parcourues avec Playwright en 1366 × 768, 1024 × 768 et 375 × 667.

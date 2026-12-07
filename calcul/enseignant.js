@@ -65,7 +65,7 @@
     bProg = $('[data-tab="pedagogie"]', nav); bReg = $('[data-tab="reglages"]', nav); bEcou = $('[data-tab="ecouter"]', nav);
     if (!bProg || !bReg) return false;
     /* bascule */
-    var sw = el("div", "calc-switch"), bl = el("button", "", "📖 Lecture"), bc = el("button", "", "➕ Calcul"); bl.type = bc.type = "button";
+    var sw = el("div", "calc-switch"), bl = el("button", "", "📖"), bc = el("button", "", "➕"); bl.type = bc.type = "button"; bl.appendChild(el("span", "cs-txt", " Lecture")); bc.appendChild(el("span", "cs-txt", " Calcul")); bl.title = "Lecture"; bc.title = "Calcul";
     sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Matière"); sw.appendChild(bl); sw.appendChild(bc); nav.parentNode.insertBefore(sw, nav);
     bl.addEventListener("click", function () { setMode("lecture"); }); bc.addEventListener("click", function () { setMode("calcul"); });
     window.CalcTeacher.sw = { l: bl, c: bc };
@@ -211,13 +211,16 @@
     var acts = el("div", "pb-acts"), rl = el("button", "secondary pb-refresh", "↻"); rl.type = "button"; rl.title = "Actualiser les résultats"; rl.setAttribute("aria-label", rl.title); rl.addEventListener("click", renderProgress); var tools = el("div", "pb-class-tools"); tools.appendChild(rl); left.appendChild(tools);
     /* ⋯ Classe (ancien onglet « Mes classes ») : même menu que Ma classe de la Lecture */
     var fullCls = (ctx().allClasses || []).filter(function (x) { return x.id === cls.id; })[0];
-    if (fullCls && ctx().classMenu) tools.appendChild(ctx().classMenu(fullCls));
+    var menu = fullCls && ctx().classMenu ? ctx().classMenu(fullCls) : null, pop = menu && menu.querySelector(".more-pop");
+    if (menu) tools.appendChild(menu);
+    /* QR codes et Araignées rangés dans « ⋯ » (plein écran du 07/12/2026) */
+    var addAct = function (b) { if (!pop) { acts.appendChild(b); return; } b.setAttribute("role", "menuitem"); b.addEventListener("click", function () { pop.classList.add("hidden"); }); pop.insertBefore(b, pop.firstChild); };
     var pc = ctx().allClasses && ctx().printLoginCards ? ctx().allClasses.filter(function (x) { return x.id === cls.id; })[0] : null;
-    if (pc) { var cm = el("button", "secondary", "🖨️ QR codes"); cm.type = "button"; cm.title = "Fiches de connexion au Zoo de Calcul (adresse zoodelecture.fr/calcul et QR code), à donner aux familles"; cm.addEventListener("click", function () { ctx().printLoginCards(pc, "calcMsg", cm, true); }); acts.appendChild(cm); }
-    if (ficheOK()) { var fa = el("button", "secondary"); fa.appendChild(window.ZooPeda.webIcon()); fa.appendChild(document.createTextNode(" Araignées de suivi")); fa.type = "button"; fa.title = "Une fiche par élève, avec sa toile des 6 compétences"; fa.addEventListener("click", function () { makeFiches(view.rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls.name, fa, "fiches-calcul-" + (ctx().pdfSlug(cls.name) || "classe")); }); acts.appendChild(fa); }
+    if (pc) { var cm = el("button", "secondary", "🖨️ QR codes"); cm.type = "button"; cm.title = "Fiches de connexion au Zoo de Calcul (adresse zoodelecture.fr/calcul et QR code), à donner aux familles"; cm.addEventListener("click", function () { ctx().printLoginCards(pc, "calcMsg", cm, true); }); addAct(cm); }
+    if (ficheOK()) { var fa = el("button", "secondary"); fa.appendChild(window.ZooPeda.webIcon()); fa.appendChild(document.createTextNode(" Araignées de suivi")); fa.type = "button"; fa.title = "Une fiche par élève, avec sa toile des 6 compétences"; fa.addEventListener("click", function () { makeFiches(view.rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls.name, fa, "fiches-calcul-" + (ctx().pdfSlug(cls.name) || "classe")); }); addAct(fa); }
     hd.appendChild(left);
     if (view.loadedAt) {
-      var tm = el("span", "pb-updated", view.loadedAt.getHours() + " h " + ("0" + view.loadedAt.getMinutes()).slice(-2));
+      var tm = el("span", "pb-updated", "À jour à " + view.loadedAt.getHours() + " h " + ("0" + view.loadedAt.getMinutes()).slice(-2));
       tm.setAttribute("aria-label", "Heure de la dernière actualisation"); hd.appendChild(tm);
     }
     hd.appendChild(acts); board.appendChild(hd);
