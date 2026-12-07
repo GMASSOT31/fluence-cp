@@ -31,6 +31,7 @@ CORRECTIONS = [
     ("Emilienne", "Émilienne"), ("A peine", "À peine"), ("Egyptien", "Égyptien"),
     ("pousse quand une flaque", "pousse dans une flaque"), ("et elle un petit panier", "et elle a un petit panier"),
     ("Bien cachée dans la mare", "Bien cachées dans la mare"),
+    ("un gros de sel", "un gros tas de sel"),
     ("noeud", "nœud"), ("coeur", "cœur"), ("soeur", "sœur"), ("oeuf", "œuf"), ("voeu", "vœu"), ("oeuvre", "œuvre"), ("choeur", "chœur"),
 ]
 
