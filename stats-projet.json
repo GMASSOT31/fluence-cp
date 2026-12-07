@@ -1,0 +1,147 @@
+{
+ "generatedAt": "2026-12-07T17:21:12.219Z",
+ "git": {
+  "firstCommit": "2026-10-19",
+  "lastCommit": "2026-12-07",
+  "commits": 862,
+  "mergedPullRequests": 348,
+  "activeDays": 38,
+  "linesAdded": 189824,
+  "linesDeleted": 12069,
+  "linesOfCode": {
+   "html": 20070,
+   "js": 12080,
+   "sql": 4938,
+   "py": 1377,
+   "css": 879
+  },
+  "linesOfCodeTotal": 39344,
+  "sqlFiles": 71,
+  "migrations": 68,
+  "estimatedHours": 123.6,
+  "workSessions": 111,
+  "commitsPerWeek": [
+   {
+    "week": "2026-10-19",
+    "commits": 427
+   },
+   {
+    "week": "2026-10-26",
+    "commits": 25
+   },
+   {
+    "week": "2026-11-02",
+    "commits": 88
+   },
+   {
+    "week": "2026-11-09",
+    "commits": 55
+   },
+   {
+    "week": "2026-11-16",
+    "commits": 118
+   },
+   {
+    "week": "2026-11-23",
+    "commits": 74
+   },
+   {
+    "week": "2026-11-30",
+    "commits": 35
+   },
+   {
+    "week": "2026-12-07",
+    "commits": 40
+   }
+  ],
+  "commitsPerHour": [
+   45,
+   37,
+   28,
+   31,
+   19,
+   13,
+   13,
+   15,
+   12,
+   20,
+   37,
+   69,
+   62,
+   62,
+   39,
+   41,
+   39,
+   35,
+   25,
+   34,
+   32,
+   39,
+   50,
+   65
+  ]
+ },
+ "milestones": [
+  {
+   "date": "2026-10-19",
+   "label": "Version locale du Zoo"
+  },
+  {
+   "date": "2026-10-19",
+   "label": "Boutique et salle de jeux"
+  },
+  {
+   "date": "2026-10-20",
+   "label": "Comptes enseignants et élèves (Supabase)"
+  },
+  {
+   "date": "2026-10-20",
+   "label": "Exercices d’écoute"
+  },
+  {
+   "date": "2026-10-23",
+   "label": "Audit de sécurité : codes faux comptés"
+  },
+  {
+   "date": "2026-10-24",
+   "label": "Labo du Zoo de Calcul"
+  },
+  {
+   "date": "2026-11-06",
+   "label": "Exercices d’écriture (dictée)"
+  },
+  {
+   "date": "2026-12-07",
+   "label": "Parcours par élève"
+  }
+ ],
+ "claudeCodeLocal": {
+  "found": true,
+  "projectFolders": 1,
+  "sessions": 1,
+  "prompts": 3,
+  "userWords": 1752,
+  "claudeReplies": 13,
+  "claudeWords": 673,
+  "toolCalls": 58,
+  "tokens": {
+   "input": 96,
+   "output": 75288,
+   "cacheRead": 11782954,
+   "cacheWrite": 368862
+  },
+  "estimatedActiveHours": 0.5,
+  "activeSessions": 2,
+  "firstActivity": "2026-12-07",
+  "lastActivity": "2026-12-07"
+ },
+ "claudeAiConversations": {
+  "count": 6,
+  "label": "au moins 6 conversations de conception, audit et test sur claude.ai"
+ },
+ "method": {
+  "estimatedHours": "Commits regroupés en plages de travail : nouvelle plage après 45 minutes sans commit, 15 minutes ajoutées par plage.",
+  "claudeHours": "Messages regroupés en plages : nouvelle plage après 30 minutes sans message, 2 minutes ajoutées par plage.",
+  "scope": "Sessions Claude Code de cet ordinateur uniquement : chiffres minimum. Aucun texte de conversation n’est enregistré."
+ }
+}
