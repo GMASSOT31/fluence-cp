@@ -1855,7 +1855,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=9"></script>
+<script src="exo-data.js?v=10"></script>
 <script src="gs-data.js?v=8"></script>
 <script src="gs-lecture.js?v=9"></script>
 <script src="vocabulaire.js?v=5"></script>
@@ -2277,7 +2277,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     hiv: 2,
     reviews: [],
     readOnce: {},
-    phonemeStarted: {}, phonemePlan: {}, phonemeCatalog: [],
+    phonemeStarted: {}, phonemePlan: {}, phonemeCatalog: [], path: {}, pathPlan: {},
     notes: [],
     evos: [],   /* scènes d’évolution en attente (lecture notée plus tard par le maître) */
     listen: {},
@@ -2398,6 +2398,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       hi:data.hi[sid]||{}, vouchers:data.vouchers.filter(function(x){return x.sid===sid}),
       readOnce:data.readOnce[sid]||{},
       phonemeStarted:data.phonemeStarted[sid]||{}, phonemePlan:data.phonemePlan[sid]||{},
+      pathPlan:data.pathPlan[sid]||undefined,
       reviews:data.reviews.filter(function(x){return x.sid===sid}),
       listen:data.listen[sid]||{},
       dictee:data.dictee[sid]||{},
@@ -2650,7 +2651,31 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     if (JSON.stringify(next) !== JSON.stringify(plan)) { data.phonemePlan[sid] = next; save(); }
     if (!soundById(data.sel.sound)) applySuggestion();
+    if (applyPath(settings, sid)) changed = true;
     return changed;
+  }
+  /* Parcours « boucle par son » (07/12/2026) : la boucle de l’élève (la sienne, sinon celle de sa classe, sinon les cinq activités).
+     Quand la boucle change, on note pour chaque activité qui vient d’être allumée le son en cours de l’élève :
+     elle compte à partir de ce son, sans rattrapage des sons déjà passés (progress.pathPlan, aucune migration). */
+  function applyPath(settings, sid) {
+    var steps = ZooExo.pathFor(settings && settings.paths, sid, cloudClassId), plan = data.pathPlan[sid] || null;
+    var seen = plan ? plan.steps : ZooExo.PATH_ACTS;
+    var changed = JSON.stringify(pathSteps(sid)) !== JSON.stringify(steps);
+    if (JSON.stringify(seen) !== JSON.stringify(steps)) {
+      data.path[sid] = seen;
+      var cur = missionBase(sid).sound;
+      data.pathPlan[sid] = ZooExo.pathPlanNext(plan, steps, cur ? cur.id : null);
+      data.path[sid] = steps;
+      save();
+    }
+    data.path[sid] = steps;
+    return changed;
+  }
+  function pathSteps(sid) { return data.path[sid] || ZooExo.PATH_ACTS; }
+  /* l’activité fait-elle partie de la boucle de l’élève pour ce son ? */
+  function pathNeeds(sid, id, act) {
+    if (!data.path[sid] && !data.pathPlan[sid]) return true;
+    return ZooExo.pathNeeds(pathSteps(sid), data.pathPlan[sid], data.sounds.map(function (x) { return x.id; }), id, act);
   }
   function phonemeSkipped(sid, id) {
     var entry = (data.phonemePlan[sid] || {})[id];
@@ -2727,7 +2752,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return idx > 0 ? av[idx - 1] : null;
   }
   function readingReady(sid, sound) {
-    return phonemeSkipped(sid, sound) || soundSent(sid, sound) || KINDS.every(function (k) {
+    /* « Je lis » éteint dans la boucle de l’élève : la lecture de ce son ne retient rien */
+    return phonemeSkipped(sid, sound) || !pathNeeds(sid, sound, "read") || soundSent(sid, sound) || KINDS.every(function (k) {
       return !hasContent(sound, k.k) || isPassed(sid, sound, k.k);
     });
   }
@@ -4318,7 +4344,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function listenUnlocked(sid, id) {
     if (!data.lock) return true;
     var p = listenPrev(id);
-    if (p && !phonemeSkipped(sid, p.id) && !listenDone(sid, p.id) && !soundCertified(sid, p.id)) return false;   /* un son déjà médaillé 🏅 en lecture ne bloque pas la suite */
+    if (p && !phonemeSkipped(sid, p.id) && pathNeeds(sid, p.id, "listen") && !listenDone(sid, p.id) && !soundCertified(sid, p.id)) return false;   /* un son déjà médaillé 🏅 en lecture ne bloque pas la suite */
     /* pas plus de 2 sons d’avance sur les entraînements de lecture (aussi dans « Mes cartes ») ; un son déjà commencé ou réussi reste ouvert */
     return aheadOK(sid, id) || listenDone(sid, id) || (listenMine(sid).passes[id] || 0) > 0;
   }
@@ -4910,7 +4936,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function dicteeUnlocked(sid, id) {
     if (!data.lock) return true;
     var p = listenPrev(id);
-    if (p && !phonemeSkipped(sid, p.id) && !dicteeDone(sid, p.id) && !soundCertified(sid, p.id)) return false;
+    if (p && !phonemeSkipped(sid, p.id) && pathNeeds(sid, p.id, "write") && !dicteeDone(sid, p.id) && !soundCertified(sid, p.id)) return false;
     return aheadOK(sid, id) || dicteeDone(sid, id) || (dicteeMine(sid).passes[id] || 0) > 0;
   }
   function dicteeLevel(sid) { return listenSounds().filter(function (s) { return dicteeDone(sid, s.id); }).length; }
@@ -5565,33 +5591,47 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (rm) { out.base = { sound: out.sound, kind: out.kind }; out.remed = rm; out.kind = "remed"; out.level = null; out.steps = rm.steps; out.sound = (rm.a.type === "tiles" || rm.a.type === "vocabulaire") ? (out.sound || data.sounds[0] || null) : soundById(rm.next); }
     return out;
   }
+  /* Les étapes suivent la boucle de l’élève (pathSteps) : activités allumées, dans l’ordre choisi par l’enseignant.
+     Sans réglage, ce sont les cinq activités dans l’ordre habituel et rien ne change. */
   function missionBase(sid) {
-    var out = { sound: null, kind: null, level: null, steps: [], medal: null, capped: false };
+    var out = { sound: null, kind: null, level: null, steps: [], medal: null, capped: false }, loop = pathSteps(sid);
+    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen");
     for (var i = 0; i < data.sounds.length; i++) {
       var s = data.sounds[i], inL = !LISTEN_SKIP[s.id];
       if (phonemeSkipped(sid, s.id)) continue;
       var cert = soundCertified(sid, s.id);   /* son déjà médaillé 🏅 en lecture : écoute et dictée comptées comme faites (pas de rattrapage imposé) */
-      var L = !inL || cert || listenDone(sid, s.id), W = !inL || cert || dicteeDone(sid, s.id), todo = null, hasR = false;
-      var hasP = inL && phonoHas(s.id), P = !hasP || L || phonoDone(sid, s.id);   /* son déjà écouté : « J’entends » compté comme fait (élèves qui avaient commencé avant cette étape) */
-      KINDS.forEach(function (k) { if (hasContent(s.id, k.k)) { hasR = true; if (!todo && !isPassed(sid, s.id, k.k)) todo = k.k; } });
+      var hasL = inL && pathNeeds(sid, s.id, "listen"), hasW = inL && pathNeeds(sid, s.id, "write");
+      var L = !hasL || cert || listenDone(sid, s.id), W = !hasW || cert || dicteeDone(sid, s.id), todo = null, hasT = false;
+      /* son déjà écouté : « J’entends » compté comme fait (élèves qui avaient commencé avant cette étape), sauf si l’enseignant l’a placé après l’écoute */
+      var hasP = inL && pathNeeds(sid, s.id, "phono") && phonoHas(s.id), P = !hasP || phonoDone(sid, s.id) || (phFirst && (cert || listenDone(sid, s.id)));
+      KINDS.forEach(function (k) { if (hasContent(s.id, k.k)) { hasT = true; if (!todo && !isPassed(sid, s.id, k.k)) todo = k.k; } });
+      var hasR = hasT && pathNeeds(sid, s.id, "read");
+      if (!hasR) todo = null;
       var single = KINDS.some(function (k) { return readOnce(sid, s.id, k.k); });
-      var hasC = hasR && comprHas(s.id), C = !hasC || (!single && cert) || comprDone(sid, s.id);   /* son déjà médaillé : « Je comprends » compté comme fait */
+      var hasC = hasT && pathNeeds(sid, s.id, "compr") && comprHas(s.id), C = !hasC || (!single && cert) || comprDone(sid, s.id);   /* son déjà médaillé : « Je comprends » compté comme fait */
       var R = !hasR ? "none" : (todo ? (isUnlocked(sid, s.id) ? "wait" : "lock") : (cert || single ? "done" : (recPending(sid, s.id) ? "sent" : "medal")));
       if (R === "medal" && !out.medal) out.medal = s;
-      var kind = null;
-      if (!P || !L || !W) {
-        if (aheadOK(sid, s.id) && (L ? dicteeUnlocked(sid, s.id) : listenUnlocked(sid, s.id))) kind = !P ? "phono" : (L ? "write" : "listen");
-        else out.capped = true;
+      var kind = null, oralShut = false;
+      for (var j = 0; j < loop.length && !kind; j++) {
+        var a = loop[j];
+        if (a === "phono" || a === "listen" || a === "write") {
+          if (oralShut || (a === "phono" ? P : a === "listen" ? L : W)) continue;
+          if (aheadOK(sid, s.id) && (a === "write" ? dicteeUnlocked(sid, s.id) : (!hasL || listenUnlocked(sid, s.id)))) kind = a;
+          else { out.capped = true; oralShut = true; }
+        }
+        else if (a === "read") { if (R === "wait") kind = "read"; }
+        /* « Je comprends » : dès que les entraînements de lecture sont réussis, même si la médaille attend l’enseignant (ne bloque rien) */
+        else if (a === "compr") { if (!C && !todo) kind = "compr"; }
       }
-      if (!kind && R === "wait") kind = "read";
-      /* « Je comprends » : dès que les entraînements de lecture sont réussis, même si la médaille attend l’enseignant (ne bloque rien) */
-      if (!kind && !C && !todo) kind = "compr";
       if (!kind) continue;
       out.sound = s; out.kind = kind; out.level = todo;
-      if (hasP) out.steps.push({ k: "phono", st: P ? "done" : (kind === "phono" ? "go" : "wait") });
-      if (inL) { out.steps.push({ k: "listen", st: L ? "done" : (kind === "listen" ? "go" : "wait") }); out.steps.push({ k: "write", st: W ? "done" : (kind === "write" ? "go" : "wait") }); }
-      if (hasR) out.steps.push({ k: "read", st: kind === "read" ? "go" : R });
-      if (hasC) out.steps.push({ k: "compr", st: C ? "done" : (kind === "compr" ? "go" : "wait") });
+      loop.forEach(function (a) {
+        if (a === "phono" && hasP) out.steps.push({ k: "phono", st: P ? "done" : (kind === "phono" ? "go" : "wait") });
+        if (a === "listen" && hasL) out.steps.push({ k: "listen", st: L ? "done" : (kind === "listen" ? "go" : "wait") });
+        if (a === "write" && hasW) out.steps.push({ k: "write", st: W ? "done" : (kind === "write" ? "go" : "wait") });
+        if (a === "read" && hasR) out.steps.push({ k: "read", st: kind === "read" ? "go" : R });
+        if (a === "compr" && hasC) out.steps.push({ k: "compr", st: C ? "done" : (kind === "compr" ? "go" : "wait") });
+      });
       break;
     }
     return out;
@@ -6667,7 +6707,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var reviewed = 0;
     for (var i = data.sounds.length - 1; i >= 0 && reviewed < 2; i--) {
       var snd = data.sounds[i], before = pool.length;
-      if (snd !== current && (phonoDone(sid, snd.id) || listenDone(sid, snd.id) || readingReady(sid, snd.id))) addSound(snd);
+      if (snd !== current && (phonoDone(sid, snd.id) || listenDone(sid, snd.id) || (pathNeeds(sid, snd.id, "read") && readingReady(sid, snd.id)))) addSound(snd);
       if (pool.length > before) reviewed++;
     }
     return pool;
@@ -9017,6 +9057,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(["s","m","t"].includes(p.selKind))data.sel.kind=p.selKind;
       data.phonemeStarted[st.student_id]=p.phonemeStarted||{};
       data.phonemePlan[st.student_id]=p.phonemePlan||{};
+      data.path={};data.pathPlan={};if(p.pathPlan&&typeof p.pathPlan==="object")data.pathPlan[st.student_id]=ZooExo.pathPlanClean(p.pathPlan);
       applyPhonemeOrder(teacherSettings, st.student_id);
       phonemeChecked = Date.now();
       applyRecDecisions(teacherSettings.recDec, st.student_id);   /* lectures validées ou à refaire depuis l'espace enseignant */
