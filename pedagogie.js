@@ -69,7 +69,7 @@
         return r.sound === id && r.k === k && !r.void && !r.short && !(Number(r.fraud) > 0) && (r.src === "adj" || (Number(r.mclm) || 0) >= thr[k]);
       });
     }
-    var valid = {}, readDone = {}, next = null;
+    var valid = {}, readDone = {}, next = null, grid = {};
     order.forEach(function (x, i) {
       var id = x.id, c = !!cert[id], inL = !skipL[id];
       var L = !inL || c || hit(p.listen, id, lp + (ir >= 0 && i >= ir ? 1 : 0)), W = !inL || c || hit(p.dictee, id, dp);
@@ -79,6 +79,8 @@
       var R = kinds.every(function (k) { return passed(id, k); });
       if (kinds.length && R) readDone[id] = true;
       var Cd = !(kinds.length && X.comprHas && X.comprHas(id, ids, comprCat)) || (!single && c) || hit(p.compr, id, 1);
+      /* grille de la fiche : pour chaque activité du son, true = fait, false = à faire, null = pas proposée pour ce son */
+      grid[id] = [inL && X.phonoOffered && X.phonoOffered(id, order) ? P : null, inL ? L : null, inL ? W : null, kinds.length ? R : null, kinds.length && X.comprHas && X.comprHas(id, ids, comprCat) ? Cd : null];
       if (L && W && P && R && Cd) valid[id] = true;
       /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de la mission */
       else if (!next) next = { id: id, act: !P ? "P" : !L ? "L" : !W ? "W" : !R ? "R" : "C" };
@@ -137,7 +139,7 @@
     var canRec = !!cur && !curSent && res.some(function (r) { return r.sound === cur.id && r.src === "train" && !r.void && !r.short && !(Number(r.fraud) > 0) && !(p.readOnce || {})[r.sound + ":" + r.k] && thr[r.k] && (Number(r.mclm) || 0) >= thr[r.k]; });
     var flu = res.filter(function (r) { return !r.void && !r.short && !(Number(r.fraud) > 0) && r.src !== "adj" && r.src !== "train" && Number(r.mclm) > 0; })
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
-    return { s: s, row: row || null, next: next, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
+    return { s: s, row: row || null, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asg: currentAssignment(s.id), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
@@ -1291,19 +1293,22 @@
     function again() { draw(); }
     /* navigation : retour à la classe, élève précédent / suivant (ordre alphabétique) */
     var order = rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), i = order.indexOf(r);
-    var nav = mk("div", "pb-fnav"), back = mk("button", "secondary", "← Toute la classe"); back.type = "button";
+    var nav = mk("div", "pb-fnav"), back = mk("button", "secondary", "← Classe"); back.type = "button"; back.title = "Revenir à toute la classe";
     back.onclick = function () { state.focus = null; draw(); };
     nav.append(back);
     var pn = mk("span", "pb-fpn");
-    [[-1, "‹ Précédent"], [1, "Suivant ›"]].forEach(function (d) {
-      var o = order[(i + d[0] + order.length) % order.length], b = mk("button", "secondary", d[1]); b.type = "button"; b.title = o.s.nickname;
+    [[-1, "‹"], [1, "›"]].forEach(function (d) {
+      var o = order[(i + d[0] + order.length) % order.length], b = mk("button", "secondary", d[1]); b.type = "button"; b.title = (d[0] < 0 ? "Élève précédent : " : "Élève suivant : ") + o.s.nickname; b.setAttribute("aria-label", b.title);
       b.onclick = function () { state.focus = o.s.id; draw(); };
       if (order.length > 1) pn.append(b);
     });
-    nav.append(pn); w.append(nav);
+    nav.append(pn);
+    /* fiche resserrée (lot 6 du 07/12/2026) : une barre qui reste en haut (retour, élève précédent / suivant, prénom, actions), puis deux colonnes */
+    var bar = mk("div", "pb-fbar c-" + r.color); bar.append(nav); w.append(bar);
     var m = mk("p", "msg pb-dmsg"); m.setAttribute("role", "status");
     if (state.flash && state.flash.id === r.s.id) { m.textContent = state.flash.text; m.classList.toggle("err", !!state.flash.err); state.flash = null; }
     w.append(m);
+    var fcols = mk("div", "pb-fcols"), colA = mk("div", "pb-fcol"), colB = mk("div", "pb-fcol"); fcols.append(colA, colB); w.append(fcols);
     /* 1. en-tête */
     var head = mk("div", "pb-fhead c-" + r.color);
     var h = mk("h3", null); h.append(mk("span", "pb-dot", st[0]), document.createTextNode(" " + r.s.nickname));
@@ -1312,7 +1317,7 @@
     if (online(r)) chips.append(liveChip(r));
     chips.append(mk("span", "pb-tag", st[1]), mk("span", "pb-tag" + (r.inactive ? " warn" : ""), "🕒 " + whenText(r)), mk("span", "pb-tag", "📖 Parcours " + (gs ? "GS" : "CP")));
     if (r.allo) chips.append(mk("span", "pb-tag", "🌍 Apprend le français"));
-    head.append(h, chips); w.append(head);
+    head.append(h, chips); bar.append(head);
     /* 2. chiffres clés + toile */
     var top = mk("div", "pb-ftop"), tiles = mk("div", "pb-tiles pb-ftiles");
     function tile(ico, val, lab) { var d = mk("div", "pb-tile"); d.append(mk("span", "pb-ico", ico), mk("b", null, val), mk("small", null, lab)); tiles.append(d); }
@@ -1329,7 +1334,7 @@
     top.append(tiles);
     var wl = webAxes(r, Date.now()).list;
     if (wl.length >= 3) { var web = mk("div", "pb-fweb"); web.append(svgWeb(wl), mk("small", "muted", "Pointillés verts : attendu à cette date")); top.append(web); }
-    w.append(top);
+    colB.append(top);
     /* 3. pour lui maintenant */
     var now = section("📌 Pour " + r.s.nickname + " maintenant", null), items = mk("ul", "pb-now");
     function item(txt, cls) { items.append(mk("li", cls || null, txt)); }
@@ -1343,9 +1348,9 @@
     if (r.asg) item("🎯 Exercice donné : " + asgLabel(r.asg) + " · " + asgStatusText(r.asg, r.remed), asgState(r.asg, r.remed).ok ? "pb-now-ok" : null);
     if (r.inactive) item("💤 Pas venu depuis " + (r.idle === null ? "le début" : r.idle + " jours"), "pb-now-warn");
     if (!items.children.length) item("✅ Rien de particulier pour le moment.", "pb-now-ok");
-    now.append(items); w.append(now);
+    now.append(items); colA.append(now);
     /* 4. actions */
-    var acts = section("⚡ Actions", null), row = mk("div", "pb-factions");
+    var acts = compactDetails("⚙️ Parcours et options", "pb-fopts", "opts:" + r.s.id, state.folded), row = mk("div", "pb-factions"), optRow = mk("div", "pb-factions");
     if (own) {
       var asb = mk("button", "primary", r.asg && !asgState(r.asg, r.remed).ok ? "🎯 Gérer l’exercice" : "🎯 Donner un exercice"); asb.type = "button";
       var edSlot = mk("div");
@@ -1356,7 +1361,7 @@
     if (own) {
       var al = mk("button", "secondary", r.allo ? "🌍 Ne plus marquer « apprend le français »" : "🌍 Apprend le français"); al.type = "button";
       al.onclick = function () { var k = window.pedaAllo.indexOf(r.s.id); if (k >= 0) window.pedaAllo.splice(k, 1); else window.pedaAllo.push(r.s.id); r.allo = k < 0; if (C.queueSave) C.queueSave("pedaSave"); draw(); };
-      row.append(al);
+      optRow.append(al);
     }
     if (C.studentActions && (C.currentRole === "admin" || own)) {
       row.append(C.studentActions(r.s, function (text, err) {
@@ -1367,9 +1372,11 @@
         render();
       }));
     }
-    acts.append(row);
-    if (own) acts.append(edSlot);
-    acts.append(trackBox(r));
+    bar.append(row);
+    if (own) colA.insertBefore(edSlot, colA.firstChild);
+    /* où il en est, son par son */
+    var gridSec = soundGrid(r); if (gridSec) w.append(gridSec);
+    acts.append(optRow, trackBox(r));
     w.append(acts);
     /* 5. tous les résultats, sur demande */
     var all = mk("details", "pb-fold pb-fall"); all.append(mk("summary", null, "📈 Tous les résultats"));
@@ -1382,6 +1389,27 @@
     }));
     w.append(all);
     return w;
+  }
+  /* Grille « sons × activités » de la fiche : du premier son jusqu'à deux sons après celui en cours */
+  function soundGrid(r) {
+    if (trackOf(r.s.id) === "gs" || !r.grid) return null;
+    var order = soundsOrder(), ids = order.map(function (x) { return x.id; });
+    var last = -1; ids.forEach(function (id, i) { if ((r.grid[id] || []).some(function (v) { return v === true; })) last = i; });
+    var stop = Math.min(ids.length, Math.max(last + 1, r.next ? ids.indexOf(r.next.id) + 1 : 0) + 2);
+    if (!stop) return null;
+    var sec = section("🧭 Où en est " + r.s.nickname + ", son par son", null), wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-grid");
+    var hd = mk("tr"); hd.append(mk("th", null, "Son"));
+    ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends"].forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
+    t.append(hd);
+    ids.slice(0, stop).forEach(function (id) {
+      var g = r.grid[id] || [], tr = mk("tr", r.valid[id] ? "g-ok" : (r.next && r.next.id === id ? "g-cur" : null));
+      tr.append(mk("th", null, soundName(id)));
+      g.forEach(function (v) { var td = mk("td", v === true ? "g-yes" : v === false ? "g-no" : "g-na", v === true ? "✓" : v === false ? "·" : ""); td.title = v === true ? "fait" : v === false ? "à faire" : "pas proposé pour ce son"; tr.append(td); });
+      t.append(tr);
+    });
+    wrap.append(t); sec.append(wrap);
+    sec.append(mk("p", "muted pb-gnote", "✓ fait · point : à faire · case vide : activité pas proposée pour ce son. Ligne surlignée : le son de sa mission." + (stop < ids.length ? " Les " + (ids.length - stop) + " sons suivants ne sont pas commencés." : "")));
+    return sec;
   }
   function compactDetails(title, cls, key, saved) {
     var details = mk("details", "pb-fold " + cls);
