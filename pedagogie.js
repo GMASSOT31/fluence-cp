@@ -239,10 +239,10 @@
     } else left.append(mk("span", "pb-lbl", "Classe"), mk("strong", "pb-cname", "📚 " + cls.name));
     head.append(left);
     var acts = mk("div", "pb-acts");
+    var pr = null;
     if (studs.length && C.printLoginCards) {
-      var pr = mk("button", "secondary", "🖨️ QR codes"); pr.type = "button"; pr.title = "Fiches de connexion à donner aux familles";
+      pr = mk("button", "secondary", "🖨️ QR codes"); pr.type = "button"; pr.title = "Fiches de connexion à donner aux familles";
       pr.onclick = function () { C.printLoginCards(cls, "pedaMsg", pr); };
-      acts.append(pr);
     }
     /* Les résultats ne se rechargent pas tout seuls pendant qu'on reste sur l'écran : bouton « Actualiser » + heure de la dernière mise à jour
        (et rechargement automatique quand on revient sur la page, voir plus bas) */
@@ -251,7 +251,15 @@
     var when = mk("span", "pb-updated", ""); when.setAttribute("aria-live", "polite"); when.setAttribute("aria-label", "Heure de la dernière actualisation");
     var tools = mk("div", "pb-class-tools");
     tools.append(rl);
-    if (C.classMenu) tools.append(C.classMenu(cls));
+    /* QR codes et Araignées rangés dans « ⋯ » (plein écran du 07/12/2026) ; sans menu, ils restent dans l'en-tête */
+    var menu = C.classMenu ? C.classMenu(cls) : null, pop = menu && menu.querySelector(".more-pop");
+    var addAct = function (b) {
+      if (!pop) { acts.append(b); return; }
+      b.setAttribute("role", "menuitem"); b.addEventListener("click", function () { pop.classList.add("hidden"); });
+      pop.insertBefore(b, pop.firstChild);
+    };
+    if (menu) tools.append(menu);
+    if (pr) addAct(pr);
     left.append(tools);
     head.append(when);
     head.append(acts);
@@ -272,7 +280,7 @@
     if (seq !== state.seq) return;   /* un chargement plus récent a pris la main */
     wait.remove();
     if (q.error) { box.append(mk("p", "msg err", "Impossible de charger les résultats : " + (q.error.message || ""))); return; }
-    state.loadedAt = Date.now(); when.textContent = hhmm(new Date());
+    state.loadedAt = Date.now(); when.textContent = "À jour à " + hhmm(new Date());
     var map = {}; (q.data || []).forEach(function (r) { map[r.student_id] = r; });
     var rows = studs.map(function (s) { return analyse(s, map[s.id]); });
     rows.forEach(function (r) { var t = reads[3][r.s.id]; if (t > (r.liveAt || 0)) r.liveAt = t; });
@@ -288,7 +296,7 @@
     if (C.pdfMake) {
       var fa = mk("button", "secondary"); fa.append(webIcon(), document.createTextNode(" Araignées de suivi")); fa.type = "button"; fa.title = "Une fiche par élève, avec sa toile des 7 compétences";
       fa.onclick = function () { makeFiches(rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls, fa, "fiches-suivi-" + (C.pdfSlug(cls.name) || "classe")); };
-      acts.append(fa);
+      addAct(fa);
     }
     state.content = mk("div", "pb-content"); box.append(state.content);
     draw();
