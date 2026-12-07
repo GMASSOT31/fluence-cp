@@ -656,6 +656,41 @@ body[data-peda="contenu"] #readingActivities>summary{display:none}
 .sound-chip.locked{background:#eef6f0;border-color:#cfe6d6}
 body[data-peda="sub"] #readingScope{display:none!important}
 [data-section="reglages"][data-sub]{scroll-margin-top:76px}
+
+/* ===== Contenu des exercices, son par son (lot 2 du chantier Pédagogie) ===== */
+body.peda-son #readingActivities,body.peda-son #readingScope{display:none!important}
+body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
+.son-panel{padding:14px}
+.son-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.son-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.son-item{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px;min-height:40px;border-radius:10px;border:1.5px solid #dfe5f0;background:#fff;color:#1b2433;font-weight:700;white-space:nowrap;cursor:pointer}
+.son-item.on{background:#1b2433;border-color:#1b2433;color:#fff}
+.son-mid{display:grid;gap:12px;min-width:0;align-content:start}
+.son-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.son-head h2{margin:0;font:700 1.4rem Fredoka,Figtree,sans-serif}
+.son-block{border:1.5px solid #e3e7ef;border-radius:14px;padding:12px;background:#fff;display:grid;gap:8px}
+.son-block.on{border-color:#5b3fd0;box-shadow:0 0 0 3px #5b3fd01f}
+.son-block h3{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 1.08rem Fredoka,Figtree,sans-serif}
+.son-see{font-size:.82rem;font-weight:600}
+.son-lab{margin:2px 0 0;font-size:.8rem;font-weight:700;color:#5d6778;text-transform:uppercase;letter-spacing:.04em}
+.son-kinds{display:flex;gap:6px}.son-kind{padding:6px 12px;min-height:36px;border-radius:999px;border:1.5px solid #d9cff8;background:#fff;color:#1b2433;font-weight:700;cursor:pointer}.son-kind.on{background:#5b3fd0;border-color:#5b3fd0;color:#fff}
+.son-cases{display:flex;flex-wrap:wrap;gap:6px}
+.son-case{padding:6px 11px;min-height:38px;border-radius:9px;border:1.5px solid #cfd6e4;background:#f8f9fc;color:#1b2433;font-weight:650;font-size:1rem;cursor:text}
+.son-case:hover,.son-case:focus-visible{border-color:#5b3fd0;background:#fff}
+.son-case.son-add{border-style:dashed;color:#5b3fd0;font-weight:800;cursor:pointer;min-width:38px}
+.son-input{width:auto;min-height:38px;padding:5px 9px;border-radius:9px;border:2px solid #5b3fd0;font:650 1rem Figtree,sans-serif;margin:0}
+.son-text{width:100%;font:500 1rem/1.5 Figtree,sans-serif}
+.son-auto p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.92rem}.son-auto button{padding:5px 10px;min-height:34px;margin-left:auto}
+.son-prev{border:2px solid #9cc0ff;border-radius:14px;background:#f6f9ff;padding:12px;display:grid;gap:8px;align-content:start;min-width:0}
+.son-prev h3{margin:0;font:700 1.05rem Fredoka,Figtree,sans-serif}.son-prev p{margin:0;font-size:.86rem}
+.son-view{display:grid;gap:8px;padding:10px;border-radius:12px;background:#fff;border:1px solid #dfe5f0;max-height:52vh;overflow:auto}
+.son-view.is-text{font:500 1.15rem/1.6 Figtree,sans-serif;white-space:pre-wrap}
+.son-row{display:flex;flex-wrap:wrap;gap:6px}.son-row span{padding:7px 12px;border-radius:10px;border:2px solid #dfe3ec;font:700 1.15rem Fredoka,Figtree,sans-serif;background:#fff}
+.son-foot{margin:10px 0 0;font-size:.88rem}
+@media(min-width:1000px){
+ .son-grid{grid-template-columns:150px minmax(0,1fr) minmax(280px,360px);align-items:start}
+ .son-list{flex-direction:column;overflow:auto;max-height:calc(100vh - 150px);position:sticky;top:76px;padding:0 4px 0 0}
+ .son-prev{position:sticky;top:76px}
+}
 </style></head><body><main><header class="hero">    <div class="zoo-hero">
       <div class="zoo-hero-copy">
         <span class="zoo-kicker">✦ LE GRAND JEU DE LA LECTURE ✦</span>
@@ -782,8 +817,9 @@ body[data-peda="sub"] #readingScope{display:none!important}
 <section class="panel feature-card peda-card" data-section="reglages" id="exercisePanel" data-sub="exo"><div class="section-head"><div class="section-icon">📖</div><div><h2>Modifier l’exercice de lecture</h2><p class="muted">Adaptez les syllabes, les mots et les textes de chaque son. Vos changements sont enregistrés automatiquement.</p></div></div><p class="save-state" id="pedaSave" role="status"></p><div class="teacher-nav" id="exerciseKinds"><button type="button" data-kind="s" class="active">Syllabes</button><button type="button" data-kind="m">Mots</button><button type="button" data-kind="t">Texte</button></div><label for="exerciseSound">Son</label><select id="exerciseSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="exerciseContent">Contenu</label><textarea id="exerciseContent" rows="7" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted" id="exerciseCount"></p><button type="button" class="secondary" id="resetExercise">Rétablir le contenu d’origine</button><p class="muted">Séparez les éléments par des espaces et les groupes par des retours à la ligne.</p><p class="muted" id="exerciseCellHint">📦 Chaque élément s’affiche dans sa case. Pour mettre plusieurs mots dans une même case, séparez les cases par une barre « / » : <strong>le sol / un sofa / il est sale</strong></p></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="listenExoPanel" data-sub="exoecoute"><div class="section-head"><div class="section-icon">👂</div><div><h2>Modifier l’exercice d’écoute</h2><p class="muted">Une voix dit une syllabe ou un mot : l’élève touche comment il s’écrit. Choisissez ce que la voix doit dire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="lxSave" role="status"></p><label for="lxSound">Son</label><select id="lxSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="lxItems">Syllabes ou sons à écouter <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="lxItems" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="lxWords">Mots à écouter <span class="muted">(dernière série du son, à partir de « r »)</span></label><textarea id="lxWords" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Les propositions de l’élève sont fabriquées automatiquement à partir de chaque élément. Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetListenExo">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série d’écoute</h3><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Questions <input type="number" id="lxQ" min="3" max="20" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="lxErr" min="0" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="lxPasses" min="1" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="lxCoins" min="0" max="50" style="width:80px"></label></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="dicteePanel" data-sub="dictee"><div class="section-head"><div class="section-icon">✏️</div><div><h2>Modifier l’exercice de dictée</h2><p class="muted">L’élève entend un son, une syllabe ou un mot et l’écrit avec des lettres à toucher. Choisissez ce qu’il doit écrire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="dicteeSave" role="status"></p><label for="dicteeSound">Son</label><select id="dicteeSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="dicteeSyl">Syllabes ou sons à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeSyl" rows="3" placeholder="ex. la li lo lu" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="dicteeWords">Mots à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeWords" rows="3" placeholder="ex. lune lire" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetDictee">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série de dictée</h3><p class="muted">Une série compte au moins 8 questions en tout (syllabes + mots). Si la liste d’un son est plus courte, certaines questions reviennent dans un autre ordre.</p><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Syllabes <input type="number" id="dicSylN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Mots <input type="number" id="dicWordN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="dicErr" min="0" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="dicPasses" min="1" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="dicCoins" min="0" max="50" style="width:80px"></label></div></section>
+<section class="panel son-panel" data-section="reglages" data-sub="son" id="sonPanel"><div class="son-grid"><div class="son-list" id="sonList" role="listbox" aria-label="Sons de la progression"></div><div class="son-mid" id="sonMid"></div><aside class="son-prev" id="sonPrev" aria-label="Ce que voit l’élève"></aside></div><p class="son-foot"><button type="button" class="link-btn" id="sonToTiles">⚙️ Réglages par activité (taille des séries, lettres de GS, Tuiles, imagiers)</button></p></section>
 <p class="muted" data-section="reglages" id="readingScope">Ces réglages s’appliquent à vos classes qui utilisent vos réglages personnels.</p>
-<section class="panel feature-card peda-card" data-section="reglages" id="soundOrderPanel" data-sub="sons"><div class="section-head"><div class="section-icon">🔤</div><div><h2>Progression des sons</h2><p class="muted">Faites glisser un son à sa nouvelle place, ou touchez-le puis utilisez ◀ ▶. 🔒 : un de vos élèves l’a déjà commencé, sa place est protégée. Un son retiré est grisé. Les changements s’appliquent à vos classes qui utilisent vos réglages.</p></div></div><p class="save-state" id="soundSave" role="status"></p><div id="soundOrderList" class="sound-chips" role="listbox" aria-label="Ordre des sons"></div><div class="chip-tools" id="soundTools" hidden><span id="soundToolsLabel"></span><span id="soundOrderFeedback" role="status"></span><button type="button" class="secondary" id="soundUp">◀ Avancer</button><button type="button" class="secondary" id="soundDown">Reculer ▶</button><button type="button" class="secondary danger-soft" id="soundRemove">Retirer</button></div><div class="row sound-add"><input id="newSound" placeholder="Nouveau son (ex. oi)" maxlength="24"><button type="button" id="addSound">Ajouter</button><button type="button" class="secondary" id="resetSounds">Ordre d’origine</button></div></section>
+<section class="panel feature-card peda-card" data-section="reglages" id="soundOrderPanel" data-sub="sons"><div class="section-head"><div class="section-icon">🔤</div><div><h2>Progression des sons</h2><p class="muted">Faites glisser un son à sa nouvelle place, ou touchez-le puis utilisez ◀ ▶. 🔒 : un de vos élèves l’a déjà commencé, sa place est protégée. Un son retiré est grisé. Les changements s’appliquent à vos classes qui utilisent vos réglages.</p></div></div><p class="save-state" id="soundSave" role="status"></p><div id="soundOrderList" class="sound-chips" role="listbox" aria-label="Ordre des sons"></div><div class="chip-tools" id="soundTools" hidden><span id="soundToolsLabel"></span><span id="soundOrderFeedback" role="status"></span><button type="button" class="secondary" id="soundUp">◀ Avancer</button><button type="button" class="secondary" id="soundDown">Reculer ▶</button><button type="button" class="secondary" id="soundContent">📚 Contenu</button><button type="button" class="secondary danger-soft" id="soundRemove">Retirer</button></div><div class="row sound-add"><input id="newSound" placeholder="Nouveau son (ex. oi)" maxlength="24"><button type="button" id="addSound">Ajouter</button><button type="button" class="secondary" id="resetSounds">Ordre d’origine</button></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="evalPanel" data-sub="eval">
   <div class="section-head"><div class="section-icon">🏅</div><div><h2>Explication des médailles</h2><p class="muted">Les entraînements font avancer la mission. Seules les lectures que vous validez alimentent le suivi de fluence.</p></div></div>
   <div class="rec-warn" id="recWarn">
@@ -1214,6 +1250,7 @@ function swap(d){
  });
 }
 $("soundUp").onclick=()=>swap(-1);
+$("soundContent").onclick=()=>{if(!selSound)return;sonSound=selSound;pedaContenu=true;activeSubs.reglages="son";showTab("reglages");window.scrollTo({top:0})};
 $("soundDown").onclick=()=>swap(1);
 $("soundRemove").onclick=async()=>{
  const sound=cfgSounds.find(s=>s.id===selSound);if(!sound)return;
@@ -1284,6 +1321,145 @@ let cfgComprOverride=null;
 const EXO_KEYS=["sounds","texts","listenCfg","dictee","thr","lock"];
 function emptyVal(v){return v==null||(Array.isArray(v)?!v.length:(typeof v==="object"&&!Object.keys(v).length))}
 function stable(o){return JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v)}
+/* ===== Contenu des exercices, son par son (lot 2 du chantier Pédagogie, 07/12/2026) =====
+   Un son à gauche, ses activités au milieu (contenu en cases), ce que voit l'élève à droite. Écrit dans les mêmes réglages que les anciens
+   éditeurs par activité : cfgTexts (Je lis), cfgListen.items (J'écoute), cfgDictee.items (J'écris). */
+var sonSound="",sonKind="s",sonFocus="exo";
+function sonReadText(k){const key=k+":"+sonSound;return (cfgTexts[key]||"").trim()?cfgTexts[key]:(ORIGINAL_TEXTS[key]??"")}
+/* texte ↔ lignes de cases : une barre « / » sépare les cases à plusieurs mots, sinon un mot par case ; un retour à la ligne sépare les groupes */
+function sonParse(text){const slash=text.includes("/");return String(text).split(/\n/).map(line=>(slash?line.split("/"):line.split(/\s+/)).map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean)).filter(line=>line.length)}
+function sonJoin(lines){const multi=lines.some(line=>line.some(c=>/\s/.test(c)));return lines.filter(line=>line.length).map(line=>line.join(multi?" / ":" ")).join("\n")}
+function sonCustom(id){return ["s","m","t"].some(k=>(cfgTexts[k+":"+id]||"").trim())||!!(cfgListen&&cfgListen.items&&cfgListen.items[id])||!!cfgDictee.items[id]}
+/* Cases modifiables : toucher une case pour la changer, la vider pour la retirer, « + » pour en ajouter (Entrée enchaîne), coller une liste pour en ajouter plusieurs */
+function sonCases(items,opts){
+ const box=document.createElement("div");box.className="son-cases";
+ const commit=(i,value)=>{
+  const parts=opts.split(value);
+  if(i===null)items.push(...parts);else items.splice(i,1,...parts);
+  opts.change(items);
+ };
+ const edit=(i,chip)=>{
+  const input=document.createElement("input");input.className="son-input";input.value=i===null?"":items[i];input.setAttribute("aria-label",i===null?"Nouvelle case":"Modifier la case");
+  input.size=Math.max(4,input.value.length+1);input.oninput=()=>{input.size=Math.max(4,input.value.length+1)};
+  let done=false;
+  const end=(again)=>{if(done)return;done=true;const v=input.value.trim();if(i===null&&!v){paint();return}commit(i,v);paint();if(again&&v&&i===null){const add=box.querySelector(".son-add");if(add)add.click()}};
+  input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();end(true)}else if(e.key==="Escape"){done=true;paint()}};
+  input.onblur=()=>end(false);
+  chip.replaceWith(input);input.focus();input.select();
+ };
+ const paint=()=>{
+  box.replaceChildren();
+  items.forEach((text,i)=>{const chip=document.createElement("button");chip.type="button";chip.className="son-case";chip.textContent=text;chip.title="Toucher pour modifier ; vider pour retirer";chip.onclick=()=>edit(i,chip);box.append(chip)});
+  const add=document.createElement("button");add.type="button";add.className="son-case son-add";add.textContent="+";add.title="Ajouter une case";add.setAttribute("aria-label","Ajouter une case");add.onclick=()=>edit(null,add);box.append(add);
+ };
+ paint();return box;
+}
+function sonBlock(icon,title,focus){
+ const b=document.createElement("section");b.className="son-block"+(sonFocus===focus?" on":"");b.dataset.focus=focus;
+ const h=document.createElement("h3");h.textContent=icon+" "+title;
+ const see=document.createElement("button");see.type="button";see.className="link-btn son-see";see.textContent=sonFocus===focus?"👁 aperçu affiché":"👁 Voir l’aperçu";see.onclick=()=>{sonFocus=focus;renderSon()};
+ h.append(see);b.append(h);return b;
+}
+function sonSynced(){
+ renderExercise();renderDictee();renderListenExo();sonPreview();sonList();sonHead();
+ document.querySelectorAll("#sonMid .son-block[data-focus]").forEach(b=>{const on=b.dataset.focus===sonFocus;b.classList.toggle("on",on);const see=b.querySelector(".son-see");if(see)see.textContent=on?"👁 aperçu affiché":"👁 Voir l’aperçu"});
+}
+/* En-tête du son : nom et « Rétablir » dès que le contenu diffère de l’origine (sans redessiner les cases en cours de saisie) */
+function sonHead(){
+ const head=$("sonHeadBox"),sound=cfgSounds.find(x=>x.id===sonSound);if(!head||!sound)return;
+ head.replaceChildren();
+ const title=document.createElement("h2");title.textContent="Son « "+sound.label+" »";head.append(title);
+ if(sonCustom(sound.id)){const reset=document.createElement("button");reset.type="button";reset.className="secondary";reset.textContent="↩ Rétablir le contenu d’origine";
+  reset.onclick=async()=>{if(!await dlg("Rétablir le contenu d’origine du son « "+sound.label+" » (lecture, écoute et dictée) ?",{ok:"Rétablir"}))return;["s","m","t"].forEach(k=>delete cfgTexts[k+":"+sound.id]);if(cfgListen&&cfgListen.items)delete cfgListen.items[sound.id];delete cfgDictee.items[sound.id];queueSave("pedaSave");renderExercise();renderDictee();renderListenExo();renderSon()};head.append(reset)}
+}
+function sonList(){
+ const box=$("sonList");box.replaceChildren();
+ activeSounds().forEach(sound=>{
+  const b=document.createElement("button");b.type="button";b.className="son-item"+(sound.id===sonSound?" on":"");b.setAttribute("role","option");b.setAttribute("aria-selected",String(sound.id===sonSound));
+  b.append(document.createTextNode(sound.label));
+  if(sonCustom(sound.id)){const m=document.createElement("span");m.textContent="✏️";m.title="Contenu modifié par vous";b.append(m)}
+  b.onclick=()=>{sonSound=sound.id;renderSon()};box.append(b);
+ });
+ const on=box.querySelector(".on");if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function sonWordLists(cur,store,saveKey,focus){
+ const e=exoLists(cur(),sonSound),frag=document.createDocumentFragment();
+ [["syl","Syllabes ou sons"],["words","Mots"]].forEach(([k,label])=>{
+  const l=document.createElement("p");l.className="son-lab";l.textContent=label;frag.append(l);
+  frag.append(sonCases(e[k].slice(),{split:v=>dicWords(v),change:list=>{const all={syl:e.syl,words:e.words};all[k]=dicWords(list.join(" "));e[k]=all[k];store(exoStore(all.syl,all.words,sonSound));queueSave(saveKey);sonFocus=focus;sonSynced()}}));
+ });
+ return frag;
+}
+function renderSon(){
+ const sounds=activeSounds();if(!sounds.some(x=>x.id===sonSound))sonSound=sounds[0]?sounds[0].id:"";
+ sonList();
+ const mid=$("sonMid"),sound=sounds.find(x=>x.id===sonSound);mid.replaceChildren();
+ if(!sound){mid.textContent="Aucun son dans la progression.";return}
+ const head=document.createElement("div");head.className="son-head";head.id="sonHeadBox";
+ mid.append(head);sonHead();
+ /* Je lis */
+ const read=sonBlock("📖","Je lis","exo"),kinds=document.createElement("div");kinds.className="son-kinds";
+ [["s","Syllabes"],["m","Mots"],["t","Texte"]].forEach(([k,label])=>{const b=document.createElement("button");b.type="button";b.className="son-kind"+(k===sonKind?" on":"");b.textContent=label;b.onclick=()=>{sonKind=k;sonFocus="exo";renderSon()};kinds.append(b)});
+ read.append(kinds);
+ const saveRead=text=>{const key=sonKind+":"+sonSound;if(text.trim()&&text.trim()!==String(ORIGINAL_TEXTS[key]??"").trim())cfgTexts[key]=text;else delete cfgTexts[key];queueSave("pedaSave");sonFocus="exo";sonSynced()};
+ if(sonKind==="t"){
+  const ta=document.createElement("textarea");ta.className="son-text";ta.rows=6;ta.value=sonReadText("t");ta.setAttribute("aria-label","Texte à lire");ta.oninput=()=>saveRead(ta.value);read.append(ta);
+ }else{
+  const lines=sonParse(sonReadText(sonKind));if(!lines.length)lines.push([]);
+  lines.forEach((line,i)=>read.append(sonCases(line,{split:v=>v.split(/[\/\n]+/).map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean),change:()=>saveRead(sonJoin(lines))})));
+  const more=document.createElement("button");more.type="button";more.className="link-btn";more.textContent="+ Ajouter une ligne";more.onclick=()=>{const l=[];lines.push(l);const row=sonCases(l,{split:v=>v.split(/[\/\n]+/).map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean),change:()=>saveRead(sonJoin(lines))});read.insertBefore(row,more);row.querySelector(".son-add").click()};
+  read.append(more);
+  const hint=document.createElement("small");hint.className="muted";hint.textContent=sonKind==="m"?"Une case peut contenir plusieurs mots (« le rat »). Videz une case pour la retirer.":"Videz une case pour la retirer. Entrée ajoute la case suivante.";read.append(hint);
+ }
+ mid.append(read);
+ /* J'écoute */
+ if(sound.id!=="h"&&sound.id!=="sz"){
+  const lis=sonBlock("👂","J’écoute","exoecoute");
+  lis.append(sonWordLists(()=>cfgListen&&cfgListen.items&&cfgListen.items[sonSound],st=>{cfgListen=cfgListen||{};cfgListen.items=cfgListen.items||{};if(st.syl.length||st.words.length)cfgListen.items[sonSound]=st;else delete cfgListen.items[sonSound]},"lxSave","exoecoute"));
+  mid.append(lis);
+ }
+ /* J'écris */
+ const wr=sonBlock("✏️","J’écris","dictee");
+ wr.append(sonWordLists(()=>cfgDictee.items[sonSound],st=>{if(st.syl.length||st.words.length)cfgDictee.items[sonSound]=st;else delete cfgDictee.items[sonSound]},"dicteeSave","dictee"));
+ mid.append(wr);
+ /* J'entends et Je comprends : contenu choisi par le Zoo */
+ const auto=document.createElement("section");auto.className="son-block son-auto";
+ [["🖼️ J’entends","phono","Images choisies par le Zoo."],["🧩 Je comprends","comprehension","Mots illustrés déjà déchiffrables."]].forEach(([label,type,text])=>{
+  const row=document.createElement("p"),b=document.createElement("button");b.type="button";b.className="secondary";b.textContent="▶ Essayer";b.onclick=()=>sonTry(type,b);
+  const strong=document.createElement("strong");strong.textContent=label;row.append(strong,document.createTextNode(" · "+text+" "),b);auto.append(row);
+ });
+ mid.append(auto);
+ sonPreview();
+}
+async function sonTry(type,btn){
+ const settings={...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}},payload={type,sound:sonSound,kind:sonKind,settings};
+ if(type==="comprehension"){
+  if(btn)btn.disabled=true;
+  try{const {data,error}=await client.rpc("get_comprehension_exercises");if(error)throw error;payload.comprehension=data}catch(error){msg("spaceMsg",errorText(error),true);return}finally{if(btn)btn.disabled=false}
+ }
+ window.ZooExercisePreview("zoo-connecte.html",payload);
+}
+/* Colonne de droite : ce que voit (ou entend) l'élève pour le bloc regardé, mis à jour à chaque changement */
+function sonPreview(){
+ const box=$("sonPrev");box.replaceChildren();
+ const sound=cfgSounds.find(x=>x.id===sonSound);if(!sound)return;
+ const names={exo:"Je lis · "+({s:"syllabes",m:"mots",t:"texte"}[sonKind]),exoecoute:"J’écoute",dictee:"J’écris"};
+ const h=document.createElement("h3");h.textContent="Ce que voit l’élève";const sub=document.createElement("p");sub.className="muted";sub.textContent=names[sonFocus]+" · son « "+sound.label+" »";
+ box.append(h,sub);
+ const view=document.createElement("div");view.className="son-view";
+ if(sonFocus==="exo"){
+  const text=sonReadText(sonKind);
+  if(sonKind==="t"){view.classList.add("is-text");view.textContent=text||"Aucun texte pour ce son."}
+  else{const lines=sonParse(text);if(!lines.length)view.textContent="Aucun contenu pour ce son.";lines.forEach(line=>{const row=document.createElement("div");row.className="son-row";line.forEach(c=>{const x=document.createElement("span");x.textContent=c;row.append(x)});view.append(row)})}
+ }else{
+  const cur=sonFocus==="exoecoute"?(cfgListen&&cfgListen.items&&cfgListen.items[sonSound]):cfgDictee.items[sonSound],e=exoLists(cur,sonSound);
+  const say=document.createElement("p");say.className="muted";say.textContent=sonFocus==="exoecoute"?"🔊 La voix dit un de ces éléments ; l’élève touche comment il s’écrit.":"🔊 La voix dit un de ces éléments ; l’élève l’écrit avec les lettres.";view.append(say);
+  const row=document.createElement("div");row.className="son-row";e.syl.concat(e.words).forEach(c=>{const x=document.createElement("span");x.textContent=c;row.append(x)});view.append(row);
+  if(!e.syl.length&&!e.words.length){const none=document.createElement("p");none.textContent="Le Zoo n’a pas d’élément pour ce son.";view.append(none)}
+ }
+ box.append(view);
+ const go=document.createElement("button");go.type="button";go.textContent="▶ Essayer l’exercice";go.title="Ouvre le vrai exercice, sans compte élève : rien n’est enregistré";go.onclick=()=>sonTry(sonFocus,go);box.append(go);
+}
 function exoValues(){return {sounds:cfgSounds,texts:cfgTexts,listenCfg:cfgListen||{},dictee:cfgDictee}}
 function exoBase(k){const d=exoDef[k];if(!emptyVal(d))return k==="dictee"?cleanDictee(d):d;return k==="sounds"?ORIGINAL_SOUNDS:(k==="dictee"?cleanDictee({}):{})}
 /* copie (structuredClone) : modifier ses propres réglages ne doit jamais modifier le modèle par défaut gardé en mémoire,
@@ -1722,6 +1898,8 @@ function showTab(tab){
   if(view==="contenu")$("readingActivities").open=true;
   $("pedaWhere").textContent=view==="contenu"?"📚 Contenu des exercices":sub==="sons"?"🔤 Progression des sons":sub==="obj"?"🎯 Objectifs de fluence":sub==="eval"?"🏅 Médailles":"";
   if(sub==="sons")loadWorkedSounds();
+  document.body.classList.toggle("peda-son",sub==="son");
+  if(sub==="son")renderSon();
   const exercise=document.querySelector('[data-section="reglages"][data-sub="'+activeSubs.reglages+'"]');
   if(pedaScroll&&exercise){pedaScroll=false;setTimeout(()=>exercise.scrollIntoView({behavior:"smooth",block:"start"}),60);}
   if(exercise&&exercise.refreshPreview)exercise.refreshPreview();
@@ -1734,7 +1912,8 @@ function showTab(tab){
  if(tab==="ecouter")renderRecordings();if(tab==="ameliorations"&&currentUser)markRepliesSeen();if(tab==="general"&&activeSubs.general==="boutique"&&currentUser)loadPendingRewards();if(tab==="general"&&activeSubs.general==="messons"&&currentRole==="admin"&&window.ZooMesSons)ZooMesSons.open(client,$("mesSonsBox"));
 }
 var pedaContenu=false,pedaScroll=false;
-$("doorContenu").onclick=()=>{pedaContenu=true;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
+$("doorContenu").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab("reglages");window.scrollTo({top:0})};
+$("sonToTiles").onclick=()=>{pedaContenu=true;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
 $("pedaHomeBtn").onclick=()=>{pedaContenu=false;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
 $("readingActivities").addEventListener("click",e=>{if(e.target.closest("[data-sub-btn]"))pedaScroll=true},true);
 $("progressionPicker").addEventListener("toggle",()=>{
