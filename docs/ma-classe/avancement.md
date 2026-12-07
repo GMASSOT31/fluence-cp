@@ -10,7 +10,9 @@ Gabriel a demandé de tout mettre en œuvre et de publier chaque lot sans redema
 - **Lot 6, fiche resserrée (07/12)** : `.pb-fbar`, `.pb-fcols`, `soundGrid` (pedagogie.js v61) ; fiche 1 860 → 1 583 px sur ordinateur, « Donner un exercice » toujours visible. Les onglets Lecture / Calcul de la fiche viendront avec le lot 7.
 - **Lot 5, « Grand groupe » (07/12)** : `groupView`, `showOnBoard`, `VIEWS` (pedagogie.js v62), `window.ZooShowExercise` (enseignants.html). Seuils `GRP_ERR` = 30 %, `GRP_MIN` = 6 réponses, à ajuster selon les retours de Gabriel.
 - **Lot 4, « Diagnostic » (07/12)** : `diagView` (pedagogie.js v63), seuils `DIAG_LOW` = 60, `DIAG_OK` = 90. Parcours CP seulement (les élèves GS sont signalés sous le tableau).
-- Lot 7 (Lecture + Calcul réunis) : à faire.
+- **Lot 7, Lecture + Calcul réunis (07/12)** : `CalcTeacher.summary / fiche / classActions` (calcul/enseignant.js v43), `state.calc`, `r.calc`, `state.ficheTab` (pedagogie.js v64). Ma classe du Calcul (`#calcProgress`, `paintBoard`, `listCalc`, `todoCalc`, `figuresCalc`) n’est plus affichée mais reste dans le code : à retirer dans un nettoyage ultérieur si Gabriel confirme. Non repris dans l’écran commun : « La classe en chiffres » du Calcul et sa légende.
+- **Chantier terminé le 07/12/2026.** À vérifier en classe par Gabriel : lisibilité des cartes sur les tablettes, utilité de « Tablette libre ? », seuils du Diagnostic (60 / 90 %) et du Grand groupe (30 % d’erreurs), écran en cours (« lit », « joue ») après rechargement du Zoo sur les tablettes.
+- Faux serveur du Calcul dans Ma classe : `enseignants-test.html?role=admin&enligne=1&pedago=1` avec `localStorage["sb-test-auth-token"] = {"access_token":"x"}` ; seule « lea » (s1) est connue des deux faux serveurs.
 
 ## Fait du 01 au 03/12/2026
 
@@ -57,7 +59,7 @@ Aucune régression mesurée, rien de modifié. Repères pour la prochaine fois :
 ## Faux serveurs
 - `enseignants-test.html?teacher=1&pedago=1&enligne=1` (Lucas, Inaya, Amine en ligne par la Lecture ; Alya et lea par le Calcul ; Mostafa sauvegarde sans activité → pas de pastille).
 - `…&cadeaux=1` (cadeaux à remettre), `…&fluence=1` (Inaya : « Fluence à mesurer » du son « l »).
-- Ma classe du Calcul : `enseignants-test.html?role=admin&enligne=1` avec un faux jeton `localStorage["sb-test-auth-token"] = {"access_token":"x"}` (sinon `labo-switch.js` ne charge pas le module Calcul), puis `CalcTeacher.sw.c.click()`.
+- Ma classe du Calcul : `enseignants-test.html?role=admin&enligne=1` avec un faux jeton `localStorage["sb-test-auth-token"] = {"access_token":"x"}` (sinon `labo-switch.js` ne charge pas le module Calcul), puis `CalcTeacher.sw.c.click()`. Depuis le lot 7, ce clic ne change plus Ma classe (écran commun), seulement « Pédagogie ».
 
 ## À vérifier en classe (pas encore fait)
 - Pastille sur de vraies tablettes après rechargement du Zoo (une tablette qui garde l’ancienne page n’envoie pas le signal du Calcul).
