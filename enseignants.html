@@ -560,6 +560,25 @@ body.tab-classe #pedaPanel>.section-head,body.tab-classe #calcProgress>.section-
 details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-size:.84rem}details.pb-legend p{margin:4px 0 0;font-size:.84rem}
 @media(max-width:700px){.pb-kids{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pb-kid{padding:8px 9px}.pb-kalert{font-size:.74rem}#pedaPanel,#calcProgress{min-width:0}.pb-students,.pb-quick{min-width:0;max-width:100%}.pb-chips{flex-wrap:nowrap;gap:3px;width:100%;min-width:0}.pb-quick .pb-chips .pb-chip{flex:1 1 auto;min-width:0;padding:6px 3px!important;min-height:36px;font-size:.74rem!important;letter-spacing:-.01em;white-space:nowrap}.pb-quick .pb-more{flex:1 1 0;min-width:0;min-height:36px;font-size:.8rem}.pb-sort{margin-left:0;padding:6px 4px;min-height:36px;font-size:.8rem;white-space:nowrap}}
 @media(max-width:380px){.pb-kwhere{font-size:.78rem}}
+
+/* ===== « Maintenant » de Ma classe (lot 3 du 07/12/2026) : sur le Zoo, tablette libre, à régler en un geste ===== */
+.pb-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:0 14px}.pb-cols>*{min-width:0}
+.pb-side{display:grid;gap:10px;align-content:start;margin-top:12px}
+.pb-nowbox{border:1.5px solid #d9cff8;border-radius:14px;background:#fff;padding:10px 12px}
+.pb-nowbox h4{margin:0 0 6px;font:700 1rem Fredoka,Figtree,sans-serif}
+.pb-nowbox p{margin:0;font-size:.86rem}
+.pb-nowrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:baseline;width:100%;padding:6px 4px;border:0;border-top:1px solid #eef0f5;border-radius:0;background:transparent;color:#1b2433;text-align:left;cursor:pointer;font-size:.9rem;min-height:0}
+.pb-nowbox h4+.pb-nowrow{border-top:0}
+.pb-nowrow:hover,.pb-nowrow:focus-visible{background:#f6f3ff}
+.pb-nowrow span{color:#5d6778;text-align:right;font-weight:600}
+.pb-nowrow small{grid-column:1/-1;color:#7b8394;font-size:.78rem;font-weight:500}
+.pb-nowbox .pb-now{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:.86rem}
+.pb-nowbox .pb-now li{padding:6px 8px;border-radius:10px;background:#fff8e6}
+@media(min-width:1150px){
+ .pb-cols{grid-template-columns:minmax(0,1fr) 320px}
+ .pb-cols>*{grid-column:1}
+ .pb-cols>.pb-side{grid-column:2;grid-row:1/span 30;position:sticky;top:70px;max-height:calc(100vh - 84px);overflow:auto}
+}
 </style></head><body><main><header class="hero">    <div class="zoo-hero">
       <div class="zoo-hero-copy">
         <span class="zoo-kicker">✦ LE GRAND JEU DE LA LECTURE ✦</span>
@@ -783,7 +802,7 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=9"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=59"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=9"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=60"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
