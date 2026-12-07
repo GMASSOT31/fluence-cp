@@ -325,6 +325,7 @@
     });
     c.append(tabs);
     if (state.view === "groupe") { state.paint = null; c.append(groupView(rows)); return; }
+    if (state.view === "diag") { state.paint = null; c.append(diagView(rows)); return; }
     var criteria = {};
     var alerts = todo(rows, criteria);
     /* tour de contrôle (lot 3 du 07/12/2026) : la liste, puis « Maintenant » (colonne de droite sur grand écran), puis le reste */
@@ -339,7 +340,88 @@
     nowPanel(side, rows);
   }
 
-  var VIEWS = [["pilot", "🧭 Pilotage", "Qui fait quoi, à qui donner la tablette"], ["groupe", "👥 Grand groupe", "Ce qu’il faut revoir avec toute la classe"]];
+  var VIEWS = [["pilot", "🧭 Pilotage", "Qui fait quoi, à qui donner la tablette"], ["diag", "🩺 Diagnostic", "Chaque élève, compétence par compétence, et les groupes de besoin"], ["groupe", "👥 Grand groupe", "Ce qu’il faut revoir avec toute la classe"]];
+  /* « Diagnostic » (lot 4 du 07/12/2026) : tableau élèves × compétences en % de l'attendu à cette date (chiffres de la toile), puis groupes de besoin */
+  var DIAG_LOW = 60, DIAG_OK = 90;
+  function diagView(rows) {
+    var w = mk("div", "pb-diag"), now = Date.now(), cp = rows.filter(function (r) { return trackOf(r.s.id) !== "gs"; });
+    var data = cp.map(function (r) { var m = {}; axes(r, now).list.forEach(function (a) { m[a.k] = a; }); return { r: r, ax: m }; });
+    var cols = []; data.forEach(function (d) { Object.keys(d.ax).forEach(function (k) { if (d.ax[k].v !== null && d.ax[k].v !== undefined && !cols.some(function (c) { return c.k === k; })) cols.push({ k: k, name: d.ax[k].name, tip: d.ax[k].tip || "" }); }); });
+    var ORDER = ["phono", "ecoute", "dictee", "lecture", "compr", "vitesse", "vocabulaire"];
+    cols.sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k); });
+    var sec = section("🩺 Chaque élève, compétence par compétence", "100 % = attendu à cette date");
+    if (!data.length || !cols.length) { sec.append(mk("p", "muted", "Pas encore assez de résultats pour ce tableau.")); w.append(sec); return w; }
+    var sortK = state.diagSort || "need", wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-dtable");
+    function val(d, k) { var a = d.ax[k]; return a && a.v !== null && a.v !== undefined ? a.v : null; }
+    function need(d) { return cols.filter(function (c) { var v = val(d, c.k); return v !== null && v < DIAG_LOW; }).length + (d.r.color === "red" ? 10 : 0); }
+    function paint() {
+      t.replaceChildren();
+      var hd = mk("tr"), h0 = mk("th"); var b0 = mk("button", "pb-dsort" + (sortK === "name" ? " on" : ""), "Élève"); b0.type = "button"; b0.onclick = function () { sortK = state.diagSort = sortK === "name" ? "need" : "name"; paint(); }; b0.title = "Trier par prénom, ou par besoin";
+      h0.append(b0); hd.append(h0);
+      cols.forEach(function (c) {
+        var th = mk("th"), b = mk("button", "pb-dsort" + (sortK === c.k ? " on" : ""), c.name + (sortK === c.k ? " ▲" : "")); b.type = "button"; b.title = (c.tip ? c.tip + ". " : "") + "Toucher pour mettre les plus fragiles en haut.";
+        b.onclick = function () { sortK = state.diagSort = sortK === c.k ? "need" : c.k; paint(); }; th.append(b); hd.append(th);
+      });
+      hd.append(mk("th", null, "Besoin repéré")); t.append(hd);
+      data.slice().sort(function (a, b) {
+        if (sortK === "name") return String(a.r.s.nickname).localeCompare(b.r.s.nickname);
+        if (sortK === "need") return need(b) - need(a) || String(a.r.s.nickname).localeCompare(b.r.s.nickname);
+        var x = val(a, sortK), y = val(b, sortK); return (x === null ? 9999 : x) - (y === null ? 9999 : y) || String(a.r.s.nickname).localeCompare(b.r.s.nickname);
+      }).forEach(function (d) {
+        var tr = mk("tr"), th = mk("th"), nb = mk("button", "pb-name", d.r.s.nickname); nb.type = "button"; nb.title = "Voir la fiche de " + d.r.s.nickname; nb.onclick = function () { openDetail(d.r.s.id); };
+        th.append(mk("span", "pb-dot", { red: "🔴", yellow: "🟡", green: "🟢", idle: "⚪" }[d.r.color]), nb); tr.append(th);
+        cols.forEach(function (c) {
+          var v = val(d, c.k), td = mk("td", v === null ? "d-na" : v < DIAG_LOW ? "d-low" : v < DIAG_OK ? "d-mid" : "d-ok", v === null ? "—" : String(v));
+          td.title = c.name + " : " + (v === null ? "pas encore mesuré" : v + " % de l’attendu" + (d.ax[c.k].txt ? " (" + d.ax[c.k].txt + ")" : "")); tr.append(td);
+        });
+        var al = (d.r.alerts || kidAlerts(d.r)).filter(function (x) { return ["block", "conf", "late", "idle", "asg"].indexOf(x[0]) >= 0; }).map(function (x) { return x[1]; });
+        tr.append(mk("td", "d-need", al.slice(0, 2).join(" · "))); t.append(tr);
+      });
+    }
+    paint(); wrap.append(t); sec.append(wrap);
+    sec.append(mk("p", "muted pb-gnote", "Rouge : moins de " + DIAG_LOW + " % de l’attendu · orange : entre " + DIAG_LOW + " et " + DIAG_OK + " % · vert : " + DIAG_OK + " % ou plus · — : pas encore mesuré. Touchez un titre de colonne pour trier, un prénom pour ouvrir la fiche."));
+    w.append(sec);
+    /* groupes de besoin : même confusion, ou même compétence sous DIAG_LOW % ; un geste donne l'exercice à tout le groupe (un exercice par élève, comme dans la fiche) */
+    var gs2 = section("🎯 Groupes de besoin", "un geste pour donner l’exercice au groupe"), cards = mk("div", "pb-gcards"); gs2.append(cards);
+    var mine = function (r) { return C.currentUser && r.s.teacher_id === C.currentUser.id; }, busy = function (r) { return r.asg && !asgState(r.asg, r.remed).ok; };
+    function group(title, text, list, make, label) {
+      var c = mk("div", "pb-gcard"); c.append(mk("strong", null, title), mk("p", null, text), nameBtns(list));
+      var can = list.filter(function (r) { return mine(r) && !busy(r) && make(r); }), skipped = list.length - can.length;
+      if (can.length) {
+        var b = mk("button", "primary", "🎯 " + label + " (" + plur(can.length, "élève", "élèves") + ")"); b.type = "button";
+        b.onclick = function () {
+          can.forEach(function (r) { var a = make(r); setAssignment(r.s.id, a); r.asg = a; });
+          if (C.queueSave) C.queueSave("pedaSave");
+          state.notice2 = "🎯 Exercice donné à " + can.map(function (r) { return r.s.nickname; }).join(", ") + ". Il apparaîtra en tête de leur mission à leur prochaine connexion.";
+          draw();
+        };
+        c.append(b);
+      }
+      if (skipped) c.append(mk("small", "muted", "Rien n’est changé pour " + plur(skipped, "élève", "élèves") + " (exercice déjà en cours, ou élève d’une autre classe)."));
+      cards.append(c);
+    }
+    var activeN = cp.filter(function (r) { return !r.inactive; }).length, wide = [];
+    var conf = {};
+    cp.forEach(function (r) { if (r.inactive) return; studentConf(r).forEach(function (x) { (conf[x[0]] = conf[x[0]] || []).push(r); }); });
+    Object.keys(conf).filter(function (k) { return conf[k].length >= 2; }).sort(function (a, b) { return conf[b].length - conf[a].length; }).slice(0, 3).forEach(function (k) {
+      var pr = k.split(" / ");
+      group("🔀 Confondent « " + pr[0] + " » et « " + pr[1] + " »", "Exercice proposé : Tuiles des sons, 20 bonnes tuiles.", conf[k], function () { return { type: "tiles", pair: pr.slice(), ts: Date.now() }; }, "Donner les Tuiles « " + k + " »");
+    });
+    [["phono", "phono", "J’entends"], ["ecoute", "listen", "J’écoute"], ["dictee", "write", "J’écris"]].forEach(function (g) {
+      var list = data.filter(function (d) { var v = val(d, g[0]); return !d.r.inactive && v !== null && v < DIAG_LOW && d.r.next; }).map(function (d) { return d.r; });
+      /* plus de la moitié de la classe : ce n'est plus un groupe de besoin, c'est à revoir en grand groupe */
+      if (list.length < 2 || list.length > activeN / 2) { if (list.length >= 2) wide.push(g[2]); return; }
+      var nm = (cols.filter(function (c) { return c.k === g[0]; })[0] || {}).name || g[2];
+      group("📉 " + nm + " sous " + DIAG_LOW + " % de l’attendu", "Exercice proposé : « " + g[2] + " » sur le son de sa mission.", list, function (r) { return r.next ? { type: g[1], sons: [r.next.id], ts: Date.now() } : null; }, "Donner « " + g[2] + " »");
+    });
+    if (!cards.children.length) cards.append(mk("p", "muted", "Aucun groupe de besoin pour le moment."));
+    if (wide.length) gs2.append(mk("p", "muted pb-gnote", "Plus de la moitié de la classe est sous " + DIAG_LOW + " % en « " + wide.join(" », « ") + " » : voir l’onglet « 👥 Grand groupe »."));
+    if (state.notice2) { var nt = mk("p", "msg"); nt.setAttribute("role", "status"); nt.textContent = state.notice2; state.notice2 = null; gs2.insertBefore(nt, cards); }
+    w.append(gs2);
+    var ngs = rows.length - cp.length; if (ngs) w.append(mk("p", "muted pb-gnote", plur(ngs, "élève du parcours GS n’est pas dans ce tableau", "élèves du parcours GS ne sont pas dans ce tableau") + " : voir leur fiche."));
+    return w;
+  }
+
   /* « Grand groupe » : le son, la confusion et la compétence à revoir avec toute la classe, d'après les réponses des élèves */
   var GRP_ERR = 30, GRP_MIN = 6;
   function showOnBoard(label, type, sound) {

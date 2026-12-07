@@ -616,6 +616,19 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
 .pb-gtrack u{position:absolute;left:66.666%;top:0;bottom:0;width:2px;background:#2e9b6a}
 .pb-gbar.low .pb-gtrack i{background:#d64545}.pb-gbar.low span,.pb-gbar.low b{color:#a52239;font-weight:800}
 @media(max-width:600px){.pb-view{flex:1 1 0;padding:8px 4px;font-size:.88rem}.pb-gbar{grid-template-columns:96px minmax(0,1fr) 46px;gap:6px}}
+
+/* ===== « Diagnostic » de Ma classe (lot 4 du 07/12/2026) : tableau élèves × compétences ===== */
+.pb-dtable{border-collapse:separate;border-spacing:3px;font-size:.9rem;width:100%}
+.pb-dtable th{padding:2px 4px;text-align:left;white-space:nowrap;font-weight:700}
+.pb-dtable tr>th:first-child{position:sticky;left:0;background:#fff;z-index:1}
+.pb-dsort{padding:5px 8px;min-height:36px;border:0;border-radius:8px;background:transparent;color:#5d6778;font-size:.8rem;font-weight:750;cursor:pointer;white-space:nowrap}
+.pb-dsort.on{background:#ece7fb;color:#4a2fb0}
+.pb-dtable td{min-width:58px;height:34px;padding:0 6px;text-align:center;border-radius:8px;font-weight:800;font-variant-numeric:tabular-nums}
+.pb-dtable .d-low{background:#fde8ea;color:#a52239}.pb-dtable .d-mid{background:#fff3d6;color:#6b4700}.pb-dtable .d-ok{background:#dff3e6;color:#1f7a47}.pb-dtable .d-na{background:#f4f5f8;color:#9aa1ae;font-weight:600}
+.pb-dtable td.d-need{text-align:left;font-weight:600;font-size:.8rem;color:#454d5e;min-width:150px;white-space:normal;background:transparent}
+.pb-dtable .pb-name{margin:0}
+.pb-gcard small{font-size:.78rem}
+@media(max-width:600px){.pb-dtable{font-size:.82rem}.pb-dtable td{min-width:46px;height:32px}.pb-dsort{padding:5px 4px;font-size:.74rem}.pb-view{font-size:.8rem}}
 </style></head><body><main><header class="hero">    <div class="zoo-hero">
       <div class="zoo-hero-copy">
         <span class="zoo-kicker">✦ LE GRAND JEU DE LA LECTURE ✦</span>
@@ -839,7 +852,7 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=9"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=62"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=9"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=63"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
