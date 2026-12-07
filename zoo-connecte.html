@@ -128,7 +128,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .text.list .w.err { background: var(--bad-bg); border-color: var(--bad); }
   .text.list .w.sugg { background: #fff4e0; }
   /* plusieurs mots dans une même case (barre « / » dans le contenu de l’enseignant) */
-  .text.list .wgroup { display: inline-block; white-space: nowrap; padding: 0.12em 0.3em; margin: 0.14em 0.1em; line-height: 1.5; border: 2px solid #b9c2d0; border-radius: 10px; background: #fff; }
+  .text.list .wgroup { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 0.12em 0.3em; margin: 0.14em 0.1em; line-height: 1.5; border: 2px solid #b9c2d0; border-radius: 10px; background: #fff; }
   .text.list .wgroup .w { border: 0; min-width: 0; margin: 0; padding: 0 0.16em; background: transparent; }
   .text.list .wgroup .w.err { background: var(--bad-bg); }
   .text.list .wgroup .w.sugg { background: #fff4e0; }
@@ -1932,190 +1932,144 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   var DEFAULTS = {
     "s:voy": "o e a e i o u i o a y e u y\na u o i e a o i e u y a o\nu y e i y i o i a u o e a",
     "s:voy2": "é è é è é é è è é è é\nè é è é è è é é è é è\né é è è é è é è è é é",
-
-    "s:l": "la li lo lu le lé lè la lu li lo le lé lè lu la lo li lé le lè la li lu lo\nal il ol ul el",
-    "m:l": "la le il lu lue il la lu le lue\nLola Lila Lili Lulu Ali Léa Léo olé élu Lola Lili Léo olé",
+    "s:l": "la li lo lu le ol il lé ul lè\nal él lé ul la lu li le il ol",
+    "m:l": "le / la / elle / il / il y a / le lit / Allo ?\nelle lit / il lit / Lola / Lili / le lilas / lui",
     "t:l": "Lola a lu. Lila a lu. Léa a lu, Léo a lu. Lulu a lu, lu, lu. Ali a lu. Il a lu. Léa a élu Léo. Lila a élu Lola. Ali a lu, Ali a lu.",
-
-    "s:f": "fa fi fo fu fe fé fè fa fu fi fo fe fé fè fu fa fo fi fé fe fè fa fi fu fo\naf if of uf ef",
-    "m:f": "fil fol fée file elfe fil fée fol file elfe\nFifi folie filé Fifi folie filé folie Fifi filé",
-    "t:f": "Fifi a lu. Fifi a lu la folie. La fée a le fil. Léa a filé. Léo a filé le fil. Lola a lu la fée. Lila a la fée. Ali a lu, lu, lu. Il a lu la folie.",
-
-    "s:ch": "cha chi cho chu che ché chè cha chu chi cho che ché chè chu cha cho chi ché che chè cha chi chu cho",
-    "m:ch": "chef fiche lèche chef fiche lèche\nfichu chichi léché fiché fichu chichi léché fiché",
-    "t:ch": "Le chef a lu. Le chef a fiché la fiche. Fifi a lu la fiche. Léa a lu la fiche. Ali a fichu la fiche. Léo a lu, lu, lu. Le chef a lu la fiche, lu, lu, lu.",
-
-    "s:s": "sa si so su se sé sè sa su si so se sé sè su sa so si sé se sè sa si su so",
-    "m:s": "sol sel sale sole su sèche sue sol sel sole\nsalé salée sali sofa solo séché séchée sofa solo salé",
-    "t:s": "Le chef a salé la sole. Léa a sali le sol. Le chef a sali le sofa. Léo a lu sa fiche. Ali a séché la sole. Fifi a salé la sole. Lola a lu, lu, lu. Le chef a lu sa fiche.",
-
-    "s:m": "ma mi mo mu me mé mè ma mu mi mo me mé mè mu ma mo mi mé me mè ma mi mu mo",
-    "m:m": "mal mol mule mime lame fume mèche mal mule mime\nMimi lama ami mélo mimé fumé fumée limé ému Émile sumo",
-    "t:m": "Mimi a le sofa. Le chef a fumé la sole. Mimi a mimé le chef. Émile a lu la fiche. Le lama a mal. Mimi a lu sa fiche, Émile a lu sa fiche. Léa a salé la sole. Le chef a mimé Mimi.",
-
-    "s:r": "ra ri ro ru re ré rè ra ru ri ro re ré rè ru ra ro ri ré re rè ra ri ru ro\nar ir or ur",
-    "m:r": "rue rime rame rare rire lire mire mare mur sur or\nRémi mari sari lira rira marée Rémi mari",
-    "t:r": "Rémi a lu sur la rame. Mimi a ri, Rémi a ri. Le chef a lu la fiche sur le mur. Léa a lu sur le sofa. Le lama a ri sur la rame. Rémi a fumé la sole, le chef a salé la sole. Mimi lira la fiche.",
-
-    "s:n": "na ni no nu ne né nè na nu ni no ne né nè nu na no ni né ne nè na ni nu no",
-    "m:n": "ne ni nu une lune mine rune fane mène née nue\nNina Nora Léna Éline fané miné uni menu mini narine marine",
-    "t:n": "Nina a une rame. Léna a une lune. Le lama a lu sur le mur. Nina a mal, Nina a le fil. Rémi a sali la rue. Léna a une rime. Le chef a salé la sole. Nina a fini.",
-
-    "s:v": "va vi vo vu ve vé vè va vu vi vo ve vé vè vu va vo vi vé ve vè va vi vu vo\nav iv ov uv",
-    "m:v": "vu val vol vil vif nave lave rive vive fève sève Ève\nvélo Eva Véra Vivi ravi rival naval volé navire avale élève venu valu",
-    "t:v": "Nina va sur le vélo. Marine a vu la lune sur la rue. Le lama va sur la rame. Léa a vu la fée sur le mur. Nina a vu le chef. Il a salé la sole. Marine a lu sur la lune. Léa a vu le navire. Nina va, Nina va, Nina a fini.",
-
-    "s:j": "ja ji jo ju je jé jè ja ju ji jo je jé jè ju ja jo ji jé je jè ja ji ju jo",
-    "m:j": "je jure jarre joli jolie juré\nJulie Jojo Julia Jalil Jérôme Jérémie",
-    "t:j": "Julie a une jolie jarre. Jojo a vu la jarre sur le mur. Jérôme a lu la fiche. Julia a vu la jolie lune. Jojo a ri, Julie a ri. Jérémie a juré. Le lama a salé la sole. Julie a vu le lama, il a ri.",
-
-    "s:z": "za zi zo zu ze zé zè za zu zi zo ze zé zè zu za zo zi zé ze zè za zi zu zo",
-    "m:z": "zéro zélé zèle zone zozo azur\nZoé Zara Zola Zélie Zazie Lazare",
-    "t:z": "Zoé a vu le zéro sur le mur. Zara a ri. Zélie a vu la lune, la lune a filé sur l'azur. Lazare a lu la fiche. Zoé a vu le zozo. Zazie a mimé Lazare. Zara a une jolie jarre. Zola a fini.",
-
-    "s:p": "pa pi po pu pe pé pè pa pu pi po pe pé pè pu pa po pi pé pe pè pa pi pu po\nap ip op up",
-    "m:p": "papa pape pipe pile pire pur pâle jupe pomme\npurée épine épi poli papi râpé Pépé Pamela",
-    "t:p": "Papa a une pomme. Papa a pelé la pomme. Papi a vu la purée. La purée a filé sur le mur. Zoé a une épine. Pépé a lu sur le sofa. Pamela a une jolie jupe. Papi a ri : la pipe a filé sur le sol.",
-
-    "s:t": "ta ti to tu te té tè ta tu ti to te té tè tu ta to ti té te tè ta ti tu to\nat it ot ut",
-    "m:t": "tu te ta tôle tire moto tata tutu natte tarte\ntomate tortue tulipe patate pirate petite tétine météo Titi Timéo Tania",
-    "t:t": "Titi a une tomate. La tortue va sur la rue. La petite pirate a vu la lune. Timéo a une moto. Tania a vu une tulipe. Titi a pelé la patate. Le pirate a ri : la tortue a filé ! Tania a une tarte sur le sofa.",
-
-    "s:c": "ca co cu ca cu co cu ca co ca cu co\nac ic oc uc",
-    "m:c": "car col cure coca café colle cuve sac lac pic\ncanapé carotte capuche cocotte cocorico Coco Carla Carole Coralie",
-    "t:c": "Coco a une carotte. Le café a filé sur le canapé. Carla a vu le car. Carole a une capuche. Coralie a vu le lac. Coco a ri : cocorico ! Coralie a une petite cocotte. Carla a pelé la carotte.",
-
-    "s:b": "ba bi bo bu be bé bè ba bu bi bo be bé bè bu ba bo bi bé be bè ba bi bu bo\nab ib ob ub",
-    "m:b": "bébé bal bol bus bulle robe bobo barbe biche tube\nbanane cabane tuba bobine lavabo cabine Bob Béa Barbara",
-    "t:b": "Bob a une banane. Le bébé a vu la bulle. Barbara a une jolie robe. Bob a bu le café. La biche a vu la cabane. Le bus a filé sur la rue. Béa a une bobine. Barbara a vu le tuba sur le lavabo.",
-
-    "s:d": "da di do du de dé dè da du di do de dé dè du da do di dé de dè da di du do\nad id od ud",
-    "m:d": "de du dé dame dur ride rude dune date midi dodo\nsalade malade domino madame pédale dodu Dédé Didi Adèle Nadia Dora",
-    "t:d": "Didi a une salade. La dame a vu le domino. Adèle a dormi sur le sofa. Nadia a mal : Nadia a été malade. Madame Dora a vu la dune. Dédé a une pédale. À midi, Didi a bu du café. Le dé a filé sur le sol.",
-
-    "s:g": "ga go gu ga gu go gu ga go ga gu go\nag ig og ug",
-    "m:g": "gare gala gomme gâté égal gamine légume figure rigolo\nbagarre lagune Gaby Gustave Magali Olga",
-    "t:g": "Gaby a une gomme. Gustave a vu la gare. Le rigolo a ri. Gaby a vu la lagune. Olga a été gâtée : Olga a une jolie robe. Le légume a filé sur le sol. Gustave a vu la bagarre sur la rue. Magali a ri.",
-
-    "s:ou": "lou fou chou sou mou rou nou vou jou zou pou tou cou bou dou gou\nour oul ouf",
-    "m:ou": "fou chou mou roue joue cou boue loupe poule mouche soupe bouche\nmoule route foule journal poupée coucou doudou nounou Loulou",
-    "t:ou": "La poule a vu la mouche. Loulou a une poupée. La mouche a volé sur la soupe. Le chou a roulé sur la route. Coucou, Loulou ! Nounou a lu le journal. La roue a filé sur la route. Loulou a de la boue sur la joue.",
-
-    "s:au": "lau fau chau sau mau rau nau vau jau pau tau cau bau dau gau\neau peau veau beau deau teau reau",
-    "m:au": "eau peau beau veau auto taupe jaune chaude épaule\nbateau chapeau cadeau poteau gâteau château rouleau Aurore Paulo",
-    "t:au": "Paulo a vu le bateau sur l'eau. Aurore a le beau chapeau jaune. Le veau a bu de l'eau. La taupe a filé sur la route. Paulo a vu le château. Paulo a porté le cadeau d'Aurore. Aurore a ri : le veau a sauté sur le poteau !",
-
-    "s:h": "ha hi ho hu he hé hè ha hu hi ho he hé hè hu ha ho hi hé he hè ha hi hu ho",
-    "m:h": "hache hibou huile harpe hotte hutte hâte hamac thé\nHugo Hélène Mathéo Mathilde Hanna",
-    "t:h": "Hugo a vu le hibou. Hélène a une harpe. Le hibou a volé sur la hotte. Mathéo a porté la hache. Hélène a bu du thé. Mathilde a de l'huile sur la joue. Hugo a dormi sur le hamac. Hanna a ri.",
-
-    "s:on": "lon fon chon son mon ron non von jon zon pon ton con bon don gon hon\nlom pom tom bom com",
-    "m:on": "on bon son mon ton bonbon pompon monde compote\nballon savon melon cochon mouton bouton tonton Simon Manon Léon",
-    "t:on": "Simon a le ballon. Le cochon a vu le melon. Manon a de la compote. Le mouton a bu de l'eau. Léon a le bonbon de tonton. Le bouton de mon pull a sauté. On a joué au ballon sur la route. Mon chapeau a le pompon jaune.",
-
-    "s:oi": "loi foi choi soi moi roi noi voi joi zoi poi toi coi boi doi goi hoi\nloir moir boir toir",
-    "m:oi": "roi loi moi toi voir boire noir soir poire voile\npoisson voiture étoile mouchoir armoire tiroir miroir",
-    "t:oi": "Le roi a vu une étoile. Le roi a une voiture noire. Le poisson a filé sur l'eau. Le mouchoir de Simon a volé sur l'armoire. Le soir, le roi va voir la lune. Le roi a bu de l'eau. Le roi a une jolie poire. Moi, Simon, je vole sur la voile !",
-
-    "s:an": "lan fan chan san man ran nan van jan zan pan tan can ban dan gan han\nam lam pam cam bam ram",
-    "m:an": "an lampe tante jambe rampe danse manteau jambon\nmaman ruban pantalon chanson sandale lavande Antoine Amandine Fanny",
-    "t:an": "Maman a une lampe. Fanny chante une chanson. Antoine a sali le pantalon. La tante de Fanny a ri. Amandine danse. Le ruban de maman a filé sur la route. Antoine a coupé le jambon. Le manteau de tante Amandine a de la boue.",
-
-    "s:en": "len fen chen sen men ren nen ven jen zen pen ten ben den hen\nem tem lem rem",
-    "m:en": "en tente pente lente menthe attente entoure encore\nmenton tendu vendu rendu pendule enchanté Henri Hortense",
-    "t:en": "Henri a monté la tente. La tente a été tendue sur la pente. Hortense a bu du thé à la menthe. Le pantalon de maman a été vendu. Henri a le menton sale. Encore du thé, Hortense ? La pendule a sonné. Enchanté, Henri !",
-
-    "s:ai": "lai fai chai sai mai rai nai vai jai zai pai tai cai bai dai gai hai\nlei mei pei bei rei",
-    "m:ai": "lait mai fait raie baie tête fête bête laine paire\nbalai reine baleine semaine poulet jouet navet bonnet forêt jamais",
-    "t:ai": "Maman a fait du lait chaud. La reine a vu la fête. Le jouet de Paulo et le balai sont dans la cabane. La bête de la forêt a bu de l'eau. Le poulet et le navet sont dans la soupe. La baleine a fait la fête. Maman a mis le bonnet sur ma tête.",
-
-    "s:er": "ler ter der ber per ser ner ver rer cher\nlez nez tez dez",
-    "m:er": "nez chez assez les des mes tes ses\nrocher panier cahier pommier dîner goûter chanter danser jouer",
-    "t:er": "Les enfants vont chanter et danser. Les poules sont chez mamie. Assez joué ! dit maman. Les mouches sont sur le nez de Bob. Le panier de Paulo a des pommes. Mes amis vont dîner chez ma tante. Tu vas goûter le gâteau ? Le chat va sauter sur le rocher.",
-
-    "s:fr": "fra fri fro fru fre fré frè\npra pri pro pru pre pré prè\ntra tri tro tru bra bri bro bru\ncra cro cru dra dri dro gra gri gro vra vri vro",
-    "m:fr": "frite prune arbre livre tigre sucre frère trou crabe bravo\ncrapaud crocodile drapeau tricot fruit propre grand gros Bruno Frédéric",
-    "t:fr": "Bruno a une frite. Le crocodile a vu le crapaud. Mon frère lit le livre sous l'arbre. Le tigre a vu la brebis. Le drapeau de Bruno a filé dans le vent. Maman a mis du sucre dans le café. Frédéric a pris la prune. Bravo, Bruno !",
-
-    "s:fl": "fla fli flo flu fle flé flè\npla pli plo plu ple plé plè\nbla bli blo blu cla cli clo clu gla gli glo glu",
-    "m:fl": "plat plume blé clé bloc flou flan flûte plante souple\nplanète tableau table cartable blanc Clara Flavie Clément Blandine",
-    "t:fl": "Clara a une plume. Flavie a mis la clé sur la table. Le cartable de Clément a glissé sous la table. Le blé a poussé dans le champ. Flavie a vu la planète sur le tableau. Clara a pris du flan. Blandine joue de la flûte.",
-
-    "s:in": "lin fin chin sin min rin nin vin jin zin pin tin bin din hin\nim lim tim pim",
-    "m:in": "lin fin vin pin matin lapin sapin jardin timbre simple\ndindon moulin tambourin chemin imprimé Martin Colin Justin Benjamin",
-    "t:in": "Le lapin de Martin a vu le sapin. Le matin, Colin va au jardin. Le dindon a filé sur le chemin. Justin a mis le timbre sur la carte. Le moulin tourne dans le vent. Benjamin a bu du jus de pomme.",
-
-    "s:ain": "pain main bain nain sain vain rain tain dain gain lain chain fain\nplein rein frein sein",
-    "m:ain": "pain main bain nain train grain plein frein faim\ndemain copain vilain parrain peinture maintenant Romain Alain",
-    "t:ain": "Romain a le pain dans la main. Le train va partir demain. Alain prend le bain. Le copain de Romain a fait de la peinture. Le nain a plein de bonbons. Le vilain chat a faim. Maintenant, Alain va au lit.",
-
-    "s:oin": "loin foin choin soin moin roin noin voin join zoin poin toin coin boin doin goin hoin",
-    "m:oin": "loin coin foin soin point moins joint\npointu lointain témoin pingouin marsouin rejoindre",
-    "t:oin": "Le lapin va dans le coin. Le foin a filé loin. Le chapeau pointu de Romain a volé dans le coin. Maman prend soin du lapin. Le pingouin a vu le train au loin. Il y a moins de foin dans le pré.",
-
+    "s:f": "fa fi fo fu fe of if fé uf fè\naf fy fé uf fa fu fi fe if of",
+    "m:f": "la fée / le fil / la file\nla folie / affalé / affolé\nil file / il a filé / il y a",
+    "t:f": "Lola lit.\nIl y a une fée.\nLa fée affolée file.",
+    "s:ch": "cha chi che cho chu ché chè ach ich och\nuch ach ich cha cho och cha chi chu ché",
+    "m:ch": "le chat / la fiche / l'affiche\nléché lâché fâché\nil lèche / il lâche / il est fâché",
+    "t:ch": "Il y a un chat.\nAli lâche le fil.\nLe chat lèche Lili.\nLa fée est fâchée.",
+    "s:s": "sa si se so su sé sè as is os\nus sy és se si is us sa as sé",
+    "m:s": "l'as / le sol / l'os / sale\nun sofa / le lasso / la chasse / assis\nil salit / il salue / il est sale",
+    "t:s": "Le chat chasse.\nLe chat a sali le sol.\nLe chat est assis sur le sofa.\nLe chat a sali le sofa. Sacha se fâche !",
+    "s:m": "ma mo mi me mé mu my ma\nmamo mimu lami samu mima fami malo chamo\numu lumo mélo mulo myso chomi mafi mime",
+    "m:m": "le mot / le lama / la mie / une malle / le salami\nle film / ma mamie / un ami / la fumée / le mulot\nelle filme / il mâche / il allume / elle a mal / il mime",
+    "t:m": "Il y a un mulot.\nIl y a de la fumée.\nAli mime le lama.\nLe lama est affamé.\nMa mamie filme le lama.\nMilo a une amie.\nSami est affamé. Il mâche le salami. Lola se fâche.",
+    "s:r": "ra ro ri re ré ru ar or ir ur ry\nara rému nari nera rame rare ori\nsari mari aré mare lar for mur",
+    "m:r": "l'or / le rat / la rue / le rire\nune rame / la mare / une ruche / une larme\nla rafale / une marche / alors / sur\nfort / rare / il rit / il arrache",
+    "t:r": "Ali rit fort.\nIl y a une rue.\nIl y a un rat.\nIl y a une ruche.\nMarie marche.\nRémi rassure Lola.\nUne rafale arrache la rame.\nLola rame sur la mare.",
+    "s:n": "na no ni ne né nu ny na no nu né\nlune moni lona ani ane nari nur\nnaru fané rine rumi nana nul numé",
+    "m:n": "la lune / le nid / l'âne / une niche\nune narine / un numéro / l'ananas / un renard\nun animal / la farine / la nuit / une cheminée\nelle rumine / elle sonne / il est fané / il est énorme",
+    "t:n": "Il y a un âne.\nIl y a un renard.\nL'âne se lèche la narine.\nLe renard chasse la nuit.\nIl y a un énorme animal.\nRémi allume la cheminée.\nLola lit la nuit sur le lit.\nL'ananas est énorme.",
+    "s:v": "va vo vi ve vé vy ov iv av vu vé\navi var vol ava vali vora véli",
+    "m:v": "la vie / le rêve / la fève / une vache\nle vélo / un cheval / le navire / l'olive\nune chevelure / la vue / la lave / une ville\nelle lave / il rêve / elle vomit / il avale\nil a volé / elle chavire / il visse / elle se lève",
+    "t:v": "Il y a un vélo.\nElle lave sa chevelure.\nLa vache se lèche la narine.\nVéra lave le vélo de Lola.\nIl y a une vache et un cheval.\nValérie se lève sur le cheval.\nAli, l'ami de Lili, a avalé la fève. Il a mal !",
+    "s:j": "je jy ju jé ji jo ja uj ij oj aj\njar jul jura joli majo javé juche\njumo jové vaji jécha juli maju soja",
+    "m:j": "un jus / le jars / la java / un jury\nle javelot / la jarre / une jumelle / joli\nil est juché / elle est jolie / je jure",
+    "t:j": "Il y a un jars.\nElle est si jolie.\nJules avale le jus.\nJulia a une jumelle.\nLe jury évalue Julie sur le cheval.\nMarjorie, juchée sur le cheval, salue le jury.",
+    "s:z": "zé zy za zu zi ze zo az uz oz iz\nzar liz azur zona zino zoro ziza",
+    "m:z": "un zoo / la zone / l'azur / le chorizo\nle bazar / une azalée / un zéro / Zorro\nla rizière / les rivières / le lézard / les lézards",
+    "t:z": "Il y a un lézard.\nIl y a le bazar.\nZoé a vu une jolie azalée.\nZara cherche le chorizo.\nIl y a un zoo dans ma ville.\nLe chat a chassé le lézard sur le mur.",
+    "s:p": "pa pi pu pé po pe py ip up op ap\npar pil napo repu opé répa ripi",
+    "m:p": "le léopard / une pie / la pizza / une part\nle puma / la jupe / le pot / une épée\nune pomme / le papa / un papi / le repas\nje répare / je pars / il est puni / elle pêche",
+    "t:p": "Zoé part à la pêche.\nLéo répare le vélo.\nZorro a une épée.\nPaola porte une jolie jupe.\nPapa a vu une pie.\nLe repas est une pizza.\nIl y a un léopard dans le zoo.\nLe puma vole le repas du léopard.",
+    "s:t": "ta it tu té ut ty at ti to te ot\ntar tof til tur oto tité totu",
+    "m:t": "la tâche / un tapis / la télé / l'été\nla tasse / une moto / la tortue / une tête\nun pilote / le pâté / une porte / une tartine\nje porte / il a jeté / elle évite / tu mérites",
+    "t:t": "Il y a une tortue.\nIl y a une moto dans la rue.\nIl a lâché sa tasse.\nZoé a une petite tortue.\nLa moto de Tony va vite dans la rue.\nIl y a une tache sur la jupe de Véra.\nTom a vu une petite tortue sortir sa tête.\nMa tartine a taché le petit tapis de Martine !",
+    "s:c": "ca co cu ac ic oc car col\ncola comi caro pico cochi cal sac",
+    "m:c": "le café / un sac / le choc / un car\nle canapé / une caméra / l'école / la colle\nune cape / la capuche / une carie / le carré\nune locomotive / elle colorie / tu recules\nil est caché / je calcule / il casse / à côté de",
+    "t:c": "Il a une petite carie.\nElle cache la caméra.\nIl y a une locomotive.\nIl est caché à côté de Léo.\nLe car a reculé, il a cassé la moto.\nIl y a une tache de café sur le canapé de Caroline.\nLucas va à l'école, il a mis sa cape à capuche.",
+    "s:b": "ba bi bu bo bé by be\nbol abé labo bévu balo obé bus\nobu vabo robi tuba obe bal bar",
+    "m:b": "le bus / un bol / le tuba / une bête\nla robe / une biche / une balle / le robot\nune bosse / le bébé / le lavabo / la banane\nabîmé / bizarre / le bas-côté / il évite\nil obéit / je barre / tu baves / il butine",
+    "t:b": "Le bébé bave.\nIl y a une biche.\nLe lavabo est abîmé.\nLola porte une jolie robe.\nBarnabé a cassé le bol de chocolat.\nLe bus évite la biche sur le bas-côté.\nAby a chuté. Elle a une bosse bizarre sur la tête.",
+    "s:d": "de di du do da dy dé\ndor dif diva édu badi radi dora\nbudo vida ardi dame lade orde idé",
+    "m:d": "le dos / un radis / une idée / la dame\nle début / la corde / une balade / le robot\nun dé / le vide / la date / rapide\nil dévore / tu dors / elle déborde / je jardine",
+    "t:d": "La dame se balade dans la rue.\nDany arrache un radis et le dévore.\nElle démarre vite sa moto.\nLéo porte le sac à dos de Véra.\nBarnabé bavarde à l'école.",
+    "s:g": "ga go gu ag ig og ga\ngor gaf gol gal égo déga galo",
+    "m:g": "la gare / un cargo / une gomme / des légumes\nla garderie / une virgule / la bagarre / le zigzag\ngâté / rigolo / je regarde / il galope",
+    "t:g": "Gustave avale un jus de légumes.\nGaspard galope vite sur le cheval.\nZoé regarde un film. Il est rigolo.\nSur le magazine de Véra, il y a un joli cheval.\nIl y a une locomotive dans la gare.",
+    "s:ou": "mou chou jou dou zou pou nou cou gou sou bou vou\npou poule rou route fou foule\nlou louve jou bijou mou mouche",
+    "m:ou": "le fou / la boue / la route / le coude\nle cou / le jour / une mouche / la journée\nune roue / la cour / une moule / ma poupée\nle loup / l'ours / sa moustache / la foule\nje cours / tu roules / elle écoute / il coupe\ntoujours pour tout douze",
+    "t:ou": "Il y a une poule dans la cour de l'école.\nLéo a coupé sa moustache dans la journée.\nPaul a une petite peluche en forme d'ours.\nLa poupée de Lola a une jolie robe mauve.\nLe loup a une boule sur la joue. Il a mal ! Le hibou lui donne un remède : une soupe au chou. Le loup avale tout d'un coup. « Miam, je me régale ! » La boule a disparu, alors il court derrière une poule.\nLe loup court, il loupe une marche, il chute sur une roue ! Il a mal partout et surtout à sa joue. Il hurle : « Au secours ! » Le hibou lui donne un remède. Un bol de soupe au chou. Le loup goulu goûte et il avale tout. « Miam, je me régale ! » Tout d'un coup, il court comme un fou derrière une poule toute rousse. Oh, c'est un filou !",
+    "s:au": "meau sau veau reau cau jau tau\nneau gau chau fau beau pau dau\nmeau chameau beau beauté jau jaune\nfau faute gau gauche teau gâteau",
+    "m:au": "des animaux / l'aube / faux / fausse\nune taupe / mauve / chaud / chaude\nune automobile / pauvre / il applaudit\nune épaule / jaune / elle se sauve\nun bateau / des bateaux / le chapeau / les chapeaux\nle château / les châteaux / un gâteau / des gâteaux\nbeau / beaux / la peau / les peaux",
+    "t:au": "Pauline a un joli chapeau jaune.\nLes animaux se sauvent à côté du château.\nPaul cache un beau gâteau au chocolat et un énorme cadeau.\nLéo part à la fête de Charlie. Il a mis le chapeau rigolo de Pauline, une chaussure jaune et une chaussure mauve ! Il porte aussi un énorme sac à dos.\nLéo va vite ! Le vélo dérape, il bascule. Zut ! Du sac de Léo s'échappe aussitôt, un défilé d'animaux ! Le cadeau de Charlie se casse et le gâteau de Pauline tombe dans l'eau. Léo a mal à l'épaule. Assis sur le côté du caniveau, il se lève et ramasse ses peluches puis saute sur le vélo et roule dans la rue.",
+    "s:h": "ha ho hu hi hé ah oh\nhop hur his hari héli hopi habi",
+    "m:h": "du thé / la hache / de l'huile / un haricot\nle véhicule / une habitude / un hélicoptère / l'hôpital\nun habit / une hutte / un homme / un hamac\ntu hurles / il habite / habile / dehors",
+    "t:h": "Papa est un héros.\nIl y a un hélicoptère.\nHugo habite une jolie hutte.\nHarry a une hache. Hélène hurle.\nIl hisse l'homme malade sur un hamac.\nDehors, dans la rue, il y a le véhicule de ma mamie.",
+    "s:on": "lon fon ron non von jon mon bon ton gon ron son\npom pompe chon cochon bon bonjour\nson ourson lon melon con conte",
+    "m:on": "le pont / un bonbon / un bouton / le ballon\nle fond / un mouton / une réponse / un tonton\ndu savon / la colombe / un combat / une bombe\nje tombe / tu réponds / elle pond / nous avons\nonze rond bon long\nton mon son donc dont",
+    "t:on": "J'adore les bonbons au melon.\nLa poule a pondu tout au fond de la cour.\nMon tonton arrive avec un joli ballon marron.\nNous avons un mouton, une poule, un cochon et une vache.\n« Pompon ! On joue au ballon ? », dit Manon. Son cochon ne répond pas. « Pompon, si tu joues au ballon je te donne un bonbon ! » Le cochon est tout ronchon. Il tourne le dos à Manon. Le tonton de Manon rigole : « Tu ne dompteras pas ton cochon ! »",
+    "s:oi": "toi roi poi moi coi boi foi\ndoi loi noi voir choir noir toir\nboi boite voi voile roir miroir\npoi poireau toi toiture soir bonsoir",
+    "m:oi": "le toit / du bois / le mois / une noix\nla joie / une voix / le soir / le doigt\nla voile / la boite / la poire / l'étoile\nune soirée / une toile / un poireau / une boisson\nle dortoir / le poisson / mon mouchoir / l'histoire\nma voiture / la patinoire / l'armoire / le miroir\nil voit / elle s'assoit / je coiffe / tu bois\nboire voir pouvoir avoir",
+    "t:oi": "Ma voiture est noire.\nIl a soif, il boit un jus de poire.\nLola est malade. Elle boit une soupe de poireaux.\nLe soir, je lis une histoire à Benoît dans son lit.\nÉloi s'assoit sur le capot de la voiture pour voir la nuit étoilée.\nLe petit roi Benoît court vite le long du couloir, il a soif ! Il lève un doigt et dit à son fidèle Éloi : - Donne-moi à boire ! Vite, un jus de poire ! - Oui, mon roi ! dit Éloi. Les amis se regardent et ils rigolent. Le roi boit son jus. Debout, à côté du miroir, il déclare : - Éloi, il y a du noir sur ma joue, donne-moi mon mouchoir ! - Oui, mon roi ! dit Éloi. Éloi va à l'armoire et récupère le mouchoir mauve du roi.",
+    "s:an": "fan chan san man ran nan van\nlan landau chan chanson jam jambon\nban ruban man maman lam lampe",
+    "m:an": "le chant / le divan / mon pantalon\nle banc / la hanche / la cantine\nun gant / le fantôme / ton manteau\nma tante / une fanfare / une amande\nje chante / il danse / elle mange\navant sans devant\nla lampe / du jambon / le tambour\nune ampoule / l'ambulance\nil rampe / je campe / tu tamponnes",
+    "t:an": "Lola chante et Léo danse.\nMon manteau est resté devant la cantine.\nDorian mange du jambon avec des petits pois et des carottes.\nMa tante part avec ma maman dans l'ambulance.",
+    "s:en": "len fen pen sen ren ven men\nmen piment den dentiste pen pendule\nren parent tem tempête ten content",
+    "m:en": "le vent / une dent / mon menton\nl'enfant / la jument / une pendule\nun dentiste / le piment / des parents\nlent ensuite encore\nje défends / tu attends / elle entend\nune tempête / un empire / le temps\nun emballage / la température / ensemble\nil est embarrassé / il empêche / elle s'emporte\nil rampe / je campe / tu emportes",
+    "t:en": "Il y a une tempête dehors, il y a beaucoup de vent.\nJe campe avec mes parents et la toile de tente.\nLola attend son tour pour le dentiste.\nAujourd'hui samedi, il y a une fête à l'école. Dans la cantine, tous les élèves répètent des chants. Dorian joue du tambour et Valentine chante un solo. Ils ont enfilé de beaux costumes avec des pantalons jaunes et des cardigans mauves avec des rubans rouges sur les manches. Dehors, on entend des rafales de vent violent. C'est la tempête ! Tous les parents arrivent dans la salle en courant.",
+    "s:ai": "lai rei bet gai fai mai fei\nlet poulet fai faire vei veine\ngai gaité tê têtu vet navet",
+    "m:ai": "la fête / une tête / la forêt\ndes crêpes / une fenêtre / il pêche\ndu lait / la laine / une semaine\nl'air épais gai\nil aime / je laisse / elle se tait\nla reine / la neige / une baleine\nle poulet / un chalet / mon bonnet\nle jouet / un sorbet / un galet\nmais même jamais",
+    "t:ai": "Il y a de la neige dehors ! Vite mes gants et mon bonnet de laine !\nMon père aime les sorbets à la pêche.\nOn mange des crêpes à la confiture de lait pour le goûter.\nJe rêve d'avoir ce jouet pour ma fête.\nLa mamie de Ludo emmène ses seize petits-enfants dans le chalet d'une jolie forêt pendant une semaine lors des vacances de Noël. Dehors, il y a beaucoup de vent. Ludo dit : « On met son bonnet de laine et on enfile ses gants fourrés. » Ils sortent tous les jours et font d'étonnantes balades en forêt. En fin de journée, ils dégustent des madeleines et un bon chocolat chaud. Le soir, Lola lit une histoire sur les farfadets.",
+    "s:er": "lez / vous roulez / ler / parler / ser / danser\nnez / vous venez / per / couper / ter / chanter",
+    "m:er": "le panier / un métier / du papier\ndes pompiers / le dîner / un cahier\nle premier / un boucher / le maraicher\njanvier / février / un voilier\nle nez / un rez-de-chaussée\nchez / assez / vous courez\nvous allez / vous mangez / vous achetez",
+    "t:er": "Vous achetez des légumes chez le maraicher.\nVous allez dessiner un joli voilier sur vos cahiers de poésie.\nEn janvier, vous allez danser au bal des pompiers.\nLola a perdu son panier chez le boucher.\nLes écoliers écoutent Léontine. Elle parle du métier de pompier. Elle dit : « Vous savez, les pompiers sont des héros ! Mon père s'est cassé la jambe et le nez en tombant du toit en janvier dernier. J'ai fait le 18 pour les appeler. Ils sont vite arrivés et ils l'ont emmené à l'hôpital des Pommiers. »",
+    "s:fr": "fri africaine trè trèfle dra drapeau\npré préparer vre livre cra cratère",
+    "m:fr": "des fruits / un grelot / un cri / l'abricot / des frites\nun drap / le crapaud / une croix / mon frère / un truc\nl'ogre / la brebis / une vitre / le groupe / une prune\nde la grenadine / l'arbre / la droite / un crabe\nde l'accrobranche / le crocodile / une grenade / du bricolage\navril froid gris drôle triste\npropre gros trop très près\nil ouvre / je grelotte / tu prépares / ils frappent / elle gronde",
+    "t:fr": "Freddy donne à son petit frère un abricot et du lait froid.\nTu as promis d'être sage aujourd'hui à l'école !\nLa brebis broute à l'ombre d'un grand arbre.\nCe gros tigre a une grosse griffe abîmée.\nLa tortue est toute triste, elle trotte trop vite et trébuche.\nJ'ai cru voir une crotte de crocodile.\nMartin est maladroit. Il a cassé le cadre.\nDu givre recouvre le pré ce matin.",
+    "s:fl": "flu éraflure clo cloche flè flèche\nbli obligé gle ongle pla aplatir",
+    "m:fl": "une clé / un clou / un bloc / une flûte / une règle\nla pluie / ma classe / le sable / une table / une cloche\nun flocon / un parapluie / le flacon / une planche / l'ongle\nune plume / une glace / les triplés / une plage / un spectacle\nje ronfle / il épluche / elle glisse / il flotte / tu souffles",
+    "t:fl": "Le flutiste souffle dans sa jolie flute.\nRémi admire un sublime temple.\nLola trouve un crabe dans le sable blanc.\nSur la table bleue de la classe, il y a la règle de Clément.\nClotilde réclame les clés de la salle de spectacle.\nMa mamie épluche les légumes sur la planche en bois.\nFlic, flac, floc, la pluie est de retour !\nIls se baladent sur la plage avec une glace à la fraise.\nClotilde est triste, elle a perdu son cartable bleu. Dedans, il y avait sa jolie flûte et un beau et grand livre. Dans ce livre, un dragon rouge rigolait avec un crocodile vert à plumes avec des griffes noires. Une drôle d'histoire ! Ouf, Timéo a retrouvé le cartable. Il était sur la table au fond de la classe.",
+    "s:in": "din jardin min gamin tim timbre\nplin tremplin sim simple lin moulin",
+    "m:in": "le matin / un sapin / un lapin / le moulin / un poussin\nun timbre / le chemin / une timbale / un machin / un coussin\nun pépin / le bassin / un câlin / un brin / le chagrin\nle prince / du linge / l'incendie / un lutin / le symbole\nun invité / une invitée / une dinde / des marins / le printemps\nimpossible simple important invisible mince\nil invite / j'imprime / elle grimpe / je rince / vingt",
+    "t:in": "Rémi a un gros chagrin. Il lui faut un câlin.\nLe marin grimpe sur le navire.\nIl y a un petit lapin gris dans le jardin de mes grands-parents.\nJ'ai trouvé un machin rouge sur le chemin.\nC'est une jolie histoire avec vingt lutins et un prince.\nAujourd'hui, c'est le printemps.",
+    "s:ain": "main lendemain lain vilain cain américain\ntein teinture plain plainte prein empreinte",
+    "m:ain": "ma main / la peinture / le frein / un humain / le train\ndu pain / ton copain / un poulain / le bain / un nain\nune ceinture / un daim / des grains / l'empreinte / un écrivain\nle prochain / le refrain / demain / plein / certain\nil peint / elle éteint / je me plains / j'ai faim / maintenant",
+    "t:ain": "Demain, je chante le refrain avec mon copain.\nRomain a peint un poulain à côté d'un daim.\nLe boulanger fait du pain avec des grains de blé.\nIl y a une empreinte de main sur ce papier.\nLe prochain train n'arrivera que demain.\nEn chemin, Robin a plein de trucs à raconter à son ami Martin. Il lui dit : « Mon parrain est chez nous pour trois jours. Samedi matin, il m'a donné une boîte de peinture ! Demain, il m'emmènera voir un poulain et des poussins dans la ferme de Firmin. On prendra le train ! » Mais Martin ne l'écoute pas, car il a très faim. Il dit à Robin : « Je vais acheter un pain au chocolat, enfin une chocolatine. Après on ira dans mon jardin et tu verras mon lapin nain. Il est tout gris. »",
+    "s:oin": "foin poin soin coin moin groin loin",
+    "m:oin": "un coin / du foin / le soin / un poing / un coing\nun témoin / un goinfre / le groin / des points / une pointe\nle shampoing / rejoindre / pointer / se coincer / moindre",
+    "t:oin": "Prends ton stylo pointu et trace un trait à partir de ce point.\nJe cherche à rejoindre la route des Pivoines, c'est encore loin ?\nLe cochon a un petit groin.\nMince j'ai du shampoing partout sur mon visage.\nAssis sur un tas de foin, le cochon cache son groin. Il a pris un coup de poing pour avoir volé tous les coings. Il les a cachés très loin dans un petit coin de la ferme. C'est un goinfre, il a toujours faim ! Son copain le rejoint, il a tout vu, c'est son témoin. Il regarde son groin et il lui donne des soins ! « Il te faut au moins trois points de suture ! » dit son copain.",
     "s:ian": "lian mian fian vian pian tian dian\nlion mion pion vion bion dion\nlien mien rien tien bien vien",
-    "m:ian": "lion pion avion camion viande bien rien chien mien tien\nDamien Julien Adrien Fabien Vivian Marion",
-    "t:ian": "Le chien de Julien a vu le lion. Le camion a filé sur la route. Damien joue du piano. Adrien a mis la viande dans le plat. Il n'y a rien sur la table. Tout va bien ! Fabien a pris l'avion et Marion.",
-
+    "m:ian": "un triangle / ma main / un chien / la peinture / un camion\ndes points / la viande / le train / un frein / le pion\nl'étudiant / du pain / un Indien / une teinte / un lampion\nton copain / un Canadien / un bain / un lien / un vilain\nl'empreinte / une mission / un champion / un poing / du foin\nsouriant / pliant / loin / bien / le tien",
+    "t:ian": "Mon chien a fait une bêtise, il a plein de taches de peinture sur lui.\nDemain, mon copain arrivera avec le train de midi.\nCe Canadien est un véritable champion !\nMince, j'ai oublié de prendre du shampoing pour mon bain.\nC'est une drôle de mission.\nOù va le petit Indien avec de la peinture sur les mains ? Il ne va pas loin ! Il a vu une empreinte près d'un camion ! C'est sûrement celle d'un lion ! Soudain, son chien tient une piste. Il s'échappe et court vite, très vite ! En attendant son chien, parti en mission, le petit Indien joue du triangle dans un coin, c'est sa passion ! Sa maman vient le voir, souriante. Elle a préparé du pain et de la viande pour le repas du soir, et elle a un petit panier avec plein de coings. Le chien du petit Indien revient et dépose sur un tas de foin un bébé lion. Il est mal en point, il lui faut des soins ! Le petit Indien prévient le chef indien, c'est le champion des soins. « Ton lion n'a rien, dit le chef, il a juste très faim ! »",
     "s:eu": "leu feu cheu seu meu reu neu veu jeu peu teu beu deu heu\nœu sœu nœu bœu",
-    "m:eu": "feu jeu peu bleu peur fleur sœur beurre heure œuf\nneveu cheveu nœud jeudi moteur docteur chanteur",
-    "t:eu": "Le neveu de Paulo a vu le feu. Ma sœur a une fleur bleue. Le docteur a mis du beurre sur le pain. Le chanteur a peur du feu. Le moteur du camion fume. Jeudi, ma sœur a fait le nœud de mon ruban.",
-
+    "m:eu": "des fleurs / du beurre / la peur / la couleur / du feu\nle facteur / un voleur / un amoureux / un jeu / un docteur\nl'ordinateur / un coiffeur / une odeur / l'heure / un cheveu\njeudi neuf seul jeune peu\nun nœud / le cœur / ma sœur / un œuf\nun vœu / une œuvre / écœurant / le bœuf",
+    "t:eu": "Mon chien aboie fort. Il a fait peur au facteur.\nMa sœur met un joli nœud bleu dans ses cheveux.\nJ'ai mal au cœur. Je dois consulter un docteur.\nTu as mis trop de beurre sur ce pain, c'est écœurant !\nRémi offre neuf fleurs à sa sœur.\nJeudi, le facteur a apporté un ordinateur à ma sœur. Son ami le jeune coiffeur est là aussi, il lui a donné des fleurs entourées d'un beau nœud bleu en cadeau. Comme il était tard, ma sœur les a invités à déjeuner. Elle a mis à cuire deux œufs sur le feu et a préparé des tartines au beurre frais. Le coiffeur a fait le vœu de prendre son cœur ! Il est amoureux !",
     "s:k": "ka ki ko ku ké kè ke ka ku ki ko ké\nqua qui quo qué què que",
-    "m:k": "kilo képi koala qui que quoi quatre barque casque\nbouquet requin bouquin équipe moustique pique-nique Kévin Monique Quentin",
-    "t:k": "Quentin a vu le requin. Monique a le bouquet de fleurs. Kévin a quatre kilos de pommes. Le koala dort dans l'arbre. Qui a pris le bouquin de Quentin ? Le requin a filé dans l'eau. Vive le pique-nique !",
-
+    "m:k": "le képi / un kangourou / un kimono / un kilogramme\nl'anorak / un koala / un kiosque / le karaté\nune flaque / le phoque / une claque / le quai\nla barque / une banque / un coquin / un requin\nil croque / je me moque / elle me quitte / il panique\nbrusque pourquoi quand Quoi\nune chorale / un chœur / l'orchestre / la chorégraphie",
+    "t:k": "Lola est en kimono sur le quai de la gare.\nLe koala mange du bambou.\nQuentin saute dans les flaques d'eau avec ses jolies bottes jaunes.\nMon père porte un képi vert sur sa tête.\nQuand le koala et le kangourou chantent en chœur, c'est une drôle de chorale.\nLe chef d'orchestre réclame le calme, c'est un grand kangourou en kimono ! Toute la bassecour se tait. Le coq accroche le micro et claironne quatre « Cocorico ! ». Le charivari peut débuter ! Le koala joue de l'harmonica. Le canard joue de l'accordéon. L'okapi remet son képi en criant. Les poules caquètent. Les canes cancanent. Le caïman claque la queue sur le kiosque, et brusquement s'élève le chant de la chorale ! Quel beau tintamarre ! Dans la bassecour, c'est la panique ! Le coq se moque de l'anorak du koala. Le requin le pousse dans une flaque. Le crocodile crie et tambourine. Et sans attendre le retour au calme, il croque le coq ! Finie la comédie, plus aucun bruit …",
     "s:gn": "gna gni gno gnu gne gné gnè gna gnu gni gno gné\nagn ign ogn",
-    "m:gn": "ligne vigne signe peigne gagné agneau baigné\nmontagne campagne champignon araignée mignon baignoire Agnès",
-    "t:gn": "L'agneau va dans la montagne. Romain a gagné le jeu. Maman a pris le peigne. Il y a des champignons dans la campagne. L'araignée monte sur la vigne. Agnès joue dans la baignoire. Le petit agneau a l'air mignon.",
-
+    "m:gn": "la montagne / un champignon / un cygne / la vigne\nune ligne / ta signature / un peigne / une baignoire\nun enseignant / une gagnante / un trognon / le signe\nune châtaigne / un compagnon / un signal / une poignée\nla campagne / mon poignet / l'araignée / un agneau\nun rossignol / une égratignure / une consigne / mignon\nje soigne / elle se cogne / vous soulignez / magnifique\ntu gagnes / il grignote / il m'accompagne / elle s'éloigne",
+    "t:gn": "Je ne gagne jamais rien au loto, c'est trop triste !\nL'agneau s'éloigne du sommet de la montagne.\nAgnès a soigné un rossignol blessé qu'elle a trouvé dans les vignes.\nMon père s'est cassé le poignet en se cognant contre la baignoire.\nLola a ramassé beaucoup de champignons pendant son séjour à la campagne.\nAgnès est en séjour à la campagne, près des montagnes espagnoles avec son ami Paul. Ils aiment beaucoup les promenades. Paul grignote un trognon de pomme sur le chemin. Agnès ramasse des champignons et des châtaignes. Ils traversent une vigne. Une araignée monte sur le poignet d'Agnès qui dit : « Oh ! Regarde Paul comme elle est mignonne ! ». Paul ne l'écoute plus. Au loin, il a vu un rossignol dans la vigne. D'un signe de la main, il montre l'oiseau à Agnès. Ils s'approchent lentement mais le rossignol les entend et s'éloigne très vite.",
     "s:ph": "pha phi pho phu phe phé phè pha phu phi pho phé\nphon phan phin",
-    "m:ph": "phare photo phoque dauphin nénuphar\néléphant alphabet téléphone Sophie Philippe Stéphanie",
-    "t:ph": "Sophie a pris une photo du phare. L'éléphant a vu le dauphin. Philippe a le téléphone de Stéphanie. Le phoque joue dans l'eau. Le dauphin saute sur le nénuphar. Sophie connaît l'alphabet.",
-
+    "m:ph": "un éléphant / une photographie / un phare / ton téléphone\nla phrase / une photocopie / un téléphérique / un phoque\nun dauphin / le pharaon / l'orphelin / une catastrophe\nle triomphe / un trophée / un phacochère / l'alphabet",
+    "t:ph": "Delphine prend une jolie photo d'un éléphant avec son téléphone.\nDans la phrase, il y a deux fautes d'orthographe.\nPhilippe a enregistré le cri du phacochère avec son magnétoscope.\nDaphné fait un triomphe au patinage, elle gagne un trophée.\nC'est la catastrophe, la photocopieuse ne fonctionne plus !\nSophie et Philippe soignent de nombreux animaux dans une ferme en Afrique. Ils ont trouvé un petit éléphant abandonné et orphelin. Sophie le prend dans ses bras. Il est vraiment très mignon ! Aujourd'hui, il fait trop chaud, c'est une catastrophe ! Tous les animaux sont fatigués et ils ont très soif ! Sophie téléphone à son amie Agnès, qui est aide-soignante, pour lui demander de venir l'aider.",
     "s:gj": "ge gi gé gè ge gi gé gè gi ge\nage ige oge uge ange onge",
-    "m:gj": "page cage rouge neige genou gilet girafe orange\nbougie manège magique fromage pigeon mangé Gérard Angèle",
-    "t:gj": "La girafe a mangé l'orange. Gérard a mis le gilet rouge. Il y a de la neige sur la cage. Le manège de Paulo tourne. Maman a pris le fromage. La bougie magique a fondu. Angèle a vu le pigeon sur la page.",
-
+    "m:gj": "la gare / un goéland / ta figure / il est fatigué\nune guitare / ma bague / mes gants / un dragon\nune langue / l'escargot / une virgule / un gâteau\nla fatigue / un guépard / une guirlande / un guidon\nune girafe / il mange / un genou / un pigeon\nl'orange / une gifle / mon visage / des gens\nun plongeoir / une tige / le jonglage / la vengeance\nle garage / la gorge / mes bagages / le langage\nla gymnastique / une gorgée / un gage / il dégage",
+    "t:gj": "Gabin joue très bien de la guitare.\nJ'ai perdu mes gants en faisant mes bagages.\nLucie prépare un gâteau en forme de dragon pour l'anniversaire de Timéo.\nJulie a mal à sa gorge, elle va prendre une gorgée de thé à la guimauve.\nJ'ai pris une gifle sur le visage à cause de cette branche sur le chemin.\nJulien a rangé tout le garage ce matin, il est fatigué.\nGeorges et Gaby sont dans le garage. Gaby sort de sa voiture rouge puis elle range ses bagages dans le coffre. Georges, lui, fait du bricolage : il change les bougies de la voiture. Tout à coup, une guêpe pique Georges sur la figure et son visage se met à gonfler. Il a très mal. Il s'allonge et il gémit de douleur. Gaby appelle le 15. C'est le SAMU ! Les urgentistes arrivent, ils lui font une piqure. Ouf, rien de grave ! Georges sera vite guéri mais il est très fatigué car il a eu vraiment peur aujourd'hui !",
     "s:cs": "ce ci cé cè ce ci cé cè ci ce\nça ço çu ça ço çu",
-    "m:cs": "ce ici glace pouce police leçon maçon citron\ncinéma racine garçon ceinture décembre Lucie Cécile France",
-    "t:cs": "Lucie a une glace au citron. Le garçon va au cinéma. Cécile a appris la leçon. La police a vu le garçon. Ce garçon a une ceinture. Ici, il fait froid en décembre. Le maçon a mal au pouce.",
-
+    "m:cs": "un canard / une corde / un cube / une carte\ndu café / le camion / ton cadeau / un canapé\nl'école / une classe / le docteur / mon oncle\ndu cacao / la caravane / un carton / un cahier\nune cerise / l'océan / le citron / un cygne\nla façade / un garçon / une leçon / le remplaçant\nun glaçon / le policier / une limace / une balançoire\nune cicatrice / la directrice / un accident / les vacances",
+    "t:cs": "Clémence part en vacances en caravane.\nOn a reçu notre nouveau canapé. Il est dans ce camion.\nJe vais prendre une glace avec deux boules : une au citron et une au café.\nLes policiers sont présents. Il y a eu un accident sur la route.\nOn installe une balançoire dans la cour de l'école.\nAvant les vacances, la directrice a mis un remplaçant dans notre classe. Il nous a fait le récit d'une limace nommée Cécile. Elle voulait grimper le long de l'écorce d'un pin pour apercevoir l'océan. Elle s'est lancée un très beau défi. Après de folles aventures bien difficiles, elle a enfin atteint la cime du pin. Puis, elle est redescendue tout doucement pour raconter ses drôles d'aventures à ses amis. Cécile a réussi à atteindre son but grâce à sa volonté. C'est une belle leçon de vie !",
     "s:es": "el er ec es ef et\nmer ver fer sel bel bec sec chef nef",
-    "m:es": "mer fer sel bec sec chef cher avec hiver\nmerci veste escargot perle reste insecte Hervé Michel",
-    "t:es": "Michel va au bord de la mer. Hervé a mis la veste. L'escargot est sur le mur. Le chef a mis du sel. Merci, dit Hervé. Le bec de la poule est noir. Avec Michel, on va à la mer cet hiver.",
-
+    "m:es": "un escargot / un ver / du sel / un bec / un adjectif\nla lecture / l'escrime / la mer / le ciel / un rectangle\ndu caramel / le ciel / un escalier / l'hiver / de l'herbe\nun concert / Le gel / un insecte / un escabeau / la sieste\nma veste / un merle / du miel / les échecs / un perroquet\nle spectacle / un geste / un cerf / un colonel / l'escalade\nl'appel / l'intestin / l'estomac / une personne / le restaurant\nnaturel perdu vert superbe sec\nhier avec directement quel mercredi\nil reste / il verse / elle termine / nous perdons / j'escalade",
+    "t:es": "Le merle attrape le ver avec son bec.\nErnest fait de l'escalade. Il est très habile.\nMercredi, Nadia a reçu un appel très important pour son spectacle.\nHier matin, le perroquet de mon amie s'est échappé.\nRémi verse son chocolat dans son bol préféré. Il est vert.\nUn escargot est tombé dans un gros de sel, il bavait ! D'un coup de bec, le merle en a profité pour l'avaler. Un gros serpent vert s'est jeté sur le merle qui s'est envolé dans le ciel ! Un perroquet est arrivé près de l'escalier, il a sauté sur le serpent et l'a bloqué entre ses griffes acérées. Michel est venu en courant et en dévalant l'escalier. Le serpent a pris la fuite et le perroquet s'est envolé vers sa cage ! Fatigué, Michel s'est assis sur l'herbe.",
     "s:elle": "elle ette erre esse enne\nbelle telle pelle selle mette nette terre verre",
-    "m:elle": "elle belle pelle selle terre verre lettre\nchaussette lunette vaisselle échelle princesse trompette assiette Annette",
-    "t:elle": "Elle a mis la chaussette. La princesse est belle. Annette fait la vaisselle. Il y a de la terre sur la pelle. Le verre est sur la table. Le chat a grimpé sur l'échelle. Annette joue de la trompette.",
-
+    "m:elle": "une pelle / la cachette / une tresse / la terre / l'antenne\nla nouvelle / des toilettes / la maîtresse / un verre / un renne\nla marelle / des miettes / la richesse / une pierre / ma chienne\nune poubelle / une galette / une adresse / le tonnerre / une Indienne\nl'échelle / mes lunettes / la tristesse / la guerre / une assiette\nla vaisselle / une mouette / une caresse / des serres / la fourchette\nj'appelle / elle jette / il m'intéresse / elle déterre / une cachette",
+    "t:elle": "Quelle pierre précieuse préfères-tu ?\nLa maîtresse a de très belles lunettes violettes.\nMa chienne est partie dans sa cachette.\nLola a une nouvelle calculette pour l'école.\nPierre ne retrouve plus les allumettes pour allumer le feu de la cheminée.\nLa petite Émilienne est nouvelle dans le quartier. Devant chez elle, elle joue à la marelle près d'une échelle. Elle est très belle, elle a des tresses et de jolies lunettes violettes. Sa chienne fait sa toilette, puis va vers sa maîtresse pour se faire caresser. Sa petite chatte grise gratte la terre à toute vitesse et déterre une pierre. Puis son père l'appelle : « Émilienne, veux-tu bien m'aider à sortir les poubelles ? »",
     "s:sz": "ase ise ose use ése ouse oise aise\nasa isi oso usu",
-    "m:sz": "rose vase ruse case chose bise\nmaison oiseau cerise valise chemise fraise Lisa",
-    "t:sz": "Lisa a une rose dans le vase. L'oiseau est sur la maison. Maman a mis la chemise dans la valise. Il y a une fraise et une cerise. Quelle jolie chose ! Lisa fait la bise à papa.",
-
+    "m:sz": "le poisson / un coussin / du poison / mon cousin / un dessert\nle désert / la Russie / une ruse / une base / une rose\nla case / une prise / la bassine / un bassin / la cuisine\nune caisse / ta maison / une pause / la tasse / un vase\nla classe / la chasse / la musique / le plaisir / la politesse\nla sagesse / mon visage / une saison / des raisins / la fourchette\nil m'embrasse / elle s'embrase / je visse / elle vise / je casse\nil se rase / je classe / elle pose / il ose / il caresse",
+    "t:sz": "Louison, mange ton dessert à la fraise !\nEn déposant la rose dans le vase, tu as cassé la tasse de Suzanne. Zut !\nMes cousins partent à la chasse ce dimanche avec notre grand-père.\nMon voisin russe a rapporté des caisses avec du bon raisin à la maison.\nLe vent caresse doucement mon visage.\nMon cousin Rémi a enfin osé inviter Éloïse au restaurant. Au menu, elle a choisi des saucisses de Toulouse et lui, du poisson à la bordelaise. Au moment du dessert, il lui a demandé : - Veux-tu m'épouser ? - Oui, a répondu Éloïse, en embrassant mon cousin. Puis, il lui a offert une rose rouge avec un joli vase et une bague posée sur un petit coussin rose en forme de cœur. Éloïse est très heureuse, elle est très amoureuse de Rémi.",
     "s:ill": "ill ille aille eille ouille euille\nbille fille paille veille rouille feuille",
-    "m:ill": "fille bille quille paille abeille feuille soleil\npapillon grenouille chenille maillot réveil Camille",
-    "t:ill": "Camille a une bille. La fille a vu le papillon. L'abeille est sur la feuille. La grenouille a sauté dans l'eau. La chenille mange la feuille. Camille a mis le maillot. Le soleil brille.",
-
+    "m:ill": "une fille / un vitrail / une maille / le soleil / la veille\nl'oreille / une bille / un portail / une paille / du fenouil\nle seuil / une bouteille / une feuille / un travail / une grenouille\ndu corail / une bataille / un gorille / un papillon / l'abeille\nun coquillage / une corbeille / l'écureuil / des écailles / une brindille\nun réveil / la grille / une ratatouille / mon fauteuil / une citrouille\nil a la trouille / je fouille / il se réveille / elle travaille / il brille",
+    "t:ill": "Le petit gorille joue dans les feuilles.\nCamille se réveille avec le bruit des cigales dehors.\nLa grenouille saute dans la mare avec joie.\nIl faut penser à fermer le grand portail noir chaque soir.\nL'écureuil grignote une noisette sur la branche de l'arbre.\nDans la mare de Gratouille, il y a de nombreuses grenouilles. « Je vais faire une bonne ratatouille avec de la citrouille et huit grenouilles ! » s'écrie la sorcière. Bien cachées dans la mare, les grenouilles ont la trouille. Mais Gratouille farfouille et trouve les grenouilles. En un rien de temps, dans le petit chaudron noir rempli de crème fraîche, les grenouilles pataugent. - Il faut nous échapper ! déclare une grenouille. Nagez très vite et nous serons sauvées ! - Nagez, nagez, si vous voulez, moi je vais vous manger ! hurle Gratouille. Nos huit grenouilles sont fatiguées mais elles continuent de piétiner. Oh, regardez ! Que se passe-t-il donc ? La crème gonfle … « Nagez, nagez, sœurs grenouilles … très bientôt nous serons sauvées ! » Gratouille est occupée, elle ne voit pas la crème changer. Et, chose étrange, dans le chaudron, la crème battue s'est transformée … en beurre frais ! Mais pas le temps de discuter. Vite, il faut s'échapper ! Il n'y a plus aucune grenouille dans la tambouille de Gratouille. Elles sont toutes parties se réfugier dans le jardin de Martin !",
     "s:y": "ayo ayé oya oyé uya uyé\naya oyo",
-    "m:y": "crayon noyau tuyau rayon voyage moyen\npayer balayer royal Maya Yanis Yvon",
-    "t:y": "Maya a pris le crayon. Yanis part en voyage. Il faut balayer la cuisine. Le tuyau est cassé. Yvon a trouvé le noyau de la cerise. Le palais royal est beau.",
-
+    "m:y": "mon pyjama / un cygne / une syllabe / un cycliste\nun système / un mystère / une bicyclette / un stylo\nun voyage / un moyen / un rayon / mon crayon / un tuyau\nun noyau / des voyelles / les rayures / le yoga / le royaume\nle yaourt / le gruyère / du kayak / l'employé / les yeux\neffrayant effrayante incroyable joyeux joyeuse\nbalayer envoyer payer nettoyer aboyer",
+    "t:y": "Rayan a fait un incroyable voyage en kayak avec son frère.\nLes parents de Maya ont payé à leur fille un superbe voyage à Mayotte.\nLe royaume du roi Guillaume est très grand.\nCe film est bien trop effrayant pour des enfants.\nJe vais envoyer une lettre racontant ma joyeuse aventure à mes amis.\nLe gruyère est mon fromage préféré car il a des trous partout.\nEn classe, nous avons appris ce que sont les voyelles et les consonnes.\nYannick part à Tokyo. Avant le départ, il a envoyé un chèque pour payer son loyer. Il ne va pas s'ennuyer. Il a noté d'incroyables choses à voir. Il paraît que la ville est bruyante, mais ce n'est pas effrayant pour Yannick. Dans l'avion, il joue avec son crayon. Puis, la tête appuyée contre le hublot, il regarde les montagnes éclairées par les rayons du soleil. Il n'a pas mal aux yeux car il a pensé à prendre ses lunettes de soleil. Plus tard, l'hôtesse de l'air lui sert un petit-déjeuner presque royal. Au menu, il y a du café, des galettes de riz, du gruyère, un yaourt à la fraise et une salade de fruits frais avec de la goyave et du litchi. C'est succulent !",
     "s:ti": "tion tion tion\nation ition otion ution",
-    "m:ti": "potion lotion nation ration\naddition natation récréation opération émotion attention",
-    "t:ti": "Attention, la récréation commence ! La sorcière prépare une potion magique. Lucas fait une addition. Le mardi, il y a natation. Quelle émotion !",
-
+    "m:ti": "une invitation / une acrobatie / une opération / une soustraction\nune multiplication / une addition / un martien / la solution\nla correction / une récitation / la récréation / une interrogation\nune définition / la pollution / une invention / un vaisseau-spatial\nune station / une réaction / une potion / la natation\nla patience / des initiales / une réparation / une division\nla télévision / l'autorisation / une punition / le dictionnaire",
+    "t:ti": "Ma sœur attend son cadeau d'anniversaire, elle est impatiente.\nCet acrobate fait de très belles acrobaties.\nSébastien prend des cours de natation à la piscine de sa ville.\nLa sorcière invente une nouvelle potion magique essentielle.\nDonatien fabrique une drôle d'invention à partir de l'ancienne télévision de son père.\nSébastien a reçu une invitation pour voir les péripéties d'un petit martien au cinéma. C'est un dessin animé sensationnel ! En voici le résumé : « Un petit martien quitte sa station sur Mars, dans sa navette spatiale. Il vole en faisant des acrobaties autour de la Terre. Il est impatient de rencontrer cette drôle de planète et sa population. À peine atterri, il rencontre un Égyptien puis un Tahitien. Très vite, il découvre aussi une étrange invention : la télévision. Il aimerait rester plus longtemps pour mieux l'observer mais il manque d'air. Il y a vraiment trop de pollution sur cette planète ! »",
     "s:w": "wa wi wo wé wa wi wo wé",
-    "m:w": "kiwi watt wapiti\nsandwich western Edwige Willy",
-    "t:w": "Edwige mange le sandwich. Le wapiti court dans la forêt. Willy a pris le kiwi. Le kiwi est vert. Edwige aime les films de western.",
-
+    "m:w": "un kiwi / un wagon / un wapiti / un tramway\nle clown / un sandwich / la wifi / un western\nune interview / le bowling / un wombat / un chewing-gum\nle wallaby / du brownie / un chamallow / un cow-boy",
+    "t:w": "Le kiwi est un petit fruit vert plein de vitamines.\nLe clown du cirque fait rire tous les enfants avec son nez rouge.\nLe journaliste prépare une interview du chanteur pour la télévision.\nHugo prépare un sandwich au jambon et au gruyère pour son pique-nique\nNina boit son chocolat chaud avec des petits chamallows dedans.\nDimanche, nous allons jouer au bowling avec toute la famille. Je suis impatiente.\nLe cow-boy traverse le désert avec son cheval noir.\nMon grand-père adore s'installer dans son fauteuil pour regarder un western le samedi soir.\nDans un tramway, William mange son sandwich et ses kiwis. Il est journaliste et voyage beaucoup pour son travail. C'est un grand reporter. Aujourd'hui, il va à Hollywood pour interviewer un clown qui est aussi champion de bowling et qui sait même danser le twist ! Le mois dernier, à Ottawa, au Canada, il a écrit un article sur un wapiti qui est entré dans la ville. En Australie, il a fait un célèbre reportage sur le wallaby qui ressemble à un kangourou et le wombat qui, lui, ressemble à un ours. Il ne s'arrête jamais !",
     "s:x": "ax ex ix ox ux ax ex ix ox ux",
-    "m:x": "taxi boxe saxo axe luxe deux\ntexte index dix six Max Alex",
-    "t:x": "Max a pris le taxi. Alex fait de la boxe. Il y a deux taxis dans la rue. Max joue du saxo. Alex lit le texte. Max a dix ans.",
-
+    "m:x": "une exception / un taxi / un klaxon / un saxophone\nune excuse / la taxe / un texte / l'extrait\nmon index / l'extérieur / une explosion / externe\nune exploration / une excitation / mixte / extrême\nj'explore / tu exploses / elle s'exprime / le Mexique\nle xylophone / un exercice / un exemple / exact\nj'examine / tu exécutes / elle exige / il existe\nsixième soixante six",
+    "t:x": "Xavier prend un taxi.\nPierre doit lire l'exemple de l'exercice numéro six.\nMon frère joue du saxophone et ma sœur du xylophone.\nJe suis le sixième enfant de ma famille.\nMon grand-père va fêter ses soixante-dix ans demain.\nElle s'exprime très bien pour une enfant de seulement six ans.\nIl y a une grave explosion à l'extérieur de l'immeuble.\nJ'examine mon index car je pense avoir une écharde.\nDans la ville de Mexico, la capitale du Mexique, Félix a appris la boxe. Depuis, il pratique tous les jours et fait des exercices avec ses amis, Alexandre et Xavier. Hier, Xavier lui a mis un coup extrêmement violent dans le thorax et sur la main. Il ne l'a pas fait exprès ! Félix a manqué d'oxygène et il s'est cassé l'index. Le médecin a dû l'examiner et a demandé des explications. Xavier lui a fait des excuses même s'il était vexé. D'habitude, Félix a d'excellents réflexes et il n'existe personne d'aussi fort que lui ! Mais là, Xavier y est allé un peu fort !",
     "s:un": "lun fun chun sun mun run nun vun jun pun tun cun bun dun hun\num",
-    "m:un": "un brun lundi aucun chacun parfum\nemprunter commun Verdun Melun",
-    "t:un": "Lundi, Léa a un parfum. Chacun a un crayon brun. Aucun lapin n'est dans le jardin. Max emprunte un livre. Il y a un chat brun sur le mur."
+    "m:un": "la jungle / une synthèse / commun / aucun / un lumbago\nlundi / quelqu'un / un lynx / du thym / brun\ndu parfum / le tympan / humble / olympique / le larynx\nun symbole / le pharynx / une cymbale / chacun / sympathique",
+    "t:un": "Ma mamie porte un doux parfum.\nAu zoo, Bruno a vu un lynx.\nJ'ai très mal au larynx. Je vais me boire une tisane au thym.\nDans la chambre de Flora, c'est une véritable jungle !\nLola a une peluche toute douce, c'est un ours brun.\nLucas joue des cymbales dans l'orchestre du collège.\nMon frère n'a aucun souvenir de son accident de voiture.\nLundi soir, Colin a entendu un concert de cymbales. Mardi, il est allé au Jardin des Plantes. Il y a humé du thym, mais il n'aime pas trop : son parfum n'est pas commun ! Jeudi, il a vu une exposition sur le corps humain et a compris comment fonctionnaient le pharynx, le larynx et les tympans. Vendredi, il est allé au zoo et il a aperçu un lynx et un ours brun, chacun assis dans leur coin. Samedi, il a vu un reportage sur la jungle à la Géode. Mais aujourd'hui, il a un lumbago, il reste à la maison ! Il a emprunté un livre sur les Nymphéas de Claude Monet."
   };
 
   /* Données */
@@ -2629,11 +2583,16 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     String(t).split(/\n/).forEach(function (ln) {
       var bar = ln.indexOf("/") >= 0, tk = ln.replace(/\//g, " / ").trim().split(/\s+/).filter(Boolean), cut = true;
       if (!tk.some(function (w) { return w !== "/"; })) return;
+      var pre = "", first = words.length;
       tk.forEach(function (w) {
         if (w === "/") { cut = true; return; }
+        /* ponctuation isolée (« fâche ! », « - Oui », « : ») : collée au mot voisin, jamais comptée comme un mot */
+        if (/^[?!:;»….,]+$/.test(w) && words.length > first) { words[words.length - 1] += "\u00a0" + w; return; }
+        if (/^[«\-–—]+$/.test(w)) { pre += w + "\u00a0"; return; }
         if (bar && !cut) join[words.length - 1] = true;
-        words.push(w); cut = false;
+        words.push(pre + w); pre = ""; cut = false;
       });
+      if (words.length === first) return;
       breaks[words.length - 1] = true;
     });
     return { words: words, breaks: breaks, join: join };
