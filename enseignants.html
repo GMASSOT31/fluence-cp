@@ -639,6 +639,23 @@ body.tab-classe .calc-switch{display:none}
 /* ===== Fluences d’un élève regroupées (07/12/2026) ===== */
 .pb-flulast{display:block;margin:2px 0 6px;color:#5d6778;font-size:.86rem}
 .pb-fluask p{margin:6px 0;font-weight:600}.pb-fluask .pb-recdec{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ===== Accueil de Pédagogie (lot 1 du chantier Pédagogie, 07/12/2026) ===== */
+.peda-home h2{margin:4px 0 14px;font:700 1.5rem Fredoka,Figtree,sans-serif}.peda-home h2 small{font:600 .9rem Figtree,sans-serif;color:#6b7385;margin-left:8px}
+.peda-doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.peda-door{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px;border-radius:18px;border:2px solid #d9cff8;background:#fff;color:#1b2433;text-align:left;cursor:pointer;min-height:150px}
+.peda-door:hover,.peda-door:focus-visible{border-color:#5b3fd0;box-shadow:0 0 0 4px #5b3fd022}
+.peda-door .pd-ico{font-size:2rem;line-height:1}.peda-door strong{font:700 1.25rem Fredoka,Figtree,sans-serif}.peda-door small{font-size:.92rem;font-weight:500;color:#5d6778}
+.peda-more{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.peda-back{display:flex;align-items:center;gap:12px;margin:0 0 10px}.peda-back strong{font:700 1.2rem Fredoka,Figtree,sans-serif}
+body[data-peda="home"] #pedaBack,body[data-peda="home"] #progressionPicker,body[data-peda="home"] #readingActivities,body[data-peda="home"] #readingScope{display:none!important}
+body[data-peda="contenu"] #pedaHome,body[data-peda="contenu"] #progressionPicker,body[data-peda="sub"] #pedaHome,body[data-peda="sub"] #progressionPicker,body[data-peda="sub"] #readingActivities{display:none!important}
+body[data-peda="contenu"] #exoDefaultsPanel,body[data-peda="sub"] #exoDefaultsPanel{display:none!important}
+body[data-peda="contenu"] #readingActivities>summary{display:none}
+.sound-chip[draggable="true"]{cursor:grab}.sound-chip.dragging{opacity:.45}.sound-chip.drop{border-color:#5b3fd0;box-shadow:0 0 0 4px #5b3fd033}
+.sound-chip.locked{background:#eef6f0;border-color:#cfe6d6}
+body[data-peda="sub"] #readingScope{display:none!important}
+[data-section="reglages"][data-sub]{scroll-margin-top:76px}
 </style></head><body><main><header class="hero">    <div class="zoo-hero">
       <div class="zoo-hero-copy">
         <span class="zoo-kicker">✦ LE GRAND JEU DE LA LECTURE ✦</span>
@@ -700,6 +717,15 @@ body.tab-classe .calc-switch{display:none}
   <div id="students" class="content-list"></div>
  </section>
  <section class="panel feature-card progress-card" id="listenSettings" data-section="ecouter"><h2>À écouter</h2><p class="muted">Lectures enregistrées par les élèves pour leur médaille 🏅. Le son reste sur la tablette où l’élève a lu (son numéro 📱 est indiqué) : sur cette tablette, élève connecté, touchez « 🎧 Mon maître(sse) écoute » sur sa mission, tapez votre mot de passe, puis écoutez et notez.</p><div id="recordingsList"></div><h3>Lectures validées récemment</h3><div id="validatedRecordings"></div></section>
+<div id="pedaBack" class="peda-back" data-section="reglages"><button type="button" class="secondary" id="pedaHomeBtn">← Pédagogie</button><strong id="pedaWhere"></strong></div>
+<section id="pedaHome" class="peda-home" data-section="reglages">
+ <h2>🎓 Pédagogie <small>Lecture · tout s’enregistre automatiquement</small></h2>
+ <div class="peda-doors">
+  <button type="button" class="peda-door" id="doorContenu"><span class="pd-ico" aria-hidden="true">📚</span><strong>Contenu des exercices</strong><small>Ce que l’élève entend, écrit, lit et comprend, pour chaque son.</small></button>
+  <button type="button" class="peda-door" data-sub-btn="sons"><span class="pd-ico" aria-hidden="true">🔤</span><strong>Progression des sons</strong><small>L’ordre des sons, en ajouter, en retirer.</small></button>
+ </div>
+ <div class="peda-more"><button type="button" class="secondary" data-sub-btn="obj">🎯 Objectifs de fluence</button><button type="button" class="secondary" data-sub-btn="eval">🏅 Médailles</button></div>
+</section>
 <details id="progressionPicker" class="pedagogy-picker exercise-picker" data-section="reglages"><summary>Progression et réussite</summary><div class="sub-picker set-pick" data-section="reglages" role="group" aria-label="Progression et réussite"><button type="button" data-sub-btn="obj"><span class="sp-ico">🎯</span><strong>Critère de réussite Fluence</strong><small>Vitesse à atteindre, passage au son suivant</small></button><button type="button" data-sub-btn="sons"><span class="sp-ico">🔤</span><strong>Progression des phonèmes</strong><small>L’ordre de la progression</small></button><button type="button" data-sub-btn="eval"><span class="sp-ico">🏅</span><strong>Explication des médailles</strong><small>Lecture enregistrée par l’élève</small></button></div></details>
 <details id="readingActivities" class="pedagogy-picker exercise-picker" data-section="reglages">
   <summary>Les activités</summary>
@@ -757,7 +783,7 @@ body.tab-classe .calc-switch{display:none}
 <section class="panel feature-card peda-card" data-section="reglages" id="listenExoPanel" data-sub="exoecoute"><div class="section-head"><div class="section-icon">👂</div><div><h2>Modifier l’exercice d’écoute</h2><p class="muted">Une voix dit une syllabe ou un mot : l’élève touche comment il s’écrit. Choisissez ce que la voix doit dire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="lxSave" role="status"></p><label for="lxSound">Son</label><select id="lxSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="lxItems">Syllabes ou sons à écouter <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="lxItems" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="lxWords">Mots à écouter <span class="muted">(dernière série du son, à partir de « r »)</span></label><textarea id="lxWords" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Les propositions de l’élève sont fabriquées automatiquement à partir de chaque élément. Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetListenExo">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série d’écoute</h3><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Questions <input type="number" id="lxQ" min="3" max="20" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="lxErr" min="0" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="lxPasses" min="1" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="lxCoins" min="0" max="50" style="width:80px"></label></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="dicteePanel" data-sub="dictee"><div class="section-head"><div class="section-icon">✏️</div><div><h2>Modifier l’exercice de dictée</h2><p class="muted">L’élève entend un son, une syllabe ou un mot et l’écrit avec des lettres à toucher. Choisissez ce qu’il doit écrire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="dicteeSave" role="status"></p><label for="dicteeSound">Son</label><select id="dicteeSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="dicteeSyl">Syllabes ou sons à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeSyl" rows="3" placeholder="ex. la li lo lu" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="dicteeWords">Mots à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeWords" rows="3" placeholder="ex. lune lire" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetDictee">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série de dictée</h3><p class="muted">Une série compte au moins 8 questions en tout (syllabes + mots). Si la liste d’un son est plus courte, certaines questions reviennent dans un autre ordre.</p><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Syllabes <input type="number" id="dicSylN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Mots <input type="number" id="dicWordN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="dicErr" min="0" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="dicPasses" min="1" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="dicCoins" min="0" max="50" style="width:80px"></label></div></section>
 <p class="muted" data-section="reglages" id="readingScope">Ces réglages s’appliquent à vos classes qui utilisent vos réglages personnels.</p>
-<section class="panel feature-card peda-card" data-section="reglages" id="soundOrderPanel" data-sub="sons"><div class="section-head"><div class="section-icon">🔤</div><div><h2>Progression des phonèmes</h2><p class="muted">Les changements s’appliquent à vos classes qui utilisent vos réglages. Une classe avec une copie des réglages de l’admin garde cette copie. Le phonème retiré est grisé. Pour déplacer un phonème, il doit être encore inédit pour vos élèves.</p></div></div><p class="save-state" id="soundSave" role="status"></p><div id="soundOrderList" class="sound-chips" role="listbox" aria-label="Ordre des sons"></div><div class="chip-tools" id="soundTools" hidden><span id="soundToolsLabel"></span><span id="soundOrderFeedback" role="status"></span><button type="button" class="secondary" id="soundUp">◀ Avancer</button><button type="button" class="secondary" id="soundDown">Reculer ▶</button><button type="button" class="secondary danger-soft" id="soundRemove">Retirer</button></div><div class="row sound-add"><input id="newSound" placeholder="Nouveau son (ex. oi)" maxlength="24"><button type="button" id="addSound">Ajouter</button><button type="button" class="secondary" id="resetSounds">Ordre d’origine</button></div></section>
+<section class="panel feature-card peda-card" data-section="reglages" id="soundOrderPanel" data-sub="sons"><div class="section-head"><div class="section-icon">🔤</div><div><h2>Progression des sons</h2><p class="muted">Faites glisser un son à sa nouvelle place, ou touchez-le puis utilisez ◀ ▶. 🔒 : un de vos élèves l’a déjà commencé, sa place est protégée. Un son retiré est grisé. Les changements s’appliquent à vos classes qui utilisent vos réglages.</p></div></div><p class="save-state" id="soundSave" role="status"></p><div id="soundOrderList" class="sound-chips" role="listbox" aria-label="Ordre des sons"></div><div class="chip-tools" id="soundTools" hidden><span id="soundToolsLabel"></span><span id="soundOrderFeedback" role="status"></span><button type="button" class="secondary" id="soundUp">◀ Avancer</button><button type="button" class="secondary" id="soundDown">Reculer ▶</button><button type="button" class="secondary danger-soft" id="soundRemove">Retirer</button></div><div class="row sound-add"><input id="newSound" placeholder="Nouveau son (ex. oi)" maxlength="24"><button type="button" id="addSound">Ajouter</button><button type="button" class="secondary" id="resetSounds">Ordre d’origine</button></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="evalPanel" data-sub="eval">
   <div class="section-head"><div class="section-icon">🏅</div><div><h2>Explication des médailles</h2><p class="muted">Les entraînements font avancer la mission. Seules les lectures que vous validez alimentent le suivi de fluence.</p></div></div>
   <div class="rec-warn" id="recWarn">
@@ -1104,7 +1130,18 @@ function renderSoundOrder(){
  const box=$("soundOrderList");box.replaceChildren();
  cfgSounds.forEach((sound,i)=>{
   const selected=sound.id===selSound,c=document.createElement("button");
-  c.type="button";c.className="sound-chip"+(selected?" selected":"")+(sound.retired?" retired":"");
+  const locked=!!(workedSounds&&workedSounds.has(sound.id));
+  c.type="button";c.className="sound-chip"+(selected?" selected":"")+(sound.retired?" retired":"")+(locked?" locked":"");
+  c.dataset.id=sound.id;
+  if(locked){c.title="Un de vos élèves a déjà commencé ce son : sa place est protégée";c.append(document.createTextNode("🔒 "));}
+  else if(!sound.retired){
+   c.draggable=true;
+   c.addEventListener("dragstart",e=>{dragSound=sound.id;c.classList.add("dragging");e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",sound.id)}catch(err){}});
+   c.addEventListener("dragend",()=>{dragSound=null;c.classList.remove("dragging");box.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"))});
+  }
+  c.addEventListener("dragover",e=>{if(dragSound&&dragSound!==sound.id){e.preventDefault();c.classList.add("drop")}});
+  c.addEventListener("dragleave",()=>c.classList.remove("drop"));
+  c.addEventListener("drop",e=>{e.preventDefault();c.classList.remove("drop");if(dragSound&&dragSound!==sound.id)moveSound(dragSound,sound.id)});
   c.setAttribute("role","option");c.setAttribute("aria-selected",String(selected));
   const n=document.createElement("span");n.className="chip-n";n.textContent=i+1;
   c.append(n,document.createTextNode(sound.label+(sound.retired?" · Retiré":"")));
@@ -1144,6 +1181,25 @@ async function checkSoundMove(action){
   if(rev===soundEditRevision)action(worked);
  }catch(error){$("soundOrderFeedback").textContent="Impossible de vérifier les activités des élèves. Réessayez.";}
  finally{checkingSoundOrder=false;renderSoundOrder();}
+}
+/* Sons déjà commencés par un élève (cadenas), relus à l’ouverture de « Progression des sons » */
+var workedSounds=null,dragSound=null,workedLoading=false;
+async function loadWorkedSounds(){
+ if(workedLoading||!currentUser)return;
+ workedLoading=true;
+ try{workedSounds=await workedSoundOrder();renderSoundOrder();}catch(error){}finally{workedLoading=false;}
+}
+/* Glisser un son sur un autre : il prend sa place ; tous les sons qui changent de rang doivent être encore inédits pour les élèves */
+function moveSound(fromId,toId){
+ checkSoundMove(worked=>{
+  workedSounds=worked;
+  const i=cfgSounds.findIndex(s=>s.id===fromId),j=cfgSounds.findIndex(s=>s.id===toId);
+  if(i<0||j<0||i===j)return;
+  const span=cfgSounds.slice(Math.min(i,j),Math.max(i,j)+1);
+  if(span.some(s=>s.retired)){$("soundOrderFeedback").textContent="Un son retiré se trouve entre les deux : déplacez le son en plusieurs fois.";$("soundTools").hidden=false;return;}
+  if(span.some(s=>worked.has(s.id))){selSound=fromId;renderSoundOrder();$("soundOrderFeedback").textContent="Position protégée : un élève a déjà commencé un des sons entre ces deux places (🔒).";return;}
+  const [moved]=cfgSounds.splice(i,1);cfgSounds.splice(j,0,moved);selSound=fromId;soundOrderChanged();
+ });
 }
 function swap(d){
  const id=selSound;
@@ -1659,7 +1715,15 @@ function showTab(tab){
  const navTab=tab==="eleves"?(classTabBtn()||{dataset:{}}).dataset.tab:(NAV_OF[tab]||tab);
  document.querySelectorAll(".teacher-nav [data-tab]").forEach(el=>el.classList.toggle("active",el.dataset.tab===navTab));
  if(tab==="reglages"){
+  /* Accueil de Pédagogie (07/12/2026) : portes « Contenu des exercices » / « Progression des sons », puis une vue à la fois avec « ← Pédagogie » */
+  const sub=activeSubs.reglages,isSub=["obj","sons","eval"].includes(sub),view=isSub?"sub":sub||pedaContenu?"contenu":"home";
+  document.body.dataset.peda=view;
+  if(isSub)$("progressionPicker").open=true;
+  if(view==="contenu")$("readingActivities").open=true;
+  $("pedaWhere").textContent=view==="contenu"?"📚 Contenu des exercices":sub==="sons"?"🔤 Progression des sons":sub==="obj"?"🎯 Objectifs de fluence":sub==="eval"?"🏅 Médailles":"";
+  if(sub==="sons")loadWorkedSounds();
   const exercise=document.querySelector('[data-section="reglages"][data-sub="'+activeSubs.reglages+'"]');
+  if(pedaScroll&&exercise){pedaScroll=false;setTimeout(()=>exercise.scrollIntoView({behavior:"smooth",block:"start"}),60);}
   if(exercise&&exercise.refreshPreview)exercise.refreshPreview();
   $("comprPreviewAdmin").hidden=currentRole!=="admin";
  }
@@ -1669,6 +1733,10 @@ function showTab(tab){
  if(tab==="reglages"&&activeSubs.reglages==="comprehension"&&currentRole==="admin"&&currentUser&&window.ZooComprAdmin)window.ZooComprAdmin.open(client,$("comprEditorBody"),cfgSounds,currentUser.id);
  if(tab==="ecouter")renderRecordings();if(tab==="ameliorations"&&currentUser)markRepliesSeen();if(tab==="general"&&activeSubs.general==="boutique"&&currentUser)loadPendingRewards();if(tab==="general"&&activeSubs.general==="messons"&&currentRole==="admin"&&window.ZooMesSons)ZooMesSons.open(client,$("mesSonsBox"));
 }
+var pedaContenu=false,pedaScroll=false;
+$("doorContenu").onclick=()=>{pedaContenu=true;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
+$("pedaHomeBtn").onclick=()=>{pedaContenu=false;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
+$("readingActivities").addEventListener("click",e=>{if(e.target.closest("[data-sub-btn]"))pedaScroll=true},true);
 $("progressionPicker").addEventListener("toggle",()=>{
  if(!$("progressionPicker").open&&["obj","sons","eval"].includes(activeSubs.reglages)){
   activeSubs.reglages=null;
