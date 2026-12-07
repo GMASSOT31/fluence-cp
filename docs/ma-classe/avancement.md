@@ -2,7 +2,8 @@
 
 **État au 03/12/2026 (Claude).** `main` au commit `62e5cdc` (#424). Tout ce qui suit est en ligne et vérifié sur zoodelecture.fr. À lire avec `CLAUDE.md` (§0 et §6). Code : `pedagogie.js` (v56, Lecture), `calcul/enseignant.js` (v41, Calcul), `enseignants.html` (pont `ZooPedaCtx`).
 
-## Tour de contrôle : avancement des lots (cahier des charges : `audit-ux.md`)
+## Tour de contrôle : avancement des lots (cahier des charges validé par Gabriel le 07/12/2026 : [`audit-ux.md`](audit-ux.md), captures et maquettes dans `audit-ux/`)
+Gabriel a demandé de tout mettre en œuvre et de publier chaque lot sans redemander (07/12/2026) ; aucune modification de base prévue.
 - **Lot 1, plein écran (07/12)** : premier prénom à 250 px au lieu de 461 (ordinateur), 488 au lieu de 584 (téléphone) ; la classe et « À faire aujourd’hui » tiennent sur un écran 1366 × 768. CSS en fin de `<style>` d’enseignants.html (`body.tab-classe`, `@media(min-width:901px)`).
 - Lots 2 à 7 : à faire, dans l’ordre 2, 3, 6, 5, 4, 7.
 
