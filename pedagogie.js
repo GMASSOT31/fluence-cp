@@ -69,7 +69,7 @@
         return r.sound === id && r.k === k && !r.void && !r.short && !(Number(r.fraud) > 0) && (r.src === "adj" || (Number(r.mclm) || 0) >= thr[k]);
       });
     }
-    var valid = {}, readDone = {};
+    var valid = {}, readDone = {}, next = null;
     order.forEach(function (x, i) {
       var id = x.id, c = !!cert[id], inL = !skipL[id];
       var L = !inL || c || hit(p.listen, id, lp + (ir >= 0 && i >= ir ? 1 : 0)), W = !inL || c || hit(p.dictee, id, dp);
@@ -80,6 +80,8 @@
       if (kinds.length && R) readDone[id] = true;
       var Cd = !(kinds.length && X.comprHas && X.comprHas(id, ids, comprCat)) || (!single && c) || hit(p.compr, id, 1);
       if (L && W && P && R && Cd) valid[id] = true;
+      /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de la mission */
+      else if (!next) next = { id: id, act: !P ? "P" : !L ? "L" : !W ? "W" : !R ? "R" : "C" };
     });
     var nValid = ids.filter(function (id) { return valid[id]; }).length, nRead = Object.keys(readDone).length;
     var curIdx = order.findIndex(function (x) {
@@ -135,7 +137,7 @@
     var canRec = !!cur && !curSent && res.some(function (r) { return r.sound === cur.id && r.src === "train" && !r.void && !r.short && !(Number(r.fraud) > 0) && !(p.readOnce || {})[r.sound + ":" + r.k] && thr[r.k] && (Number(r.mclm) || 0) >= thr[r.k]; });
     var flu = res.filter(function (r) { return !r.void && !r.short && !(Number(r.fraud) > 0) && r.src !== "adj" && r.src !== "train" && Number(r.mclm) > 0; })
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
-    return { s: s, row: row || null, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
+    return { s: s, row: row || null, next: next, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asg: currentAssignment(s.id), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
@@ -311,9 +313,9 @@
     state.focus = null;
     var criteria = {};
     var alerts = todo(rows, criteria);
-    c.append(matrix(rows, criteria));
+    c.append(matrix(rows, criteria), alerts);
     if (state.cls && C.renderVocabularyAssignment) c.append(classCorpus(state.cls));
-    c.append(alerts, rhythm(rows));
+    c.append(rhythm(rows));
   }
 
   /* Nom d’élève cliquable : ouvre son détail sous sa ligne */
@@ -503,24 +505,89 @@
   var FILTERS = [["all", "Tous les élèves"], ["late", "En difficulté"], ["ahead", "En avance"], ["idle", "Pas venus"], ["allo", "Apprennent le français"],
     ["a-gift", "Cadeaux à remettre"], ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
   function keep(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive) || (f === "allo" && r.allo); }
+  /* Carte d'un élève (tour de contrôle, lot 2 du 07/12/2026) : où il en est, et la chose la plus importante qui l'attend */
+  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends" };
+  function whereText(r) {
+    if (trackOf(r.s.id) === "gs") return "Parcours GS · les lettres";
+    if (r.idle === null) return "Pas encore commencé";
+    if (!r.next) return "Tous les sons validés 🎉";
+    return "son « " + soundName(r.next.id) + " » · " + ACT[r.next.act];
+  }
+  function topConf(r) {
+    var best = null;
+    Object.keys(r.conf).forEach(function (k) { var pk = pairKey(k), v = Number(r.conf[k]) || 0; if (pk && v >= 2 && (!best || v > best.n)) best = { pk: pk, n: v }; });
+    return best;
+  }
+  /* alertes d'un élève, de la plus urgente à la moins urgente : [classe, texte, précision] */
+  function kidAlerts(r) {
+    var a = [], cf = topConf(r);
+    if (r.recs) a.push(["rec", "🎧 lecture à écouter" + (r.recTabs.length ? " · tablette " + r.recTabs.join(", ") : ""), "Une lecture enregistrée attend votre écoute"]);
+    if (r.blocked && !r.inactive) a.push(["block", "⚠️ bloqué sur « " + soundName(r.cur.id) + " »", "Beaucoup d’erreurs, ou plusieurs lectures sans réussite"]);
+    if (r.fluChecks.length || r.legacyFlu) a.push(["flu", "⚡ fluence à mesurer", "Une lecture d’une minute est à mesurer ou à vérifier"]);
+    if (r.gifts.length) a.push(["gift", "🎁 " + plur(r.gifts.length, "cadeau à remettre", "cadeaux à remettre"), "Acheté dans la boutique du Zoo"]);
+    if (cf) a.push(["conf", "🔀 confond " + cf.pk, cf.n + " fois"]);
+    if (r.asg && !asgState(r.asg, r.remed).ok) a.push(["asg", "🎯 exercice donné à faire", asgLabel(r.asg)]);
+    if (r.inactive) a.push(["idle", "💤 " + (r.idle === null ? "jamais venu" : "pas venu depuis " + r.idle + " jours"), ""]);
+    else if (r.late && !r.blocked) a.push(["late", "🐢 en retard sur la classe", LATE + " sons de retard ou plus sur l’élève du milieu de la classe"]);
+    return a;
+  }
+  /* « à voir d'abord » : en difficulté, puis un geste attend l'enseignant (écouter, mesurer, remettre), puis un besoin repéré (confusion, exercice donné), puis pas venus, puis les autres */
+  function kidRank(r) {
+    var has = function (list) { return (r.alerts || []).some(function (x) { return list.indexOf(x[0]) >= 0; }); };
+    return r.color === "red" ? 0 : has(["rec", "flu", "gift"]) ? 1 : has(["conf", "asg"]) ? 2 : r.inactive ? 3 : r.color === "yellow" ? 4 : 5;
+  }
+  /* « À aider » : besoin pédagogique (en difficulté, confusion repérée, exercice donné pas encore réussi) */
+  function needsHelp(r) { return r.color === "red" || (r.alerts || []).some(function (x) { return x[0] === "conf" || x[0] === "asg"; }); }
+  var QUICK = [["all", "Tous"], ["help", "À aider"], ["live", "Sur le Zoo"], ["idle", "Pas venus"]];
+  function sortPref(v) {
+    try { if (v) localStorage.setItem("zoo_classe_tri", v); return localStorage.getItem("zoo_classe_tri") === "az" ? "az" : "first"; } catch (e) { return v || "first"; }
+  }
   function matrix(rows, criteria) {
     var sec = section("🧒 Les élèves · " + rows.length, null);
     sec.classList.add("pb-students");
-    function matches(r, f) { return keep(r, f) || (criteria[f] && criteria[f].has(r)); }
-    studentFilter(sec, rows, FILTERS, state.filter, matches, function (value) { state.filter = value; paint(); });
+    rows.forEach(function (r) { r.alerts = kidAlerts(r); });
+    function matches(r, f) { return f === "help" ? needsHelp(r) : f === "live" ? online(r) : keep(r, f) || (criteria[f] && criteria[f].has(r)); }
+    var bar = mk("div", "pb-quick"), chips = mk("div", "pb-chips"), more = mk("select", "pb-more"), sort = mk("button", "pb-sort"); sort.type = "button";
+    more.setAttribute("aria-label", "Autres filtres");
+    function setFilter(v) { state.filter = v; paint(); }
+    QUICK.forEach(function (f) {
+      var b = mk("button", "pb-chip"); b.type = "button"; b.dataset.f = f[0]; b.onclick = function () { setFilter(f[0]); }; chips.append(b);
+    });
+    more.onchange = function () { if (more.value) setFilter(more.value); };
+    sort.onclick = function () { sortPref(sortPref() === "az" ? "first" : "az"); paint(); };
+    bar.append(chips, more, sort);
     var list = mk("div", "pb-kids");
     LIVE.rows = rows; LIVE.ids = rows.map(function (r) { return r.s.id; });
     function paint() {
       list.replaceChildren();
+      var quick = QUICK.some(function (f) { return f[0] === state.filter; });
+      Array.prototype.forEach.call(chips.children, function (b, i) {
+        var f = QUICK[i]; b.textContent = f[1] + " " + rows.filter(function (r) { return matches(r, f[0]); }).length;
+        b.classList.toggle("on", state.filter === f[0]); b.setAttribute("aria-pressed", String(state.filter === f[0]));
+      });
+      more.replaceChildren(new Option("Autres filtres…", ""));
+      FILTERS.forEach(function (f) {
+        if (f[0] === "all" || f[0] === "idle") return;
+        more.append(new Option(f[1] + " (" + rows.filter(function (r) { return matches(r, f[0]); }).length + ")", f[0]));
+      });
+      more.value = quick ? "" : state.filter; more.classList.toggle("on", !quick);
+      var az = sortPref() === "az";
+      sort.textContent = az ? "Tri : A → Z" : "Tri : à voir d’abord"; sort.title = "Changer l’ordre des élèves";
       var shown = rows.filter(function (r) { return matches(r, state.filter); });
-      var rank = { red: 0, yellow: 1, green: 2, idle: 3 };
-      shown.sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); });
+      shown.sort(function (a, b) { return (az ? 0 : kidRank(a) - kidRank(b)) || String(a.s.nickname).localeCompare(b.s.nickname); });
       if (!shown.length) list.append(mk("p", "muted", "Aucun élève dans ce filtre."));
       var dots = { red: "🔴", yellow: "🟡", green: "🟢", idle: "⚪" };
       shown.forEach(function (r) {
         var b = mk("button", "pb-kid c-" + r.color); b.type = "button"; b.title = "Voir la fiche de " + r.s.nickname;
-        b.append(mk("span", "pb-dot", dots[r.color]), mk("span", "pb-kname", r.s.nickname));
-        if (trackOf(r.s.id) === "gs") { var tg = mk("span", "pb-gs", "GS"); tg.title = "Parcours de lecture : GS (les lettres)"; b.append(tg); }
+        var top = mk("span", "pb-ktop"); top.append(mk("span", "pb-dot", dots[r.color]), mk("span", "pb-kname", r.s.nickname));
+        if (trackOf(r.s.id) === "gs") { var tg = mk("span", "pb-gs", "GS"); tg.title = "Parcours de lecture : GS (les lettres)"; top.append(tg); }
+        b.append(top, mk("span", "pb-kwhere", whereText(r)));
+        if (r.alerts.length) {
+          var al = mk("span", "pb-kalert k-" + r.alerts[0][0], r.alerts[0][1]);
+          al.title = r.alerts.map(function (x) { return x[1] + (x[2] ? " (" + x[2] + ")" : ""); }).join("\n");
+          if (r.alerts.length > 1) al.append(mk("b", "pb-kplus", "+" + (r.alerts.length - 1)));
+          b.append(al);
+        }
         r.liveShown = online(r);
         if (r.liveShown) { b.classList.add("is-live"); b.append(liveChip(r, true)); }
         b.onclick = function () { openDetail(r.s.id); };
@@ -528,8 +595,9 @@
       });
     }
     state.paint = paint;
-    var legend = mk("p", "muted pb-legend", "🔴 en difficulté (bloqué, ou " + LATE + " sons de retard sur l’élève du milieu de la classe) · 🟡 avance normalement · 🟢 en avance de " + AHEAD + " sons ou plus · ⚪ pas venu depuis " + INACTIVE_DAYS + " jours · 📱 en bleu : sur le Zoo en ce moment (mis à jour chaque minute)");
-    sec.append(list, legend);
+    var legend = mk("details", "pb-legend"); legend.append(mk("summary", "muted", "Que veulent dire les couleurs ?"),
+      mk("p", "muted", "🔴 en difficulté (bloqué, ou " + LATE + " sons de retard sur l’élève du milieu de la classe) · 🟡 avance normalement · 🟢 en avance de " + AHEAD + " sons ou plus · ⚪ pas venu depuis " + INACTIVE_DAYS + " jours · 📱 en bleu : sur le Zoo en ce moment (mis à jour chaque minute). Sous le prénom : la prochaine étape de sa mission, puis ce qui vous attend pour lui."));
+    sec.append(bar, list, legend);
     var bulk = trackBulk(rows);
     if (bulk) sec.append(bulk);
     paint();

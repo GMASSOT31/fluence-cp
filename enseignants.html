@@ -542,6 +542,24 @@ body.tab-classe #pedaPanel>.section-head,body.tab-classe #calcProgress>.section-
  .pb-head .pb-acts{display:flex}
 }
 @media(max-width:900px){body.tab-classe .peda-board,body.tab-classe #calcProgress{padding:8px}body.tab-classe .peda-board{border:0;background:transparent}}
+
+/* ===== Cartes d’élèves de Ma classe (lot 2 du 07/12/2026) : prénom, prochaine étape, alerte principale ; filtres rapides ===== */
+.pb-quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px}.pb-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pb-chip,.pb-sort{padding:7px 12px;min-height:38px;border-radius:999px;border:1.5px solid #d9cff8;background:#fff;color:#1b2433;font-weight:750;font-size:.9rem;cursor:pointer}
+.pb-chip.on{background:#5b3fd0;border-color:#5b3fd0;color:#fff}
+.pb-quick .pb-more{width:auto;min-height:38px;padding:6px 28px 6px 10px;border-radius:999px;border:1.5px solid #d9cff8;font-size:.88rem;font-weight:650;color:#5d6778;background-color:#fff;margin:0}
+.pb-quick .pb-more.on{border-color:#5b3fd0;color:#1b2433;font-weight:800}
+.pb-sort{margin-left:auto;border-color:transparent;background:transparent;color:#5d6778;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.pb-kids{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.pb-kid{flex-direction:column;align-items:stretch;gap:4px;padding:10px 12px;min-width:0}
+.pb-ktop{display:flex;align-items:center;gap:8px;min-width:0;font-size:1.02rem}
+.pb-kwhere{font-weight:600;font-size:.84rem;color:#5d6778;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-kalert{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:8px;font-size:.8rem;font-weight:750;line-height:1.25;background:#fff3d6;color:#6b4700}
+.pb-kalert.k-block,.pb-kalert.k-late{background:#fde8ea;color:#a52239}.pb-kalert.k-idle{background:#eef0f5;color:#5d6778}.pb-kalert.k-rec,.pb-kalert.k-flu{background:#ece7fb;color:#4a2fb0}
+.pb-kplus{margin-left:auto;padding:0 6px;border-radius:999px;background:#ffffffb3;font-size:.74rem}
+details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-size:.84rem}details.pb-legend p{margin:4px 0 0;font-size:.84rem}
+@media(max-width:700px){.pb-kids{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pb-kid{padding:8px 9px}.pb-kalert{font-size:.74rem}#pedaPanel,#calcProgress{min-width:0}.pb-students,.pb-quick{min-width:0;max-width:100%}.pb-chips{flex-wrap:nowrap;gap:3px;width:100%;min-width:0}.pb-quick .pb-chips .pb-chip{flex:1 1 auto;min-width:0;padding:6px 3px!important;min-height:36px;font-size:.74rem!important;letter-spacing:-.01em;white-space:nowrap}.pb-quick .pb-more{flex:1 1 0;min-width:0;min-height:36px;font-size:.8rem}.pb-sort{margin-left:0;padding:6px 4px;min-height:36px;font-size:.8rem;white-space:nowrap}}
+@media(max-width:380px){.pb-kwhere{font-size:.78rem}}
 </style></head><body><main><header class="hero">    <div class="zoo-hero">
       <div class="zoo-hero-copy">
         <span class="zoo-kicker">✦ LE GRAND JEU DE LA LECTURE ✦</span>
@@ -765,7 +783,7 @@ body.tab-classe #pedaPanel>.section-head,body.tab-classe #calcProgress>.section-
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=9"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=58"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=9"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=59"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
