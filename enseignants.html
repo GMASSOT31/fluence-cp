@@ -601,6 +601,21 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
 @media(min-width:901px){.pb-fbar{position:sticky;top:60px;z-index:15;box-shadow:0 6px 14px -10px #1b243355}}
 @media(min-width:1000px){.pb-fcols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.pb-fcol .pb-ftop{grid-template-columns:minmax(0,1fr)}.pb-fcol .pb-fweb{max-width:420px;margin:0 auto;width:100%}}
 @media(max-width:700px){.pb-grid .pb-glab{display:none}.pb-grid td{width:44px}.pb-fbar .pb-fhead h3{font-size:1.2rem}}
+
+/* ===== Vues de Ma classe et « Grand groupe » (lot 5 du 07/12/2026) ===== */
+.pb-views{display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap}
+.pb-view{padding:8px 14px;min-height:40px;border-radius:12px;border:1.5px solid #d9cff8;background:#fff;color:#1b2433;font-weight:750;cursor:pointer}
+.pb-view.on{background:#1b2433;border-color:#1b2433;color:#fff}
+.pb-gcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.pb-gcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px;border-radius:14px;border:1.5px solid #e3e7ef;background:#fff}
+.pb-gcard strong{font:700 1.08rem Fredoka,Figtree,sans-serif}.pb-gcard p{margin:0;font-size:.9rem;color:#454d5e}.pb-gcard button.primary{margin-top:4px}
+.pb-gbars{display:grid;gap:6px;max-width:640px;margin-bottom:10px}
+.pb-gbar{display:grid;grid-template-columns:120px minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:.92rem}
+.pb-gbar b{text-align:right;font-variant-numeric:tabular-nums}
+.pb-gtrack{position:relative;height:14px;border-radius:99px;background:#eef0f5;overflow:hidden}.pb-gtrack i{display:block;height:100%;border-radius:99px;background:#5b3fd0}
+.pb-gtrack u{position:absolute;left:66.666%;top:0;bottom:0;width:2px;background:#2e9b6a}
+.pb-gbar.low .pb-gtrack i{background:#d64545}.pb-gbar.low span,.pb-gbar.low b{color:#a52239;font-weight:800}
+@media(max-width:600px){.pb-view{flex:1 1 0;padding:8px 4px;font-size:.88rem}.pb-gbar{grid-template-columns:96px minmax(0,1fr) 46px;gap:6px}}
 </style></head><body><main><header class="hero">    <div class="zoo-hero">
       <div class="zoo-hero-copy">
         <span class="zoo-kicker">✦ LE GRAND JEU DE LA LECTURE ✦</span>
@@ -824,7 +839,7 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=9"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=61"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=9"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=62"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -1511,6 +1526,8 @@ window.ZooReadingRun=(sound,kind,onResult)=>window.ZooExercisePreview("zoo-conne
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
 window.ZooPedaCtx=()=>({refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
+/* Ma classe › Grand groupe : montrer un exercice au tableau (aperçu sans compte élève, rien n’est enregistré) */
+window.ZooShowExercise=(type,sound)=>window.ZooExercisePreview("zoo-connecte.html",{type,sound,kind:"s",settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}});
 window.ZooExercisePreview=function(path,payload,onResult){
  const dialog=document.createElement("dialog"), header=document.createElement("div"), close=document.createElement("button"), frame=document.createElement("iframe");
  dialog.className="exercise-preview";dialog.setAttribute("aria-label","Aperçu de l’exercice");
