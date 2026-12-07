@@ -163,7 +163,17 @@ const stats = {
   claudeCodeLocal: claudeStats(),
   /* saisi à la main : conversations de conception, d'audit et de test menées sur claude.ai (hors Claude Code) */
   claudeAiConversations: { count: Number(process.env.CLAUDE_AI_CONVERSATIONS) || 6, label: "au moins 6 conversations de conception, audit et test sur claude.ai".replace("6", String(Number(process.env.CLAUDE_AI_CONVERSATIONS) || 6)) },
+  /* saisi à la main : le travail se fait presque entièrement dans des sessions en ligne (claude.ai/code), qui ne laissent
+     aucun fichier sur l'ordinateur. sessions = compté dans la liste des sessions du projet (mesuré le 07/12/2026) ;
+     prompts = ESTIMATION : chaque mise en ligne demande au moins une demande et un accord de fusion, plus les réponses
+     aux questions à choix, les retours d'essai et les corrections (environ 3,5 messages par mise en ligne). */
+  claudeCloud: (() => {
+    const sessionsCount = Number(process.env.CLAUDE_CLOUD_SESSIONS) || 31, perPr = Number(process.env.PROMPTS_PER_PR) || 3.5;
+    const prs = Number(git("rev-list", "--count", "--merges", "HEAD").trim()), mid = Math.round(prs * perPr / 100) * 100;
+    return { sessions: sessionsCount, estimatedPrompts: mid, estimatedPromptsLow: Math.round(prs * 2.5 / 100) * 100, estimatedPromptsHigh: Math.round(prs * 4.5 / 100) * 100, messagesPerMerge: perPr };
+  })(),
   method: {
+    prompts: "Demandes à Claude : estimation, environ 3,5 messages par mise en ligne (demande, réponses aux questions, retours d’essai, accord de publication). Sessions en ligne : comptées dans la liste des sessions du projet.",
     estimatedHours: "Commits regroupés en plages de travail : nouvelle plage après 45 minutes sans commit, 15 minutes ajoutées par plage.",
     claudeHours: "Messages regroupés en plages : nouvelle plage après 30 minutes sans message, 2 minutes ajoutées par plage.",
     scope: "Sessions Claude Code de cet ordinateur uniquement : chiffres minimum. Aucun texte de conversation n’est enregistré."

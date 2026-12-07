@@ -1,25 +1,25 @@
 {
- "generatedAt": "2026-12-07T17:21:12.219Z",
+ "generatedAt": "2026-12-07T17:35:29.274Z",
  "git": {
   "firstCommit": "2026-10-19",
   "lastCommit": "2026-12-07",
-  "commits": 862,
+  "commits": 864,
   "mergedPullRequests": 348,
   "activeDays": 38,
-  "linesAdded": 189824,
-  "linesDeleted": 12069,
+  "linesAdded": 190323,
+  "linesDeleted": 12074,
   "linesOfCode": {
-   "html": 20070,
-   "js": 12080,
+   "html": 20111,
+   "js": 12214,
    "sql": 4938,
    "py": 1377,
    "css": 879
   },
-  "linesOfCodeTotal": 39344,
+  "linesOfCodeTotal": 39519,
   "sqlFiles": 71,
   "migrations": 68,
-  "estimatedHours": 123.6,
-  "workSessions": 111,
+  "estimatedHours": 124,
+  "workSessions": 112,
   "commitsPerWeek": [
    {
     "week": "2026-10-19",
@@ -51,7 +51,7 @@
    },
    {
     "week": "2026-12-07",
-    "commits": 40
+    "commits": 42
    }
   ],
   "commitsPerHour": [
@@ -72,7 +72,7 @@
    39,
    41,
    39,
-   35,
+   37,
    25,
    34,
    32,
@@ -119,18 +119,18 @@
   "found": true,
   "projectFolders": 1,
   "sessions": 1,
-  "prompts": 3,
-  "userWords": 1752,
-  "claudeReplies": 13,
-  "claudeWords": 673,
-  "toolCalls": 58,
+  "prompts": 5,
+  "userWords": 1796,
+  "claudeReplies": 18,
+  "claudeWords": 1229,
+  "toolCalls": 76,
   "tokens": {
-   "input": 96,
-   "output": 75288,
-   "cacheRead": 11782954,
-   "cacheWrite": 368862
+   "input": 137,
+   "output": 98366,
+   "cacheRead": 18876129,
+   "cacheWrite": 421623
   },
-  "estimatedActiveHours": 0.5,
+  "estimatedActiveHours": 0.7,
   "activeSessions": 2,
   "firstActivity": "2026-12-07",
   "lastActivity": "2026-12-07"
@@ -139,7 +139,15 @@
   "count": 6,
   "label": "au moins 6 conversations de conception, audit et test sur claude.ai"
  },
+ "claudeCloud": {
+  "sessions": 31,
+  "estimatedPrompts": 1200,
+  "estimatedPromptsLow": 900,
+  "estimatedPromptsHigh": 1600,
+  "messagesPerMerge": 3.5
+ },
  "method": {
+  "prompts": "Demandes à Claude : estimation, environ 3,5 messages par mise en ligne (demande, réponses aux questions, retours d’essai, accord de publication). Sessions en ligne : comptées dans la liste des sessions du projet.",
   "estimatedHours": "Commits regroupés en plages de travail : nouvelle plage après 45 minutes sans commit, 15 minutes ajoutées par plage.",
   "claudeHours": "Messages regroupés en plages : nouvelle plage après 30 minutes sans message, 2 minutes ajoutées par plage.",
   "scope": "Sessions Claude Code de cet ordinateur uniquement : chiffres minimum. Aucun texte de conversation n’est enregistré."

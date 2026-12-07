@@ -47,7 +47,7 @@
   }
 
   function build(S) {
-    var g = S.git || {}, c = S.claudeCodeLocal || {}, ai = S.claudeAiConversations || {}, M = S.method || {}, loc = g.linesOfCode || {};
+    var g = S.git || {}, c = S.claudeCodeLocal || {}, cl = S.claudeCloud || {}, ai = S.claudeAiConversations || {}, M = S.method || {}, loc = g.linesOfCode || {};
     var weeks = Array.isArray(g.commitsPerWeek) ? g.commitsPerWeek : [], page = mk("div", "bp-page");
     /* 1. en-tête */
     var head = mk("header", "bp-head");
@@ -61,7 +61,7 @@
      [nb(Math.round(g.estimatedHours)) + " h", "heures de travail", "estimé", true],
      [nb(g.commits), "modifications enregistrées", "« commits »"],
      [nb(g.linesOfCodeTotal), "lignes de code", "dans le site aujourd’hui"],
-     [nb(c.prompts), "demandes envoyées à Claude", "« prompts », chiffre minimum"]].forEach(function (t) {
+     cl.estimatedPrompts ? ["≈ " + nb(cl.estimatedPrompts), "demandes envoyées à Claude", "estimé", true] : [nb(c.prompts), "demandes envoyées à Claude", "« prompts », chiffre minimum"]].forEach(function (t) {
       var d = mk("div", "bp-tile" + (t[3] ? " est" : "")); d.append(mk("strong", null, t[0]), mk("span", null, t[1]), mk("small", null, t[2])); tiles.append(d);
     });
     page.append(tiles);
@@ -93,14 +93,14 @@
     ].forEach(function (t) { ul.append(mk("li", null, t)); });
     say.append(ul);
     var extra = mk("p", "bp-note");
-    extra.textContent = "Travail mené avec l’assistant Claude : " + nb(c.sessions) + " session" + (c.sessions > 1 ? "s" : "") + " Claude Code comptée" + (c.sessions > 1 ? "s" : "") + " (" + nb(c.prompts) + " demandes, " + nb(c.toolCalls) + " actions de l’assistant, environ " + nb(c.estimatedActiveHours) + " h actives, estimé)" + (ai.label ? ", et " + ai.label : "") + ".";
+    extra.textContent = cl.estimatedPrompts ? "Travail mené avec l’assistant Claude : " + nb(cl.sessions) + " sessions de travail en ligne (mesuré), entre " + nb(cl.estimatedPromptsLow) + " et " + nb(cl.estimatedPromptsHigh) + " demandes écrites (estimé)" + (ai.label ? ", et " + ai.label : "") + "." : "Travail mené avec l’assistant Claude : " + nb(c.sessions) + " session" + (c.sessions > 1 ? "s" : "") + " Claude Code comptée" + (c.sessions > 1 ? "s" : "") + " (" + nb(c.prompts) + " demandes, " + nb(c.toolCalls) + " actions de l’assistant, environ " + nb(c.estimatedActiveHours) + " h actives, estimé)" + (ai.label ? ", et " + ai.label : "") + ".";
     say.append(extra); page.append(say);
     /* 7. pied de page : méthode */
     var foot = mk("footer", "bp-foot");
     foot.append(mk("strong", null, "Méthode de calcul"));
     ["Chiffres au " + day(S.generatedAt) + ", lus dans l’historique du projet (Git) et dans les sessions Claude Code.",
      "Heures estimées, autres chiffres mesurés. " + (M.estimatedHours || ""),
-     "Sessions Claude Code de cet ordinateur uniquement, chiffres minimum. Aucun texte de conversation n’est enregistré, seulement des compteurs."
+     (M.prompts ? M.prompts + " " : "") + "Sessions Claude Code de cet ordinateur uniquement, chiffres minimum. Aucun texte de conversation n’est enregistré, seulement des compteurs."
     ].forEach(function (t) { foot.append(mk("p", null, t)); });
     page.append(foot);
     return page;
