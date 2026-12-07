@@ -8,7 +8,8 @@ Gabriel a demandé de tout mettre en œuvre et de publier chaque lot sans redema
 - **Lot 2, cartes qui disent quoi (07/12)** : `kidAlerts`, `kidRank`, `needsHelp`, `whereText`, `r.next` (pedagogie.js v59) ; Lecture seulement (le Calcul garde sa liste jusqu’au lot 7). La prochaine étape suit les règles du « son validé » : un élève certifié sur les syllabes seules se voit proposer les mots et le texte du même son.
 - **Lot 3, « Maintenant » (07/12)** : `nowPanel`, `tabletPicks`, `liveWhat` (pedagogie.js v60) ; `LIVE_VIEW` → `progress.liveAct` (zoo-connecte.html, aucune migration : JSON libre). Une tablette qui garde l’ancienne page du Zoo n’envoie pas l’écran : « sur le Zoo de Lecture » s’affiche à la place. Le Zoo de Calcul n’envoie pas son écran (il faudrait modifier `student_here`).
 - **Lot 6, fiche resserrée (07/12)** : `.pb-fbar`, `.pb-fcols`, `soundGrid` (pedagogie.js v61) ; fiche 1 860 → 1 583 px sur ordinateur, « Donner un exercice » toujours visible. Les onglets Lecture / Calcul de la fiche viendront avec le lot 7.
-- Lots 5, 4, 7 : à faire, dans cet ordre.
+- **Lot 5, « Grand groupe » (07/12)** : `groupView`, `showOnBoard`, `VIEWS` (pedagogie.js v62), `window.ZooShowExercise` (enseignants.html). Seuils `GRP_ERR` = 30 %, `GRP_MIN` = 6 réponses, à ajuster selon les retours de Gabriel.
+- Lots 4, 7 : à faire, dans cet ordre.
 
 ## Fait du 01 au 03/12/2026
 

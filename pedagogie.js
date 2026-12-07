@@ -316,6 +316,15 @@
     var r = state.focus && rows.find(function (x) { return x.s.id === state.focus; });
     if (r) { c.append(studentView(r, rows)); return; }
     state.focus = null;
+    /* vues de la classe (lots 4 et 5 du 07/12/2026) : Pilotage (par défaut), Grand groupe */
+    var tabs = mk("div", "pb-views"); tabs.setAttribute("role", "tablist");
+    VIEWS.forEach(function (v) {
+      var b = mk("button", "pb-view" + ((state.view || "pilot") === v[0] ? " on" : ""), v[1]); b.type = "button"; b.title = v[2];
+      b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String((state.view || "pilot") === v[0]));
+      b.onclick = function () { state.view = v[0]; draw(); }; tabs.append(b);
+    });
+    c.append(tabs);
+    if (state.view === "groupe") { state.paint = null; c.append(groupView(rows)); return; }
     var criteria = {};
     var alerts = todo(rows, criteria);
     /* tour de contrôle (lot 3 du 07/12/2026) : la liste, puis « Maintenant » (colonne de droite sur grand écran), puis le reste */
@@ -328,6 +337,74 @@
     var paintList = state.paint;
     state.paint = function () { paintList(); nowPanel(side, rows); };
     nowPanel(side, rows);
+  }
+
+  var VIEWS = [["pilot", "🧭 Pilotage", "Qui fait quoi, à qui donner la tablette"], ["groupe", "👥 Grand groupe", "Ce qu’il faut revoir avec toute la classe"]];
+  /* « Grand groupe » : le son, la confusion et la compétence à revoir avec toute la classe, d'après les réponses des élèves */
+  var GRP_ERR = 30, GRP_MIN = 6;
+  function showOnBoard(label, type, sound) {
+    var b = mk("button", "primary", "▶️ " + label); b.type = "button"; b.title = "Ouvre l’exercice ici, sans compte élève, pour le montrer à la classe. Rien n’est enregistré.";
+    b.onclick = function () { if (window.ZooShowExercise) window.ZooShowExercise(type, sound); };
+    return b;
+  }
+  function groupView(rows) {
+    var w = mk("div", "pb-group"), act = rows.filter(function (r) { return !r.inactive && trackOf(r.s.id) !== "gs"; });
+    function card(sec, title, text, list, btn) {
+      var c = mk("div", "pb-gcard"); c.append(mk("strong", null, title), mk("p", null, text));
+      if (list && list.length) c.append(nameBtns(list));
+      if (btn) c.append(btn);
+      sec.append(c);
+    }
+    /* 1. sons les plus ratés : élèves avec au moins GRP_MIN réponses et GRP_ERR % d'erreurs sur ce son */
+    var AK = { p: ["J’entends", "phono"], l: ["J’écoute", "exoecoute"], w: ["J’écris", "dictee"], c: ["Je comprends", "exoecoute"] }, bySound = {};
+    act.forEach(function (r) {
+      var snd = (r.p.stats && r.p.stats.snd) || {};
+      Object.keys(snd).forEach(function (id) {
+        var ok = 0, ko = 0, per = {};
+        Object.keys(AK).forEach(function (a) { var v = snd[id][a]; if (Array.isArray(v)) { ok += Number(v[0]) || 0; ko += Number(v[1]) || 0; per[a] = Number(v[1]) || 0; } });
+        if (ok + ko < GRP_MIN) return;
+        var e = bySound[id] || (bySound[id] = { n: 0, bad: [], per: {} }); e.n++;
+        if (ko * 100 / (ok + ko) >= GRP_ERR) { e.bad.push(r); Object.keys(per).forEach(function (a) { e.per[a] = (e.per[a] || 0) + per[a]; }); }
+      });
+    });
+    var order = soundsOrder().map(function (x) { return x.id; });
+    var s1 = section("🔤 Sons à revoir", "au moins " + GRP_ERR + " % d’erreurs");
+    var worst = Object.keys(bySound).filter(function (id) { return bySound[id].bad.length >= 2 && order.indexOf(id) >= 0; })
+      .sort(function (a, b) { return bySound[b].bad.length - bySound[a].bad.length || order.indexOf(a) - order.indexOf(b); }).slice(0, 3);
+    var g1 = mk("div", "pb-gcards"); s1.append(g1);
+    worst.forEach(function (id) {
+      var e = bySound[id], top = Object.keys(e.per).sort(function (a, b) { return e.per[b] - e.per[a]; })[0] || "l";
+      card(g1, "Son « " + soundName(id) + " »", plur(e.bad.length, "élève", "élèves") + " sur " + e.n + " en difficulté, surtout à « " + AK[top][0] + " ».", e.bad,
+        showOnBoard("Montrer « " + AK[top === "c" ? "l" : top][0] + " » au tableau", AK[top][1], id));
+    });
+    if (!worst.length) g1.append(mk("p", "muted", "Aucun son ne pose de difficulté à plusieurs élèves pour le moment."));
+    /* 2. confusions les plus répandues */
+    var conf = {};
+    act.forEach(function (r) { studentConf(r).forEach(function (c) { var e = conf[c[0]] || (conf[c[0]] = { who: [], total: 0 }); e.who.push(r); e.total += c[1]; }); });
+    var s2 = section("🔀 Confusions à travailler", "au moins 2 fois par élève"), g2 = mk("div", "pb-gcards"); s2.append(g2);
+    var pairs = Object.keys(conf).filter(function (k) { return conf[k].who.length >= 2; }).sort(function (a, b) { return conf[b].who.length - conf[a].who.length || conf[b].total - conf[a].total; }).slice(0, 3);
+    pairs.forEach(function (k) {
+      var e = conf[k], pr = k.split(" / ");
+      card(g2, "« " + pr[0] + " » et « " + pr[1] + " »", plur(e.who.length, "élève les confond", "élèves les confondent") + " (" + e.total + " erreurs en tout).", e.who,
+        showOnBoard("Tuiles « " + pr[0] + " / " + pr[1] + " » au tableau", "tiles", pr[0] + "|" + pr[1]));
+    });
+    if (!pairs.length) g2.append(mk("p", "muted", "Aucune confusion partagée par plusieurs élèves pour le moment."));
+    /* 3. compétences de la classe, en % de l'attendu à cette date (mêmes chiffres que la toile) */
+    var s3 = section("📊 Compétences de la classe", "100 % = attendu à cette date"), bars = mk("div", "pb-gbars"), now = Date.now(), sum = {};
+    act.forEach(function (r) { axes(r, now).list.forEach(function (a) { if (a.v === null || a.v === undefined) return; var e = sum[a.k] || (sum[a.k] = { name: a.name, t: 0, n: 0, low: [] }); e.t += Math.min(150, a.v); e.n++; if (a.v < 60) e.low.push(r); }); });
+    var keys = Object.keys(sum).filter(function (k) { return sum[k].n >= 2; }), low = keys.slice().sort(function (a, b) { return sum[a].t / sum[a].n - sum[b].t / sum[b].n; })[0];
+    keys.forEach(function (k) {
+      var e = sum[k], v = Math.round(e.t / e.n), row = mk("div", "pb-gbar" + (k === low ? " low" : "")), tr = mk("div", "pb-gtrack"), fill = mk("i");
+      fill.style.width = Math.min(100, v * 100 / 150) + "%"; tr.append(fill, mk("u"));
+      row.append(mk("span", null, e.name), tr, mk("b", null, v + " %"));
+      bars.append(row);
+    });
+    if (keys.length) {
+      s3.append(bars);
+      if (sum[low].low.length) { var lw = mk("div", "pb-gcard"); lw.append(mk("strong", null, "La plus fragile : " + sum[low].name), mk("p", null, plur(sum[low].low.length, "élève est", "élèves sont") + " sous 60 % de l’attendu."), nameBtns(sum[low].low)); s3.append(lw); }
+    } else s3.append(mk("p", "muted", "Pas encore assez de résultats pour comparer les compétences."));
+    w.append(s1, s2, s3, mk("p", "muted pb-gnote", "Calculé sur les " + plur(act.length, "élève venu", "élèves venus") + " ces " + INACTIVE_DAYS + " derniers jours (parcours CP). « Au tableau » ouvre l’exercice sans compte élève : rien n’est enregistré."));
+    return w;
   }
 
   /* « Maintenant » : qui est sur le Zoo et ce qu'il y fait, à qui donner une tablette libre, ce qui se règle en un geste */
