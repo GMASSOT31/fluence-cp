@@ -281,7 +281,9 @@
       C.client.from("student_progress").select("student_id,progress,updated_at,pending_coins,given_vouchers").in("student_id", studs.map(function (s) { return s.id; })),
       Promise.resolve(C.client.rpc("teacher_class_vocabulary", { p_class: cls.id })).catch(function () { return {}; }),
       Promise.resolve(C.client.rpc("get_comprehension_exercises")).catch(function () { return {}; }),
-      seenRead(studs.map(function (s) { return s.id; }))
+      seenRead(studs.map(function (s) { return s.id; })),
+      /* Lecture + Calcul réunis (lot 7) : si le module Calcul est chargé pour ce compte, son résumé par élève */
+      window.CalcTeacher && window.CalcTeacher.summary ? Promise.resolve().then(function () { return window.CalcTeacher.summary(); }).catch(function () { return null; }) : Promise.resolve(null)
     ]);
     var q = reads[0];
     if (seq !== state.seq) return;   /* un chargement plus récent a pris la main */
@@ -292,6 +294,9 @@
     var rows = studs.map(function (s) { return analyse(s, map[s.id]); });
     rows.forEach(function (r) { var t = reads[3][r.s.id]; if (t > (r.liveAt || 0)) r.liveAt = t; });
     classify(rows);
+    state.calc = reads[4] || null;
+    rows.forEach(function (r) { var k = state.calc && state.calc[r.s.id]; r.calc = k && k.started ? k : null; });
+    if (state.calc && window.CalcTeacher.classActions) window.CalcTeacher.classActions(cls).reverse().forEach(addAct);
     state.rows = rows; state.cls = cls;
     /* décisions déjà prises en compte par le Zoo de l'élève (la lecture n'est plus en attente) : on les retire */
     Object.keys(window.pedaRecDec).forEach(function (id) {
@@ -349,6 +354,11 @@
     var cols = []; data.forEach(function (d) { Object.keys(d.ax).forEach(function (k) { if (d.ax[k].v !== null && d.ax[k].v !== undefined && !cols.some(function (c) { return c.k === k; })) cols.push({ k: k, name: d.ax[k].name, tip: d.ax[k].tip || "" }); }); });
     var ORDER = ["phono", "ecoute", "dictee", "lecture", "compr", "vitesse", "vocabulaire"];
     cols.sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k); });
+    /* Lecture + Calcul réunis : une colonne Calcul (moyenne des étapes Écouter / Addition / Soustraction, en % de l'attendu) */
+    if (state.calc && data.some(function (d) { return d.r.calc && d.r.calc.avg !== null; })) {
+      cols.push({ k: "calc", name: "➕ Calcul", tip: "Zoo de Calcul : étapes réussies par rapport à l’attendu" });
+      data.forEach(function (d) { d.ax.calc = { name: "Calcul", v: d.r.calc ? d.r.calc.avg : null, txt: d.r.calc ? "prochaine étape : " + d.r.calc.where : "" }; });
+    }
     var sec = section("🩺 Chaque élève, compétence par compétence", "100 % = attendu à cette date");
     if (!data.length || !cols.length) { sec.append(mk("p", "muted", "Pas encore assez de résultats pour ce tableau.")); w.append(sec); return w; }
     var sortK = state.diagSort || "need", wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-dtable");
@@ -747,6 +757,7 @@
     var a = [], cf = topConf(r);
     if (r.recs) a.push(["rec", "🎧 lecture à écouter" + (r.recTabs.length ? " · tablette " + r.recTabs.join(", ") : ""), "Une lecture enregistrée attend votre écoute"]);
     if (r.blocked && !r.inactive) a.push(["block", "⚠️ bloqué sur « " + soundName(r.cur.id) + " »", "Beaucoup d’erreurs, ou plusieurs lectures sans réussite"]);
+    if (r.calc && r.calc.stuck && !r.calc.inactive) a.push(["cblock", "⚠️ bloqué en calcul", r.calc.stuck]);
     if (r.fluChecks.length || r.legacyFlu) a.push(["flu", "⚡ fluence à mesurer", "Une lecture d’une minute est à mesurer ou à vérifier"]);
     if (r.gifts.length) a.push(["gift", "🎁 " + plur(r.gifts.length, "cadeau à remettre", "cadeaux à remettre"), "Acheté dans la boutique du Zoo"]);
     if (cf) a.push(["conf", "🔀 confond " + cf.pk, cf.n + " fois"]);
@@ -758,10 +769,10 @@
   /* « à voir d'abord » : en difficulté, puis un geste attend l'enseignant (écouter, mesurer, remettre), puis un besoin repéré (confusion, exercice donné), puis pas venus, puis les autres */
   function kidRank(r) {
     var has = function (list) { return (r.alerts || []).some(function (x) { return list.indexOf(x[0]) >= 0; }); };
-    return r.color === "red" ? 0 : has(["rec", "flu", "gift"]) ? 1 : has(["conf", "asg"]) ? 2 : r.inactive ? 3 : r.color === "yellow" ? 4 : 5;
+    return r.color === "red" || has(["cblock"]) ? 0 : has(["rec", "flu", "gift"]) ? 1 : has(["conf", "asg"]) ? 2 : r.inactive ? 3 : r.color === "yellow" ? 4 : 5;
   }
   /* « À aider » : besoin pédagogique (en difficulté, confusion repérée, exercice donné pas encore réussi) */
-  function needsHelp(r) { return r.color === "red" || (r.alerts || []).some(function (x) { return x[0] === "conf" || x[0] === "asg"; }); }
+  function needsHelp(r) { return r.color === "red" || (r.alerts || []).some(function (x) { return x[0] === "conf" || x[0] === "asg" || x[0] === "cblock"; }); }
   var QUICK = [["all", "Tous"], ["help", "À aider"], ["live", "Sur le Zoo"], ["idle", "Pas venus"]];
   function sortPref(v) {
     try { if (v) localStorage.setItem("zoo_classe_tri", v); return localStorage.getItem("zoo_classe_tri") === "az" ? "az" : "first"; } catch (e) { return v || "first"; }
@@ -805,7 +816,8 @@
         var b = mk("button", "pb-kid c-" + r.color); b.type = "button"; b.title = "Voir la fiche de " + r.s.nickname;
         var top = mk("span", "pb-ktop"); top.append(mk("span", "pb-dot", dots[r.color]), mk("span", "pb-kname", r.s.nickname));
         if (trackOf(r.s.id) === "gs") { var tg = mk("span", "pb-gs", "GS"); tg.title = "Parcours de lecture : GS (les lettres)"; top.append(tg); }
-        b.append(top, mk("span", "pb-kwhere", whereText(r)));
+        b.append(top, mk("span", "pb-kwhere", (r.calc ? "📖 " : "") + whereText(r)));
+        if (r.calc) { var kc = mk("span", "pb-kwhere pb-kcalc c-" + r.calc.color, "➕ " + r.calc.where); kc.title = "Zoo de Calcul : prochaine étape" + ({ red: " (en difficulté)", green: " (en avance)", idle: " (pas venu depuis 7 jours)" }[r.calc.color] || ""); b.append(kc); }
         if (r.alerts.length) {
           var al = mk("span", "pb-kalert k-" + r.alerts[0][0], r.alerts[0][1]);
           al.title = r.alerts.map(function (x) { return x[1] + (x[2] ? " (" + x[2] + ")" : ""); }).join("\n");
@@ -1547,6 +1559,21 @@
       m.textContent = text; m.classList.toggle("err", !!err);
     }));
     w.append(all);
+    /* Lecture + Calcul réunis (lot 7) : deux onglets dans la fiche quand le module Calcul connaît l'élève */
+    var kc = state.calc && state.calc[r.s.id];
+    if (kc && window.CalcTeacher.fiche) {
+      var onCalc = state.ficheTab === "calcul", ft = mk("div", "pb-views pb-ftabs"); ft.setAttribute("role", "tablist");
+      [["lecture", "📖 Lecture"], ["calcul", "➕ Calcul"]].forEach(function (t) {
+        var tb = mk("button", "pb-view" + ((t[0] === "calcul") === onCalc ? " on" : ""), t[1]); tb.type = "button"; tb.setAttribute("role", "tab"); tb.setAttribute("aria-selected", String((t[0] === "calcul") === onCalc));
+        tb.onclick = function () { state.ficheTab = t[0]; draw(); }; ft.append(tb);
+      });
+      w.insertBefore(ft, m);
+      if (onCalc) {
+        [fcols, gridSec, acts, all, row].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
+        var cf = window.CalcTeacher.fiche(r.s.id, function () { render().catch(function () {}); });
+        if (cf) { cf.classList.add("pb-calcfiche"); w.append(cf); }
+      }
+    }
     return w;
   }
   /* Grille « sons × activités » de la fiche : du premier son jusqu'à deux sons après celui en cours */

@@ -99,7 +99,8 @@
     document.body.classList.toggle("calc-mode", m === "calcul");
     swapTexts(m === "calcul");
     if (m === "calcul") {
-      bProg.dataset.tab = "calc-progression"; bReg.dataset.tab = "calc-reglages"; if (bEcou) bEcou.classList.add("hidden");
+      /* Lecture + Calcul réunis (lot 7 du 07/12/2026) : « Ma classe » reste l'écran commun (pedagogie.js) ; la bascule ne change que « Pédagogie » */
+      bReg.dataset.tab = "calc-reglages"; if (bEcou) bEcou.classList.add("hidden");
       skin(true, banner);
       if (cur === "pedagogie" || cur === "ecouter") bProg.click(); else if (cur === "reglages") bReg.click();
     } else {
@@ -193,7 +194,9 @@
     }).catch(function () { msg.className = "msg err"; msg.textContent = "Impossible de charger les résultats de calcul. Réessayez dans un instant."; });
   }
   function paintBoard(board) {
-    board = board || view.board; view.board = board;
+    board = board || view.board || el("div"); view.board = board;
+    /* fiche du Calcul affichée dans Ma classe commune : elle se redessine après une action (exercice donné, parcours…) */
+    if (view.embedRedraw) { var redo = view.embedRedraw; view.embedRedraw = null; setTimeout(redo, 0); }
     clear(board);
     var all = view.all || [];
     if (!all.length) { board.appendChild(el("p", "muted", "Aucun élève pour l’instant : créez votre classe dans « Mes classes »." )); return; }
@@ -403,7 +406,7 @@
     [who, time, prog, nums, btns].forEach(function (x) { d.appendChild(x); }); return d;
   }
   /* Fiche d'un élève (même présentation que la Lecture, 23/11/2026) : en-tête, chiffres clés + toile, « pour lui maintenant », actions, tous les résultats */
-  function calcFiche(r, rows) {
+  function calcFiche(r, rows, embed) {
     var w = el("div", "pb-fiche"), tot = totalSteps(r.ce1), C = ctx(), student = (C.allStudents || []).find(function (s) { return s.id === r.s.student_id; });
     var own = view.assignments && student && C.currentUser && student.teacher_id === C.currentUser.id, current = view.assignments ? view.assignments[r.s.student_id] : null;
     var order = rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), i = order.indexOf(r);
@@ -415,13 +418,13 @@
       var o = order[(i + d[0] + order.length) % order.length], b = el("button", "secondary", d[1]); b.type = "button"; b.title = o.s.nickname;
       b.addEventListener("click", function () { view.focus = o.s.student_id; paintBoard(); }); pn.appendChild(b);
     });
-    nav.appendChild(pn); w.appendChild(nav);
+    nav.appendChild(pn); if (!embed) w.appendChild(nav);
     var st = { red: ["🔴", "En difficulté"], yellow: ["🟡", "Avance normalement"], green: ["🟢", "En avance"], idle: ["⚪", "Pas venu depuis " + IDLE_DAYS + " jours ou plus"] }[r.color];
     var head = el("div", "pb-fhead c-" + r.color), h = el("h3", ""); h.appendChild(el("span", "pb-dot", st[0])); h.appendChild(document.createTextNode(" " + r.s.nickname));
     /* ✏️ discret : corriger l'orthographe du prénom (même fonction que la Lecture) */
     if (student && window.ZooPeda && window.ZooPeda.renameBtn) h.appendChild(window.ZooPeda.renameBtn(student, C.currentUser && student.teacher_id === C.currentUser.id, function (text, err) { var mm = $("#calcMsg"); if (err) { if (mm) { mm.textContent = text; mm.className = "msg err"; } return; } view.notice = text; renderProgress(); }));
     var chips = el("div", "pb-tags"); chips.appendChild(el("span", "pb-tag", st[1])); chips.appendChild(el("span", "pb-tag" + (r.inactive ? " warn" : ""), "🕒 " + whenTxt(r)));
-    head.appendChild(h); head.appendChild(chips); w.appendChild(head);
+    head.appendChild(h); head.appendChild(chips); if (!embed) w.appendChild(head);
     var top = el("div", "pb-ftop"), tiles = el("div", "pb-tiles pb-ftiles");
     function tile(ico, val, lab) { var d = el("div", "pb-tile"); d.appendChild(el("span", "pb-ico", ico)); d.appendChild(el("b", "", val)); d.appendChild(el("small", "", lab)); tiles.appendChild(d); }
     if (r.gs) { chips.appendChild(el("span", "pb-tag pb-gs", "Parcours GS")); return gsFiche(w, r, rows, top, tiles, tile, own); }
@@ -565,9 +568,9 @@
     var firstGoal = Math.max(1, Math.round(GOAL.first * fraction));
     var aloneGoal = Math.max(1, Math.round(GOAL.alone * fraction));
     var timeGoal = Math.round(GOAL.ms / fraction / 100) * 100;
-    list.push({ name: "Du premier coup", v: first === null ? null : Math.round(first * 100 / firstGoal), txt: first === null ? "pas encore mesuré" : first + " % des réponses", tip: "Objectif à cette date : " + firstGoal + " % de bonnes réponses du premier coup" });
-    list.push({ name: "Rapidité", v: med === null ? null : Math.round(timeGoal * 100 / med), txt: med === null ? "pas encore mesuré" : String(Math.round(med / 100) / 10).replace(".", ",") + " s par réponse", tip: "Objectif à cette date : " + String(timeGoal / 1000).replace(".", ",") + " s par réponse ou moins" });
-    list.push({ name: "Sans aide", v: alone === null ? null : Math.round(alone * 100 / aloneGoal), txt: alone === null ? "pas encore mesuré" : alone + " % sans aide", tip: "Objectif à cette date : " + aloneGoal + " %" });
+    list.push({ name: "Du premier coup", v: first === null ? null : Math.min(150, Math.round(first * 100 / firstGoal)), txt: first === null ? "pas encore mesuré" : first + " % des réponses", tip: "Objectif à cette date : " + firstGoal + " % de bonnes réponses du premier coup" });
+    list.push({ name: "Rapidité", v: med === null ? null : Math.min(150, Math.round(timeGoal * 100 / med)), txt: med === null ? "pas encore mesuré" : String(Math.round(med / 100) / 10).replace(".", ",") + " s par réponse", tip: "Objectif à cette date : " + String(timeGoal / 1000).replace(".", ",") + " s par réponse ou moins" });
+    list.push({ name: "Sans aide", v: alone === null ? null : Math.min(150, Math.round(alone * 100 / aloneGoal)), txt: alone === null ? "pas encore mesuré" : alone + " % sans aide", tip: "Objectif à cette date : " + aloneGoal + " %" });
     return { list: list, wk: wk };
   }
   function ascii(t) { var T = ctx().pdfText; return T ? T(t) : String(t); }
@@ -864,6 +867,37 @@
       var box = $("#calcProgress"); if (!box || !box.offsetParent) return;
       if (notice) view.notice = notice; renderProgress();
     },
+    /* Ma classe commune (pedagogie.js) : résumé du Calcul par élève, fiche du Calcul d'un élève, actions de classe du Calcul */
+    summary: function () {
+      return Promise.all([rpc("lab_teacher_settings_get").catch(function () { return {}; }), rpc("lab_teacher_results"), rpc("lab_teacher_assignments").catch(function () { return null; })]).then(function (q) {
+        settings = q[0] || {}; view.assignments = q[2]; view.all = q[1] || []; view.loadedAt = new Date();
+        var byClass = {}, out = {}, now = Date.now();
+        view.all.forEach(function (x) { (byClass[x.class_id] = byClass[x.class_id] || []).push(x); });
+        Object.keys(byClass).forEach(function (cid) {
+          var rows = byClass[cid].map(analyse); classify(rows);
+          rows.forEach(function (r) {
+            var ax = r.gs ? [] : calcAxes(r, now).list.slice(0, r.ce1 ? 1 : 3).filter(function (a) { return a.v !== null && a.v !== undefined; });
+            out[r.s.student_id] = { row: r, rows: rows, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
+              where: r.gs ? "parcours GS" : nextStep(r.lv, r.ce1),
+              stuck: r.stuck ? ACT[r.stuck.act].icon + " " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || "") : null,
+              avg: ax.length ? Math.round(ax.reduce(function (t, a) { return t + Math.min(150, a.v); }, 0) / ax.length) : null };
+          });
+        });
+        view.sum = out; return out;
+      });
+    },
+    fiche: function (sid, redraw) {
+      var o = view.sum && view.sum[sid]; if (!o) return null;
+      view.rows = o.rows; view.classId = o.row.s.class_id; view.embedRedraw = redraw || null;
+      return calcFiche(o.row, o.rows, true);
+    },
+    classActions: function (cls) {
+      var out = [], rows = Object.keys(view.sum || {}).map(function (id) { return view.sum[id].row; }).filter(function (r) { return r.s.class_id === cls.id; });
+      if (!rows.length) return out;
+      if (ctx().printLoginCards) { var cm = el("button", "secondary", "🖨️ QR codes du Calcul"); cm.type = "button"; cm.title = "Fiches de connexion au Zoo de Calcul (adresse zoodelecture.fr/calcul et QR code), à donner aux familles"; cm.addEventListener("click", function () { ctx().printLoginCards(cls, "pedaMsg", cm, true); }); out.push(cm); }
+      if (ficheOK()) { var fa = el("button", "secondary", "🕸️ Araignées du Calcul"); fa.type = "button"; fa.title = "Une fiche de calcul par élève, avec sa toile des 6 compétences"; fa.addEventListener("click", function () { makeFiches(rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls.name, fa, "fiches-calcul-" + (ctx().pdfSlug(cls.name) || "classe")); }); out.push(fa); }
+      return out;
+    },
     pickClass: function (id) {
       if (id !== view.classId) { view.classId = id; view.open = {}; view.filter = "all"; }
     },
@@ -875,6 +909,8 @@
       var want = "lecture"; try { want = localStorage.getItem("zoo_matiere") === "calcul" ? "calcul" : "lecture"; } catch (e) {}
       mode = "lecture"; window.CalcTeacher.sw.l.classList.add("on"); if (want === "calcul") setMode("calcul");
       if (role === "admin") checkRequests();
+      /* Ma classe commune déjà affichée avant le chargement de ce module : on la redessine avec le Calcul */
+      if (window.ZooPeda && window.ZooPeda.render && document.body.classList.contains("tab-classe")) window.ZooPeda.render().catch(function () {});
     }
   };
 })();
