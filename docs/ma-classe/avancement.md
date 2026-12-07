@@ -9,7 +9,8 @@ Gabriel a demandé de tout mettre en œuvre et de publier chaque lot sans redema
 - **Lot 3, « Maintenant » (07/12)** : `nowPanel`, `tabletPicks`, `liveWhat` (pedagogie.js v60) ; `LIVE_VIEW` → `progress.liveAct` (zoo-connecte.html, aucune migration : JSON libre). Une tablette qui garde l’ancienne page du Zoo n’envoie pas l’écran : « sur le Zoo de Lecture » s’affiche à la place. Le Zoo de Calcul n’envoie pas son écran (il faudrait modifier `student_here`).
 - **Lot 6, fiche resserrée (07/12)** : `.pb-fbar`, `.pb-fcols`, `soundGrid` (pedagogie.js v61) ; fiche 1 860 → 1 583 px sur ordinateur, « Donner un exercice » toujours visible. Les onglets Lecture / Calcul de la fiche viendront avec le lot 7.
 - **Lot 5, « Grand groupe » (07/12)** : `groupView`, `showOnBoard`, `VIEWS` (pedagogie.js v62), `window.ZooShowExercise` (enseignants.html). Seuils `GRP_ERR` = 30 %, `GRP_MIN` = 6 réponses, à ajuster selon les retours de Gabriel.
-- Lots 4, 7 : à faire, dans cet ordre.
+- **Lot 4, « Diagnostic » (07/12)** : `diagView` (pedagogie.js v63), seuils `DIAG_LOW` = 60, `DIAG_OK` = 90. Parcours CP seulement (les élèves GS sont signalés sous le tableau).
+- Lot 7 (Lecture + Calcul réunis) : à faire.
 
 ## Fait du 01 au 03/12/2026
 
