@@ -127,6 +127,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .text.list .w { padding: 0.12em 0.45em; margin: 0.14em 0.1em; min-width: 2.3em; text-align: center; line-height: 1.5; border: 2px solid #b9c2d0; border-radius: 10px; background: #fff; }
   .text.list .w.err { background: var(--bad-bg); border-color: var(--bad); }
   .text.list .w.sugg { background: #fff4e0; }
+  /* plusieurs mots dans une même case (barre « / » dans le contenu de l’enseignant) */
+  .text.list .wgroup { display: inline-block; white-space: nowrap; padding: 0.12em 0.3em; margin: 0.14em 0.1em; line-height: 1.5; border: 2px solid #b9c2d0; border-radius: 10px; background: #fff; }
+  .text.list .wgroup .w { border: 0; min-width: 0; margin: 0; padding: 0 0.16em; background: transparent; }
+  .text.list .wgroup .w.err { background: var(--bad-bg); }
+  .text.list .wgroup .w.sugg { background: #fff4e0; }
+  .text.list .wgroup.after { border-color: #e9ecf1; }
   .w { display: inline-block; padding: 0 0.22em; margin: 0 0.02em; border-radius: 12px; border: 0; background: transparent; color: inherit; font: inherit; line-height: inherit; cursor: default; }
   .tap .w { cursor: pointer; }
   .tap .w:hover { background: var(--line); }
@@ -2616,15 +2622,40 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function save() { if(previewMode)return; if(cloudMode)cloudQueue(); else try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
   function uid() { return "x" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 
+  /* Une barre « / » dans une ligne sépare les cases : les mots écrits entre deux barres restent dans la même case
+     (« le sol / un sofa »). join[i] = le mot i et le suivant sont dans la même case. Sans barre : un mot par case. */
   function parseItems(t) {
-    var words = [], breaks = {};
+    var words = [], breaks = {}, join = {};
     String(t).split(/\n/).forEach(function (ln) {
-      var tk = ln.trim().split(/\s+/).filter(Boolean);
-      if (!tk.length) return;
-      tk.forEach(function (w) { words.push(w); });
+      var bar = ln.indexOf("/") >= 0, tk = ln.replace(/\//g, " / ").trim().split(/\s+/).filter(Boolean), cut = true;
+      if (!tk.some(function (w) { return w !== "/"; })) return;
+      tk.forEach(function (w) {
+        if (w === "/") { cut = true; return; }
+        if (bar && !cut) join[words.length - 1] = true;
+        words.push(w); cut = false;
+      });
       breaks[words.length - 1] = true;
     });
-    return { words: words, breaks: breaks };
+    return { words: words, breaks: breaks, join: join };
+  }
+  /* Remplit la zone de lecture : un bouton par mot ; en liste, les mots d’une même case sont réunis dans un .wgroup */
+  function fillWords(box, words, breaks, join) {
+    var cell = null;
+    box.innerHTML = "";
+    words.forEach(function (w, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "w"; b.textContent = w; b.setAttribute("data-i", i);
+      if (join && (join[i] || cell)) {
+        if (!cell) { cell = document.createElement("span"); cell.className = "wgroup"; box.appendChild(cell); }
+        cell.appendChild(b);
+        if (!join[i]) cell = null;
+      } else box.appendChild(b);
+      if (breaks[i]) box.appendChild(document.createElement("br"));
+    });
+  }
+  function paintCells(box) {
+    var cells = box.querySelectorAll(".wgroup");
+    for (var i = 0; i < cells.length; i++) cells[i].classList.toggle("after", !cells[i].querySelector(".w:not(.after)"));
   }
   function contentOf(sound, kind) {
     var key = kind + ":" + sound;
@@ -3341,14 +3372,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
 
   function renderText() {
-    var box = $("text");
-    box.innerHTML = "";
-    S.words.forEach(function (w, i) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "w"; b.textContent = w; b.setAttribute("data-i", i);
-      box.appendChild(b);
-      if (S.breaks[i]) box.appendChild(document.createElement("br"));
-    });
+    fillWords($("text"), S.words, S.breaks, S.kind === "t" ? null : S.join);
     paintWords();
   }
   function paintWords() {
@@ -3359,6 +3383,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       c.toggle("stop", i === S.endIdx);
       c.toggle("after", S.endIdx >= 0 && i > S.endIdx);
     }
+    paintCells($("text"));
   }
   $("text").addEventListener("click", function (ev) {
     var b = ev.target.closest(".w");
@@ -3449,7 +3474,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var sound = data.sel.sound, kind = data.sel.kind, sid = data.sel.sid;
     var items = parseItems(contentOf(sound, kind));
     if (!studentById(sid) || !soundById(sound) || !items.words.length) return;
-    S.sid = sid; S.sound = sound; S.kind = kind; S.words = items.words; S.breaks = items.breaks;
+    S.sid = sid; S.sound = sound; S.kind = kind; S.words = items.words; S.breaks = items.breaks; S.join = items.join;
     S.errs = {}; S.endIdx = -1; S.elapsed = 0; S.mode = "end";
     S.single = ses.role === "student" && ses.goal === "mission" && !ses.viaTeacher;
     S.rec = S.single || ses.role === "student" && ses.goal === "eval" && ses.mode === "rec" && !ses.viaTeacher;
@@ -8339,7 +8364,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     audioGet(id).then(function (blob) {
       if (!blob) { toast("Cette lecture n’est pas sur cette tablette : elle a été enregistrée sur une autre. Écoutez-la sur celle-ci, ou supprimez la ligne."); return; }
       closeReviewMedia();
-      RV = { id: id, words: items.words, breaks: items.breaks, errs: {}, sugg: {}, auto: "", endIdx: -1, mode: "err", url: URL.createObjectURL(blob), rate: 1, result: null };
+      RV = { id: id, words: items.words, breaks: items.breaks, join: items.join, errs: {}, sugg: {}, auto: "", endIdx: -1, mode: "err", url: URL.createObjectURL(blob), rate: 1, result: null };
       /* calcul déjà fait par la tablette après l'enregistrement : pré-rempli, à vérifier */
       var a = rv.auto;
       if (a && a.v === 1 && a.end >= 0 && a.end < items.words.length) {
@@ -8478,11 +8503,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     card.appendChild(modes);
 
     var textBox = el("div", "text tap" + (rv.kind === "t" ? "" : " list")); textBox.id = "rv-text";
-    RV.words.forEach(function (w, i) {
-      var b = el("button", "w", w); b.type = "button"; b.setAttribute("data-i", i);
-      textBox.appendChild(b);
-      if (RV.breaks[i]) textBox.appendChild(document.createElement("br"));
-    });
+    fillWords(textBox, RV.words, RV.breaks, rv.kind === "t" ? null : RV.join);
     function paint() {
       var nodes = textBox.querySelectorAll(".w");
       for (var i = 0; i < nodes.length; i++) {
@@ -8491,6 +8512,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         nodes[i].classList.toggle("after", RV.endIdx >= 0 && i > RV.endIdx);
         nodes[i].classList.toggle("sugg", !!RV.sugg[i] && !RV.errs[i] && (RV.endIdx < 0 || i <= RV.endIdx));
       }
+      paintCells(textBox);
       var e = 0, k, sg = 0; for (k in RV.errs) { if (RV.errs[k]) e++; }
       for (k in RV.sugg) { if (RV.sugg[k] && !RV.errs[k] && (RV.endIdx < 0 || parseInt(k, 10) <= RV.endIdx)) sg++; }
       count.textContent = "Erreurs marquées : " + e + (RV.endIdx >= 0 ? ". Dernier mot lu : n°" + (RV.endIdx + 1) + "." : ". Dernier mot lu : à choisir.") + (sg ? " " + nb(sg, "mot", "mots") + " à vérifier (pointillés orange)." : "");
