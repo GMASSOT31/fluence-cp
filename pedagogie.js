@@ -47,6 +47,15 @@
   }
   function retiredPair(p) { return retiredGraph(p[0]) || retiredGraph(p[1]); }
 
+  /* Boucle d’activités d’un élève : réglages de l’enseignant connecté pour ses propres classes ;
+     pour la classe d’un collègue (admin), la dernière boucle vue par le Zoo de l’élève */
+  function pathOf(s, p) {
+    var X = exo(), def = X.PATH_ACTS || ["phono", "listen", "write", "read", "compr"];
+    if (!X.pathFor) return def;
+    var cls = (C.allClasses || []).filter(function (c) { return c.id === s.class_id; })[0];
+    if (cls && C.currentUser && cls.teacher_id !== C.currentUser.id) return (p && p.pathPlan && X.pathClean(p.pathPlan)) || def;
+    return X.pathFor(window.pedaPaths, s.id, s.class_id);
+  }
   /* Tout ce que le tableau sait d'un élève */
   function analyse(s, row) {
     var p = C.voy2Fix((row && row.progress) || {}, thrOf().s), thr = thrOf(), order = soundsOrder();
@@ -69,21 +78,30 @@
         return r.sound === id && r.k === k && !r.void && !r.short && !(Number(r.fraud) > 0) && (r.src === "adj" || (Number(r.mclm) || 0) >= thr[k]);
       });
     }
+    /* Parcours « boucle par son » (07/12/2026) : seules les activités allumées pour l’élève comptent, dans l’ordre choisi ;
+       une activité rallumée ne compte qu’à partir du son noté par le Zoo de l’élève (progress.pathPlan.from). */
+    var loop = pathOf(s, p), plan = p.pathPlan && typeof p.pathPlan === "object" ? p.pathPlan : null;
+    var allIds = (C.cfgSounds || []).filter(function (x) { return x && x.id && !x.retired; }).map(function (x) { return x.id; });
+    function need(id, act) { return X.pathNeeds ? X.pathNeeds(loop, plan, allIds, id, act) : true; }
+    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C" };
     var valid = {}, readDone = {}, next = null, grid = {};
     order.forEach(function (x, i) {
-      var id = x.id, c = !!cert[id], inL = !skipL[id];
-      var L = !inL || c || hit(p.listen, id, lp + (ir >= 0 && i >= ir ? 1 : 0)), W = !inL || c || hit(p.dictee, id, dp);
-      var P = !(inL && X.phonoOffered && X.phonoOffered(id, order)) || L || hit(p.phono, id, 1);
+      var id = x.id, c = !!cert[id], inL = !skipL[id], heard = hit(p.listen, id, lp + (ir >= 0 && i >= ir ? 1 : 0));
+      var hasL = inL && need(id, "listen"), hasW = inL && need(id, "write");
+      var L = !hasL || c || heard, W = !hasW || c || hit(p.dictee, id, dp);
+      var hasP = !!(inL && need(id, "phono") && X.phonoOffered && X.phonoOffered(id, order));
+      var P = !hasP || hit(p.phono, id, 1) || (phFirst && (c || heard));
       var kinds = ["s", "m", "t"].filter(function (k) { return C.hasReading(id, k); });
       var single = kinds.some(function (k) { return completed[id + ":" + k]; });
-      var R = kinds.every(function (k) { return passed(id, k); });
-      if (kinds.length && R) readDone[id] = true;
-      var Cd = !(kinds.length && X.comprHas && X.comprHas(id, ids, comprCat)) || (!single && c) || hit(p.compr, id, 1);
+      var read = kinds.every(function (k) { return passed(id, k); }), hasR = kinds.length > 0 && need(id, "read"), R = !hasR || read;
+      if (kinds.length && read) readDone[id] = true;
+      var hasC = !!(kinds.length && need(id, "compr") && X.comprHas && X.comprHas(id, ids, comprCat));
+      var Cd = !hasC || (!single && c) || hit(p.compr, id, 1);
       /* grille de la fiche : pour chaque activité du son, true = fait, false = à faire, null = pas proposée pour ce son */
-      grid[id] = [inL && X.phonoOffered && X.phonoOffered(id, order) ? P : null, inL ? L : null, inL ? W : null, kinds.length ? R : null, kinds.length && X.comprHas && X.comprHas(id, ids, comprCat) ? Cd : null];
+      grid[id] = [hasP ? P : null, hasL ? L : null, hasW ? W : null, hasR ? R : null, hasC ? Cd : null];
       if (L && W && P && R && Cd) valid[id] = true;
-      /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de la mission */
-      else if (!next) next = { id: id, act: !P ? "P" : !L ? "L" : !W ? "W" : !R ? "R" : "C" };
+      /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de sa boucle */
+      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd }; next = { id: id, act: CODE[loop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
     });
     var nValid = ids.filter(function (id) { return valid[id]; }).length, nRead = Object.keys(readDone).length;
     var curIdx = order.findIndex(function (x) {
@@ -95,6 +113,8 @@
         });
       });
     }), cur = curIdx >= 0 ? order[curIdx] : null;
+    /* sans « Je lis » dans sa boucle, le son en cours est celui de sa prochaine étape */
+    if (loop.indexOf("read") < 0) cur = next ? order.filter(function (x) { return x.id === next.id; })[0] || null : null;
     var st = p.stats && typeof p.stats === "object" ? p.stats : {}, days = st.days && typeof st.days === "object" ? st.days : {}, snd = st.snd && typeof st.snd === "object" ? st.snd : {};
     var now = Date.now(), week = [], secs = 0, exercises = 0, successes = 0, series = [0, 0, 0, 0];
     for (var i = 0; i < 7; i++) week.push(dayKey(now - i * DAY));
@@ -139,7 +159,7 @@
     var canRec = !!cur && !curSent && res.some(function (r) { return r.sound === cur.id && r.src === "train" && !r.void && !r.short && !(Number(r.fraud) > 0) && !(p.readOnce || {})[r.sound + ":" + r.k] && thr[r.k] && (Number(r.mclm) || 0) >= thr[r.k]; });
     var flu = res.filter(function (r) { return !r.void && !r.short && !(Number(r.fraud) > 0) && r.src !== "adj" && r.src !== "train" && Number(r.mclm) > 0; })
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
-    return { s: s, row: row || null, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
+    return { s: s, row: row || null, loop: loop, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asg: currentAssignment(s.id), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }

@@ -370,7 +370,47 @@
     Object.keys(p.phonemeStarted || {}).forEach(function (id) { if (p.phonemeStarted[id]) worked[id] = true; });
     return worked;
   }
+  /* ---------- Parcours « boucle par son » (07/12/2026, choix de Gabriel) ----------
+     settings.paths = { classes: { idClasse: { steps: [...] } }, students: { idÉlève: { steps: [...] } } } (réglages de l’enseignant, aucune migration).
+     La boucle = activités allumées, dans l’ordre ; elle recommence à chaque son. Sans réglage : les cinq activités dans l’ordre habituel.
+     « Je comprends » reste après « Je lis » quand les deux sont allumés (les mots doivent avoir été lus). */
+  var PATH_ACTS = ["phono", "listen", "write", "read", "compr"];
+  function pathClean(x) {
+    var list = Array.isArray(x) ? x : (x && Array.isArray(x.steps) ? x.steps : null), out = [];
+    if (!list) return null;
+    list.forEach(function (a) { if (PATH_ACTS.indexOf(a) >= 0 && out.indexOf(a) < 0) out.push(a); });
+    if (!out.length) return null;
+    var r = out.indexOf("read"), c = out.indexOf("compr");
+    if (r >= 0 && c >= 0 && c < r) { out.splice(c, 1); out.splice(out.indexOf("read") + 1, 0, "compr"); }
+    return out;
+  }
+  /* boucle d’un élève : la sienne, sinon celle de sa classe, sinon l’ordre habituel */
+  function pathFor(paths, studentId, classId) {
+    var P = paths && typeof paths === "object" ? paths : {}, S = P.students && typeof P.students === "object" ? P.students : {}, K = P.classes && typeof P.classes === "object" ? P.classes : {};
+    return pathClean(studentId && S[studentId]) || pathClean(classId && K[classId]) || PATH_ACTS.slice();
+  }
+  /* Une activité rallumée ne fait pas revenir en arrière : plan.from[activité] = premier son où elle compte (« * » = aucun) */
+  function pathNeeds(steps, plan, ids, id, act) {
+    if (steps.indexOf(act) < 0) return false;
+    var f = plan && plan.from ? plan.from[act] : null;
+    if (!f) return true;
+    if (f === "*") return false;
+    var a = ids.indexOf(f);
+    return a < 0 || ids.indexOf(id) >= a;
+  }
+  /* À appeler quand la boucle change : note, pour chaque activité qui vient d’être allumée, le son en cours de l’élève */
+  function pathPlanNext(plan, steps, currentId) {
+    var old = plan && Array.isArray(plan.steps) ? plan.steps : PATH_ACTS, from = {}, prev = plan && plan.from && typeof plan.from === "object" ? plan.from : {};
+    steps.forEach(function (a) { if (old.indexOf(a) < 0) from[a] = currentId || "*"; else if (prev[a]) from[a] = prev[a]; });
+    return { steps: steps.slice(), from: from };
+  }
+  function pathPlanClean(x) {
+    var out = { steps: pathClean(x) || PATH_ACTS.slice(), from: {} };
+    if (x && x.from && typeof x.from === "object") PATH_ACTS.forEach(function (a) { if (typeof x.from[a] === "string" && x.from[a].length < 20) out.from[a] = x.from[a]; });
+    return out;
+  }
   window.ZooExo = {
+    PATH_ACTS: PATH_ACTS, pathClean: pathClean, pathFor: pathFor, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
     workedSounds: workedSounds, LISTEN_ITEMS: LISTEN_ITEMS, LISTEN_SKIP: LISTEN_SKIP, SYL_VOWELS: SYL_VOWELS, SYL_E_WORDS: SYL_E_WORDS, LISTEN_SYL_CONS: LISTEN_SYL_CONS,
     LISTEN_SYL_VOW: LISTEN_SYL_VOW, SYL_NO_INVERSE: SYL_NO_INVERSE, SYL_SAY_FIX: SYL_SAY_FIX, LISTEN_WORDS: LISTEN_WORDS,
     wordsFor: wordsFor, sylConsAll: sylConsAll, sylConsByG: sylConsByG, sylOK: sylOK, sylVowSay: sylVowSay, sylSay: sylSay, exoAuto: exoAuto,
