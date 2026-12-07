@@ -638,11 +638,7 @@
       var list = mk("ul", "pb-now");
       checks.forEach(function (r) {
         if (r.legacyFlu) list.append(mk("li", "pb-now-warn", r.s.nickname + " · " + legacyFluLabel(r)));
-        r.fluChecks.forEach(function (v) {
-          var li = recItem(r, v, C.currentUser && r.s.teacher_id === C.currentUser.id);
-          li.firstChild.textContent = r.s.nickname + " · " + li.firstChild.textContent;
-          list.append(li);
-        });
+        fluItems(r, C.currentUser && r.s.teacher_id === C.currentUser.id, true).forEach(function (li) { list.append(li); });
       });
       card("a-flu", "⚡ Fluence à mesurer ou à vérifier", checks, "Ces élèves ont déjà pu avancer.", list);
     }
@@ -1377,7 +1373,37 @@
     }
     return li;
   }
-  function recItem(r, v, own) {
+  /* Fluences à mesurer d'un élève (07/12/2026, demandé par Gabriel) : avec plusieurs mesures en attente, un seul bloc qui fait mesurer
+     la plus avancée dans la progression, puis propose d'appliquer ce score aux précédentes (ou de continuer à les mesurer une par une). */
+  function fluRank(v) { var ids = soundsOrder().map(function (x) { return x.id; }), i = ids.indexOf(v.sound); return (i < 0 ? 999 : i) * 10 + ({ s: 0, m: 1, t: 2 }[v.kind] || 0); }
+  function fluItems(r, own, withName) {
+    var list = r.fluChecks.slice().sort(function (a, b) { return fluRank(a) - fluRank(b); });
+    if (!own || list.length < 2) return list.map(function (v) { var li = recItem(r, v, own); if (withName) li.firstChild.textContent = r.s.nickname + " · " + li.firstChild.textContent; return li; });
+    var last = list[list.length - 1], rest = list.slice(0, -1);
+    var li = recItem(r, last, own, function (score) {
+      /* la mesure la plus avancée est enregistrée : que faire des précédentes ? */
+      var form = li.querySelector("form"), q = mk("div", "pb-fluask");
+      if (form) form.remove();
+      q.append(mk("p", null, "✅ " + score + " par minute enregistré pour " + what(last) + ". Il reste " + plur(rest.length, "mesure précédente", "mesures précédentes") + " : " + rest.map(what).join(", ") + "."));
+      var yes = mk("button", "primary", "Appliquer " + score + " par minute " + (rest.length > 1 ? "aux " + rest.length + " précédentes" : "à la précédente")); yes.type = "button";
+      yes.title = "On considère que l’élève lit au moins aussi vite sur les sons d’avant";
+      yes.onclick = function () {
+        rest.forEach(function (v) { window.pedaRecDec[v.id] = { sid: r.s.id, ok: true, mclm: score, ts: Date.now(), same: last.id }; });
+        r.fluChecks = [];
+        if (C.queueSave) C.queueSave("pedaSave");
+        draw();
+      };
+      var no = mk("button", "secondary", "Non, je les mesure une par une"); no.type = "button"; no.onclick = function () { draw(); };
+      var btns = mk("div", "pb-recdec"); btns.append(yes, no); q.append(btns); li.append(q);
+    });
+    function what(v) { return (KN[v.kind] || "lecture") + " du son « " + soundName(v.sound) + " »"; }
+    li.classList.add("pb-flugroup");
+    li.firstChild.textContent = (withName ? r.s.nickname + " · " : "") + list.length + " fluences à mesurer";
+    var sub = mk("small", "pb-flulast", "On commence par la plus avancée : " + what(last) + "."); sub.title = "Aussi en attente : " + rest.map(what).join(", ");
+    li.insertBefore(sub, li.children[1] || null);
+    return [li];
+  }
+  function recItem(r, v, own, after) {
     var li = mk("li", "pb-now-rec"), d = window.pedaRecDec[v.id], unit = v.kind === "s" ? "syllabes" : "mots", thr = thrOf()[v.kind];
     if (v.single) {
       var status = v.auto ? "Score sous l’objectif · " + v.auto.mclm + " " + unit + "/min" : "Fluence à mesurer";
@@ -1409,10 +1435,11 @@
       li.append(scoreForm);
       scoreForm.onsubmit = function (ev) {
         ev.preventDefault();
-        window.pedaRecDec[v.id] = { sid: r.s.id, ok: true, mclm: Number(score.value), ts: Date.now() };
+        var val = Math.max(0, Math.min(250, Math.round(Number(score.value) || 0)));
+        window.pedaRecDec[v.id] = { sid: r.s.id, ok: true, mclm: val, ts: Date.now() };
         r.fluChecks = r.fluChecks.filter(function (x) { return x.id !== v.id; });
         if (C.queueSave) C.queueSave("pedaSave");
-        draw();
+        if (after) after(val); else draw();
       };
       return li;
     }
@@ -1511,7 +1538,8 @@
     function item(txt, cls) { items.append(mk("li", cls || null, txt)); }
     r.gifts.forEach(function (v) { items.append(giftItem(r, v, false)); });
     var recs = pendingRecs(r.p || {});
-    recs.forEach(function (v) { items.append(recItem(r, v, own)); });
+    recs.filter(function (v) { return !v.single; }).forEach(function (v) { items.append(recItem(r, v, own)); });
+    fluItems(r, own, false).forEach(function (li) { items.append(li); });
     if (r.legacyFlu) item("⚡ " + legacyFluLabel(r), "pb-now-warn");
     if (!recs.length && r.canRec) item("🎙 Peut enregistrer sa lecture pour la médaille (« 🎙 Je m’enregistre » dans son Zoo).");
     if (r.blocked && r.cur) item("⚠️ Bloqué sur le son « " + soundName(r.cur.id) + " »" + (r.err !== null && r.answers >= 6 ? " (" + r.err + " % d’erreurs)" : " (" + r.readTries + " lectures sans réussite)") + " : un exercice peut l’aider.", "pb-now-warn");
