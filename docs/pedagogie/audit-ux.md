@@ -1,6 +1,12 @@
 # Pédagogie — audit UX et propositions
 
-**État au 07/12/2026 : propositions à choisir par Gabriel. Rien n'est codé.** Demande de Gabriel : Pédagogie doit être le lieu du paramétrage général : changer le contenu de tous les exercices très simplement en voyant le résultat, changer la progression des phonèmes, et un nouvel outil « édition de parcours » pour un élève ou une classe (quelles activités s'enchaînent, de manière cyclique).
+**État au 07/12/2026 : choix faits par Gabriel (ci-dessous). Avancement : `avancement.md`.** Demande de Gabriel : Pédagogie doit être le lieu du paramétrage général : changer le contenu de tous les exercices très simplement en voyant le résultat, changer la progression des phonèmes, et un nouvel outil « édition de parcours » pour un élève ou une classe (quelles activités s'enchaînent, de manière cyclique).
+
+## Choix de Gabriel (07/12/2026)
+- **Parcours** : solution A, la boucle par son (classe + exceptions par élève, modèles tout prêts).
+- **Saisie du contenu** : en cases, aperçu de l'élève à côté.
+- **Ordre** : 1. accueil à trois portes + progression à faire glisser ; 2. contenu son par son ; 3. parcours de la classe ; 4. parcours par élève.
+- **Publication** : chaque lot testé est fusionné et mis en ligne sans redemander ; jamais de modification de la base sans son accord.
 
 ## Méthode
 Pages de test (`enseignants-test.html?pedago=1`, admin), Playwright en 1366 × 768 et 375 × 667 : accueil de Pédagogie, « Progression et réussite », « Les activités », éditeurs « Je lis » et « J'écoute », « Progression des phonèmes ». Limite : compte de test, pas d'observation d'enseignantes.
