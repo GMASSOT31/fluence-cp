@@ -5,7 +5,8 @@
 ## Tour de contrôle : avancement des lots (cahier des charges validé par Gabriel le 07/12/2026 : [`audit-ux.md`](audit-ux.md), captures et maquettes dans `audit-ux/`)
 Gabriel a demandé de tout mettre en œuvre et de publier chaque lot sans redemander (07/12/2026) ; aucune modification de base prévue.
 - **Lot 1, plein écran (07/12)** : premier prénom à 250 px au lieu de 461 (ordinateur), 488 au lieu de 584 (téléphone) ; la classe et « À faire aujourd’hui » tiennent sur un écran 1366 × 768. CSS en fin de `<style>` d’enseignants.html (`body.tab-classe`, `@media(min-width:901px)`).
-- Lots 2 à 7 : à faire, dans l’ordre 2, 3, 6, 5, 4, 7.
+- **Lot 2, cartes qui disent quoi (07/12)** : `kidAlerts`, `kidRank`, `needsHelp`, `whereText`, `r.next` (pedagogie.js v59) ; Lecture seulement (le Calcul garde sa liste jusqu’au lot 7). La prochaine étape suit les règles du « son validé » : un élève certifié sur les syllabes seules se voit proposer les mots et le texte du même son.
+- Lots 3 à 7 : à faire, dans l’ordre 3, 6, 5, 4, 7.
 
 ## Fait du 01 au 03/12/2026
 
