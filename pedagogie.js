@@ -1581,6 +1581,14 @@
       var al = mk("button", "secondary", r.allo ? "🌍 Ne plus marquer « apprend le français »" : "🌍 Apprend le français"); al.type = "button";
       al.onclick = function () { var k = window.pedaAllo.indexOf(r.s.id); if (k >= 0) window.pedaAllo.splice(k, 1); else window.pedaAllo.push(r.s.id); r.allo = k < 0; if (C.queueSave) C.queueSave("pedaSave"); draw(); };
       optRow.append(al);
+      /* parcours de l’élève (lot 4 du chantier Pédagogie) : ouvre l’éditeur de sa boucle dans Pédagogie */
+      if (C.openStudentPath && trackOf(r.s.id) !== "gs") {
+        var mineP = !!(window.pedaPaths && window.pedaPaths.students && window.pedaPaths.students[r.s.id]);
+        var pb = mk("button", "secondary", "🧭 " + (mineP ? "Parcours à " + r.s.nickname + " : " + C.pathLabel(r.loop) : "Parcours : comme la classe")); pb.type = "button";
+        pb.title = "Choisir les activités qui s’enchaînent pour " + r.s.nickname;
+        pb.onclick = function () { C.openStudentPath(r.s.id); };
+        optRow.append(pb);
+      }
     }
     if (C.studentActions && (C.currentRole === "admin" || own)) {
       row.append(C.studentActions(r.s, function (text, err) {
@@ -1633,12 +1641,13 @@
     if (!stop) return null;
     var sec = section("🧭 Où en est " + r.s.nickname + ", son par son", null), wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-grid");
     var hd = mk("tr"); hd.append(mk("th", null, "Son"));
-    ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends"].forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
+    var ACTS = ["phono", "listen", "write", "read", "compr"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
+    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
     t.append(hd);
     ids.slice(0, stop).forEach(function (id) {
       var g = r.grid[id] || [], tr = mk("tr", r.valid[id] ? "g-ok" : (r.next && r.next.id === id ? "g-cur" : null));
       tr.append(mk("th", null, soundName(id)));
-      g.forEach(function (v) { var td = mk("td", v === true ? "g-yes" : v === false ? "g-no" : "g-na", v === true ? "✓" : v === false ? "·" : ""); td.title = v === true ? "fait" : v === false ? "à faire" : "pas proposé pour ce son"; tr.append(td); });
+      cols.map(function (c) { return g[c]; }).forEach(function (v) { var td = mk("td", v === true ? "g-yes" : v === false ? "g-no" : "g-na", v === true ? "✓" : v === false ? "·" : ""); td.title = v === true ? "fait" : v === false ? "à faire" : "pas proposé pour ce son"; tr.append(td); });
       t.append(tr);
     });
     wrap.append(t); sec.append(wrap);
@@ -1739,6 +1748,8 @@
     var last3 = flu.slice(0, 3), sp = last3.length ? Math.round(last3.reduce(function (a, x) { return a + Math.min(1, Number(x.mclm) / thr[x.k]); }, 0) * 100 / last3.length) : null;
     var exp = expected(tot, now), pct = function (n) { return n === null ? null : Math.round(n * 100 / exp); };
     var sons = function (n) { return n === null ? "pas encore mesuré" : n + " " + (n > 1 ? "sons" : "son") + " · " + exp + " attendus"; };
+    /* Parcours de l’élève : une activité éteinte dans sa boucle n’est ni mesurée ni attendue */
+    var loop = r.loop || [], OFF = { phono: "phono", ecoute: "listen", dictee: "write", lecture: "read", compr: "compr" };
     return { flu: flu, exp: exp, list: [
       phonoAxis(r, now, lp),
       { k: "ecoute", name: "Écoute", v: pct(nL), txt: sons(nL), tip: "Reconnaître l'écriture d'un son entendu" },
@@ -1747,7 +1758,11 @@
       comprehensionAxis(p, now),
       { k: "vitesse", name: "Vitesse", v: sp, txt: sp === null ? "pas encore de lecture" : sp + " % du seuil attendu", tip: "3 dernières lectures, par rapport au seuil de réussite de la classe" },
       vocabularyAxis(p, now)
-    ] };
+    ].map(function (a) {
+      var act = OFF[a.k];
+      if (loop.length && act && loop.indexOf(act) < 0) { a.v = null; a.txt = "pas dans son parcours"; a.off = true; }
+      return a;
+    }) };
   }
   /* Toile du parcours GS (cahier 10.2) : une branche par activité des lettres proposée, en % des étapes attendues à cette date (gs-data.js radar) */
   var GS_TIP = { cap: "Reconnaître une capitale entendue", ordre: "Ranger des lettres dans l’ordre de l’alphabet", capscript: "Associer capitale et minuscule",
@@ -1797,7 +1812,7 @@
       doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(a.v === null ? 160 : 30);
       doc.text(T(a.name), l[0], l[1] + (l[1] < cy - 5 ? -2 : (l[1] > cy + 5 ? 4 : 1)), { align: al });
       doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(a.v === null ? 160 : 90);
-      doc.text(a.v === null ? "(bientôt)" : a.v > WEB_MAX ? "> " + WEB_MAX + " %" : a.v + " %", l[0], l[1] + (l[1] < cy - 5 ? 2.2 : (l[1] > cy + 5 ? 8.2 : 5.2)), { align: al });
+      doc.text(a.off ? "(éteint)" : a.v === null ? "(bientôt)" : a.v > WEB_MAX ? "> " + WEB_MAX + " %" : a.v + " %", l[0], l[1] + (l[1] < cy - 5 ? 2.2 : (l[1] > cy + 5 ? 8.2 : 5.2)), { align: al });
     });
   }
 
