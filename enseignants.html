@@ -670,6 +670,9 @@ body[data-peda="sub"] #readingScope{display:none!important}
 .path-block[draggable="true"] .path-tog{cursor:grab}.path-block.dragging{opacity:.45}.path-block.drop .path-tog{box-shadow:0 0 0 4px #5b3fd044}
 .path-mv{display:flex;justify-content:center;gap:4px}.path-mv button{min-width:40px;min-height:34px;padding:2px 8px;border-radius:10px;border:1px solid #d9d6e6;background:#fff;color:#39425a;font-weight:800;cursor:pointer}.path-mv button:disabled{opacity:.3;cursor:default}
 .path-sep{align-self:flex-start;padding-top:13px;color:#8a90a0;font-weight:800}.path-again{align-self:flex-start;padding-top:13px;color:#5d6778;font-weight:600;white-space:nowrap}
+.path-kidsel{padding:8px 10px;border-radius:12px;border:2px solid #d9cff8;background:#fff;font-weight:700;color:#1b2433;max-width:100%;width:auto}.path-kidsel.on{background:#5b3fd0;border-color:#5b3fd0;color:#fff}
+.path-who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:#fff7e0;border:1px solid #f0dca0}.path-who strong{font:700 1.1rem Fredoka,Figtree,sans-serif}.path-who span{color:#5d6778;flex:1 1 200px}
+.path-ownrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eee9fa}.path-ownrow:first-of-type{border-top:0}.path-ownrow span{flex:1 1 220px}
 .path-hint{margin:10px 0 0;color:#5d6778}.path-note{margin:8px 0 0;color:#8a4b00;font-weight:700;min-height:1.2em}
 .path-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .path-say ul{margin:0;padding-left:20px}.path-say li{margin:0 0 6px}
@@ -780,7 +783,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  <div class="peda-doors">
   <button type="button" class="peda-door" id="doorContenu"><span class="pd-ico" aria-hidden="true">📚</span><strong>Contenu des exercices</strong><small>Ce que l’élève entend, écrit, lit et comprend, pour chaque son.</small></button>
   <button type="button" class="peda-door" data-sub-btn="sons"><span class="pd-ico" aria-hidden="true">🔤</span><strong>Progression des sons</strong><small>L’ordre des sons, en ajouter, en retirer.</small></button>
-  <button type="button" class="peda-door" data-sub-btn="parcours"><span class="pd-ico" aria-hidden="true">🧭</span><strong>Parcours des élèves</strong><small>Les activités qui s’enchaînent pour chaque son : les allumer, les éteindre, changer leur ordre.</small></button>
+  <button type="button" class="peda-door" data-sub-btn="parcours"><span class="pd-ico" aria-hidden="true">🧭</span><strong>Parcours des élèves</strong><small>Les activités qui s’enchaînent pour chaque son, pour la classe ou pour un élève.</small></button>
  </div>
  <div class="peda-more"><button type="button" class="secondary" data-sub-btn="obj">🎯 Objectifs de fluence</button><button type="button" class="secondary" data-sub-btn="eval">🏅 Médailles</button></div>
 </section>
@@ -948,7 +951,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=10"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=66"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=10"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="pedagogie.js?v=67"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -1803,7 +1806,7 @@ async function loadPendingRewards(){const {data,error}=await client.from("studen
 /* ▶️ de « Fluence à mesurer » (Ma classe) : la vraie lecture d’une minute, sur l’ordinateur de l’enseignant ; le score revient par onResult */
 window.ZooReadingRun=(sound,kind,onResult)=>window.ZooExercisePreview("zoo-connecte.html",{type:"exo",sound,kind,settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}},onResult);
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
-window.ZooPedaCtx=()=>({refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+window.ZooPedaCtx=()=>({openStudentPath,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 /* Ma classe › Grand groupe : montrer un exercice au tableau (aperçu sans compte élève, rien n’est enregistré) */
 window.ZooShowExercise=(type,sound)=>window.ZooExercisePreview("zoo-connecte.html",{type,sound,kind:"s",settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}});
@@ -1945,7 +1948,7 @@ const PATH_NAMES={phono:"🖼️ J’entends",listen:"👂 J’écoute",write:"�
 const PATH_PLAIN={phono:"J’entends",listen:"J’écoute",write:"J’écris",read:"Je lis",compr:"Je comprends"};
 const PATH_MODELS=[["Complet",["phono","listen","write","read","compr"]],["Oral d’abord",["phono","listen","write"]],["Lecture seule",["read","compr"]]];
 window.pedaPaths={classes:{},students:{}};
-var pathTarget=null,pathDrag=null,pathNote="";
+var pathTarget=null,pathStudent=null,pathDrag=null,pathNote="";
 /* ordre d’affichage des cinq blocs : les activités allumées dans leur ordre, les éteintes gardent leur place */
 function pathAll(steps,all){
  const A=ZooExo.PATH_ACTS;
@@ -1954,17 +1957,24 @@ function pathAll(steps,all){
 }
 function pathsClean(x){
  const o={classes:{},students:{}};
- ["classes","students"].forEach(g=>{const src=x&&x[g]&&typeof x[g]==="object"&&!Array.isArray(x[g])?x[g]:{};Object.keys(src).slice(0,400).forEach(id=>{const st=ZooExo.pathClean(src[id]);if(st&&stable(st)!==stable(ZooExo.PATH_ACTS))o[g][id]={steps:st,all:pathAll(st,src[id]&&src[id].all)}})});
+ ["classes","students"].forEach(g=>{const src=x&&x[g]&&typeof x[g]==="object"&&!Array.isArray(x[g])?x[g]:{};Object.keys(src).slice(0,400).forEach(id=>{const st=ZooExo.pathClean(src[id]);if(st&&(g==="students"||stable(st)!==stable(ZooExo.PATH_ACTS)))o[g][id]={steps:st,all:pathAll(st,src[id]&&src[id].all)}})});
  return o;
 }
 function pathsOut(){const P=window.pedaPaths||{};return Object.keys(P.classes||{}).length||Object.keys(P.students||{}).length?P:undefined}
-function pathEntry(group,id){const e=(window.pedaPaths[group]||{})[id];return e?{steps:e.steps.slice(),all:e.all.slice()}:{steps:ZooExo.PATH_ACTS.slice(),all:ZooExo.PATH_ACTS.slice()}}
+/* boucle d’une classe, ou d’un élève (sans boucle à lui : celle de sa classe) */
+function pathEntry(group,id){
+ const e=(window.pedaPaths[group]||{})[id];if(e)return {steps:e.steps.slice(),all:e.all.slice()};
+ if(group==="students"){const st=allStudents.find(x=>x.id===id);if(st)return pathEntry("classes",st.class_id)}
+ return {steps:ZooExo.PATH_ACTS.slice(),all:ZooExo.PATH_ACTS.slice()};
+}
 function pathStore(group,id,all,on){
  pathNote="";
  let r=all.indexOf("read"),c=all.indexOf("compr");
  if(on.includes("read")&&on.includes("compr")&&c<r){all.splice(c,1);all.splice(all.indexOf("read")+1,0,"compr");pathNote="« Je comprends » reste après « Je lis » : l’élève retrouve les images des mots qu’il vient de lire.";}
  const steps=all.filter(a=>on.includes(a));
- if(stable(steps)===stable(ZooExo.PATH_ACTS))delete window.pedaPaths[group][id];else window.pedaPaths[group][id]={steps,all:all.slice()};
+ /* une classe revenue à l’ordre habituel, un élève revenu à la boucle de sa classe : plus rien à garder */
+ const st=group==="students"?allStudents.find(x=>x.id===id):null,ref=st?pathEntry("classes",st.class_id).steps:ZooExo.PATH_ACTS;
+ if(stable(steps)===stable(ref))delete window.pedaPaths[group][id];else window.pedaPaths[group][id]={steps,all:all.slice()};
  queueSave("pathSave");renderPath();
 }
 function pathSentence(steps){return steps.map(a=>PATH_PLAIN[a]).join(", puis ")}
@@ -2015,19 +2025,62 @@ function pathEditor(box,group,id){
  on.forEach((a,i)=>{const d=document.createElement("div");d.className="pk-step"+(i===0?" go":"");const n=document.createElement("span");n.className="pk-n";n.textContent=i+1;d.append(n,document.createTextNode(PATH_NAMES[a]+(i===0?" le son « "+ex.label+" »":"")));kid.append(d)});
  prev.append(ph,kid);cols.append(say,prev);box.append(cols);
 }
+/* « modèle Lecture seule », ou la suite des activités (avec ce qui est éteint) */
+function pathLabel(steps){
+ const m=PATH_MODELS.find(x=>stable(x[1])===stable(steps));if(m)return "modèle « "+m[0]+" »";
+ const off=ZooExo.PATH_ACTS.filter(a=>!steps.includes(a));
+ return steps.map(a=>PATH_PLAIN[a]).join(" › ")+(off.length?" (sans "+off.map(a=>PATH_PLAIN[a]).join(", ")+")":"");
+}
 function renderPath(){
  const box=$("pathBody");if(!box)return;box.replaceChildren();
  const mine=allClasses.filter(c=>!c.ghosted_at&&currentUser&&c.teacher_id===currentUser.id);
  if(!mine.length){const p=document.createElement("p");p.className="muted";p.textContent="Créez d’abord une classe : le parcours se règle classe par classe.";box.append(p);return}
  if(!pathTarget||!mine.some(c=>c.id===pathTarget))pathTarget=mine[0].id;
- const cur=pathEntry("classes",pathTarget),top=document.createElement("div");top.className="path-top";
+ const kids=allStudents.filter(x=>x.class_id===pathTarget&&!x.ghosted_at).sort((a,b)=>a.nickname.localeCompare(b.nickname,"fr"));
+ if(pathStudent&&!kids.some(x=>x.id===pathStudent))pathStudent=null;
+ const kid=pathStudent?kids.find(x=>x.id===pathStudent):null,group=kid?"students":"classes",id=kid?kid.id:pathTarget;
+ const cur=pathEntry(group,id),top=document.createElement("div");top.className="path-top";
  const chip=(text,on,fn,label)=>{const b=document.createElement("button");b.type="button";b.className="path-chip";b.textContent=text;b.setAttribute("aria-pressed",String(on));if(label)b.setAttribute("aria-label",label);b.onclick=fn;return b};
- mine.forEach(c=>top.append(chip("Classe "+c.name,c.id===pathTarget,()=>{pathTarget=c.id;pathNote="";renderPath()})));
+ mine.forEach(c=>top.append(chip("Classe "+c.name,c.id===pathTarget&&!kid,()=>{pathTarget=c.id;pathStudent=null;pathNote="";renderPath()})));
+ /* un élève en particulier (lot 4) : sa boucle à lui gagne sur celle de la classe */
+ if(kids.length){
+  const sel=document.createElement("select");sel.className="path-kidsel"+(kid?" on":"");sel.id="pathKid";sel.setAttribute("aria-label","Régler le parcours d’un élève");
+  const o0=document.createElement("option");o0.value="";o0.textContent="Un élève…";sel.append(o0);
+  kids.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.nickname+(window.pedaPaths.students[x.id]?" ★":"");sel.append(o)});
+  sel.value=kid?kid.id:"";sel.onchange=()=>{pathStudent=sel.value||null;pathNote="";renderPath()};top.append(sel);
+ }
  const sp=document.createElement("span");sp.className="path-sp";const lab=document.createElement("span");lab.className="path-lab";lab.textContent="Modèle :";top.append(sp,lab);
- PATH_MODELS.forEach(([name,steps])=>top.append(chip(name,stable(cur.steps)===stable(steps),()=>pathStore("classes",pathTarget,pathAll(steps),steps.slice()),"Modèle "+name)));
+ PATH_MODELS.forEach(([name,steps])=>top.append(chip(name,stable(cur.steps)===stable(steps),()=>pathStore(group,id,pathAll(steps),steps.slice()),"Modèle "+name)));
  box.append(top);
- pathEditor(box,"classes",pathTarget);
- const foot=document.createElement("p");foot.className="muted";foot.textContent="Ce parcours vaut pour tous les élèves de la classe en Lecture (parcours de CP). Les élèves du parcours GS gardent leurs activités de lettres. Le contenu de chaque activité se règle dans « Contenu des exercices ».";box.append(foot);
+ if(kid){
+  const own=!!window.pedaPaths.students[kid.id],who=document.createElement("div");who.className="path-who";
+  const t=document.createElement("strong");t.textContent="Parcours de "+kid.nickname;
+  const d=document.createElement("span");d.textContent=own?"un parcours à lui, différent de la classe":"comme la classe pour l’instant : changez un bloc pour lui donner un parcours à lui";
+  who.append(t,d);
+  if(own){const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="↩ Revenir au parcours de la classe";back.onclick=()=>{delete window.pedaPaths.students[kid.id];pathNote="";queueSave("pathSave");renderPath()};who.append(back)}
+  box.append(who);
+ }
+ pathEditor(box,group,id);
+ /* élèves de la classe avec un parcours à eux */
+ const special=kids.filter(x=>window.pedaPaths.students[x.id]);
+ if(special.length&&!kid){
+  const sb=document.createElement("div");sb.className="path-box path-own";const h=document.createElement("h3");h.textContent="Élèves avec un parcours à eux";sb.append(h);
+  special.forEach(x=>{
+   const row=document.createElement("div");row.className="path-ownrow";const txt=document.createElement("span");const n=document.createElement("strong");n.textContent=x.nickname;
+   txt.append(n,document.createTextNode(" · "+pathLabel(window.pedaPaths.students[x.id].steps)));
+   const ed=document.createElement("button");ed.type="button";ed.className="secondary";ed.textContent="Modifier";ed.onclick=()=>{pathStudent=x.id;pathNote="";renderPath();window.scrollTo({top:0})};
+   const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="Revenir à la classe";back.onclick=()=>{delete window.pedaPaths.students[x.id];queueSave("pathSave");renderPath()};
+   row.append(txt,ed,back);sb.append(row);
+  });
+  box.append(sb);
+ }
+ const foot=document.createElement("p");foot.className="muted";foot.textContent=kid?"Ce parcours ne vaut que pour "+kid.nickname+", en Lecture (parcours de CP). Les autres élèves gardent le parcours de la classe.":"Ce parcours vaut pour tous les élèves de la classe en Lecture (parcours de CP), sauf ceux qui ont un parcours à eux (choisissez « Un élève… »). Les élèves du parcours GS gardent leurs activités de lettres. Le contenu de chaque activité se règle dans « Contenu des exercices ».";box.append(foot);
+}
+/* Raccourci depuis la fiche de l’élève (Ma classe › ⚙️ Parcours et options) */
+function openStudentPath(studentId){
+ const st=allStudents.find(x=>x.id===studentId);if(!st)return;
+ if(document.body.classList.contains("calc-mode")&&window.CalcTeacher&&window.CalcTeacher.sw&&window.CalcTeacher.sw.l)window.CalcTeacher.sw.l.click();
+ pathTarget=st.class_id;pathStudent=st.id;pathNote="";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
 }
 var pedaContenu=false,pedaScroll=false;
 $("doorContenu").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab("reglages");window.scrollTo({top:0})};
