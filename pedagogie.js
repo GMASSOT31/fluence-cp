@@ -137,7 +137,7 @@
     var canRec = !!cur && !curSent && res.some(function (r) { return r.sound === cur.id && r.src === "train" && !r.void && !r.short && !(Number(r.fraud) > 0) && !(p.readOnce || {})[r.sound + ":" + r.k] && thr[r.k] && (Number(r.mclm) || 0) >= thr[r.k]; });
     var flu = res.filter(function (r) { return !r.void && !r.short && !(Number(r.fraud) > 0) && r.src !== "adj" && r.src !== "train" && Number(r.mclm) > 0; })
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
-    return { s: s, row: row || null, next: next, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
+    return { s: s, row: row || null, next: next, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asg: currentAssignment(s.id), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
@@ -187,17 +187,20 @@
   setInterval(function () {
     var box = document.getElementById("pedaBoard");
     if (document.hidden || !box || !box.offsetParent || !LIVE.rows || !LIVE.ids.length || !C.client) return;
-    Promise.all([Promise.resolve(C.client.from("student_progress").select("student_id,updated_at,liveAge:progress->liveAge").in("student_id", LIVE.ids)), seenRead(LIVE.ids)]).then(function (both) {
+    Promise.all([Promise.resolve(C.client.from("student_progress").select("student_id,updated_at,liveAge:progress->liveAge,liveAct:progress->liveAct").in("student_id", LIVE.ids)), seenRead(LIVE.ids)]).then(function (both) {
       var q = both[0], seen = both[1];
       if (!q || q.error || !LIVE.rows) return;
-      var map = {}, changed = false;
+      var map = {}, acts = {}, changed = false;
       (q.data || []).forEach(function (x) {
         var t = Date.parse(x.updated_at || "") || 0, age = x.liveAge != null ? Number(x.liveAge) : (x.progress && x.progress.liveAge);
         map[x.student_id] = t && typeof age === "number" && age >= 0 ? t - age : 0;
+        acts[x.student_id] = [map[x.student_id], x.liveAct != null ? x.liveAct : (x.progress && x.progress.liveAct)];
       });
       Object.keys(seen).forEach(function (id) { if (seen[id] > (map[id] || 0)) map[id] = seen[id]; });
       LIVE.rows.forEach(function (r) {
         if (map[r.s.id] > (r.liveAt || 0)) r.liveAt = map[r.s.id];
+        var la = acts[r.s.id];
+        if (la && la[0]) { if (la[0] !== r.lectAt || (typeof la[1] === "string" && la[1] !== r.liveAct)) changed = changed || online(r); r.lectAt = la[0]; if (typeof la[1] === "string") r.liveAct = la[1]; }
         if (online(r) !== !!r.liveShown) changed = true;   /* arrivé ou parti depuis le dernier affichage */
       });
       if (changed && state.paint && !state.focus) state.paint();
@@ -313,9 +316,69 @@
     state.focus = null;
     var criteria = {};
     var alerts = todo(rows, criteria);
-    c.append(matrix(rows, criteria), alerts);
-    if (state.cls && C.renderVocabularyAssignment) c.append(classCorpus(state.cls));
-    c.append(rhythm(rows));
+    /* tour de contrôle (lot 3 du 07/12/2026) : la liste, puis « Maintenant » (colonne de droite sur grand écran), puis le reste */
+    var cols = mk("div", "pb-cols"), listSec = matrix(rows, criteria), side = mk("aside", "pb-side");
+    side.setAttribute("aria-label", "Maintenant dans la classe");
+    cols.append(listSec, side, alerts);
+    if (state.cls && C.renderVocabularyAssignment) cols.append(classCorpus(state.cls));
+    cols.append(rhythm(rows));
+    c.append(cols);
+    var paintList = state.paint;
+    state.paint = function () { paintList(); nowPanel(side, rows); };
+    nowPanel(side, rows);
+  }
+
+  /* « Maintenant » : qui est sur le Zoo et ce qu'il y fait, à qui donner une tablette libre, ce qui se règle en un geste */
+  var LIVE_ACT = { phono: "🖼️ J’entends", audition: "👂 J’écoute", dictee: "✏️ J’écris", lecture: "📖 lit", compr: "🧩 Je comprends", vocabulaire: "🖼️ imagier",
+    jeux: "🎮 salle de jeux", jeu: "🎮 joue", boutique: "🛍️ boutique", roue: "🎡 roue", ecoute: "🎧 écoute avec vous", home: "🎯 choisit sa mission", gs: "🔤 les lettres" };
+  function liveWhat(r) {
+    /* signal venu du Zoo de Lecture (sauvegarde avec liveAge) : on connaît l'écran ; sinon le signal commun vient du Calcul ou des jeux */
+    if (r.lectAt && Date.now() - r.lectAt < ONLINE_MS) return LIVE_ACT[r.liveAct] || "sur le Zoo de Lecture";
+    return "➕ Zoo de Calcul ou jeux";
+  }
+  function tabletPicks(rows) {
+    var off = rows.filter(function (r) { return !online(r); });
+    function why(r) {
+      if (r.asg && !asgState(r.asg, r.remed).ok) return [0, "exercice donné à faire : " + asgLabel(r.asg)];
+      if (r.blocked && !r.inactive) return [1, "bloqué sur « " + soundName(r.cur.id) + " »"];
+      if (r.idle === null) return [2, "jamais venu"];
+      if (r.inactive) return [2, "pas venu depuis " + r.idle + " jours"];
+      if (r.late) return [3, "en retard sur la classe"];
+      if (!r.secs) return [4, "pas travaillé cette semaine"];
+      return [5, Math.round(r.secs / 60) + " min cette semaine"];
+    }
+    return off.map(function (r) { var w = why(r); return { r: r, k: w[0], why: w[1] }; })
+      .sort(function (a, b) { return a.k - b.k || (b.r.idle === null ? 999 : b.r.idle) - (a.r.idle === null ? 999 : a.r.idle) || a.r.secs - b.r.secs || String(a.r.s.nickname).localeCompare(b.r.s.nickname); })
+      .slice(0, 4);
+  }
+  function nowPanel(side, rows) {
+    side.replaceChildren();
+    function box(title) { var b = mk("div", "pb-nowbox"); b.append(mk("h4", null, title)); side.append(b); return b; }
+    function who(r, text) {
+      var b = mk("button", "pb-nowrow"); b.type = "button"; b.title = "Voir la fiche de " + r.s.nickname;
+      b.append(mk("strong", null, r.s.nickname), mk("span", null, text)); b.onclick = function () { openDetail(r.s.id); }; return b;
+    }
+    var live = rows.filter(online).sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); });
+    var b1 = box("📱 Sur le Zoo · " + live.length);
+    if (live.length) live.forEach(function (r) { b1.append(who(r, liveWhat(r))); });
+    else b1.append(mk("p", "muted", "Personne pour le moment."));
+    var picks = tabletPicks(rows);
+    if (picks.length) {
+      var b2 = box("Tablette libre ? Donnez-la à…");
+      picks.forEach(function (x) { var w = who(x.r, x.why); w.append(mk("small", null, "En ouvrant le Zoo : " + whereText(x.r))); b2.append(w); });
+    }
+    var quick = [], more = 0;
+    rows.forEach(function (r) {
+      var own = C.currentUser && r.s.teacher_id === C.currentUser.id;
+      pendingRecs(r.p || {}).filter(function (v) { return !v.single && !window.pedaRecDec[v.id]; }).forEach(function (v) { quick.push(function () { var li = recItem(r, v, own); li.firstChild.textContent = r.s.nickname + " · " + li.firstChild.textContent; return li; }); });
+      r.gifts.forEach(function (v) { quick.push(function () { return giftItem(r, v, true); }); });
+    });
+    if (quick.length) {
+      var b3 = box("À régler en un geste"), ul = mk("ul", "pb-now");
+      quick.slice(0, 4).forEach(function (f) { ul.append(f()); });
+      b3.append(ul); more = quick.length - 4;
+      if (more > 0) b3.append(mk("p", "muted", "et " + more + " de plus dans « À faire aujourd’hui »."));
+    }
   }
 
   /* Nom d’élève cliquable : ouvre son détail sous sa ligne */

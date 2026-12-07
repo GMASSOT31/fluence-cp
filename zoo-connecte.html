@@ -2239,7 +2239,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Temps actif : toutes les 15 s, si la page est visible et que l’élève a touché l’écran dans la dernière minute.
      Présence (pastille « 📱 sur le Zoo » de Ma classe, 02/12/2026) : tant qu’il touche l’écran ou lit (chronomètre en
      marche), sauvegarde au plus toutes les minutes ; `liveAge` (cloudSnapshot) = temps depuis ce dernier signe d’activité. */
-  var STAT_LAST = 0, STAT_TICKS = 0, LIVE_AT = 0, LIVE_SENT = 0;
+  var STAT_LAST = 0, STAT_TICKS = 0, LIVE_AT = 0, LIVE_SENT = 0, LIVE_VIEW = "";
   ["pointerdown", "touchstart", "keydown", "mousedown"].forEach(function (t) { document.addEventListener(t, function () { STAT_LAST = Date.now(); }, true); });
   setInterval(function () {
     if (ses.role !== "student" || !ses.sid || document.hidden) return;
@@ -2413,7 +2413,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       arcadeUnlocked:arcadeUnlocks(sid),
       selSound:data.sel.sound||null, selKind:data.sel.kind||"s",
       shop:data.shop, maxPlays:data.maxPlays, reward:data.reward, sfx:data.sfx,
-      liveAge:LIVE_AT?Math.max(0,Date.now()-LIVE_AT):null };
+      liveAge:LIVE_AT?Math.max(0,Date.now()-LIVE_AT):null,
+      /* écran en cours, pour « Sur le Zoo » de Ma classe (07/12/2026) */
+      liveAct:LIVE_VIEW||null };
   }
   function cloudQueue() {
     if(!cloudStudentId||!cloudToken||cloudConflict)return;
@@ -2892,6 +2894,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function setPath(p) { PATH = p; pathChosen = true; document.body.classList.toggle("path-read", p === "read"); document.body.classList.toggle("path-write", p === "write"); }
   function resetPath() { PATH = "listen"; pathChosen = false; document.body.classList.remove("path-read", "path-write"); }
   function show(v) {
+    LIVE_VIEW = v;
     if (STUDENT_VIEWS.indexOf(v) >= 0 && ses.role !== "student") v = "login";
     if (TEACHER_VIEWS.indexOf(v) >= 0 && ses.role !== "teacher" && !(v === "ecoute" && ses.role === "student")) v = "login";
     if (v !== "ecoute") ses.ear = false;
