@@ -2,6 +2,9 @@
 
 **État au 03/12/2026 (Claude).** `main` au commit `62e5cdc` (#424). Tout ce qui suit est en ligne et vérifié sur zoodelecture.fr. À lire avec `CLAUDE.md` (§0 et §6). Code : `pedagogie.js` (v56, Lecture), `calcul/enseignant.js` (v41, Calcul), `enseignants.html` (pont `ZooPedaCtx`).
 
+## Audit UX « tour de contrôle » (07/12/2026, demande de Gabriel)
+Audit et cahier des charges en sept lots dans [`audit-ux.md`](audit-ux.md) (captures et maquettes dans `audit-ux/`). **Proposition à valider avec Gabriel, lot par lot ; rien n'est codé.**
+
 ## Fait du 01 au 03/12/2026
 
 | PR | Sujet | Où regarder | Base |
