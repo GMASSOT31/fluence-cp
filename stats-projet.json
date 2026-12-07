@@ -1,24 +1,273 @@
 {
- "generatedAt": "2026-12-07T17:35:29.274Z",
+ "generatedAt": "2026-12-07T17:45:38.050Z",
  "git": {
+  "calendarDays": 50,
+  "commitsPerDay": [
+   {
+    "day": "2026-10-19",
+    "commits": 22
+   },
+   {
+    "day": "2026-10-20",
+    "commits": 93
+   },
+   {
+    "day": "2026-10-21",
+    "commits": 78
+   },
+   {
+    "day": "2026-10-22",
+    "commits": 109
+   },
+   {
+    "day": "2026-10-23",
+    "commits": 90
+   },
+   {
+    "day": "2026-10-24",
+    "commits": 35
+   },
+   {
+    "day": "2026-10-25",
+    "commits": 0
+   },
+   {
+    "day": "2026-10-26",
+    "commits": 0
+   },
+   {
+    "day": "2026-10-27",
+    "commits": 1
+   },
+   {
+    "day": "2026-10-28",
+    "commits": 20
+   },
+   {
+    "day": "2026-10-29",
+    "commits": 4
+   },
+   {
+    "day": "2026-10-30",
+    "commits": 0
+   },
+   {
+    "day": "2026-10-31",
+    "commits": 0
+   },
+   {
+    "day": "2026-11-01",
+    "commits": 0
+   },
+   {
+    "day": "2026-11-02",
+    "commits": 37
+   },
+   {
+    "day": "2026-11-03",
+    "commits": 2
+   },
+   {
+    "day": "2026-11-04",
+    "commits": 2
+   },
+   {
+    "day": "2026-11-05",
+    "commits": 13
+   },
+   {
+    "day": "2026-11-06",
+    "commits": 32
+   },
+   {
+    "day": "2026-11-07",
+    "commits": 2
+   },
+   {
+    "day": "2026-11-08",
+    "commits": 0
+   },
+   {
+    "day": "2026-11-09",
+    "commits": 0
+   },
+   {
+    "day": "2026-11-10",
+    "commits": 0
+   },
+   {
+    "day": "2026-11-11",
+    "commits": 2
+   },
+   {
+    "day": "2026-11-12",
+    "commits": 23
+   },
+   {
+    "day": "2026-11-13",
+    "commits": 12
+   },
+   {
+    "day": "2026-11-14",
+    "commits": 2
+   },
+   {
+    "day": "2026-11-15",
+    "commits": 16
+   },
+   {
+    "day": "2026-11-16",
+    "commits": 13
+   },
+   {
+    "day": "2026-11-17",
+    "commits": 45
+   },
+   {
+    "day": "2026-11-18",
+    "commits": 19
+   },
+   {
+    "day": "2026-11-19",
+    "commits": 6
+   },
+   {
+    "day": "2026-11-20",
+    "commits": 10
+   },
+   {
+    "day": "2026-11-21",
+    "commits": 9
+   },
+   {
+    "day": "2026-11-22",
+    "commits": 15
+   },
+   {
+    "day": "2026-11-23",
+    "commits": 29
+   },
+   {
+    "day": "2026-11-24",
+    "commits": 18
+   },
+   {
+    "day": "2026-11-25",
+    "commits": 7
+   },
+   {
+    "day": "2026-11-26",
+    "commits": 13
+   },
+   {
+    "day": "2026-11-27",
+    "commits": 8
+   },
+   {
+    "day": "2026-11-28",
+    "commits": 0
+   },
+   {
+    "day": "2026-11-29",
+    "commits": 0
+   },
+   {
+    "day": "2026-11-30",
+    "commits": 1
+   },
+   {
+    "day": "2026-12-01",
+    "commits": 10
+   },
+   {
+    "day": "2026-12-02",
+    "commits": 10
+   },
+   {
+    "day": "2026-12-03",
+    "commits": 10
+   },
+   {
+    "day": "2026-12-04",
+    "commits": 4
+   },
+   {
+    "day": "2026-12-05",
+    "commits": 0
+   },
+   {
+    "day": "2026-12-06",
+    "commits": 0
+   },
+   {
+    "day": "2026-12-07",
+    "commits": 43
+   }
+  ],
+  "commitsPerWeekday": [
+   145,
+   169,
+   138,
+   178,
+   156,
+   48,
+   31
+  ],
+  "longestStreakDays": 17,
+  "busiestDay": {
+   "day": "2026-10-22",
+   "commits": 109
+  },
+  "longestDay": {
+   "day": "2026-10-20",
+   "hours": 23.5
+  },
+  "offHours": {
+   "commits": 532,
+   "percent": 62,
+   "rule": "samedi, dimanche, avant 8 h ou à partir de 17 h (heure française)"
+  },
+  "ownLinesOfCode": 36447,
+  "vendorLinesOfCode": 3154,
+  "equivalents": {
+   "hoursPerDay": 7,
+   "hoursPerWeek": 35,
+   "hoursPerEvening": 2,
+   "linesPerPage": 50,
+   "workDays": 18,
+   "fullTimeWeeks": 3.5,
+   "evenings": 62,
+   "fullTimeShare": 50,
+   "hoursPerActiveDay": 3.3,
+   "pagesOfCode": 792,
+   "pagesWritten": 3807,
+   "writtenPerKeptLine": 4.8
+  },
+  "classicModel": {
+   "name": "COCOMO de base (Boehm, 1981), projet simple",
+   "formula": "2,4 × (milliers de lignes)^1,05",
+   "thousandLines": 36.4,
+   "personMonths": 105,
+   "personYears": 8.7
+  },
   "firstCommit": "2026-10-19",
   "lastCommit": "2026-12-07",
-  "commits": 864,
+  "commits": 865,
   "mergedPullRequests": 348,
   "activeDays": 38,
-  "linesAdded": 190323,
-  "linesDeleted": 12074,
+  "linesAdded": 190367,
+  "linesDeleted": 12100,
   "linesOfCode": {
-   "html": 20111,
-   "js": 12214,
+   "html": 20130,
+   "js": 12277,
    "sql": 4938,
    "py": 1377,
    "css": 879
   },
-  "linesOfCodeTotal": 39519,
+  "linesOfCodeTotal": 39601,
   "sqlFiles": 71,
   "migrations": 68,
-  "estimatedHours": 124,
+  "estimatedHours": 124.1,
   "workSessions": 112,
   "commitsPerWeek": [
    {
@@ -39,11 +288,11 @@
    },
    {
     "week": "2026-11-16",
-    "commits": 118
+    "commits": 117
    },
    {
     "week": "2026-11-23",
-    "commits": 74
+    "commits": 75
    },
    {
     "week": "2026-11-30",
@@ -51,34 +300,34 @@
    },
    {
     "week": "2026-12-07",
-    "commits": 42
+    "commits": 43
    }
   ],
   "commitsPerHour": [
-   45,
-   37,
-   28,
-   31,
-   19,
-   13,
-   13,
-   15,
-   12,
-   20,
-   37,
-   69,
-   62,
-   62,
-   39,
    41,
-   39,
-   37,
-   25,
+   44,
+   28,
+   29,
+   16,
+   14,
+   9,
+   16,
+   10,
+   20,
    34,
-   32,
+   67,
+   56,
+   70,
+   46,
+   36,
    39,
-   50,
-   65
+   40,
+   32,
+   33,
+   31,
+   40,
+   46,
+   68
   ]
  },
  "milestones": [
@@ -119,18 +368,18 @@
   "found": true,
   "projectFolders": 1,
   "sessions": 1,
-  "prompts": 5,
-  "userWords": 1796,
-  "claudeReplies": 18,
-  "claudeWords": 1229,
-  "toolCalls": 76,
+  "prompts": 6,
+  "userWords": 1849,
+  "claudeReplies": 20,
+  "claudeWords": 1527,
+  "toolCalls": 83,
   "tokens": {
-   "input": 137,
-   "output": 98366,
-   "cacheRead": 18876129,
-   "cacheWrite": 421623
+   "input": 155,
+   "output": 115779,
+   "cacheRead": 21762652,
+   "cacheWrite": 448560
   },
-  "estimatedActiveHours": 0.7,
+  "estimatedActiveHours": 0.9,
   "activeSessions": 2,
   "firstActivity": "2026-12-07",
   "lastActivity": "2026-12-07"
@@ -148,6 +397,8 @@
  },
  "method": {
   "prompts": "Demandes à Claude : estimation, environ 3,5 messages par mise en ligne (demande, réponses aux questions, retours d’essai, accord de publication). Sessions en ligne : comptées dans la liste des sessions du projet.",
+  "equivalents": "Équivalences : journée de 7 h, semaine à temps plein de 35 h, soirée de 2 h, 50 lignes par page. Les heures ne comptent que le travail autour des modifications enregistrées : ni la conception, ni les essais en classe, ni la rédaction des contenus (chiffre minimum).",
+  "classicModel": "Développement classique : ordre de grandeur donné par un modèle d’estimation connu (COCOMO, 1981) à partir du nombre de lignes écrites pour le projet, bibliothèques copiées exclues. C’est un repère, pas une mesure.",
   "estimatedHours": "Commits regroupés en plages de travail : nouvelle plage après 45 minutes sans commit, 15 minutes ajoutées par plage.",
   "claudeHours": "Messages regroupés en plages : nouvelle plage après 30 minutes sans message, 2 minutes ajoutées par plage.",
   "scope": "Sessions Claude Code de cet ordinateur uniquement : chiffres minimum. Aucun texte de conversation n’est enregistré."

@@ -33,6 +33,14 @@ function mondayOf(day) {   /* "AAAA-MM-JJ" → lundi de la même semaine */
   return d.toISOString().slice(0, 10);
 }
 
+/* Jour, heure et jour de la semaine à l'heure française (les sessions en ligne enregistrent en heure universelle) */
+const TZ = process.env.ZOO_TZ || "Europe/Paris";
+const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23", weekday: "short" });
+function local(ts) {
+  const p = {}; fmt.formatToParts(new Date(ts)).forEach(x => { p[x.type] = x.value; });
+  return { day: p.year + "-" + p.month + "-" + p.day, hour: Number(p.hour), wd: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday) };
+}
+
 /* ---------- Git ---------- */
 function gitStats() {
   if (git("rev-parse", "--is-shallow-repository").trim() === "true")
@@ -42,13 +50,29 @@ function gitStats() {
     const i = l.indexOf("|"), j = l.indexOf("|", i + 1);
     return { iso: l.slice(0, i), parents: l.slice(i + 1, j).split(" ").filter(Boolean).length, subject: l.slice(j + 1) };
   }).reverse();
-  const days = new Set(), weeks = {}, hours = new Array(24).fill(0);
+  const days = new Set(), weeks = {}, hours = new Array(24).fill(0), perDayMap = {}, weekdays = new Array(7).fill(0), spans = {};
+  let off = 0;
   rows.forEach(r => {
-    const day = r.iso.slice(0, 10);
-    days.add(day);
+    const ts = Date.parse(r.iso), L = local(ts), day = L.day;
+    r.day = day;
+    days.add(day); perDayMap[day] = (perDayMap[day] || 0) + 1;
     const w = mondayOf(day); weeks[w] = (weeks[w] || 0) + 1;
-    hours[Number(r.iso.slice(11, 13))]++;
+    hours[L.hour]++; weekdays[L.wd]++;
+    /* hors des heures de classe : samedi, dimanche, ou avant 8 h, ou à partir de 17 h */
+    if (L.wd >= 5 || L.hour < 8 || L.hour >= 17) off++;
+    const sp = spans[day] || (spans[day] = [ts, ts]); sp[0] = Math.min(sp[0], ts); sp[1] = Math.max(sp[1], ts);
   });
+  rows.forEach(r => { r.iso = r.day + r.iso.slice(10); });
+  /* tous les jours du premier au dernier, plus longue série de jours travaillés d'affilée */
+  const perDay = []; let streak = 0, best = 0;
+  for (let d = new Date(rows[0].day + "T12:00:00Z"); ; d.setUTCDate(d.getUTCDate() + 1)) {
+    const k = d.toISOString().slice(0, 10), n = perDayMap[k] || 0;
+    perDay.push({ day: k, commits: n });
+    streak = n ? streak + 1 : 0; best = Math.max(best, streak);
+    if (k >= rows[rows.length - 1].day) break;
+  }
+  const busiest = perDay.reduce((a, b) => b.commits > a.commits ? b : a);
+  const longest = Object.keys(spans).reduce((a, k) => spans[k][1] - spans[k][0] > a.ms ? { day: k, ms: spans[k][1] - spans[k][0] } : a, { day: null, ms: 0 });
   /* toutes les semaines entre la première et la dernière, même vides */
   const perWeek = [], last = mondayOf(rows[rows.length - 1].iso.slice(0, 10));
   for (let d = new Date(mondayOf(rows[0].iso.slice(0, 10)) + "T12:00:00Z"); ; d.setUTCDate(d.getUTCDate() + 7)) {
@@ -63,18 +87,35 @@ function gitStats() {
   });
   /* lignes de code actuelles, fichiers suivis par git */
   const EXT = { html: "html", js: "js", mjs: "js", sql: "sql", py: "py", css: "css" }, lines = { html: 0, js: 0, sql: 0, py: 0, css: 0 };
+  let vendorLines = 0;
   const files = git("ls-files", "-z").split("\0").filter(Boolean);
   files.forEach(f => {
     const lang = EXT[f.split(".").pop().toLowerCase()];
     if (!lang || f === "tools/stats-projet.mjs") return;
-    try { const s = fs.readFileSync(path.join(repo, f), "utf8"); lines[lang] += s.split("\n").length - (s.endsWith("\n") ? 1 : 0); } catch (e) { /* fichier absent du disque */ }
+    try { const s = fs.readFileSync(path.join(repo, f), "utf8"); const n = s.split("\n").length - (s.endsWith("\n") ? 1 : 0); lines[lang] += n; if (f.startsWith("vendor/")) vendorLines += n; } catch (e) { /* fichier absent du disque */ }
   });
-  const est = sessions(rows.map(r => Date.parse(r.iso)), 45, 15);
+  const est = sessions(Object.keys(spans).length ? git("log", "--format=%at").trim().split("\n").map(x => Number(x) * 1000) : [], 45, 15);
+  const total = Object.values(lines).reduce((a, b) => a + b, 0), own = total - vendorLines, kloc = own / 1000;
+  const calendarDays = perDay.length, H_DAY = 7, H_WEEK = 35, H_EVENING = 2, PAGE = 50;
   return {
+    calendarDays, commitsPerDay: perDay, commitsPerWeekday: weekdays, longestStreakDays: best,
+    busiestDay: busiest, longestDay: { day: longest.day, hours: round1(longest.ms / 3600000) },
+    offHours: { commits: off, percent: Math.round(off * 100 / rows.length), rule: "samedi, dimanche, avant 8 h ou à partir de 17 h (heure française)" },
+    ownLinesOfCode: own, vendorLinesOfCode: vendorLines,
+    /* équivalences : conventions écrites ici (journée de 7 h, semaine de 35 h, soirée de 2 h, 50 lignes par page) */
+    equivalents: {
+      hoursPerDay: H_DAY, hoursPerWeek: H_WEEK, hoursPerEvening: H_EVENING, linesPerPage: PAGE,
+      workDays: Math.round(est.hours / H_DAY), fullTimeWeeks: round1(est.hours / H_WEEK), evenings: Math.round(est.hours / H_EVENING),
+      fullTimeShare: Math.round(est.hours * 100 / (calendarDays / 7 * H_WEEK)),
+      hoursPerActiveDay: round1(est.hours / days.size),
+      pagesOfCode: Math.round(total / PAGE), pagesWritten: Math.round(added / PAGE), writtenPerKeptLine: round1(added / total)
+    },
+    /* ordre de grandeur d'un développement classique, sans assistant : modèle COCOMO de base (Boehm, 1981), projet « organique » */
+    classicModel: { name: "COCOMO de base (Boehm, 1981), projet simple", formula: "2,4 × (milliers de lignes)^1,05", thousandLines: round1(kloc), personMonths: Math.round(2.4 * Math.pow(kloc, 1.05)), personYears: round1(2.4 * Math.pow(kloc, 1.05) / 12) },
     firstCommit: rows[0].iso.slice(0, 10), lastCommit: rows[rows.length - 1].iso.slice(0, 10),
     commits: rows.length, mergedPullRequests: rows.filter(r => r.parents > 1).length, activeDays: days.size,
     linesAdded: added, linesDeleted: deleted,
-    linesOfCode: lines, linesOfCodeTotal: Object.values(lines).reduce((a, b) => a + b, 0),
+    linesOfCode: lines, linesOfCodeTotal: total,
     sqlFiles: files.filter(f => f.endsWith(".sql")).length,
     migrations: files.filter(f => /^supabase\/migrations\/.*\.sql$/.test(f)).length,
     estimatedHours: est.hours, workSessions: est.sessions,
@@ -174,6 +215,8 @@ const stats = {
   })(),
   method: {
     prompts: "Demandes à Claude : estimation, environ 3,5 messages par mise en ligne (demande, réponses aux questions, retours d’essai, accord de publication). Sessions en ligne : comptées dans la liste des sessions du projet.",
+    equivalents: "Équivalences : journée de 7 h, semaine à temps plein de 35 h, soirée de 2 h, 50 lignes par page. Les heures ne comptent que le travail autour des modifications enregistrées : ni la conception, ni les essais en classe, ni la rédaction des contenus (chiffre minimum).",
+    classicModel: "Développement classique : ordre de grandeur donné par un modèle d’estimation connu (COCOMO, 1981) à partir du nombre de lignes écrites pour le projet, bibliothèques copiées exclues. C’est un repère, pas une mesure.",
     estimatedHours: "Commits regroupés en plages de travail : nouvelle plage après 45 minutes sans commit, 15 minutes ajoutées par plage.",
     claudeHours: "Messages regroupés en plages : nouvelle plage après 30 minutes sans message, 2 minutes ajoutées par plage.",
     scope: "Sessions Claude Code de cet ordinateur uniquement : chiffres minimum. Aucun texte de conversation n’est enregistré."
