@@ -122,8 +122,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     font-family: Andika, "Trebuchet MS", system-ui, sans-serif;
     font-size: max(1.9rem, min(5.6vw, 3rem)); line-height: 1.95; margin-top: 14px;
   }
-  .text.list { line-height: 2.2; }
-  .text.list .w { padding: 0 0.3em; margin: 0 0.1em; }
+  /* syllabes et mots : chaque élément dans sa case, comme sur une fiche de lecture (demandé par Gabriel le 07/12/2026) */
+  .text.list { line-height: 1.5; }
+  .text.list .w { padding: 0.12em 0.45em; margin: 0.14em 0.1em; min-width: 2.3em; text-align: center; line-height: 1.5; border: 2px solid #b9c2d0; border-radius: 10px; background: #fff; }
+  .text.list .w.err { background: var(--bad-bg); border-color: var(--bad); }
+  .text.list .w.sugg { background: #fff4e0; }
   .w { display: inline-block; padding: 0 0.22em; margin: 0 0.02em; border-radius: 12px; border: 0; background: transparent; color: inherit; font: inherit; line-height: inherit; cursor: default; }
   .tap .w { cursor: pointer; }
   .tap .w:hover { background: var(--line); }
