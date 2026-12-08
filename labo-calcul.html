@@ -313,7 +313,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="gs-data.js?v=6"></script>
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
-<script src="calcul/engine.js?v=11"></script>
+<script src="calcul/engine.js?v=12"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=2"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -565,7 +565,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (!previewMode && !canPlay(mission(), act, id)) { goTo("home"); return; }
     setPath(act);
     var n = Math.max(5, Math.min(20, parseInt(S.settings.questions, 10) || 10));
-    R = { act: act, lv: id, qs: E.makeRound(act, id, n), i: 0, good: 0, replays: 0, helps: 0, times: [], id: uuid(), res: [], q: null, nums: [], calcs: [] };
+    R = { act: act, lv: id, qs: E.makeRound(act, id, n, null, previewExercise ? previewExercise.items : S.teacher && S.teacher.calcItems && S.teacher.calcItems[act + ":" + id]), i: 0, good: 0, replays: 0, helps: 0, times: [], id: uuid(), res: [], q: null, nums: [], calcs: [] };
     document.body.classList.add("listen-focus"); question();
   }
   function dots() {

@@ -51,10 +51,15 @@
       "body.calc-mode header .zoo-pad{background:#04302b;border-color:#7ff0c6;color:#c6fff0}" +
       "@media (prefers-reduced-motion:no-preference){body.calc-mode header .zoo-owl{animation:zoo-float 4.2s ease-in-out -2s infinite}}" +
       ".calc-card .pg-chip.mastered{background:#e2f6f2;border-color:#7ddfc0;color:#075f5d}" +
-      "#calcSettings[data-cv=home] .cv-back,#calcSettings[data-cv=home] .cv-body,#calcSettings:not([data-cv=home]) .cv-home,#calcSettings:not([data-cv=contenu]) .cv-menu{display:none!important}" +
+      "#calcSettings[data-cv=home] .cv-back,#calcSettings[data-cv=home] .cv-body,#calcSettings:not([data-cv=home]) .cv-home,#calcSettings .cv-menu,#calcSettings[data-cv=contenu] #calcSave{display:none!important}" +
       "#calcSettings:not([data-cv=reussite]) .cv-reussite,#calcSettings:not([data-cv=prog]) .cv-prog,#calcSettings:not([data-cv=contenu]) .cv-contenu,#calcSettings:not([data-cv=parcours]) .cv-parcours{display:none!important}" +
       "body.calc-mode #calcSettings .path-tog{border-color:#0b7f7d;background:#e2f6f2}body.calc-mode #calcSettings .path-block.off .path-tog{border-color:#d9d6e6;background:#fff}body.calc-mode #calcSettings .path-kidsel{border-color:#bfe6de}body.calc-mode #calcSettings .path-kidsel.on{background:#0b7f7d;border-color:#0b7f7d;color:#fff}" +
       "#calcSettings .path-kidsel{width:auto;max-width:100%;display:inline-block;margin:0}#calcSettings[data-cv=parcours] #calcSave,#calcSettings[data-cv=prog] #calcSave{display:none}" +
+      ".cvd-list{display:grid;gap:4px;max-height:70vh;overflow:auto;padding:2px}.cvd-list h4{margin:8px 0 2px;font-size:.8rem;color:#5d6778;text-transform:uppercase;letter-spacing:.03em}" +
+      ".cvd-item{display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px;border-radius:10px;border:1.5px solid #d5ece6;background:#fff;color:#1b2433;font-weight:650;font-size:.92rem;text-align:left;cursor:pointer}.cvd-item[aria-selected=true]{background:#0b7f7d;border-color:#0b7f7d;color:#fff}.cvd-item span{flex:1;min-width:0}" +
+      ".cvd-mid{border:1px solid #d5ece6;border-radius:14px;background:#fff;padding:14px}.cvd-mid h3{margin:0 0 4px;font:700 1.15rem Fredoka,Figtree,sans-serif}.cvd-mid .son-cases{margin:10px 0}.cvd-mid input.cvd-in{width:92px;min-height:38px;margin:0;padding:4px 8px;font-size:1rem}" +
+      ".cvd-q{font:700 1.6rem Fredoka,Figtree,sans-serif;text-align:center;margin:4px 0}.cvd-ch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cvd-ch span{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#fff;border:2px solid #cfd6e4;font:700 1.2rem Fredoka,Figtree,sans-serif}.cvd-ch span.ok{border-color:#2f9e5b;background:#e6f6ec}" +
+      "body.calc-mode #calcSettings .son-step{color:#075f5d}body.calc-mode #calcSettings .son-step b{background:#0b7f7d}body.calc-mode #calcSettings .son-case:hover,body.calc-mode #calcSettings .son-case:focus-visible{border-color:#0b7f7d}body.calc-mode #calcSettings .son-case.son-add{color:#0b7f7d}" +
       ".cvp-pal{margin:0 0 10px}.cvp-pal b{display:block;margin:0 0 4px;font-size:.92rem;color:#5d6778}.cvp-pal .pk-step{display:flex;align-items:center;gap:8px;margin:0 0 4px}.cvp-list{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}.cvp-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}" +
       "#calcSettings .cv-body [hidden]{display:none!important}#calcSettings .cv-body [aria-pressed=true]{outline:2px solid currentColor}" +
       "body.calc-mode #calcSettings .peda-door{border-color:#bfe6de}body.calc-mode #calcSettings .peda-door:hover,body.calc-mode #calcSettings .peda-door:focus-visible{border-color:#0b7f7d;box-shadow:0 0 0 4px #0b7f7d22}" +
@@ -721,7 +726,7 @@
       var b = el("button", "peda-door"), i = el("span", "pd-ico", ico); b.type = "button"; i.setAttribute("aria-hidden", "true");
       b.appendChild(i); b.appendChild(el("strong", "", title)); b.appendChild(el("small", "", sub)); b.addEventListener("click", function () { go(view); }); doors.appendChild(b);
     }
-    door("contenu", "📚", "Contenu des exercices", "Ce que l’élève voit à chaque étape : nombres à reconnaître, additions, soustractions.");
+    door("contenu", "📚", "Contenu des exercices", "Les nombres à reconnaître et les calculs de chaque étape, à modifier case par case.");
     door("prog", "🔢", "Progressions", "Le niveau du parcours de chaque élève, les étapes proposées en GS, en CP et en CE1.");
     door("parcours", "🧭", "Parcours des élèves", "Les activités qui s’enchaînent à chaque palier de nombres, pour la classe ou pour un élève.");
     var bSucc = el("button", "secondary", VIEWS.reussite); bSucc.type = "button"; bSucc.addEventListener("click", function () { go("reussite"); }); more.appendChild(bSucc);
@@ -843,6 +848,85 @@
         f.hidden=true;Object.keys(controls).forEach(function(a){controls[a].setAttribute("aria-pressed","false");});
       };
       menu.appendChild(detached);content.appendChild(note);content.insertBefore(tabs, menu);content.appendChild(pane);
+      /* ===== Contenu des exercices (lot D) : trois colonnes comme la Lecture (1 étape, 2 contenu en cases, 3 ce que voit l'élève).
+         settings.calcItems["activité:étape"] (window.pedaCalcItems) = {nums:[…]} ou {calcs:["3+2"…]} ; une liste égale à celle du Zoo n'est pas gardée. ===== */
+      var itemPane = el("div", "cv-contenu son-grid"), dSel = { act: "nombres", id: "n0" }, dMsg = ""; content.appendChild(itemPane);
+      function itemsAll() { var I = window.pedaCalcItems; if (!I || typeof I !== "object") I = window.pedaCalcItems = {}; return I; }
+      function dKey() { return dSel.act + ":" + dSel.id; }
+      function dList(act, id) { var auto = E.autoItems(act, id), own = E.itemsClean(act, id, itemsAll()[act + ":" + id]), cur = own || auto; return { own: !!own, list: (act === "nombres" ? cur.nums : cur.calcs).slice(), auto: act === "nombres" ? auto.nums : auto.calcs }; }
+      function dShow(act, v) { return act === "nombres" ? String(v) : String(v).replace("+", " + ").replace("-", " − "); }
+      function dStore(list) {
+        var act = dSel.act, k = dKey(), auto = E.autoItems(act, dSel.id), ref = act === "nombres" ? auto.nums : auto.calcs;
+        if (!list.length || list.join() === ref.join()) delete itemsAll()[k]; else itemsAll()[k] = act === "nombres" ? { nums: list.slice() } : { calcs: list.slice() };
+        if (ctx().queueSave) ctx().queueSave("pedaSave"); paintItems();
+      }
+      function paintItems() {
+        clear(itemPane);
+        var c1 = el("div", "son-col"), c2 = el("div", "son-col"), c3 = el("div", "son-col"), s1 = el("p", "son-step"), s2 = el("p", "son-step"), s3 = el("p", "son-step");
+        [[s1, "1", "Choisissez l’étape"], [s2, "2", "Modifiez le contenu de l’exercice"], [s3, "3", "Vérifiez ce que voit l’élève"]].forEach(function (x) { x[0].appendChild(el("b", "", x[1])); x[0].appendChild(document.createTextNode(x[2])); });
+        c1.appendChild(s1); c2.appendChild(s2); c3.appendChild(s3); itemPane.appendChild(c1); itemPane.appendChild(c2); itemPane.appendChild(c3);
+        var lst = el("div", "cvd-list"); lst.setAttribute("role", "listbox"); lst.setAttribute("aria-label", "Étapes du Calcul");
+        E.paliers().forEach(function (pal) {
+          var info = E.levelInfo("nombres", pal.id); lst.appendChild(el("h4", "", "Palier " + (info ? info.label.replace(/^Nombres de /, "") : pal.id)));
+          pal.steps.forEach(function (stp) {
+            var lv = E.levelInfo(stp.act, stp.id); if (!lv) return;
+            var b = el("button", "cvd-item"), on = stp.act === dSel.act && stp.id === dSel.id; b.type = "button"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(on));
+            b.appendChild(document.createTextNode(ACT[stp.act].icon)); b.appendChild(el("span", "", lv.label)); if (itemsAll()[stp.act + ":" + stp.id]) { var pen = el("i", "", "✏️"); pen.title = "Contenu modifié"; b.appendChild(pen); }
+            b.addEventListener("click", function () { dSel = { act: stp.act, id: stp.id }; dMsg = ""; paintItems(); });
+            lst.appendChild(b);
+          });
+        });
+        c1.appendChild(lst);
+        var act = dSel.act, lv0 = E.levelInfo(act, dSel.id), d = dList(act, dSel.id), list = d.list, mid = el("div", "cvd-mid");
+        mid.appendChild(el("h3", "", ACT[act].icon + " " + lv0.label));
+        mid.appendChild(el("p", "muted", act === "nombres" ? "Les nombres que l’élève doit reconnaître à l’oreille." : lv0.hole ? "Les calculs à trou : « 3 + 7 » est montré « 3 + ? = 10 »." : "Les calculs proposés à l’élève."));
+        mid.appendChild(el("p", "muted", d.own ? "✏️ Votre liste : le Zoo tire les questions dans ces cases seulement." : act === "nombres" ? "Liste du Zoo. Touchez une case pour la modifier, videz-la pour la retirer, « + » pour ajouter." : "Liste du Zoo (" + list.length + " calculs de ce type, tirés au hasard). Touchez une case pour la modifier, videz-la pour la retirer, « + » pour ajouter."));
+        var cases = el("div", "son-cases");
+        function edit(i, at) {
+          var inp = el("input", "cvd-in"), done = false; inp.type = "text"; inp.value = i === null ? "" : dShow(act, list[i]); inp.setAttribute("inputmode", act === "nombres" ? "numeric" : "text"); inp.setAttribute("aria-label", i === null ? "Nouvelle case" : "Modifier la case");
+          function end(again) {
+            if (done) return; done = true;
+            var parts = inp.value.replace(/\s*([+\-−])\s*/g, "$1").split(/[\s,;\/]+/).filter(Boolean), next = list.slice(), bad = [];
+            if (i !== null) next.splice(i, 1);
+            var add = [];
+            parts.forEach(function (t) {
+              var ok = act === "nombres" ? E.itemsClean(act, dSel.id, { nums: [t] }) : E.itemsClean(act, dSel.id, { calcs: [t] });
+              if (!ok) { bad.push(t); return; } var v = act === "nombres" ? ok.nums[0] : ok.calcs[0]; if (next.indexOf(v) < 0 && add.indexOf(v) < 0) add.push(v);
+            });
+            if (i === null) next = next.concat(add); else Array.prototype.splice.apply(next, [i, 0].concat(add));
+            dMsg = bad.length ? "Pas compris : " + bad.join(", ") + ". " + (act === "nombres" ? "Écrivez un nombre de 0 à 100." : act === "addition" ? "Écrivez une addition comme 3 + 2." : "Écrivez une soustraction comme 9 − 4.") : !next.length ? "Liste vide : le Zoo reprend sa liste." : "";
+            if (next.length > 60) { next = next.slice(0, 60); dMsg = "60 cases au plus."; }
+            if (next.join() === list.join()) { paintItems(); return; }
+            dStore(next);
+            if (again && add.length && i === null) { var plus = itemPane.querySelector(".son-add"); if (plus) plus.click(); }
+          }
+          inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); end(true); } else if (e.key === "Escape") { done = true; paintItems(); } });
+          inp.addEventListener("blur", function () { end(false); });
+          at.replaceWith(inp); inp.focus(); inp.select();
+        }
+        list.forEach(function (v, i) { var b = el("button", "son-case", dShow(act, v)); b.type = "button"; b.title = "Toucher pour modifier ; vider pour retirer"; b.addEventListener("click", function () { edit(i, b); }); cases.appendChild(b); });
+        var plusB = el("button", "son-case son-add", "+"); plusB.type = "button"; plusB.title = "Ajouter une case"; plusB.setAttribute("aria-label", "Ajouter une case"); plusB.addEventListener("click", function () { edit(null, plusB); }); cases.appendChild(plusB);
+        mid.appendChild(cases);
+        var msg = el("p", "path-note", dMsg); msg.setAttribute("role", "status"); mid.appendChild(msg);
+        if (d.own) { var rst = el("button", "secondary", "↩ Revenir à la liste du Zoo"); rst.type = "button"; rst.addEventListener("click", function () { dMsg = ""; delete itemsAll()[dKey()]; if (ctx().queueSave) ctx().queueSave("pedaSave"); paintItems(); }); mid.appendChild(rst); }
+        mid.appendChild(el("p", "muted", "Le nombre de questions et le seuil de réussite se règlent dans « Réussite d’une série ». Tout s’enregistre automatiquement."));
+        c2.appendChild(mid);
+        var prev = el("div", "son-prev"), own = itemsAll()[dKey()]; prev.appendChild(el("h3", "", "Ce que voit l’élève"));
+        function sample() {
+          var q = E.makeRound(act, dSel.id, 1, null, own)[0], zone = el("div");
+          zone.appendChild(el("p", "", act === "nombres" ? "🔊 L’élève entend : « " + q.say + " »" : "L’élève lit :"));
+          if (act !== "nombres") zone.appendChild(el("div", "cvd-q", q.text));
+          var ch = el("div", "cvd-ch"); q.choices.forEach(function (c) { ch.appendChild(el("span", c === q.answer ? "ok" : "", String(c))); }); zone.appendChild(ch);
+          zone.appendChild(el("p", "muted", "La bonne réponse est en vert (pas pour l’élève)."));
+          return zone;
+        }
+        var zone = sample(); prev.appendChild(zone);
+        var other = el("button", "secondary", "🎲 Autre exemple"), tryB = el("button", "", "▶ Essayer l’exercice"); other.type = tryB.type = "button";
+        other.addEventListener("click", function () { var z = sample(); zone.replaceWith(z); zone = z; });
+        tryB.addEventListener("click", function () { window.ZooExercisePreview("labo-calcul.html", { act: act, id: dSel.id, settings: collect(), items: own }); });
+        prev.appendChild(other); prev.appendChild(tryB); c3.appendChild(prev);
+      }
+      window.CalcTeacher.itemsChanged = function () { if (box.isConnected && box.getAttribute("data-cv") === "contenu") paintItems(); };
       /* ===== Parcours des élèves (lot C) : la « boucle par palier ». settings.calcPaths (window.pedaCalcPaths) = {classes:{id:{steps, all}}, students:{…}},
          steps = activités allumées dans l'ordre, all = ordre d'affichage des trois blocs (les éteints gardent leur place). Enregistré avec les réglages de lecture (queueSave). ===== */
       var PA = E.PATH_ACTS, PNAME = { nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction" }, PPLAIN = { nombres: "Écouter", addition: "Addition", soustraction: "Soustraction" };
@@ -959,7 +1043,7 @@
       go = function (view) {
         box.setAttribute("data-cv", view); where.textContent = VIEWS[view] || "";
         note.hidden = true; detached.setAttribute("aria-expanded", "false");
-        if (view === "contenu") controls.nombres.onclick();
+        if (view === "contenu") { f.hidden = true; dMsg = ""; paintItems(); }
         else { f.hidden = view !== "reussite"; Object.keys(activities).forEach(function (k) { activities[k].hidden = true; controls[k].setAttribute("aria-pressed", "false"); }); }
         if (view === "prog") { pvMsg = ""; paintProg(); }
         if (view === "parcours") { pNote = ""; paintPath(); }
