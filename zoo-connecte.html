@@ -5548,7 +5548,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
             if (answer === word) {
               listenStopVoice();
               sfxGood();
-            } else listenSpeak(word[0]);
+            } else { sfxBad(); listenSpeak(word[0]); }
             card.insertBefore(button(run.index === 5 ? "Voir le résultat" : "Mot suivant", "primary big-btn go-next", function () {
               if (run.index === 5) finish(); else { run.index++; draw(); }
             }), card.lastChild);
@@ -5810,7 +5810,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         data.wheels.push({ id: uid(), sid: sid, ts: Date.now() }); wheel = true;
       }
       save(); renderPanels();
-    }
+    } else if (previewMode && data.reward && R.ok * 2 >= n) { gained = INFER_COINS; wheel = true; }   /* essai de l’enseignant : on montre la récompense de l’élève, rien n’est enregistré */
     IF.run = null;
     body.innerHTML = "";
     var card = el("div", "card listen-card dc-card");
@@ -5992,7 +5992,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     card.appendChild(el("h2", "", "Bravo ! 👏"));
     card.appendChild(el("p", "instruction", "Tu as décomposé et écrit : " + R.words.map(function (w) { return w.w; }).join(", ") + "."));
     if (gained) listenCoinBox(card, gained);
-    if (wheel) card.appendChild(el("p", "instruction", "🎡 Tu as gagné un tour de roue !"));
+    if (wheel || (previewMode && first && data.reward)) card.appendChild(el("p", "instruction", "🎡 Tu as gagné un tour de roue !"));
     confetti(50, gained > 0);
     if (data.sfx) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, k * 0.1, 0.26, "triangle", 0.15); });
     var row = el("div", "row"), follow = missionAct(sid, mission(sid));
@@ -6819,8 +6819,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   })();
   function musicBtn() { var b = el("button", "secondary music-btn"); b.type = "button"; return b; }
   /* Petits sons discrets : bonne réponse (deux notes qui montent), erreur (note grave qui descend) */
-  function sfxGood() { tone(660, 0, 0.12, "sine", 0.07); tone(990, 0.08, 0.16, "sine", 0.06); }
-  function sfxBad() { tone(233, 0, 0.16, "triangle", 0.08); tone(175, 0.09, 0.22, "triangle", 0.07); }
+  function sfxGood() { tone(660, 0, 0.12, "sine", 0.12); tone(990, 0.08, 0.18, "sine", 0.11); }   /* petit « ding » de félicitation, bien audible sur tablette */
+  function sfxBad() { tone(233, 0, 0.16, "triangle", 0.12); tone(175, 0.09, 0.22, "triangle", 0.11); }
   function primeSpeech() {
     try {
       if (!data.sfx || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
