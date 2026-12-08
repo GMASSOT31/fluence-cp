@@ -376,7 +376,112 @@
      « Je comprends » reste après « Je lis » quand les deux sont allumés (les mots doivent avoir été lus). */
   var PATH_ACTS = ["phono", "listen", "write", "read", "compr"];
   /* Activités à glisser en plus dans la boucle (08/12/2026) : « vocab » = le prochain imagier de la progression du vocabulaire, un par son */
-  var PATH_EXTRA = ["vocab"];
+  var PATH_EXTRA = ["vocab", "decomp"];
+  /* ===== « Je décompose » (demandé par Gabriel le 08/12/2026) : l'élève entend un mot transparent et le découpe en syllabes, puis en sons, puis choisit les lettres.
+     Deux mots par son. Réglage de l'enseignant : settings.decomp.items[son] = [{w:"riche", cut:"r i / ch e", traps:["j","s","a"]}, …] (au plus 2) ; sans réglage, mots choisis ici. ===== */
+  var DECOMP_VOW = /^[aeiouyéèêàâîôûù]/, DECOMP_MAX = 2;
+  /* graphèmes « transparents » : une lettre = un son (ni h muet, ni x = deux sons), ou un graphème simple appris tel quel */
+  var DECOMP_OK = /^([a-gi-wyzéèê]|ch|ou|on|an|oi|au|in|eu|ai|en|un|gn|ph|ain|oin)$/;
+  var DECOMP_NEAR = [["b", "d", "p", "q"], ["m", "n"], ["f", "v"], ["s", "z", "ch", "j"], ["t", "d"], ["c", "g", "k"], ["a", "o", "e"], ["i", "u", "y"], ["é", "è", "e"], ["ou", "on", "oi"], ["an", "on", "in"], ["l", "r"], ["au", "ou", "eu"]];
+  /* syllabes d'une suite de graphèmes : une voyelle par syllabe ; une consonne entre deux voyelles va avec la suivante ; deux consonnes se partagent, sauf « consonne + l / r » */
+  function decompSyl(gs) {
+    var vow = [], out = [], i;
+    gs.forEach(function (g, k) { if (DECOMP_VOW.test(g)) vow.push(k); });
+    if (!vow.length) return null;
+    var start = 0;
+    for (i = 0; i < vow.length; i++) {
+      var end;
+      if (i === vow.length - 1) end = gs.length;
+      else {
+        var n = vow[i + 1] - vow[i] - 1, last = gs[vow[i + 1] - 1], prev = gs[vow[i + 1] - 2];
+        end = n <= 1 ? vow[i] + 1 : (/^[lr]$/.test(last) && n >= 2 && !/^[lrmn]$/.test(prev) ? vow[i + 1] - 2 : vow[i + 1] - 1);
+      }
+      out.push(gs.slice(start, end)); start = end;
+    }
+    return out;
+  }
+  function decompTraps(gs) {
+    var out = [];
+    gs.forEach(function (g) { DECOMP_NEAR.forEach(function (grp) { if (grp.indexOf(g) >= 0) grp.forEach(function (x) { if (gs.indexOf(x) < 0 && out.indexOf(x) < 0) out.push(x); }); }); });
+    ["a", "s", "m"].forEach(function (x) { if (out.length < 3 && gs.indexOf(x) < 0 && out.indexOf(x) < 0) out.push(x); });
+    return out.slice(0, 4);
+  }
+  /* « r i / ch e » → [["r","i"],["ch","e"]] */
+  function decompCut(text) {
+    var syl = String(text || "").toLowerCase().split("/").map(function (p) { return p.trim().split(/[\s,;-]+/).filter(Boolean); }).filter(function (a) { return a.length; });
+    return syl.length ? syl : null;
+  }
+  /* proposition de découpage pour un mot tapé par l'enseignant : graphèmes simples les plus longs d'abord, puis syllabes */
+  function decompGuess(word) {
+    var w = String(word || "").toLowerCase().trim(), gs = [], i = 0, D = ["ain", "oin", "ch", "ou", "on", "an", "oi", "au", "in", "eu", "ai", "en", "un", "gn", "ph", "qu"];
+    if (!w || /[^a-zàâéèêëîïôûùç]/.test(w)) return null;
+    while (i < w.length) {
+      var hit = D.filter(function (d) { return w.substr(i, d.length) === d && !(/^(on|an|in|en|un|ain|oin)$/.test(d) && DECOMP_VOW.test(w.charAt(i + d.length))); })[0] || w.charAt(i);
+      gs.push(hit); i += hit.length;
+    }
+    return decompSyl(gs);
+  }
+  function decompCutText(syl) { return syl.map(function (a) { return a.join(" "); }).join(" / "); }
+  /* un mot réglé par l'enseignant : le découpage doit redonner le mot, 5 syllabes et 4 sons par syllabe au plus */
+  function decompItem(x) {
+    if (!x || typeof x !== "object") return null;
+    var w = String(x.w || "").toLowerCase().trim(), syl = Array.isArray(x.syl) ? x.syl : decompCut(x.cut);
+    if (!w || w.length > 24 || !syl || syl.length > 5) return null;
+    syl = syl.map(function (a) { return (Array.isArray(a) ? a : []).map(function (g) { return String(g).toLowerCase().trim(); }).filter(function (g) { return g && g.length <= 4; }); });
+    if (syl.some(function (a) { return !a.length || a.length > 4; })) return null;
+    if (syl.map(function (a) { return a.join(""); }).join("") !== w) return null;
+    var gs = [].concat.apply([], syl), traps = [];
+    (Array.isArray(x.traps) ? x.traps : []).forEach(function (t) { t = String(t).toLowerCase().trim(); if (t && t.length <= 4 && gs.indexOf(t) < 0 && traps.indexOf(t) < 0 && traps.length < 6) traps.push(t); });
+    return { w: w, syl: syl, traps: traps.length ? traps : decompTraps(gs) };
+  }
+  function decompCfgClean(c) {
+    var out = { items: {} }, src = c && c.items && typeof c.items === "object" && !Array.isArray(c.items) ? c.items : {};
+    Object.keys(src).slice(0, 80).forEach(function (id) {
+      var list = (Array.isArray(src[id]) ? src[id] : []).map(decompItem).filter(Boolean).slice(0, DECOMP_MAX);
+      if (list.length) out.items[id] = list;
+    });
+    return out;
+  }
+  /* mots du Zoo pour un son : transparents (une lettre ou un graphème appris par son, pas de lettre doublée), 2 ou 3 syllabes de préférence, qui contiennent une écriture du son */
+  /* la banque de mots commence au son « r » : quelques mots transparents pour les premiers sons */
+  var DECOMP_EXTRA = ["l-i-l-a", "é-l-u", "f-i-l", "e-l-f-e", "f-i-ch-e", "l-è-ch-e", "s-a-l-e", "s-o-l-o", "l-a-m-e", "a-m-i", "r-i-ch-e"];
+  var DECOMP_CACHE = {};
+  function decompAuto(soundId, order) {
+    var ids = order && order.length ? order : DEFAULT_ORDER, key = soundId + "|" + ids.join(","), pos = {};
+    if (DECOMP_CACHE[key]) return DECOMP_CACHE[key];
+    ids.forEach(function (id, k) { if (!(id in pos)) pos[id] = k; });
+    if (!(soundId in pos)) return [];
+    var cand = [];
+    var seen = {};
+    DECOMP_EXTRA.concat(WORD_POOL).forEach(function (w) {
+      if (w.indexOf("/") >= 0 || seen[w]) return;
+      seen[w] = 1;
+      var gs = w.split("-"), has = false, ok = true, last = -1;
+      gs.forEach(function (g, k) {
+        var sd = GRAPH_SOUND[g], r = sd in pos ? pos[sd] : -1;
+        if (sd === undefined || r < 0 || r > pos[soundId]) ok = false;
+        if (sd === soundId) has = true;
+        if (k && g === gs[k - 1]) ok = false;
+        if (!DECOMP_OK.test(g)) ok = false;
+        if (k && DECOMP_VOW.test(g) && DECOMP_VOW.test(gs[k - 1])) ok = false;   /* deux voyelles qui se suivent (« rue ») : découpage peu sûr pour un CP */
+        if (r > last) last = r;
+      });
+      if (!ok || !has || gs.length < 2 || gs.length > 7) return;
+      var syl = decompSyl(gs); if (!syl || syl.length > 4 || syl.some(function (a) { return a.length > 3; })) return;
+      cand.push({ w: gs.join(""), syl: syl, traps: decompTraps(gs), score: (syl.length === 2 ? 0 : syl.length === 3 ? 1 : syl.length === 1 ? 3 : 2) + (GRAPH_SOUND[gs[0]] === soundId ? 0 : 0.5) + (gs.length < 3 ? 2 : 0) });
+    });
+    cand.sort(function (a, b) { return a.score - b.score || a.w.length - b.w.length || (a.w < b.w ? -1 : 1); });
+    if (cand.length > 1 && cand[1].w.slice(0, 2) === cand[0].w.slice(0, 2)) { var alt = cand.filter(function (c) { return c.w.slice(0, 2) !== cand[0].w.slice(0, 2); })[0]; if (alt) { cand.splice(cand.indexOf(alt), 1); cand.splice(1, 0, alt); } }
+    var out = cand.slice(0, DECOMP_MAX).map(function (c) { return { w: c.w, syl: c.syl, traps: c.traps }; });
+    DECOMP_CACHE[key] = out;
+    return out;
+  }
+  function decompFor(soundId, order, cfg) { var mine = cfg && cfg.items && cfg.items[soundId]; return mine && mine.length ? mine : decompAuto(soundId, order); }
+  /* ce que dit la voix pour un son isolé (« ch » → « cheu ») */
+  function decompSay(g) {
+    var hit = LISTEN_ITEMS.filter(function (e) { return String(e[1]).split(",").indexOf(g) >= 0; })[0];
+    return hit ? hit[2] : (SYL_SAY_FIX[g] || g);
+  }
   /* Progression du vocabulaire : l’ordre choisi par l’enseignant (settings.vocabOrder), puis les imagiers qu’il n’a pas encore rangés, sans ceux qu’il a retirés (settings.vocabSkip) */
   function vocabOrderOf(catalogIds, order, skip) {
     var out = [], off = Array.isArray(skip) ? skip : [];
@@ -418,6 +523,7 @@
     return out;
   }
   window.ZooExo = {
+    decompGuess: decompGuess, decompSyl: decompSyl, decompTraps: decompTraps, decompCut: decompCut, decompCutText: decompCutText, decompItem: decompItem, decompCfgClean: decompCfgClean, decompAuto: decompAuto, decompFor: decompFor, decompSay: decompSay,
     PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, vocabOrderOf: vocabOrderOf, pathClean: pathClean, pathFor: pathFor, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
     workedSounds: workedSounds, LISTEN_ITEMS: LISTEN_ITEMS, LISTEN_SKIP: LISTEN_SKIP, SYL_VOWELS: SYL_VOWELS, SYL_E_WORDS: SYL_E_WORDS, LISTEN_SYL_CONS: LISTEN_SYL_CONS,
     LISTEN_SYL_VOW: LISTEN_SYL_VOW, SYL_NO_INVERSE: SYL_NO_INVERSE, SYL_SAY_FIX: SYL_SAY_FIX, LISTEN_WORDS: LISTEN_WORDS,
