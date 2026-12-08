@@ -196,4 +196,5 @@ Appli web de fluence de lecture pour des classes de CP, en ligne sur https://zoo
 - Retours de l'auditeur UX encore à traiter si Gabriel les redonne ; mesure d'audience volontairement non ajoutée ; témoignages de collègues sur la landing.
 - Ligne illisible d'un retour sur la démo : **abandonnée par l'utilisateur, ne plus en parler.**
 
+- **Mode Maison / Mode Classe (chantier ouvert le 08/12/2026, lire `docs/mode-maison/avancement.md` avant toute tâche)** : migrations `20261215` (réglages par classe `zoo_class_mode`, `zoo__student_mode`) et `20261216` (Lecture : `student_progress.practice`, sauvegarde protégée) appliquées, sans effet tant qu’aucune classe n’est réglée ; reste : Zoo élève, scores et cadeaux, Calcul, écran enseignant, vacances. Ne régler aucune vraie classe avant la fin.
 - L’onglet « À écouter » s’actualise quand il est visible. Une validation est liée à l’identifiant de l’enregistrement et apparaît dans « Lectures validées récemment » après synchronisation.
