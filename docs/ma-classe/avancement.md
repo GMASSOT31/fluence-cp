@@ -65,3 +65,9 @@ Aucune régression mesurée, rien de modifié. Repères pour la prochaine fois :
 ## À vérifier en classe (pas encore fait)
 - Pastille sur de vraies tablettes après rechargement du Zoo (une tablette qui garde l’ancienne page n’envoie pas le signal du Calcul).
 - ▶️ : lecture complète avec un élève sur l’ordinateur de l’enseignant.
+
+## Tuiles allégées (08/12/2026, demandé par Gabriel)
+- Icône du menu « Ma classe » : 🎯 (piloter les apprentissages) ; l’icône de l’onglet actif est sur fond blanc (avant : fond sombre, illisible).
+- Tuile d’un élève (vue Pilotage) : prénom, puis trois barres `kbar()` de pedagogie.js v70 au lieu des lignes « son · activité » : 📖 Lecture (`r.nValid / r.total`), ➕ Calcul (`r.calc.done / r.calc.total`, ajoutés à `CalcTeacher.summary()`, calcul/enseignant.js v49 ; seulement si l’élève est connu du Calcul), 🗂️ Vocabulaire (`vocabCount` : mots du catalogue appris ; seulement s’il y a des imagiers). Barre pleine = programme de l’année ; trait noir = attendu à cette date (`expected`) ; vert = au niveau, orange = au moins 60 % de l’attendu, rouge = en dessous. Le son et l’activité en cours restent dans la bulle au survol et dans la fiche. Élève en GS : texte « Parcours GS » à la place de la barre de Lecture. L’alerte la plus urgente reste écrite.
+- Bloc « Corpus de la classe » retiré (les imagiers de la classe passent par Pédagogie › Parcours des élèves › « + 🗂️ Imagier »). `classCorpus()` et `renderVocabularyAssignment` restent dans le code, plus appelés : une file collective déjà donnée continue d’être servie aux élèves mais ne peut plus être retirée depuis l’écran (à remettre si besoin).
+- **À faire ensuite (demandé par Gabriel)** : revoir l’écran qui s’ouvre quand on touche un élève (la fiche).

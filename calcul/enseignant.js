@@ -1169,7 +1169,7 @@
           var rows = byClass[cid].map(analyse); classify(rows);
           rows.forEach(function (r) {
             var ax = r.gs ? [] : calcAxes(r, now).list.filter(function (a) { return a.step && a.v !== null && a.v !== undefined; });
-            out[r.s.student_id] = { row: r, rows: rows, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
+            out[r.s.student_id] = { row: r, rows: rows, done: r.gs ? 0 : r.done, total: r.gs ? 0 : totalSteps(r.ce1, r.path), gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
               where: r.gs ? "parcours GS" : nextStep(r.lv, r.ce1, r.path),
               stuck: r.stuck ? ACT[r.stuck.act].icon + " " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || "") : null,
               avg: ax.length ? Math.round(ax.reduce(function (t, a) { return t + Math.min(150, a.v); }, 0) / ax.length) : null };

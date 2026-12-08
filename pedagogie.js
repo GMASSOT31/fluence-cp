@@ -375,7 +375,7 @@
     var cols = mk("div", "pb-cols"), listSec = matrix(rows, criteria), side = mk("aside", "pb-side");
     side.setAttribute("aria-label", "Maintenant dans la classe");
     cols.append(listSec, side, alerts);
-    if (state.cls && C.renderVocabularyAssignment) cols.append(classCorpus(state.cls));
+    /* « Corpus de la classe » retiré de Ma classe (08/12/2026, demandé par Gabriel) : les imagiers de la classe se règlent dans Pédagogie › Parcours des élèves (« + 🗂️ Imagier ») */
     cols.append(rhythm(rows));
     c.append(cols);
     var paintList = state.paint;
@@ -746,6 +746,29 @@
     return sec;
   }
 
+  /* une barre de la tuile : remplissage = fait / total de l'année, petit trait = attendu à cette date ; vert = au niveau, orange = un peu en dessous, rouge = loin */
+  function kbar(ico, label, done, total, exp, tip, unit) {
+    var row = mk("span", "pb-kbar"), tr = mk("span", "pb-ktrack"), f = mk("span", "pb-kfill " + (!exp || done >= exp ? "ok" : done >= exp * 0.6 ? "mid" : "low"));
+    f.style.width = (total ? Math.min(100, Math.round(done * 100 / total)) : 0) + "%"; tr.append(f);
+    if (exp > 0 && total) { var m = mk("i", "pb-kexp"); m.style.left = Math.min(100, Math.round(exp * 100 / total)) + "%"; tr.append(m); }
+    row.append(mk("span", "pb-kico", ico), tr, mk("span", "pb-knum", done + "/" + total));
+    row.title = label + " : " + done + " " + unit + " sur " + total + (exp ? " · attendu à cette date : " + exp : "") + (tip ? "\n" + tip : "");
+    row.setAttribute("role", "img"); row.setAttribute("aria-label", row.title);
+    return row;
+  }
+  /* mots du catalogue d'imagiers appris par l'élève (même compte que l'axe Vocabulaire de la fiche) */
+  function vocabCount(progress) {
+    if (!window.ZooVocabulary || !ZooVocabulary.catalog) return { done: 0, total: 0 };
+    var remed = progress.remed || {}, total = new Set(), ok = new Set();
+    ZooVocabulary.catalog.forEach(function (book) {
+      var words = remed.vocabWords && remed.vocabWords[book.id];
+      book.words.forEach(function (card) {
+        var key = ZooVocabulary.wordKey(card[0]); total.add(key);
+        if (Array.isArray(words) ? words.indexOf(key) >= 0 : remed.vocabCompleted && remed.vocabCompleted[book.id]) ok.add(key);
+      });
+    });
+    return { done: ok.size, total: total.size };
+  }
   function classCorpus(cls) {
     var fold = compactDetails("📚 Corpus de la classe", "pb-class-corpus", cls.id + ":a-vocab", state.folded);
     fold.append(C.renderVocabularyAssignment(cls, function (id, assigned) {
@@ -850,8 +873,19 @@
         var b = mk("button", "pb-kid c-" + r.color); b.type = "button"; b.title = "Voir la fiche de " + r.s.nickname;
         var top = mk("span", "pb-ktop"); top.append(mk("span", "pb-dot", dots[r.color]), mk("span", "pb-kname", r.s.nickname));
         if (trackOf(r.s.id) === "gs") { var tg = mk("span", "pb-gs", "GS"); tg.title = "Parcours de lecture : GS (les lettres)"; top.append(tg); }
-        b.append(top, mk("span", "pb-kwhere", (r.calc ? "📖 " : "") + whereText(r)));
-        if (r.calc) { var kc = mk("span", "pb-kwhere pb-kcalc c-" + r.calc.color, "➕ " + r.calc.where); kc.title = "Zoo de Calcul : prochaine étape" + ({ red: " (en difficulté)", green: " (en avance)", idle: " (pas venu depuis 7 jours)" }[r.calc.color] || ""); b.append(kc); }
+        /* Tuile allégée (demandé par Gabriel le 08/12/2026) : trois barres de progression (Lecture, Calcul, Vocabulaire) au lieu des lignes de texte ;
+           le détail (son et activité en cours, étape de calcul) est dans la bulle au survol et dans la fiche de l'élève. */
+        b.append(top);
+        var kb = mk("span", "pb-kbars"), nowB = new Date();
+        if (trackOf(r.s.id) === "gs") kb.append(mk("span", "pb-kwhere", "📖 Parcours GS · les lettres"));
+        else kb.append(kbar("📖", "Lecture", r.nValid, r.total, expected(r.total, nowB), whereText(r), "sons validés"));
+        if (r.calc) {
+          if (r.calc.total) kb.append(kbar("➕", "Calcul", r.calc.done, r.calc.total, r.calc.gs ? 0 : expected(r.calc.total, nowB), "prochaine étape : " + r.calc.where, "étapes réussies"));
+          else kb.append(mk("span", "pb-kwhere", "➕ " + r.calc.where));
+        }
+        var vc = vocabCount(r.p || {});
+        if (vc.total) kb.append(kbar("🗂️", "Vocabulaire", vc.done, vc.total, expected(vc.total, nowB), "", "mots appris"));
+        b.append(kb);
         if (r.alerts.length) {
           var al = mk("span", "pb-kalert k-" + r.alerts[0][0], r.alerts[0][1]);
           al.title = r.alerts.map(function (x) { return x[1] + (x[2] ? " (" + x[2] + ")" : ""); }).join("\n");
@@ -866,7 +900,7 @@
     }
     state.paint = paint;
     var legend = mk("details", "pb-legend"); legend.append(mk("summary", "muted", "Que veulent dire les couleurs ?"),
-      mk("p", "muted", "🔴 en difficulté (bloqué, ou " + LATE + " sons de retard sur l’élève du milieu de la classe) · 🟡 avance normalement · 🟢 en avance de " + AHEAD + " sons ou plus · ⚪ pas venu depuis " + INACTIVE_DAYS + " jours · 📱 en bleu : sur le Zoo en ce moment (mis à jour chaque minute). Sous le prénom : la prochaine étape de sa mission, puis ce qui vous attend pour lui."));
+      mk("p", "muted", "🔴 en difficulté (bloqué, ou " + LATE + " sons de retard sur l’élève du milieu de la classe) · 🟡 avance normalement · 🟢 en avance de " + AHEAD + " sons ou plus · ⚪ pas venu depuis " + INACTIVE_DAYS + " jours · 📱 en bleu : sur le Zoo en ce moment (mis à jour chaque minute). Sous le prénom, les barres : 📖 sons validés en Lecture, ➕ étapes réussies en Calcul, 🗂️ mots appris en Vocabulaire. Barre pleine = le programme de l’année ; le petit trait = ce qui est attendu aujourd’hui ; vert = au niveau, orange = un peu en dessous, rouge = loin. Puis ce qui vous attend pour lui. Touchez un élève pour voir le détail."));
     sec.append(bar, list, legend);
     var bulk = trackBulk(rows);
     if (bulk) sec.append(bulk);
