@@ -62,7 +62,7 @@ function ok15(ok) { return ok ? 1050 : 1650; }
     /* T01 + T16 : un élève de CP (Lecture et Calcul) retrouve son accueil habituel */
     p = await page(b, "zoo-test.html");
     t = await txt(p, "body");
-    rec("T01", /Ma mission/.test(t) && !/lettres/.test(await txt(p, "#home-body")), "élève CP en lecture : mission des sons, aucun écran GS");
+    rec("T01", /Ma mission/.test(t) && !/lettres/.test((await txt(p, "#home-body")).replace(/«[^»]*»/g, "")) /* sans la phrase d’encouragement tirée au sort (« regarde bien les lettres ») */, "élève CP en lecture : mission des sons, aucun écran GS");
     var q = await page(b, "labo-calcul-test.html");
     t = await txt(q);
     rec("T16", /Écouter/.test(t) && !(await q.evaluate(function () { return document.body.classList.contains("gs-track"); })) && !p.errs.length && !q.errs.length, "CP du Calcul : mission habituelle (Écouter), aucune erreur de page");
