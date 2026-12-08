@@ -183,7 +183,7 @@ function ok15(ok) { return ok ? 1050 : 1650; }
     /* T13 : réglages GS du calcul modifiés puis valeurs recommandées */
     var c = await page(b, "enseignants-test.html?role=teacher&teacher=1&pedago=1&gs=1", { ctx: { viewport: { width: 1200, height: 900 } }, teacherCalc: true, wait: 2500 });
     await c.evaluate(function () { document.querySelector('[data-tab="calc-reglages"]').click(); }); await sleep(800);
-    await c.evaluate(function () { document.querySelector("#calcSettings details").open = true; [].slice.call(document.querySelectorAll("#calcSettings button")).filter(function (x) { return /parcours de GS/.test(x.textContent); })[0].click(); }); await sleep(300);
+    await c.evaluate(function () { [].slice.call(document.querySelectorAll("#calcSettings .peda-door")).filter(function (x) { return /Progressions/.test(x.textContent); })[0].click(); [].slice.call(document.querySelectorAll("#calcSettings .cv-menu button")).filter(function (x) { return /parcours de GS/.test(x.textContent); })[0].click(); }); await sleep(300);
     await c.evaluate(function () { var i = document.querySelector('#calcSettings .gs-set input[aria-label="Séries d’affilée"]'); i.value = 3; i.dispatchEvent(new Event("change")); }); await sleep(1500);
     var mod = await c.evaluate(function () { return window.__auth.zooSettings.settings.gs.calcul.chiffres.series; });
     await clickText(c, "#calcSettings .gs-set button", "Valeurs recommandées"); await sleep(1500);
