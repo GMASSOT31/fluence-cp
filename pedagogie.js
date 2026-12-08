@@ -83,9 +83,23 @@
     var loop = pathOf(s, p), plan = p.pathPlan && typeof p.pathPlan === "object" ? p.pathPlan : null;
     var allIds = (C.cfgSounds || []).filter(function (x) { return x && x.id && !x.retired; }).map(function (x) { return x.id; });
     function need(id, act) { return X.pathNeeds ? X.pathNeeds(loop, plan, allIds, id, act) : true; }
-    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C" };
+    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C", vocab: "V" };
+    /* « Mes mots » dans la boucle : un imagier de la progression du vocabulaire par son (progress.loopx.vocab), tant qu’il en reste à faire */
+    var lxv = p.loopx && p.loopx.vocab && typeof p.loopx.vocab === "object" ? p.loopx.vocab : {}, vDone = p.remed && p.remed.vocabCompleted && typeof p.remed.vocabCompleted === "object" ? p.remed.vocabCompleted : {};
+    var vLeft = loop.indexOf("vocab") >= 0 && window.ZooVocabulary && X.vocabOrderOf ? X.vocabOrderOf(window.ZooVocabulary.catalog.map(function (b) { return b.id; }), window.pedaVocabOrder, window.pedaVocabSkip).some(function (id) { return !vDone[id]; }) : false;
     var valid = {}, readDone = {}, next = null, grid = {};
-    order.forEach(function (x, i) {
+    /* Une activité allumée que le Zoo de l’élève n’a pas encore vue (il ne s’est pas reconnecté) : comme le fera le Zoo (applyPath),
+       elle ne compte qu’à partir de son son en cours → premier passage avec l’ancienne boucle, puis le vrai passage. */
+    var seen = plan && X.pathClean && X.pathClean(plan) ? X.pathClean(plan) : (X.PATH_ACTS || loop);
+    if (X.pathPlanNext && loop.some(function (a) { return seen.indexOf(a) < 0; })) {
+      var target = loop; loop = seen; phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen");
+      order.forEach(walk);
+      plan = X.pathPlanNext(plan, target, next ? next.id : null);
+      loop = target; phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen");
+      valid = {}; readDone = {}; next = null; grid = {};
+    }
+    order.forEach(walk);
+    function walk(x, i) {
       var id = x.id, c = !!cert[id], inL = !skipL[id], heard = hit(p.listen, id, lp + (ir >= 0 && i >= ir ? 1 : 0));
       var hasL = inL && need(id, "listen"), hasW = inL && need(id, "write");
       var L = !hasL || c || heard, W = !hasW || c || hit(p.dictee, id, dp);
@@ -98,11 +112,12 @@
       var hasC = !!(kinds.length && need(id, "compr") && X.comprHas && X.comprHas(id, ids, comprCat));
       var Cd = !hasC || (!single && c) || hit(p.compr, id, 1);
       /* grille de la fiche : pour chaque activité du son, true = fait, false = à faire, null = pas proposée pour ce son */
-      grid[id] = [hasP ? P : null, hasL ? L : null, hasW ? W : null, hasR ? R : null, hasC ? Cd : null];
-      if (L && W && P && R && Cd) valid[id] = true;
+      var Vd = !!lxv[id], hasV = need(id, "vocab") && (Vd || vLeft), V = !hasV || Vd;
+      grid[id] = [hasP ? P : null, hasL ? L : null, hasW ? W : null, hasR ? R : null, hasC ? Cd : null, hasV ? V : null];
+      if (L && W && P && R && Cd && V) valid[id] = true;
       /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de sa boucle */
-      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd }; next = { id: id, act: CODE[loop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
-    });
+      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V }; next = { id: id, act: CODE[loop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
+    }
     var nValid = ids.filter(function (id) { return valid[id]; }).length, nRead = Object.keys(readDone).length;
     var curIdx = order.findIndex(function (x) {
       if (cert[x.id]) return false;
@@ -756,7 +771,7 @@
     ["a-gift", "Cadeaux à remettre"], ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
   function keep(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive) || (f === "allo" && r.allo); }
   /* Carte d'un élève (tour de contrôle, lot 2 du 07/12/2026) : où il en est, et la chose la plus importante qui l'attend */
-  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends" };
+  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends", V: "🗂️ Imagier" };
   function whereText(r) {
     if (trackOf(r.s.id) === "gs") return "Parcours GS · les lettres";
     if (r.idle === null) return "Pas encore commencé";
@@ -1641,8 +1656,8 @@
     if (!stop) return null;
     var sec = section("🧭 Où en est " + r.s.nickname + ", son par son", null), wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-grid");
     var hd = mk("tr"); hd.append(mk("th", null, "Son"));
-    var ACTS = ["phono", "listen", "write", "read", "compr"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
-    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
+    var ACTS = ["phono", "listen", "write", "read", "compr", "vocab"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
+    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Imagier"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
     t.append(hd);
     ids.slice(0, stop).forEach(function (id) {
       var g = r.grid[id] || [], tr = mk("tr", r.valid[id] ? "g-ok" : (r.next && r.next.id === id ? "g-cur" : null));
