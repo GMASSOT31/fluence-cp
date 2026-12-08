@@ -313,7 +313,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="gs-data.js?v=6"></script>
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
-<script src="calcul/engine.js?v=10"></script>
+<script src="calcul/engine.js?v=11"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=2"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -381,6 +381,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         S.assignment = r[4];
         /* parcours GS du calcul (settings.tracks[élève].calcul = "gs", choisi par l'enseignant) : l'accueil et les séries sont ceux de calcul/gs-calcul.js */
         S.teacher = r[3] || {}; S.sid = r[1] && r[1].student_id;
+        /* parcours choisi par l'enseignant (Pédagogie du Calcul › Parcours des élèves : settings.calcPaths, l'élève gagne sur sa classe) ; null = mission habituelle */
+        S.path = E.pathFor(S.teacher.calcPaths, S.sid, r[1] && r[1].class_id);
         /* « Activer la roue et les récompenses » décoché par l’enseignant (03/12/2026) : comme en Lecture, ni roue, ni pièces, ni jeux, ni boutique */
         S.noReward = S.teacher.reward === false; document.body.classList.toggle("no-reward", S.noReward);
         if (GSC) { GSC.load(r[0].progress, S.teacher, S.sid); document.body.classList.toggle("gs-track", GSC.active()); }
@@ -399,7 +401,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function ce1Cfg() { var c = S.teacher && S.teacher.ce1 && S.teacher.ce1.calcul; return c && Array.isArray(c.nombres) ? c.nombres : null; }
   function enabledLevels(act) {
     if (S.ce1) return act === "nombres" ? E.ce1Levels(ce1Cfg()) : [];
-    return E.missionLevels(act, S.settings.levels && S.settings.levels[act]);
+    return E.missionLevels(act, S.settings.levels && S.settings.levels[act], S.path);
   }
 
   /* ===== Chiffres : niveau = niveaux réussis, nombres = nombres reconnus ===== */
@@ -412,7 +414,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function numsCount() { return Object.keys(S.nums).length; }
   function calcsCount() { return Object.keys(S.calcs).length; }
   function mission() {
-    var route = S.ce1 ? E.ce1Mission(ce1Cfg(), S.levels) : E.mission(S.settings.levels, S.levels), a = S.assignment;
+    var route = S.ce1 ? E.ce1Mission(ce1Cfg(), S.levels) : E.mission(S.settings.levels, S.levels, S.path), a = S.assignment;
     if (a && !a.done && E.levelInfo(a.activity, a.level)) {
       route.next = { act: a.activity, id: a.level, assigned: true };
     }

@@ -251,7 +251,33 @@
     return { act: act, id: id };
   });
 
-  function missionLevels(activity, enabled) {
+  /* Parcours des élèves du Calcul (docs/pedagogie-calcul, lot C) : « boucle par palier ». Un parcours = les activités allumées, dans l'ordre.
+     Sans parcours (ou parcours égal à Écouter › Addition › Soustraction) : la mission ne change pas.
+     « Écouter » reste en premier quand il est allumé : un calcul attend que ses nombres soient reconnus. */
+  var PATH_ACTS = ["nombres", "addition", "soustraction"];
+  function pathClean(steps) {
+    var out = [];
+    (Array.isArray(steps) ? steps : []).forEach(function (a) { if (PATH_ACTS.indexOf(a) >= 0 && out.indexOf(a) < 0) out.push(a); });
+    if (!out.length) return null;
+    var i = out.indexOf("nombres"); if (i > 0) { out.splice(i, 1); out.unshift("nombres"); }
+    return out;
+  }
+  /* parcours d'un élève : le sien, sinon celui de sa classe ; null = mission habituelle */
+  function pathFor(paths, studentId, classId) {
+    paths = paths && typeof paths === "object" ? paths : {};
+    var e = (studentId && paths.students && paths.students[studentId]) || (classId && paths.classes && paths.classes[classId]) || null;
+    var steps = e && pathClean(e.steps || e);
+    return steps && steps.join() !== PATH_ACTS.join() ? steps : null;
+  }
+  /* étapes de la mission dans l'ordre d'un parcours : palier après palier, activité après activité */
+  function pathSteps(path) {
+    if (!path) return MISSION_STEPS;
+    var out = [];
+    paliers().forEach(function (pal) { path.forEach(function (a) { pal.steps.forEach(function (st) { if (st.act === a) out.push(st); }); }); });
+    return out;
+  }
+  function missionLevels(activity, enabled, path) {
+    if (path && path.indexOf(activity) < 0) return [];
     var configured = Array.isArray(enabled) && enabled.length > 0;
     var selected = configured ? levelsOf(activity, enabled) : null;
     return MISSION_STEPS.filter(function (step) {
@@ -268,10 +294,10 @@
     });
     return out;
   }
-  function mission(settings, progress) {
-    settings = settings || {}; progress = progress || {};
+  function mission(settings, progress, path) {
+    settings = settings || {}; progress = progress || {}; path = path || null;
     var offered = {};
-    Object.keys(LEVELS).forEach(function (act) { offered[act] = missionLevels(act, settings[act]); });
+    Object.keys(LEVELS).forEach(function (act) { offered[act] = missionLevels(act, settings[act], path); });
     var known = {};
     NOMBRES.forEach(function (level) {
       if ((progress["nombres:" + level.id] || {}).ok >= 1) level.allowed.forEach(function (n) { known[n] = true; });
@@ -279,13 +305,14 @@
     var knowsTo16 = range(0, 16).every(function (n) { return known[n]; });
     function ready(step) {
       if (step.act === "nombres") return true;
+      if (path && path.indexOf("nombres") < 0) return true;   /* « Écouter » éteint par l'enseignant : les calculs n'attendent plus les nombres */
       if (step.act === "soustraction" && !knowsTo16) return false;
       var level = levelInfo(step.act, step.id), low = level.minChoice || 0;
       var needed = range(low, level.cap);
       if (low) needed = range(0, 9).concat(needed);
       return needed.every(function (n) { return known[n]; });
     }
-    var steps = MISSION_STEPS.filter(function (step) { return offered[step.act].indexOf(step.id) >= 0; });
+    var steps = pathSteps(path).filter(function (step) { return offered[step.act].indexOf(step.id) >= 0; });
     var next = null, blocked = false, replay = [];
     steps.forEach(function (step) {
       var done = (progress[step.act + ":" + step.id] || {}).ok >= 1;
@@ -413,7 +440,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers,
+    mission: mission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, PATH_ACTS: PATH_ACTS, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     LEVELS: LEVELS, DEFAULT_LEVELS: DEFAULT_LEVELS, levelInfo: levelInfo, levelsOf: levelsOf, marks: marks, animalOf: animalOf, visibleLevels: visibleLevels, topAnimal: topAnimal, makeRound: makeRound, suggestLevel: suggestLevel, status: status
   };
