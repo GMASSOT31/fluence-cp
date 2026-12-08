@@ -2148,7 +2148,7 @@ function renderInfer(){
   const st=document.createElement("div");st.className="son-view is-text";st.style.fontSize="1rem";st.textContent=v.t;
   const qq=document.createElement("p");qq.style.fontWeight="800";qq.textContent=v.q;
   const row=document.createElement("div");row.className="inf-prevrow";v.a.forEach((a,i)=>{const d=document.createElement("div");if(i===v.ok)d.className="ok";const e=document.createElement("span");e.textContent=v.p[i]||base.p[i];d.append(e,document.createTextNode(a));row.append(d)});
-  const tip=document.createElement("p");tip.className="muted";tip.textContent="La bonne réponse est en vert (pas pour l’élève).";
+  const tip=document.createElement("p");tip.className="muted";tip.textContent="La bonne réponse est en vert (pas pour l’élève). À chaque son, l’élève écoute trois histoires : l’essai joue celle-ci et deux autres.";
   const go=document.createElement("button");go.type="button";go.textContent="▶ Essayer l’exercice";go.title="Ouvre le vrai exercice, sans compte élève : rien n’est enregistré";
   go.onclick=()=>window.ZooExercisePreview("zoo-connecte.html",{type:"infer",id:inferSel,settings:{...exoValues(),infer:window.pedaInfer}});
   prev.append(h,s1,st,qq,row,tip,go);

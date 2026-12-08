@@ -9476,7 +9476,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       case "dictee":
         show("dictee"); dicteeStart(sid,sound); return;
       case "infer":
-        if (ZooInfer.get(preview.id, data.inferCfg)) { show("infer"); inferStart(sid, null, [preview.id]); return; }
+        if (ZooInfer.get(preview.id, data.inferCfg)) {   /* aperçu = un vrai cycle : l’histoire choisie puis les deux suivantes */
+          var ifAll = ZooInfer.ITEMS.map(function (x) { return x.id; }), ifAt = Math.max(0, Math.min(ifAll.indexOf(preview.id), ifAll.length - ZooInfer.PER));
+          show("infer"); inferStart(sid, null, [preview.id].concat(ifAll.slice(ifAt, ifAt + ZooInfer.PER).filter(function (id) { return id !== preview.id; })).slice(0, ZooInfer.PER)); return;
+        }
         break;
       case "decomp":
         if (soundById(sound) && decompHas(sound)) { show("decomp"); decompStart(sid,sound); return; }
