@@ -259,6 +259,15 @@
     }).map(function (step) { return step.id; });
   }
   function isRequired(id) { return REQUIRED.indexOf(id) >= 0; }
+  /* Paliers de nombres : chaque étape d'écoute ouvre un palier, suivi des calculs placés après elle dans la mission (Pédagogie du Calcul, docs/pedagogie-calcul) */
+  function paliers() {
+    var out = [];
+    MISSION_STEPS.forEach(function (step) {
+      if (step.act === "nombres" || !out.length) out.push({ id: step.id, steps: [] });
+      out[out.length - 1].steps.push({ act: step.act, id: step.id });
+    });
+    return out;
+  }
   function mission(settings, progress) {
     settings = settings || {}; progress = progress || {};
     var offered = {};
@@ -404,7 +413,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, missionLevels: missionLevels, isRequired: isRequired,
+    mission: mission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     LEVELS: LEVELS, DEFAULT_LEVELS: DEFAULT_LEVELS, levelInfo: levelInfo, levelsOf: levelsOf, marks: marks, animalOf: animalOf, visibleLevels: visibleLevels, topAnimal: topAnimal, makeRound: makeRound, suggestLevel: suggestLevel, status: status
   };
