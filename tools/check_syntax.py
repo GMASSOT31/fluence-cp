@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT = ["zoo-connecte.html", "enseignants.html", "eleve.html", "index.html", "demo.js", "demo-tour.js", "install.js", "audio-lecture.js", "pedagogie.js", "bilan-projet.js", "mes-sons.js", "gs-data.js", "gs-lecture.js"]
+DEFAULT = ["zoo-connecte.html", "enseignants.html", "eleve.html", "index.html", "demo.js", "demo-tour.js", "install.js", "audio-lecture.js", "pedagogie.js", "inferences.js", "bilan-projet.js", "mes-sons.js", "gs-data.js", "gs-lecture.js"]
 
 
 def source_of(path):

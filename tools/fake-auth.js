@@ -51,6 +51,12 @@
     });
     /* &cadeaux=1 : Inaya a acheté 2 cadeaux de la boutique, Alya 1 (« 🎁 cadeaux à remettre ») */
     kids.forEach(function (k, i) { st.progress["p" + i].given_vouchers = []; });
+    /* &infer=1 : « J’infère » — le premier élève a écouté 12 histoires (9 comprises), le deuxième 3 (1 comprise) */
+    if (/[?&]infer=1/.test(location.search)) {
+      var ir = {}; for (var q = 1; q <= 10; q++) ir["c1-" + q] = q <= 8 ? 1 : 0; ir["c2-1"] = 1; ir["c2-2"] = 0;
+      st.progress.p0.progress.infer = { res: ir, loop: { voy: true, voy2: true, l: true, f: true }, tries: 4 };
+      st.progress.p1.progress.infer = { res: { "c1-1": 1, "c1-2": 0, "c1-3": 0 }, loop: { voy: true }, tries: 1 };
+    }
     if (/[?&]cadeaux=1/.test(location.search)) {
       st.progress.p1.progress.vouchers = [{ id: "v1", sid: "p1", label: "Choisir sa place", icon: "🪑", price: 10, ts: now - DAY, done: false }, { id: "v2", sid: "p1", label: "Un autocollant", icon: "⭐", price: 5, ts: now - 2 * DAY, done: false }];
       st.progress.p4.progress.vouchers = [{ id: "v3", sid: "p4", label: "Être chef de rang", icon: "👑", price: 15, ts: now, done: false }, { id: "v0", sid: "p4", label: "Déjà reçu", icon: "🎁", price: 5, ts: now - 9 * DAY, done: true }];

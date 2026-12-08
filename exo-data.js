@@ -376,7 +376,7 @@
      « Je comprends » reste après « Je lis » quand les deux sont allumés (les mots doivent avoir été lus). */
   var PATH_ACTS = ["phono", "listen", "write", "read", "compr"];
   /* Activités à glisser en plus dans la boucle (08/12/2026) : « vocab » = le prochain imagier de la progression du vocabulaire, un par son */
-  var PATH_EXTRA = ["vocab", "decomp"];
+  var PATH_EXTRA = ["vocab", "decomp", "infer"];
   /* ===== « Je décompose » (demandé par Gabriel le 08/12/2026) : l'élève entend un mot transparent et le découpe en syllabes, puis en sons, puis choisit les lettres.
      Deux mots par son. Réglage de l'enseignant : settings.decomp.items[son] = [{w:"riche", cut:"r i / ch e", traps:["j","s","a"]}, …] (au plus 2) ; sans réglage, mots choisis ici. ===== */
   var DECOMP_VOW = /^[aeiouyéèêàâîôûù]/, DECOMP_MAX = 2;
