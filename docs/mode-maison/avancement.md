@@ -4,7 +4,11 @@
 
 ## État au 08/12/2026
 - Phase 1 (analyse) : **faite**. Rien n’est codé, la base n’a pas été touchée.
-- Phase 2 (socle serveur) : en cours, migration 1 à écrire et à essayer sur une base locale jetable.
+- Phase 2 (socle serveur) : en cours.
+  - **Migration 1 appliquée le 08/12/2026** (`20261215_mode_maison_socle.sql`, accord de Gabriel) : `zoo_class_mode`, `zoo_holidays` (vide : dates officielles à vérifier puis à remplir), `zoo__mode_info`, `zoo__student_mode`, `student_mode(p_token)`, `teacher_class_mode_get / _set`, `teacher_class_session`. Vérifié en ligne : 0 classe réglée, tous les élèves en `legacy`.
+  - **Migration 2 écrite et testée, pas encore appliquée** (`20261216_mode_maison_lecture.sql`) : colonnes `student_progress.practice / practice_at`, `student_sessions.loaded_mode` ; `student_get_progress_v2` renvoie aussi `mode`, `why` et, à la maison, `practice` ; `student_save_progress_v2` en Mode Maison écrit dans `practice` (sans les clés économiques) et ne touche ni `progress` ni `updated_at` ; en Mode Classe, une tablette qui a chargé ses données à la maison reçoit `SYNC_CONFLICT` (elle recharge l’officiel). Un seul compteur `sync_version`.
+  - Tests : `sh tools/sql/run_mode_maison_tests.sh` (86 contrôles).
+- Réponses de Gabriel (08/12/2026) : protéger le Mode Maison seulement (pas de refonte du temps de classe) ; cadeaux et gains en attente = versés au retour en classe.
 
 ## Constat de l’audit
 - **Lecture** : progression, pièces, roues, jeux débloqués, médailles = un JSON écrit par la tablette (`student_save_progress_v2` remplace tout, sans contrôle). Masquer des boutons ne protège rien : la protection doit être dans cette fonction.
@@ -20,9 +24,9 @@
 - Classes existantes : rien ne change sans activation ; nouvelles classes : protection automatique.
 
 ## Migrations prévues (une à la fois, accord de Gabriel avant chaque application)
-1. `zoo_class_mode`, `zoo_holidays`, `zoo__student_mode(p_student, p_now)`, RPC enseignant (régler, geler, séance), `student_mode(p_token)` — sans effet tant qu’aucune classe n’est réglée.
-2. Colonnes `practice` (Lecture, Calcul) + `student_get_progress_v2` et `lab_student_state` enrichies.
-3. `student_save_progress_v2` protégée.
+1. Fait (voir plus haut).
+2. Lecture : colonnes `practice`, chargement et sauvegarde protégés (écrite, à appliquer).
+3. Côté élève (zoo-connecte.html) : en Mode Maison, fusionner `practice` dans les données de travail (union : jamais inférieur à l’officiel), cacher pièces / roue / boutique, recharger sans message d’erreur quand le serveur répond `SYNC_CONFLICT` après un changement de mode ; faux serveur `tools/fake-supabase.js` à suivre.
 4. `student_submit_score` et `student_claim_*`.
 5. Calcul : `lab_student_submit_round`, `lab__gs_round`, `lab_student_spin_wheel`, `lab__complete_assignment`.
 6. Nouvelles classes = protection automatique.

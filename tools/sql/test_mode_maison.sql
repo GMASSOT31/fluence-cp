@@ -13,7 +13,8 @@ insert into public.students(id,teacher_id,class_id,nickname) values
  ('54000000-0000-0000-0000-000000000004','bbbbbbbb-0000-0000-0000-000000000002','44444444-0000-0000-0000-000000000004','S4');
 insert into public.student_sessions select encode(extensions.digest(repeat('2',64),'sha256'),'hex'), '52000000-0000-0000-0000-000000000002', now()+interval '1 day';
 insert into public.student_progress values ('52000000-0000-0000-0000-000000000002',null,'{"coins":9}',5,0);
-create temp table before_hash as select md5(string_agg(t::text, '|' order by student_id)) h from public.student_progress t;
+alter table public.student_progress add column if not exists updated_at timestamptz not null default now();
+create temp table before_hash as select md5(string_agg(concat_ws('~', t.student_id, t.progress, t.sync_version, t.pending_coins), '|' order by student_id)) h from public.student_progress t;
 \ir ../../supabase/migrations/20261215_mode_maison_socle.sql
 
 create function pg_temp.expect_fail(sql text, label text) returns void language plpgsql as $$
@@ -153,7 +154,48 @@ select pg_temp.expect(public.student_mode(repeat('2',64))->>'why' = 'frozen', 'l
 select pg_temp.expect(public.student_mode(repeat('9',64)) is null, 'jeton inconnu → rien');
 reset role;
 
+-- 9 bis. Sauvegarde de la Lecture (migration 20261216) : S2 en classe B gelée = Mode Maison
+\ir ../../supabase/migrations/20261216_mode_maison_lecture.sql
+create function pg_temp.off() returns jsonb language sql as $$ select progress from public.student_progress where student_id = '52000000-0000-0000-0000-000000000002' $$;
+create function pg_temp.pra() returns jsonb language sql as $$ select practice from public.student_progress where student_id = '52000000-0000-0000-0000-000000000002' $$;
+set role anon;
+select pg_temp.expect(public.student_get_progress_v2(repeat('2',64))->>'mode' = 'home' and (public.student_get_progress_v2(repeat('2',64))->>'version')::int = 5, 'chargement en Mode Maison : mode et version');
+select pg_temp.expect(public.student_save_progress_v2(repeat('2',64), '{"coins":999,"credits":50,"results":[{"s":"l","mclm":40},{"s":"l","mclm":400}],"listen":{"done":{"l":1}},"hi":{"snake":{"best":99}},"arcadeUnlocked":["snake"],"wheels":[1]}', 5) = 6, 'sauvegarde en Mode Maison acceptée');
+reset role;
+select pg_temp.expect(pg_temp.off() = '{"coins":9}'::jsonb, 'Maison : progression officielle et pièces inchangées');
+select pg_temp.expect(pg_temp.pra()->'listen'->'done'->>'l' = '1' and not (pg_temp.pra() ?| array['coins','credits','hi','arcadeUnlocked','wheels']), 'Maison : entraînement rangé à part, sans pièces ni jeux');
+select pg_temp.expect((pg_temp.pra()->'results'->1->>'mclm')::int = 0 and (pg_temp.pra()->'results'->1->>'fraud')::int = 400, 'plafond de fluence appliqué aussi à l''entraînement');
+set role anon;
+select pg_temp.expect_fail($$select public.student_save_progress_v2(repeat('2',64), '{"coins":1}', 5)$$, 'ancienne version refusée (deux appareils)');
+select pg_temp.expect(public.student_get_progress_v2(repeat('2',64))->'practice'->'listen'->'done'->>'l' = '1', 'reconnexion : entraînement retrouvé');
+-- retour en classe : la tablette restée ouverte depuis la maison ne peut rien écrire d'officiel
+set role authenticated; select set_config('request.jwt.claim.sub', :A, false) \gset
+select public.teacher_class_mode_set(:CB,'{"frozen":false,"schedule":{"1":[["00:00","24:00"]],"2":[["00:00","24:00"]],"3":[["00:00","24:00"]],"4":[["00:00","24:00"]],"5":[["00:00","24:00"]],"6":[["00:00","24:00"]],"7":[["00:00","24:00"]]}}');
+set role anon; select set_config('request.jwt.claim.sub','',false) \gset
+select pg_temp.expect(public.student_mode(repeat('2',64))->>'mode' = 'class', 'la classe B repasse en Mode Classe');
+select pg_temp.expect_fail($$select public.student_save_progress_v2(repeat('2',64), '{"coins":999,"listen":{"done":{"l":1,"f":1}}}', 6)$$, 'données chargées à la maison refusées en classe');
+reset role; select pg_temp.expect(pg_temp.off() = '{"coins":9}'::jsonb, 'toujours rien d''officiel'); set role anon;
+select pg_temp.expect(public.student_get_progress_v2(repeat('2',64))->>'mode' = 'class' and not (public.student_get_progress_v2(repeat('2',64)) ? 'practice'), 'rechargement en classe : progression officielle seule');
+select pg_temp.expect(public.student_save_progress_v2(repeat('2',64), '{"coins":11,"listen":{"done":{"l":1}}}', 6) = 7, 'en classe : sauvegarde officielle acceptée');
+reset role; select pg_temp.expect(pg_temp.off()->>'coins' = '11' and pg_temp.pra()->'listen' is not null, 'en classe : officiel mis à jour, entraînement conservé');
+-- la classe passe en Mode Maison pendant que la tablette est ouverte : pas d'interruption, mais plus rien d'officiel
+set role authenticated; select set_config('request.jwt.claim.sub', :A, false) \gset
+select public.teacher_class_mode_set(:CB,'{"frozen":true}');
+set role anon; select set_config('request.jwt.claim.sub','',false) \gset
+select pg_temp.expect(public.student_save_progress_v2(repeat('2',64), '{"coins":500,"listen":{"done":{"l":1,"f":1}}}', 7) = 8, 'exercice fini après le passage en Mode Maison : accepté sans interruption');
+reset role; select pg_temp.expect(pg_temp.off()->>'coins' = '11' and pg_temp.pra()->'listen'->'done'->>'f' = '1', '… enregistré comme entraînement, pièces inchangées');
+-- classe non réglée (S4, classe D) : comme avant
+insert into public.student_sessions select encode(extensions.digest(repeat('4',64),'sha256'),'hex'), '54000000-0000-0000-0000-000000000004', now()+interval '1 day';
+set role anon;
+select pg_temp.expect(public.student_get_progress_v2(repeat('4',64)) = '{"progress":{},"version":0,"mode":"legacy","why":"none"}'::jsonb, 'classe non réglée : chargement comme avant (+ mode)');
+select pg_temp.expect(public.student_save_progress_v2(repeat('4',64), '{"coins":3}', 0) = 1 and public.student_save_progress_v2(repeat('4',64), '{"coins":5}', 1) = 2, 'classe non réglée : sauvegarde comme avant');
+select pg_temp.expect(public.student_get_progress_v2(repeat('9',64)) is null, 'jeton inconnu : rien');
+reset role;
+select pg_temp.expect((select progress->>'coins' = '5' and practice is null from public.student_progress where student_id = '54000000-0000-0000-0000-000000000004'), 'classe non réglée : officiel écrit, pas d''entraînement');
+update public.student_progress set progress = '{"coins":9}', sync_version = 5, practice = null, practice_at = null where student_id = '52000000-0000-0000-0000-000000000002';
+delete from public.student_progress where student_id = '54000000-0000-0000-0000-000000000004';
+
 -- 10. La migration n'a touché à aucune progression ; suppression d'une classe = réglage supprimé
-select pg_temp.expect((select h from before_hash) = (select md5(string_agg(t::text, '|' order by student_id)) from public.student_progress t), 'aucune progression modifiée');
+select pg_temp.expect((select h from before_hash) = (select md5(string_agg(concat_ws('~', t.student_id, t.progress, t.sync_version, t.pending_coins), '|' order by student_id)) from public.student_progress t), 'aucune progression modifiée');
 delete from public.classes where id = '11111111-0000-0000-0000-000000000001';
 select pg_temp.expect(not exists(select 1 from public.zoo_class_mode), 'réglage supprimé avec la classe');
