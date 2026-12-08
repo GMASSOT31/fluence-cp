@@ -107,6 +107,7 @@
     student_session_profile: function () { needStudent(); return { student_id: "s1", class_id: "c1", nickname: /[?&]name=(\w+)/.test(q) ? RegExp.$1 : "Léa" }; },
     student_get_progress_v2: function () { needStudent(); return { progress: { avatar: "🦊", coins: lab.realWallet.coins, credits: lab.realWallet.credits }, version: lab.version }; },
     student_get_teacher_settings: function () { needStudent(); var o = opt("nopin", "0") === "1" ? { sfx: true, pinChange: false } : { sfx: true }; if (opt("parcours", "") || opt("parcourseleve", "")) { o.calcPaths = { classes: {}, students: {} }; if (opt("parcours", "")) o.calcPaths.classes.c1 = { steps: opt("parcours", "").split("_") }; if (opt("parcourseleve", "")) o.calcPaths.students.s1 = { steps: opt("parcourseleve", "").split("_") }; }   /* ?parcours=nombres_addition (classe), &parcourseleve=nombres (élève) */
+      if (opt("contenu", "0") === "1") o.calcItems = { "nombres:n0": { nums: [4, 5] }, "addition:a0": { calcs: ["2+2", "1+3"] } };   /* ?contenu=1 : contenu modifié par l'enseignant */
       if (lab.gsMode) o.tracks = { s1: { calcul: "gs" } }; if (lab.ce1Mode) o.tracks = { s1: { calcul: "ce1" } }; if (lab.gsCfg) o.gs = lab.gsCfg; if (opt("sansrecompense", "0") === "1") o.reward = false; return o; },
     student_change_pin: function (a) { needStudent(); return a.p_old_pin === "1234" ? { ok: true } : { ok: false, code: "bad_pin" }; },
     student_claim_coins: function (a) {

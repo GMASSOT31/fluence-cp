@@ -415,10 +415,57 @@
     return { type: op, level: level.id, a: q.a, b: q.b, total: q.total || null, hole: !!level.hole, answer: q.answer, choices: choices, text: text, say: say,
              aid: level.aid, key: key(q) };
   }
+  /* Contenu d'une étape modifié par l'enseignant (Pédagogie du Calcul › Contenu des exercices, lot D) : settings.calcItems["activité:étape"] =
+     {nums:[3, 7…]} pour Écouter, {calcs:["3+2", "9-4"…]} pour les calculs. Sans contenu : tirage habituel. */
+  var ITEMS_MAX = 60;
+  function parseCalc(activity, text) {
+    var m = /^\s*(\d{1,3})\s*([+\-\u2212])\s*(\d{1,3})\s*$/.exec(String(text)); if (!m) return null;
+    var a = +m[1], b = +m[3], plus = m[2] === "+";
+    if (plus !== (activity === "addition")) return null;
+    if (plus ? a + b > 200 : a < b) return null;
+    return { a: a, b: b, key: a + (plus ? "+" : "-") + b };
+  }
+  function itemsClean(activity, levelId, items) {
+    var level = levelInfo(activity, levelId); if (!level || !items || typeof items !== "object") return null;
+    var out = [], seen = {};
+    if (activity === "nombres") {
+      (Array.isArray(items.nums) ? items.nums : []).forEach(function (v) {
+        var n = typeof v === "number" ? v : /^\s*\d{1,4}\s*$/.test(String(v)) ? +v : NaN;
+        if (n >= 0 && n <= (level.ce1 ? 1000 : 100) && n === Math.floor(n) && !seen[n] && out.length < ITEMS_MAX) { seen[n] = 1; out.push(n); }
+      });
+      return out.length ? { nums: out } : null;
+    }
+    (Array.isArray(items.calcs) ? items.calcs : []).forEach(function (t) { var c = parseCalc(activity, t); if (c && !seen[c.key] && out.length < ITEMS_MAX) { seen[c.key] = 1; out.push(c.key); } });
+    return out.length ? { calcs: out } : null;
+  }
+  /* ce que le Zoo propose sans modification : tous les nombres de l'étape, ou les calculs possibles (60 au plus, toujours les mêmes) */
+  function autoItems(activity, levelId) {
+    var level = levelInfo(activity, levelId); if (!level) return null;
+    if (activity === "nombres") return { nums: level.allowed.slice(0, ITEMS_MAX) };
+    var r = seeded(7), seen = {}, list = [], i, q, k;
+    for (i = 0; i < 600; i++) { q = level.gen(r); k = q.a + (activity === "addition" ? "+" : "-") + q.b; if (!seen[k]) { seen[k] = 1; list.push({ a: q.a, b: q.b, k: k }); } }
+    list.sort(function (x, y) { return x.a - y.a || x.b - y.b; });
+    if (list.length > ITEMS_MAX) { var step = list.length / ITEMS_MAX; list = range(0, ITEMS_MAX - 1).map(function (j) { return list[Math.floor(j * step)]; }); }
+    return { calcs: list.map(function (x) { return x.k; }) };
+  }
+  function customLevel(activity, level, items) {
+    var c = itemsClean(activity, level.id, items), lv = {}, k; if (!c) return level;
+    for (k in level) if (Object.prototype.hasOwnProperty.call(level, k)) lv[k] = level[k];
+    if (activity === "nombres") {
+      lv.pool = c.nums; lv.allowed = level.allowed.concat(c.nums.filter(function (n) { return level.allowed.indexOf(n) < 0; })).sort(function (a, b) { return a - b; });
+      return lv;
+    }
+    var list = c.calcs.map(function (t) { return parseCalc(activity, t); }), cap = level.cap, low = level.minChoice || 0;
+    list.forEach(function (x) { var ans = level.hole ? x.b : activity === "addition" ? x.a + x.b : x.a - x.b; cap = Math.max(cap, x.a, x.b, x.a + (activity === "addition" ? x.b : 0)); if (ans < low) low = 0; });
+    lv.cap = cap; lv.minChoice = low;
+    lv.gen = function (r) { var x = pick(list, r); return level.hole ? { a: x.a, b: x.b, answer: x.b, total: x.a + x.b } : activity === "addition" ? nbSum(x.a, x.b) : nbSub(x.a, x.b); };
+    return lv;
+  }
   /* Une série : `count` questions, sans répéter la même question tant que le niveau le permet */
-  function makeRound(activity, levelId, count, rng) {
+  function makeRound(activity, levelId, count, rng, items) {
     var level = levelInfo(activity, levelId);
     if (!level) throw new Error("niveau inconnu : " + activity + ":" + levelId);
+    if (items) level = customLevel(activity, level, items);
     var out = [], used = [], i, q;
     for (i = 0; i < count; i++) {
       q = activity === "nombres" ? nombresQuestion(level, rng, used.map(function (k) { return +k.slice(1); })) : calcQuestion(activity, level, rng, used);
@@ -440,7 +487,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, PATH_ACTS: PATH_ACTS, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
+    mission: mission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, PATH_ACTS: PATH_ACTS, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     LEVELS: LEVELS, DEFAULT_LEVELS: DEFAULT_LEVELS, levelInfo: levelInfo, levelsOf: levelsOf, marks: marks, animalOf: animalOf, visibleLevels: visibleLevels, topAnimal: topAnimal, makeRound: makeRound, suggestLevel: suggestLevel, status: status
   };
