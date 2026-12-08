@@ -83,7 +83,9 @@
     var loop = pathOf(s, p), plan = p.pathPlan && typeof p.pathPlan === "object" ? p.pathPlan : null;
     var allIds = (C.cfgSounds || []).filter(function (x) { return x && x.id && !x.retired; }).map(function (x) { return x.id; });
     function need(id, act) { return X.pathNeeds ? X.pathNeeds(loop, plan, allIds, id, act) : true; }
-    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C", vocab: "V", decomp: "D" };
+    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C", vocab: "V", decomp: "D", infer: "I" };
+    /* « J’infère » dans la boucle : trois histoires à chaque son (progress.infer.loop[son]), tant qu’il reste des histoires à écouter */
+    var ifz = window.ZooInfer, ifp = ifz ? ifz.progressClean(p.infer) : { res: {}, loop: {} }, ifLeft = !!ifz && ifz.next(ifp.res, 1).length > 0;
     /* « Je décompose » dans la boucle : fait quand les deux mots du son sont écrits (progress.decomp.done) ; pas proposé pour un son sans mot transparent */
     var dcDone = p.decomp && p.decomp.done && typeof p.decomp.done === "object" ? p.decomp.done : {};
     /* « Mes mots » dans la boucle : un imagier de la progression du vocabulaire par son (progress.loopx.vocab), tant qu’il en reste à faire */
@@ -116,10 +118,11 @@
       /* grille de la fiche : pour chaque activité du son, true = fait, false = à faire, null = pas proposée pour ce son */
       var Vd = !!lxv[id], hasV = need(id, "vocab") && (Vd || vLeft), V = !hasV || Vd;
       var hasD = !!(need(id, "decomp") && X.decompFor && X.decompFor(id, allIds, window.pedaDecomp).length), D = !hasD || !!dcDone[id];
-      grid[id] = [hasP ? P : null, hasL ? L : null, hasW ? W : null, hasR ? R : null, hasC ? Cd : null, hasV ? V : null, hasD ? D : null];
-      if (L && W && P && R && Cd && V && D) valid[id] = true;
+      var Ido = !!ifp.loop[id], hasI = need(id, "infer") && (Ido || ifLeft), I = !hasI || Ido;
+      grid[id] = [hasP ? P : null, hasL ? L : null, hasW ? W : null, hasR ? R : null, hasC ? Cd : null, hasV ? V : null, hasD ? D : null, hasI ? I : null];
+      if (L && W && P && R && Cd && V && D && I) valid[id] = true;
       /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de sa boucle */
-      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V, decomp: !D }; next = { id: id, act: CODE[loop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
+      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V, decomp: !D, infer: !I }; next = { id: id, act: CODE[loop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
     }
     var nValid = ids.filter(function (id) { return valid[id]; }).length, nRead = Object.keys(readDone).length;
     var curIdx = order.findIndex(function (x) {
@@ -390,7 +393,7 @@
     var w = mk("div", "pb-diag"), now = Date.now(), cp = rows.filter(function (r) { return trackOf(r.s.id) !== "gs"; });
     var data = cp.map(function (r) { var m = {}; axes(r, now).list.forEach(function (a) { m[a.k] = a; }); return { r: r, ax: m }; });
     var cols = []; data.forEach(function (d) { Object.keys(d.ax).forEach(function (k) { if (d.ax[k].v !== null && d.ax[k].v !== undefined && !cols.some(function (c) { return c.k === k; })) cols.push({ k: k, name: d.ax[k].name, tip: d.ax[k].tip || "" }); }); });
-    var ORDER = ["phono", "ecoute", "dictee", "lecture", "compr", "vitesse", "vocabulaire"];
+    var ORDER = ["phono", "ecoute", "dictee", "lecture", "compr", "vitesse", "vocabulaire", "infer"];
     cols.sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k); });
     /* Lecture + Calcul réunis : une colonne Calcul (moyenne des étapes Écouter / Addition / Soustraction, en % de l'attendu) */
     if (state.calc && data.some(function (d) { return d.r.calc && d.r.calc.avg !== null; })) {
@@ -797,7 +800,7 @@
     ["a-gift", "Cadeaux à remettre"], ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
   function keep(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive) || (f === "allo" && r.allo); }
   /* Carte d'un élève (tour de contrôle, lot 2 du 07/12/2026) : où il en est, et la chose la plus importante qui l'attend */
-  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends", V: "🗂️ Imagier", D: "✂️ Je décompose" };
+  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends", V: "🗂️ Imagier", D: "✂️ Je décompose", I: "🧠 J’infère" };
   function whereText(r) {
     if (trackOf(r.s.id) === "gs") return "Parcours GS · les lettres";
     if (r.idle === null) return "Pas encore commencé";
@@ -885,6 +888,8 @@
         }
         var vc = vocabCount(r.p || {});
         if (vc.total) kb.append(kbar("🗂️", "Vocabulaire", vc.done, vc.total, expected(vc.total, nowB), "", "mots appris"));
+        var isc = window.ZooInfer ? ZooInfer.score((r.p || {}).infer) : null;
+        if (isc && isc.done) kb.append(kbar("🧠", "Inférences", isc.ok, isc.total, expected(isc.total, nowB), isc.done + " histoires écoutées", "histoires comprises"));
         b.append(kb);
         if (r.alerts.length) {
           var al = mk("span", "pb-kalert k-" + r.alerts[0][0], r.alerts[0][1]);
@@ -1693,8 +1698,8 @@
     if (!stop) return null;
     var sec = section("🧭 Où en est " + r.s.nickname + ", son par son", null), wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-grid");
     var hd = mk("tr"); hd.append(mk("th", null, "Son"));
-    var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
-    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Imagier", "✂️ Je décompose"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
+    var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
+    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Imagier", "✂️ Je décompose", "🧠 J’infère"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
     t.append(hd);
     ids.slice(0, stop).forEach(function (id) {
       var g = r.grid[id] || [], tr = mk("tr", r.valid[id] ? "g-ok" : (r.next && r.next.id === id ? "g-cur" : null));
@@ -1743,6 +1748,16 @@
     var done = o.done && typeof o.done === "object" ? o.done : {}, passes = o.passes && typeof o.passes === "object" ? o.passes : {};
     var order = soundsOrder(), ir = order.findIndex(function (x) { return x.id === "r"; });
     return order.filter(function (x, i) { return done[x.id] || (need && (Number(passes[x.id]) || 0) >= need(i, ir)); }).length;
+  }
+  /* Axe « Inférences » : seulement pour un élève qui a écouté au moins une histoire de « J’infère ». Réponses justes du premier coup,
+     rapportées au nombre d’histoires attendu à cette date (120 histoires × semaines d’école écoulées / 36). */
+  function inferAxis(progress, now) {
+    var Z = window.ZooInfer; if (!Z) return [];
+    var sc = Z.score(progress.infer); if (!sc.done) return [];
+    var target = expected(sc.total, now);
+    return [{ k: "infer", name: "Inférences", v: target ? Math.round(sc.ok * 100 / target) : null,
+      txt: sc.ok + " " + (sc.ok > 1 ? "histoires comprises" : "histoire comprise") + " sur " + sc.done + " écoutées · " + target + " attendues",
+      tip: "Comprendre ce qu’une histoire écoutée ne dit pas directement (" + sc.total + " histoires dans l’année)" }];
   }
   function vocabularyAxis(progress, now) {
     var remed = progress.remed || {}, total = new Set(), validated = new Set();
@@ -1810,7 +1825,7 @@
       comprehensionAxis(p, now),
       { k: "vitesse", name: "Vitesse", v: sp, txt: sp === null ? "pas encore de lecture" : sp + " % du seuil attendu", tip: "3 dernières lectures, par rapport au seuil de réussite de la classe" },
       vocabularyAxis(p, now)
-    ].map(function (a) {
+    ].concat(inferAxis(p, now)).map(function (a) {
       var act = OFF[a.k];
       if (loop.length && act && loop.indexOf(act) < 0) { a.v = null; a.txt = "pas dans son parcours"; a.off = true; }
       return a;
@@ -1826,7 +1841,7 @@
     var cfg = D.config(window.pedaGsCfg), list = D.radar(cfg, r.s.nickname, D.lecState(g.lecture), Array.isArray(g.series) ? g.series : [], schoolWeeks(now) / YEAR_WEEKS, D.diagnosticState(g.diagnostic));
     return { flu: [], exp: 0, gs: true, list: list.map(function (a) {
       return { k: a.k, name: a.name, v: a.v, txt: a.done + "/" + a.total + " étapes · attendu " + a.exp + " · " + GS_ST[a.status], tip: GS_TIP[a.k] || "" };
-    }).concat(vocabularyAxis(r.p || {}, now)) };
+    }).concat(vocabularyAxis(r.p || {}, now)).concat(inferAxis(r.p || {}, now)) };
   }
   /* Toile de l'élève selon son parcours : GS (les lettres) ou CP (les sons) */
   function webAxes(r, now) { return trackOf(r.s.id) === "gs" ? gsAxes(r, now) : axes(r, now); }
