@@ -1855,7 +1855,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=10"></script>
+<script src="exo-data.js?v=11"></script>
 <script src="gs-data.js?v=8"></script>
 <script src="gs-lecture.js?v=9"></script>
 <script src="vocabulaire.js?v=5"></script>
@@ -2277,7 +2277,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     hiv: 2,
     reviews: [],
     readOnce: {},
-    phonemeStarted: {}, phonemePlan: {}, phonemeCatalog: [], path: {}, pathPlan: {},
+    phonemeStarted: {}, phonemePlan: {}, phonemeCatalog: [], path: {}, pathPlan: {}, loopx: {}, loopVocab: {}, vocabOrder: [], vocabSkip: [],
     notes: [],
     evos: [],   /* scènes d’évolution en attente (lecture notée plus tard par le maître) */
     listen: {},
@@ -2399,6 +2399,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       readOnce:data.readOnce[sid]||{},
       phonemeStarted:data.phonemeStarted[sid]||{}, phonemePlan:data.phonemePlan[sid]||{},
       pathPlan:data.pathPlan[sid]||undefined,
+      loopx:data.loopx[sid]||undefined,
       reviews:data.reviews.filter(function(x){return x.sid===sid}),
       listen:data.listen[sid]||{},
       dictee:data.dictee[sid]||{},
@@ -2659,6 +2660,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      elle compte à partir de ce son, sans rattrapage des sons déjà passés (progress.pathPlan, aucune migration). */
   function applyPath(settings, sid) {
     var steps = ZooExo.pathFor(settings && settings.paths, sid, cloudClassId), plan = data.pathPlan[sid] || null;
+    /* progression du vocabulaire de l’enseignant (ordre des imagiers, imagiers retirés) */
+    var ids = function (x) { return Array.isArray(x) ? x.filter(function (v) { return typeof v === "string"; }).slice(0, 300) : []; };
+    data.vocabOrder = ids(settings && settings.vocabOrder); data.vocabSkip = ids(settings && settings.vocabSkip);
     var seen = plan ? plan.steps : ZooExo.PATH_ACTS;
     var changed = JSON.stringify(pathSteps(sid)) !== JSON.stringify(steps);
     if (JSON.stringify(seen) !== JSON.stringify(steps)) {
@@ -2672,6 +2676,16 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return changed;
   }
   function pathSteps(sid) { return data.path[sid] || ZooExo.PATH_ACTS; }
+  /* « Mes mots » dans la boucle (08/12/2026) : à chaque son, le prochain imagier de la progression du vocabulaire que l’élève n’a pas encore réussi.
+     progress.loopx = { vocab: { son: imagier fait pour ce son }, cur: [son, imagier en cours] } (aucune migration). L’exercice lui-même
+     est celui des imagiers donnés (remedNow / remedMark) : la mission le présente comme un imagier de la classe. */
+  function loopMine(sid) { if (!data.loopx[sid]) data.loopx[sid] = { vocab: {}, cur: null }; return data.loopx[sid]; }
+  function loopVocabNext(sid, soundId) {
+    var X = loopMine(sid), R = remedMine(sid), free = function (id) { var b = ZooVocabulary.get(id); return !!b && !R.vocabCompleted[id] && ZooVocabulary.blocks(b).length > 0; };
+    if (X.cur && X.cur[0] === soundId && free(X.cur[1]) && data.vocabSkip.indexOf(X.cur[1]) < 0) return X.cur[1];
+    return ZooExo.vocabOrderOf(ZooVocabulary.catalog.map(function (b) { return b.id; }), data.vocabOrder, data.vocabSkip).filter(free)[0] || null;
+  }
+  function loopTs(soundId, corpus) { var h = 7, t = soundId + "|" + corpus; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 900000007; return 1000000 + h; }
   /* l’activité fait-elle partie de la boucle de l’élève pour ce son ? */
   function pathNeeds(sid, id, act) {
     if (!data.path[sid] && !data.pathPlan[sid]) return true;
@@ -5340,7 +5354,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* L’exercice à faire maintenant, ou null : { a, R, steps (une étape par son, ou une seule pour les tuiles), next } */
   function remedNow(sid) {
     var R = remedMine(sid), individual = data.assign && data.assign[sid];
-    var queue = data.vocabQueue || [];
+    var queue = (data.vocabQueue || []).concat(data.loopVocab[sid] ? [data.loopVocab[sid]] : []);
     function pending(a) {
       return a && !(!a.collective && R.individualDone === a.ts) && !(R.ts === a.ts && R.ok) && !R.hist.some(function (h) { return h.ts === a.ts && h.ok; });
     }
@@ -5387,6 +5401,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (type === "vocabulaire") {
         var corpus = cur.a.corpus, history = cur.R.vocabReview[corpus];
         cur.R.vocabCompleted[corpus] = 1;
+        if (cur.a.loop) { var LX = loopMine(sid); LX.vocab[cur.a.loop] = corpus; LX.cur = null; data.loopVocab[sid] = null; }
         cur.R.vocabReview[corpus] = { count: Math.min(4, history ? history.count + 1 : 1), last: cur.R.ok };
       }
       cur.R.hist.unshift({ type: cur.a.type, sons: cur.a.sons, pair: cur.a.pair, corpus: cur.a.corpus, ts: cur.a.ts, ok: cur.R.ok, tries: cur.R.tries });
@@ -5586,7 +5601,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   /* Renvoie { sound, kind: phono|listen|write|read|compr, level, steps: [{k, st: done|go|wait|lock|medal|sent}], medal: premier son lu ⭐ sans médaille, capped } */
   function mission(sid) {
-    var out = missionBase(sid), rm = remedNow(sid);
+    var out = missionBase(sid);
+    /* étape « Mes mots » de la boucle : l’imagier du son devient l’exercice à faire (après ceux donnés par l’enseignant) */
+    var lv = out.kind === "vocab" && out.corpus ? { type: "vocabulaire", corpus: out.corpus, ts: loopTs(out.sound.id, out.corpus), collective: true, loop: out.sound.id } : null;
+    if (lv) { var LX = loopMine(sid); if (!LX.cur || LX.cur[0] !== lv.loop || LX.cur[1] !== lv.corpus) LX.cur = [lv.loop, lv.corpus]; }
+    data.loopVocab[sid] = lv;
+    var rm = remedNow(sid);
     /* Exercice donné par l’enseignant : il passe en tête de la mission jusqu’à ce qu’il soit réussi */
     if (rm) { out.base = { sound: out.sound, kind: out.kind }; out.remed = rm; out.kind = "remed"; out.level = null; out.steps = rm.steps; out.sound = (rm.a.type === "tiles" || rm.a.type === "vocabulaire") ? (out.sound || data.sounds[0] || null) : soundById(rm.next); }
     return out;
@@ -5611,6 +5631,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var hasC = hasT && pathNeeds(sid, s.id, "compr") && comprHas(s.id), C = !hasC || (!single && cert) || comprDone(sid, s.id);   /* son déjà médaillé : « Je comprends » compté comme fait */
       var R = !hasR ? "none" : (todo ? (isUnlocked(sid, s.id) ? "wait" : "lock") : (cert || single ? "done" : (recPending(sid, s.id) ? "sent" : "medal")));
       if (R === "medal" && !out.medal) out.medal = s;
+      var V = !!loopMine(sid).vocab[s.id], corpus = !V && pathNeeds(sid, s.id, "vocab") ? loopVocabNext(sid, s.id) : null, hasV = pathNeeds(sid, s.id, "vocab") && (V || !!corpus);
       var kind = null, oralShut = false;
       for (var j = 0; j < loop.length && !kind; j++) {
         var a = loop[j];
@@ -5622,10 +5643,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         else if (a === "read") { if (R === "wait") kind = "read"; }
         /* « Je comprends » : dès que les entraînements de lecture sont réussis, même si la médaille attend l’enseignant (ne bloque rien) */
         else if (a === "compr") { if (!C && !todo) kind = "compr"; }
+        else if (a === "vocab") { if (hasV && !V) kind = "vocab"; }
       }
       if (!kind) continue;
-      out.sound = s; out.kind = kind; out.level = todo;
+      out.sound = s; out.kind = kind; out.level = todo; out.corpus = kind === "vocab" ? corpus : null;
       loop.forEach(function (a) {
+        if (a === "vocab" && hasV) out.steps.push({ k: "vocab", st: V ? "done" : (kind === "vocab" ? "go" : "wait") });
         if (a === "phono" && hasP) out.steps.push({ k: "phono", st: P ? "done" : (kind === "phono" ? "go" : "wait") });
         if (a === "listen" && hasL) out.steps.push({ k: "listen", st: L ? "done" : (kind === "listen" ? "go" : "wait") });
         if (a === "write" && hasW) out.steps.push({ k: "write", st: W ? "done" : (kind === "write" ? "go" : "wait") });
@@ -5640,7 +5663,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function missionAct(sid, ms) {
     if (!ms || !ms.sound) return null;
     var s = ms.sound, KW = { s: "les syllabes", m: "les mots", t: "le texte" };
-    if (ms.kind === "remed") { var rm = ms.remed; return { pet: (rm.a.type === "tiles" || rm.a.type === "vocabulaire") ? (s ? s.id : null) : rm.next, kind: "remed", rk: rm.a.type, btn: remedLabel(rm.a, rm.next), say: "Ton maître ou ta maîtresse t’a donné un exercice. Touche le gros bouton pour commencer.", go: function () { remedGo(sid, rm.a, rm.next); } }; }
+    if (ms.kind === "remed") { var rm = ms.remed; return { pet: (rm.a.type === "tiles" || rm.a.type === "vocabulaire") ? (s ? s.id : null) : rm.next, kind: "remed", rk: rm.a.type, btn: remedLabel(rm.a, rm.next), say: rm.a.loop ? "Tu vas apprendre des mots avec des images. Touche le gros bouton pour commencer." : "Ton maître ou ta maîtresse t’a donné un exercice. Touche le gros bouton pour commencer.", go: function () { remedGo(sid, rm.a, rm.next); } }; }
+    if (ms.kind === "vocab") return null;   /* l’imagier de la boucle passe par l’exercice donné (remed) ; sans imagier jouable, rien à proposer */
     if (ms.kind === "phono") return { pet: s.id, kind: "phono", cls: " listen-go", btn: "🖼️ J’entends le son " + q(s.label), say: "Tu vas trouver les images où tu entends le son " + phonoName(s.id) + ". Touche le gros bouton pour commencer.", go: function () { setPath("listen"); PH.pick = s.id; goTo("phono"); } };
     if (ms.kind === "listen") return { pet: s.id, kind: "listen", cls: " listen-go", btn: "👂 J’écoute le son " + q(s.label), say: "Tu vas écouter et retrouver le son " + s.label + ". Touche le gros bouton pour commencer.", go: function () { setPath("listen"); LS.pick = s.id; goTo("audition"); } };
     if (ms.kind === "write") return { pet: s.id, kind: "write", cls: " write-go", btn: "✏️ J’écris le son " + q(s.label), say: "Tu vas écouter et écrire le son " + s.label + ". Touche le gros bouton pour commencer.", go: function () { setPath("write"); DS.pick = s.id; goTo("dictee"); } };
@@ -6030,8 +6054,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     if (wheels) col.appendChild(bigRow(act, 0, false));
     if (step) {
-      col.appendChild(el("p", "ms-title", ms.kind === "remed" ? "🎯 L’exercice de ton maître(sse)" : "Ma mission : le son " + q(ms.sound.label)));
-      var NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends" };
+      col.appendChild(el("p", "ms-title", ms.kind === "remed" ? (ms.remed.a.loop ? "🖼️ Mes mots : " + ZooVocabulary.get(ms.remed.a.corpus).title : "🎯 L’exercice de ton maître(sse)") : "Ma mission : le son " + q(ms.sound.label)));
+      var NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", vocab: "🖼️ Mes mots" };
       ms.steps.forEach(function (x, i) {
         if (x.st === "go") col.appendChild(bigRow(step, i + 1, !!wheels));
         else if (x.st === "done") col.appendChild(smallRow(" done", "✅", x.label || NAMES[x.k], ""));
@@ -9057,6 +9081,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(["s","m","t"].includes(p.selKind))data.sel.kind=p.selKind;
       data.phonemeStarted[st.student_id]=p.phonemeStarted||{};
       data.phonemePlan[st.student_id]=p.phonemePlan||{};
+      data.loopx={};data.loopVocab={};if(p.loopx&&typeof p.loopx==="object"&&p.loopx.vocab&&typeof p.loopx.vocab==="object"){var lx={vocab:{},cur:Array.isArray(p.loopx.cur)&&p.loopx.cur.length===2?[String(p.loopx.cur[0]),String(p.loopx.cur[1])]:null};Object.keys(p.loopx.vocab).slice(0,200).forEach(function(k){if(typeof p.loopx.vocab[k]==="string")lx.vocab[k]=p.loopx.vocab[k]});data.loopx[st.student_id]=lx;}
       data.path={};data.pathPlan={};if(p.pathPlan&&typeof p.pathPlan==="object")data.pathPlan[st.student_id]=ZooExo.pathPlanClean(p.pathPlan);
       applyPhonemeOrder(teacherSettings, st.student_id);
       phonemeChecked = Date.now();

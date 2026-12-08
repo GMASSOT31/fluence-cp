@@ -375,10 +375,18 @@
      La boucle = activités allumées, dans l’ordre ; elle recommence à chaque son. Sans réglage : les cinq activités dans l’ordre habituel.
      « Je comprends » reste après « Je lis » quand les deux sont allumés (les mots doivent avoir été lus). */
   var PATH_ACTS = ["phono", "listen", "write", "read", "compr"];
+  /* Activités à glisser en plus dans la boucle (08/12/2026) : « vocab » = le prochain imagier de la progression du vocabulaire, un par son */
+  var PATH_EXTRA = ["vocab"];
+  /* Progression du vocabulaire : l’ordre choisi par l’enseignant (settings.vocabOrder), puis les imagiers qu’il n’a pas encore rangés, sans ceux qu’il a retirés (settings.vocabSkip) */
+  function vocabOrderOf(catalogIds, order, skip) {
+    var out = [], off = Array.isArray(skip) ? skip : [];
+    (Array.isArray(order) ? order : []).concat(catalogIds || []).forEach(function (id) { if ((catalogIds || []).indexOf(id) >= 0 && out.indexOf(id) < 0 && off.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
   function pathClean(x) {
     var list = Array.isArray(x) ? x : (x && Array.isArray(x.steps) ? x.steps : null), out = [];
     if (!list) return null;
-    list.forEach(function (a) { if (PATH_ACTS.indexOf(a) >= 0 && out.indexOf(a) < 0) out.push(a); });
+    list.forEach(function (a) { if ((PATH_ACTS.indexOf(a) >= 0 || PATH_EXTRA.indexOf(a) >= 0) && out.indexOf(a) < 0) out.push(a); });
     if (!out.length) return null;
     var r = out.indexOf("read"), c = out.indexOf("compr");
     if (r >= 0 && c >= 0 && c < r) { out.splice(c, 1); out.splice(out.indexOf("read") + 1, 0, "compr"); }
@@ -406,11 +414,11 @@
   }
   function pathPlanClean(x) {
     var out = { steps: pathClean(x) || PATH_ACTS.slice(), from: {} };
-    if (x && x.from && typeof x.from === "object") PATH_ACTS.forEach(function (a) { if (typeof x.from[a] === "string" && x.from[a].length < 20) out.from[a] = x.from[a]; });
+    if (x && x.from && typeof x.from === "object") PATH_ACTS.concat(PATH_EXTRA).forEach(function (a) { if (typeof x.from[a] === "string" && x.from[a].length < 20) out.from[a] = x.from[a]; });
     return out;
   }
   window.ZooExo = {
-    PATH_ACTS: PATH_ACTS, pathClean: pathClean, pathFor: pathFor, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
+    PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, vocabOrderOf: vocabOrderOf, pathClean: pathClean, pathFor: pathFor, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
     workedSounds: workedSounds, LISTEN_ITEMS: LISTEN_ITEMS, LISTEN_SKIP: LISTEN_SKIP, SYL_VOWELS: SYL_VOWELS, SYL_E_WORDS: SYL_E_WORDS, LISTEN_SYL_CONS: LISTEN_SYL_CONS,
     LISTEN_SYL_VOW: LISTEN_SYL_VOW, SYL_NO_INVERSE: SYL_NO_INVERSE, SYL_SAY_FIX: SYL_SAY_FIX, LISTEN_WORDS: LISTEN_WORDS,
     wordsFor: wordsFor, sylConsAll: sylConsAll, sylConsByG: sylConsByG, sylOK: sylOK, sylVowSay: sylVowSay, sylSay: sylSay, exoAuto: exoAuto,
