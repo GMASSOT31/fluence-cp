@@ -1306,11 +1306,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 .tiles-rocket-memo b{color:#b12e32}
 .tiles-rocket-memo figcaption,.tiles-rocket-memo strong{font:800 1.65rem/1.1 Fredoka,sans-serif}
 .tiles-rocket-memo p{margin:4px 0;font-size:.9rem;font-weight:700}
-.dc-card{max-width:640px;margin:0 auto;text-align:center}.dc-top{color:#5d6778;font-weight:700;margin:0 0 4px}.dc-q{font-size:1.25rem;font-weight:800;margin:10px 0}
+.dc-card{max-width:640px;margin:0 auto;text-align:center}.dc-top{color:inherit;opacity:.75;font-weight:700;margin:0 0 4px}.dc-q{font-size:1.25rem;font-weight:800;margin:10px 0}
 .dc-hear{min-width:72px;min-height:60px;font-size:1.6rem;border-radius:16px;margin:4px}
 .dc-nums{display:flex;flex-wrap:wrap;justify-content:center;margin:10px 0}
 .dc-num{min-width:64px;min-height:64px;margin:6px;padding:4px 12px;border-radius:16px;border:3px solid #d9a400;background:#fff;color:#172447;font:700 1.8rem Fredoka,Figtree,sans-serif;cursor:pointer}
-.dc-num.off{opacity:.28}.dc-num.bad{animation:dcShake .35s}
+.dc-num.ok{border-color:#18865b;background:#d9f5e5;color:#0d5a3a}.dc-num.off{opacity:.28}
+.dc-fb{min-height:1.7em;margin:4px 0;font:700 1.25rem Fredoka,Figtree,sans-serif}.dc-fb.good{color:#1f9d63}.dc-fb.bad{color:#e0704f}.dc-num.bad{animation:dcShake .35s}
 @keyframes dcShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .dc-syls{display:flex;flex-wrap:wrap;justify-content:center;margin:10px 0}
 .dc-syl{display:flex;align-items:center;justify-content:center;min-width:64px;min-height:60px;margin:5px;padding:6px;border-radius:16px;border:3px dashed #b9c0d4;background:#f7f8fc;color:#172447;font:700 1.2rem Fredoka,Figtree,sans-serif}
@@ -1318,7 +1319,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 .dc-slot{min-width:52px;min-height:56px;margin:3px;padding:2px 8px;border-radius:12px;border:3px solid #b9c0d4;background:#fff;color:#172447;font:700 1.6rem Fredoka,Figtree,sans-serif;cursor:pointer}
 .dc-slot.cur{border-color:#e0a800;box-shadow:0 0 0 4px rgba(224,168,0,.25)}.dc-slot.ok{border-color:#18865b;background:#e9f8f0}
 .dc-word{font:700 2.4rem Fredoka,Figtree,sans-serif;letter-spacing:2px;margin:10px 0;color:#18865b}
-.dc-steps{list-style:none;margin:12px auto;padding:0;max-width:380px;text-align:left}.dc-steps li{display:flex;align-items:center;margin:8px 0;padding:10px 12px;border-radius:14px;background:#fff8dc;font-weight:800;font-size:1.1rem}.dc-steps li span{font-size:1.6rem;margin-right:12px}
+.dc-steps{list-style:none;margin:12px auto;padding:0;max-width:380px;text-align:left}.dc-steps li{color:#172447;display:flex;align-items:center;margin:8px 0;padding:10px 12px;border-radius:14px;background:#fff8dc;font-weight:800;font-size:1.1rem}.dc-steps li span{font-size:1.6rem;margin-right:12px}
 .vocab-screen{max-width:620px;margin:0 auto;text-align:center}
 .vocab-screen button{margin:5px}
 .vocab-picture{display:flex;align-items:center;justify-content:center;min-height:78px;font-size:3rem;line-height:1.1;color:#172447;background:#fff6de;border-radius:12px;padding:6px}
@@ -5729,7 +5730,15 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     body.appendChild(card);
     return card;
   }
+  /* retour immédiat après chaque réponse : message court (toujours) + son (si les bruitages sont activés) */
+  var DC_YES = ["✅ Bravo !", "✅ Oui !", "✅ Super !", "✅ C’est ça !"];
+  function dcFb(ok) {
+    var f = DC.run && DC.run.fb; if (!f) return;
+    f.className = "dc-fb " + (ok ? "good" : "bad"); f.textContent = ok ? DC_YES[Math.floor(Math.random() * DC_YES.length)] : "Presque… écoute encore 👂";
+    if (ok) dcGood(); else dcBad();
+  }
   function dcStopRow(card) {
+    var fb = el("p", "dc-fb", ""); fb.setAttribute("role", "status"); card.appendChild(fb); if (DC.run) DC.run.fb = fb;
     var row = el("div", "row");
     row.appendChild(dcBtn("secondary", "Arrêter", function () { decompStop(); listenFocus(false); goTo("home"); }));
     card.appendChild(row);
@@ -5776,8 +5785,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     [1, 2, 3, 4, 5].forEach(function (n) {
       var b = dcBtn("dc-num", String(n), function () {
         if (locked || b.disabled) return;
-        if (n === W.syl.length) { locked = true; dcGood(); b.classList.add("ok"); dcLater(function () { dcSound(0); }, 700); }
-        else { R.err++; dcBad(); b.disabled = true; b.classList.add("off"); dcLater(hear, 500); }
+        if (n === W.syl.length) { locked = true; dcFb(true); b.classList.add("ok"); dcLater(function () { dcSound(0); }, 900); }
+        else { R.err++; dcFb(false); b.disabled = true; b.classList.add("off"); dcLater(hear, 500); }
       });
       nums.appendChild(b);
     });
@@ -5798,8 +5807,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     for (var i = 1; i <= max; i++) (function (n) {
       var b = dcBtn("dc-num", String(n), function () {
         if (locked || b.disabled) return;
-        if (n === syl.length) { locked = true; dcGood(); b.classList.add("ok"); dcLater(function () { if (k + 1 < W.syl.length) dcSound(k + 1); else dcLetters(); }, 700); }
-        else { R.err++; dcBad(); b.disabled = true; b.classList.add("off"); dcLater(hear, 500); }
+        if (n === syl.length) { locked = true; dcFb(true); b.classList.add("ok"); dcLater(function () { if (k + 1 < W.syl.length) dcSound(k + 1); else dcLetters(); }, 900); }
+        else { R.err++; dcFb(false); b.disabled = true; b.classList.add("off"); dcLater(hear, 500); }
       });
       nums.appendChild(b);
     })(i);
@@ -5822,7 +5831,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var b = dcBtn("dc-num", g, function () {
         if (locked || cur >= slots.length) return;
         if (g === slots[cur].g) {
-          dcGood(); cur++; mark();
+          dcFb(true); cur++; mark();
           if (cur < slots.length) dcLater(function () { if (cur < slots.length) dcSaySound(slots[cur].g); }, 450);
           else {
             locked = true; tiles.innerHTML = ""; tiles.appendChild(el("p", "dc-word", W.w));
@@ -5830,7 +5839,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
             dcLater(function () { R.wi++; if (R.wi < R.words.length) dcWord(); else decompEnd(); }, 2600);
           }
         } else {
-          R.err++; dcBad(); b.classList.remove("bad"); void b.offsetWidth; b.classList.add("bad");
+          R.err++; dcFb(false); b.classList.remove("bad"); void b.offsetWidth; b.classList.add("bad");
           dcLater(function () { if (cur < slots.length) dcSaySound(slots[cur].g); }, 500);
         }
       });
@@ -5845,6 +5854,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     M.tries++; M.err[id] = R.err; M.done[id] = true;
     statDay(sid, 2); statExercise(sid, true);
     if (first && data.reward && DECOMP_COINS > 0) { data.coins[sid] = coins(sid) + DECOMP_COINS; gained = DECOMP_COINS; }
+    var wheel = first && data.reward && !previewMode;   /* comme l’écoute et la dictée : un tour de roue quand le son est fait pour la première fois */
+    if (wheel) data.wheels.push({ id: uid(), sid: sid, ts: Date.now() });
     save(); renderPanels();
     DC.run = null;
     body.innerHTML = "";
@@ -5852,10 +5863,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     card.appendChild(el("h2", "", "Bravo ! 👏"));
     card.appendChild(el("p", "instruction", "Tu as décomposé et écrit : " + R.words.map(function (w) { return w.w; }).join(", ") + "."));
     if (gained) listenCoinBox(card, gained);
+    if (wheel) card.appendChild(el("p", "instruction", "🎡 Tu as gagné un tour de roue !"));
     confetti(50, gained > 0);
     if (data.sfx) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, k * 0.1, 0.26, "triangle", 0.15); });
     var row = el("div", "row"), follow = missionAct(sid, mission(sid));
     if (follow && follow.kind === "decomp" && follow.pet === id) follow = null;
+    if (wheel) follow = null;   /* « Continuer » ramène à l’accueil, où la roue attend */
     if (follow) row.appendChild(dcBtn("primary big-btn go-next " + actCls(follow), follow.btn, function () { listenStopVoice(); listenFocus(false); follow.go(); }));
     else row.appendChild(dcBtn("primary big-btn go-next", "Continuer", function () { listenFocus(false); goTo("home"); }));
     row.appendChild(dcBtn("secondary big-btn", "Arrêter", function () { listenStopVoice(); listenFocus(false); goTo("home"); }));
