@@ -651,7 +651,9 @@ body.tab-classe .calc-switch{display:none}
 body[data-peda="home"] #pedaBack,body[data-peda="home"] #progressionPicker,body[data-peda="home"] #readingActivities,body[data-peda="home"] #readingScope{display:none!important}
 body[data-peda="contenu"] #pedaHome,body[data-peda="contenu"] #progressionPicker,body[data-peda="sub"] #pedaHome,body[data-peda="sub"] #progressionPicker,body[data-peda="sub"] #readingActivities{display:none!important}
 body[data-peda="contenu"] #exoDefaultsPanel,body[data-peda="sub"] #exoDefaultsPanel{display:none!important}
-body[data-peda="contenu"] #readingActivities>summary{display:none}
+body[data-peda="contenu"] #readingActivities,body:not([data-peda="contenu"]) #contenuTabs{display:none!important}
+.son-crit{margin:16px 0 0}.son-crit .son-step small{font:600 .85rem Figtree,sans-serif;color:#5d6778}.son-crit-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.son-crit .son-block h4{margin:6px 0 0;font-size:.92rem}.son-crit .row{flex-wrap:wrap}.son-crit .save-state{margin:0;min-height:0}
+@media(min-width:1000px){.son-crit-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
 .sound-chip[draggable="true"]{cursor:grab}.sound-chip.dragging{opacity:.45}.sound-chip.drop{border-color:#5b3fd0;box-shadow:0 0 0 4px #5b3fd033}
 .sound-chip.locked{background:#eef6f0;border-color:#cfe6d6}
 body[data-peda="sub"] #readingScope{display:none!important}
@@ -851,12 +853,13 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
 <section id="pedaHome" class="peda-home" data-section="reglages">
  <h2>🎓 Pédagogie <small>Lecture · tout s’enregistre automatiquement</small></h2>
  <div class="peda-doors">
-  <button type="button" class="peda-door" id="doorContenu"><span class="pd-ico" aria-hidden="true">📚</span><strong>Contenu des exercices</strong><small>Ce que l’élève entend, écrit, lit et comprend, pour chaque son.</small></button>
-  <button type="button" class="peda-door" data-sub-btn="sons"><span class="pd-ico" aria-hidden="true">🔤</span><strong>Progressions</strong><small>Le niveau du parcours, l’ordre des sons, l’ordre des imagiers.</small></button>
-  <button type="button" class="peda-door" data-sub-btn="parcours"><span class="pd-ico" aria-hidden="true">🧭</span><strong>Parcours des élèves</strong><small>Les activités qui s’enchaînent pour chaque son, pour la classe ou pour un élève.</small></button>
+  <button type="button" class="peda-door" id="doorContenu"><span class="pd-ico" aria-hidden="true">📚</span><strong>Contenu des exercices</strong><small>Ce que l’élève entend, écrit, lit et comprend pour chaque son, les critères de réussite et les autres activités.</small></button>
+  <button type="button" class="peda-door" data-sub-btn="sons"><span class="pd-ico" aria-hidden="true">🔤</span><strong>Progressions</strong><small>L’ordre des sons, l’ordre des imagiers.</small></button>
+  <button type="button" class="peda-door" data-sub-btn="parcours"><span class="pd-ico" aria-hidden="true">🧭</span><strong>Parcours des élèves</strong><small>Le niveau de chaque élève (GS, CP, CE1) et les activités qui s’enchaînent pour chaque son, pour la classe ou pour un élève.</small></button>
  </div>
- <div class="peda-more"><button type="button" class="secondary" data-sub-btn="obj">🎯 Objectifs de fluence</button><button type="button" class="secondary" data-sub-btn="eval">🏅 Médailles</button></div>
+ <div class="peda-more"><button type="button" class="secondary" id="doorCrit">🎯 Critères de réussite</button><button type="button" class="secondary" data-sub-btn="eval">🏅 Médailles</button></div>
 </section>
+<div class="prog-tabs" id="contenuTabs" data-section="reglages" role="group" aria-label="Activités à modifier"><button type="button" class="path-chip" data-sub-btn="son">🔤 Les sons du CP</button><button type="button" class="path-chip" data-sub-btn="comprehension">🧩 Images de « Je comprends »</button><button type="button" class="path-chip" data-sub-btn="gslettres">🔠 Lettres de GS</button><button type="button" class="path-chip" data-sub-btn="tiles">🎹 Tuiles de son</button><button type="button" class="path-chip" data-sub-btn="decroches">🖼️ Corpus de mots</button></div>
 <details id="progressionPicker" class="pedagogy-picker exercise-picker" data-section="reglages"><summary>Progression et réussite</summary><div class="sub-picker set-pick" data-section="reglages" role="group" aria-label="Progression et réussite"><button type="button" data-sub-btn="obj"><span class="sp-ico">🎯</span><strong>Critère de réussite Fluence</strong><small>Vitesse à atteindre, passage au son suivant</small></button><button type="button" data-sub-btn="sons"><span class="sp-ico">🔤</span><strong>Progression des phonèmes</strong><small>L’ordre de la progression</small></button><button type="button" data-sub-btn="eval"><span class="sp-ico">🏅</span><strong>Explication des médailles</strong><small>Lecture enregistrée par l’élève</small></button></div></details>
 <details id="readingActivities" class="pedagogy-picker exercise-picker" data-section="reglages">
   <summary>Les activités</summary>
@@ -914,7 +917,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
 <section class="panel feature-card peda-card" data-section="reglages" id="listenExoPanel" data-sub="exoecoute"><div class="section-head"><div class="section-icon">👂</div><div><h2>Modifier l’exercice d’écoute</h2><p class="muted">Une voix dit une syllabe ou un mot : l’élève touche comment il s’écrit. Choisissez ce que la voix doit dire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="lxSave" role="status"></p><label for="lxSound">Son</label><select id="lxSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="lxItems">Syllabes ou sons à écouter <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="lxItems" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="lxWords">Mots à écouter <span class="muted">(dernière série du son, à partir de « r »)</span></label><textarea id="lxWords" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Les propositions de l’élève sont fabriquées automatiquement à partir de chaque élément. Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetListenExo">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série d’écoute</h3><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Questions <input type="number" id="lxQ" min="3" max="20" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="lxErr" min="0" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="lxPasses" min="1" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="lxCoins" min="0" max="50" style="width:80px"></label></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="dicteePanel" data-sub="dictee"><div class="section-head"><div class="section-icon">✏️</div><div><h2>Modifier l’exercice de dictée</h2><p class="muted">L’élève entend un son, une syllabe ou un mot et l’écrit avec des lettres à toucher. Choisissez ce qu’il doit écrire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="dicteeSave" role="status"></p><label for="dicteeSound">Son</label><select id="dicteeSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="dicteeSyl">Syllabes ou sons à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeSyl" rows="3" placeholder="ex. la li lo lu" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="dicteeWords">Mots à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeWords" rows="3" placeholder="ex. lune lire" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetDictee">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série de dictée</h3><p class="muted">Une série compte au moins 8 questions en tout (syllabes + mots). Si la liste d’un son est plus courte, certaines questions reviennent dans un autre ordre.</p><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Syllabes <input type="number" id="dicSylN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Mots <input type="number" id="dicWordN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="dicErr" min="0" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="dicPasses" min="1" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="dicCoins" min="0" max="50" style="width:80px"></label></div></section>
 <section class="panel path-panel" data-section="reglages" data-sub="parcours" id="pathPanel"><div id="pathBody"></div></section>
-<section class="panel son-panel" data-section="reglages" data-sub="son" id="sonPanel"><div class="son-grid"><div class="son-col son-stick"><p class="son-step"><b>1</b>Choisissez le son</p><div class="son-list" id="sonList" role="listbox" aria-label="Sons de la progression"></div></div><div class="son-col"><p class="son-step"><b>2</b>Modifiez le contenu de l’exercice</p><div class="son-mid" id="sonMid"></div></div><div class="son-col son-stick"><p class="son-step"><b>3</b>Vérifiez ce que voit l’élève</p><aside class="son-prev" id="sonPrev" aria-label="Ce que voit l’élève"></aside></div></div><p class="son-foot"><button type="button" class="link-btn" id="sonToTiles">⚙️ Réglages par activité (taille des séries, lettres de GS, Tuiles, imagiers)</button></p></section>
+<section class="panel son-panel" data-section="reglages" data-sub="son" id="sonPanel"><div class="son-grid"><div class="son-col son-stick"><p class="son-step"><b>1</b>Choisissez le son</p><div class="son-list" id="sonList" role="listbox" aria-label="Sons de la progression"></div></div><div class="son-col"><p class="son-step"><b>2</b>Modifiez le contenu de l’exercice</p><div class="son-mid" id="sonMid"></div></div><div class="son-col son-stick"><p class="son-step"><b>3</b>Vérifiez ce que voit l’élève</p><aside class="son-prev" id="sonPrev" aria-label="Ce que voit l’élève"></aside></div></div><div class="son-crit" id="sonCrit"><p class="son-step"><b>4</b>Réglez les critères de réussite <small>(les mêmes pour tous les sons)</small></p><div class="son-crit-grid"><div class="son-block" id="critRead"><h3>📖 Je lis</h3></div><div class="son-block" id="critListen"><h3>👂 J’écoute</h3><p class="muted">Une série d’écoute :</p></div><div class="son-block" id="critWrite"><h3>✏️ J’écris</h3></div></div><p class="muted">🖼️ J’entends : 8 questions, 1 erreur permise. 🧩 Je comprends : 2 tableaux de 4 mots, 1 erreur permise. Ces deux activités ne se règlent pas.</p></div></section>
 <p class="muted" data-section="reglages" id="readingScope">Ces réglages s’appliquent à vos classes qui utilisent vos réglages personnels.</p>
 <div class="prog-tabs" data-section="reglages" data-sub="sons" id="progTabs" role="group" aria-label="Progressions"></div>
 <section class="panel prog-panel" data-section="reglages" data-sub="sons" id="levelPanel"><div id="levelBody"></div></section>
@@ -2141,7 +2144,9 @@ function pathLabel(steps){
  return steps.map(a=>PATH_PLAIN[a]).join(" › ")+(off.length?" (sans "+off.map(a=>PATH_PLAIN[a]).join(", ")+")":"");
 }
 function renderPath(){
- const box=$("pathBody");if(!box)return;box.replaceChildren();
+ const box=$("pathBody");if(!box)return;
+ if(pathView==="niveau"){renderLevels();return}
+ box.replaceChildren(pathTabs());
  const mine=allClasses.filter(c=>!c.ghosted_at&&currentUser&&c.teacher_id===currentUser.id);
  if(!mine.length){const p=document.createElement("p");p.className="muted";p.textContent="Créez d’abord une classe : le parcours se règle classe par classe.";box.append(p);return}
  if(!pathTarget||!mine.some(c=>c.id===pathTarget))pathTarget=mine[0].id;
@@ -2195,9 +2200,9 @@ function idList(x){return Array.isArray(x)?x.filter((v,i,l)=>typeof v==="string"
 function renderProg(){
  document.body.dataset.prog=progView;
  const tabs=$("progTabs");tabs.replaceChildren();
- [["niveau","🎚️ Niveau du parcours"],["sons","🔤 Progression des sons"],["vocab","🗂️ Progression du vocabulaire"]].forEach(([k,t])=>{const b=document.createElement("button");b.type="button";b.className="path-chip";b.dataset.prog=k;b.textContent=t;b.setAttribute("aria-pressed",String(progView===k));b.onclick=()=>{progView=k;progMsg="";renderProg()};tabs.append(b)});
+ if(progView==="niveau")progView="sons";
+ [["sons","🔤 Progression des sons"],["vocab","🗂️ Progression du vocabulaire"]].forEach(([k,t])=>{const b=document.createElement("button");b.type="button";b.className="path-chip";b.dataset.prog=k;b.textContent=t;b.setAttribute("aria-pressed",String(progView===k));b.onclick=()=>{progView=k;progMsg="";renderProg()};tabs.append(b)});
  if(progView==="vocab")renderVocabOrder();
- if(progView==="niveau")renderLevels();
 }
 function renderVocabOrder(){
  const box=$("vocabOrderBody");box.replaceChildren();
@@ -2231,8 +2236,15 @@ function renderVocabOrder(){
  box.append(list);
  const f=document.createElement("p");f.className="muted";f.textContent="Un imagier retiré n’est plus proposé par le parcours ; vous pouvez toujours le donner à un élève ou à la classe depuis Ma classe. Les imagiers déjà réussis par un élève ne lui sont pas redonnés.";box.append(f);
 }
+/* « Niveau du parcours » est un volet de « Parcours des élèves » (demandé par Gabriel le 08/12/2026 ; avant : dans Progressions) */
+var pathView="acts";
+function pathTabs(){
+ const t=document.createElement("div");t.className="prog-tabs";t.setAttribute("role","group");t.setAttribute("aria-label","Parcours des élèves");
+ [["acts","🧭 Activités du parcours"],["niveau","🎚️ Niveau du parcours"]].forEach(([k,txt])=>{const b=document.createElement("button");b.type="button";b.className="path-chip";b.dataset.pathView=k;b.textContent=txt;b.setAttribute("aria-pressed",String(pathView===k));b.onclick=()=>{pathView=k;progMsg="";pathNote="";renderPath()};t.append(b)});
+ return t;
+}
 function renderLevels(){
- const box=$("levelBody");box.replaceChildren();
+ const box=$("pathBody");box.replaceChildren(pathTabs());
  const h=document.createElement("h2");h.textContent="🎚️ Niveau du parcours";
  const p=document.createElement("p");p.className="muted";p.textContent="Le niveau que suit chaque élève : GS (les lettres), CP (les sons), CE1 (en Calcul pour l’instant). Changer de niveau garde tous les résultats.";
  box.append(h,p);
@@ -2259,11 +2271,17 @@ function renderLevels(){
 function openStudentPath(studentId){
  const st=allStudents.find(x=>x.id===studentId);if(!st)return;
  if(document.body.classList.contains("calc-mode")&&window.CalcTeacher&&window.CalcTeacher.sw&&window.CalcTeacher.sw.l)window.CalcTeacher.sw.l.click();
- pathTarget=st.class_id;pathStudent=st.id;pathNote="";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
+ pathTarget=st.class_id;pathStudent=st.id;pathNote="";pathView="acts";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
 }
 var pedaContenu=false,pedaScroll=false;
 $("doorContenu").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab("reglages");window.scrollTo({top:0})};
-$("sonToTiles").onclick=()=>{pedaContenu=true;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
+/* Critères de réussite regroupés dans « Contenu des exercices » (n° 4, demandé par Gabriel le 08/12/2026) : les champs des anciens éditeurs par activité y sont déplacés (mêmes identifiants, mêmes enregistrements) */
+(()=>{const put=(box,...els)=>els.forEach(e=>{if(e)$(box).append(e)});
+ put("critRead",...$("objSettings").querySelector(".zoo-form").children,$("objSave"));
+ put("critListen",$("lxQ").closest(".row"),$("lxSave"));
+ const dr=$("dicSylN").closest(".row");put("critWrite",dr.previousElementSibling,dr,$("dicteeSave"));
+})();
+$("doorCrit").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab("reglages");setTimeout(()=>$("sonCrit").scrollIntoView({behavior:"smooth",block:"start"}),60)};
 $("pedaHomeBtn").onclick=()=>{pedaContenu=false;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
 $("readingActivities").addEventListener("click",e=>{if(e.target.closest("[data-sub-btn]"))pedaScroll=true},true);
 $("progressionPicker").addEventListener("toggle",()=>{
@@ -3201,5 +3219,5 @@ refresh();
 <script src="share.js" defer></script>
 <script src="install.js?v=1" defer></script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=42" defer></script>
+<script src="labo-switch.js?v=43" defer></script>
 </body></html>
