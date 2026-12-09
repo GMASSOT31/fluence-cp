@@ -610,6 +610,8 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
 .pb-views{display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap}
 .pb-view{padding:8px 14px;min-height:40px;border-radius:12px;border:1.5px solid #d9cff8;background:#fff;color:#1b2433;font-weight:750;cursor:pointer}
 .pb-view.on{background:#1b2433;border-color:#1b2433;color:#fff}
+.pb-view.pb-vgo{border-style:dashed;background:#f6f2ff;color:#4b2fb3}
+@media(max-width:600px){.pb-views .pb-view{flex:1 1 30%}}
 .pb-gcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
 .pb-gcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px;border-radius:14px;border:1.5px solid #e3e7ef;background:#fff}
 .pb-gcard strong{font:700 1.08rem Fredoka,Figtree,sans-serif}.pb-gcard p{margin:0;font-size:.9rem;color:#454d5e}.pb-gcard button.primary{margin-top:4px}
@@ -1041,7 +1043,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=76"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=77"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -1933,7 +1935,7 @@ async function loadPendingRewards(){const {data,error}=await client.from("studen
 /* ▶️ de « Fluence à mesurer » (Ma classe) : la vraie lecture d’une minute, sur l’ordinateur de l’enseignant ; le score revient par onResult */
 window.ZooReadingRun=(sound,kind,onResult)=>window.ZooExercisePreview("zoo-connecte.html",{type:"exo",sound,kind,settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}},onResult);
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
-window.ZooPedaCtx=()=>({openStudentPath,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+window.ZooPedaCtx=()=>({openStudentPath,openClassPath,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 /* Ma classe › Grand groupe : montrer un exercice au tableau (aperçu sans compte élève, rien n’est enregistré) */
 window.ZooShowExercise=(type,sound)=>window.ZooExercisePreview("zoo-connecte.html",{type,sound,kind:"s",settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}});
@@ -2406,6 +2408,11 @@ function renderLevels(){
  const f=document.createElement("p");f.className="muted";f.textContent="D’autres niveaux (CE2, CM1, CM2, collège) s’ajouteront ici. Une activité d’évaluation placera bientôt chaque élève automatiquement sur son niveau.";box.append(f);
 }
 /* Raccourci depuis la fiche de l’élève (Ma classe › ⚙️ Parcours et options) */
+/* Ma classe › « Pilotage du parcours FRANÇAIS » (09/12/2026) : ouvre Pédagogie › Parcours des élèves sur la classe affichée */
+function openClassPath(classId){
+ if(document.body.classList.contains("calc-mode")&&window.CalcTeacher&&window.CalcTeacher.sw&&window.CalcTeacher.sw.l)window.CalcTeacher.sw.l.click();
+ if(classId)pathTarget=classId;pathStudent=null;pathNote="";pathView="acts";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
+}
 function openStudentPath(studentId){
  const st=allStudents.find(x=>x.id===studentId);if(!st)return;
  if(document.body.classList.contains("calc-mode")&&window.CalcTeacher&&window.CalcTeacher.sw&&window.CalcTeacher.sw.l)window.CalcTeacher.sw.l.click();
@@ -3362,5 +3369,5 @@ refresh();
 <script src="share.js" defer></script>
 <script src="install.js?v=1" defer></script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=45" defer></script>
+<script src="labo-switch.js?v=46" defer></script>
 </body></html>

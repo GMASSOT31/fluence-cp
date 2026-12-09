@@ -81,7 +81,7 @@
   }
 
   /* ===== Construction de la page ===== */
-  var nav, bProg, bReg, bEcou, content;
+  var nav, bProg, bReg, bEcou, content, wantPath = null;
   function build() {
     nav = $("nav.teacher-nav"); content = $(".teacher-content"); if (!nav || !content) return false;
     bProg = $('[data-tab="pedagogie"]', nav); bReg = $('[data-tab="reglages"]', nav); bEcou = $('[data-tab="ecouter"]', nav);
@@ -1092,6 +1092,8 @@
         if (view === "parcours") { pNote = ""; paintPath(); }
         window.scrollTo(0, 0);
       };
+      /* demandé depuis Ma classe (« Pilotage du parcours MATH ») : ouvrir tout de suite le parcours de la classe */
+      if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = null; wantPath = null; go("parcours"); }
       function collect() {
         var levels = {}; Object.keys(orders).forEach(function (a) { levels[a] = orders[a].filter(function (id) { return boxes[a][id]; }); if (levels[a].length) levels[a] = levels[a].concat(E.marks(a)); });
         return { questions: +q.value, pass: +p.value, voice: v.checked, levels: levels };
@@ -1183,6 +1185,8 @@
   }
 
   window.CalcTeacher = {
+    /* Ma classe › « Pilotage du parcours MATH » (09/12/2026) : Pédagogie du Calcul › Parcours des élèves, sur la classe affichée */
+    openPath: function (classId) { wantPath = classId || true; if (mode !== "calcul") setMode("calcul"); bReg.click(); },
     /* après une action sur la classe (⋯ Classe) : Ma classe du Calcul est rechargée si elle est affichée, avec le message */
     refreshBoard: function (notice) {
       var box = $("#calcProgress"); if (!box || !box.offsetParent) return;
