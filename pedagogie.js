@@ -83,11 +83,11 @@
     var loop = pathOf(s, p), plan = p.pathPlan && typeof p.pathPlan === "object" ? p.pathPlan : null;
     var allIds = (C.cfgSounds || []).filter(function (x) { return x && x.id && !x.retired; }).map(function (x) { return x.id; });
     function need(id, act) { return X.pathNeeds ? X.pathNeeds(loop, plan, allIds, id, act) : true; }
-    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C", vocab: "V", decomp: "D", infer: "I", debut: "B", fin: "F" };
+    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C", vocab: "V", decomp: "D", infer: "I", debut: "B", fin: "F", resous: "X1", compare: "X2", place: "X3" };
     /* « J’infère » dans la boucle : trois histoires à chaque son (progress.infer.loop[son]), tant qu’il reste des histoires à écouter */
     var ifz = window.ZooInfer, ifp = ifz ? ifz.progressClean(p.infer) : { res: {}, loop: {} }, ifLeft = !!ifz && ifz.next(ifp.res, 1).length > 0;
     /* « J’entends le début / la fin » dans la boucle : une série par son (progress.xact[act].loop[son]), tant qu’il reste un niveau à réussir */
-    var xap = X.xaProgClean ? X.xaProgClean(p.xact) : { debut: { loop: {} }, fin: { loop: {} } }, xaLeft = function (a) { return !!X.xaLevel && X.xaLevel(a, xap, window.pedaXact) >= 0; };
+    var XM = ["resous", "compare", "place"], xap = X.xaProgClean ? X.xaProgClean(p.xact) : { debut: { loop: {} }, fin: { loop: {} }, resous: { loop: {} }, compare: { loop: {} }, place: { loop: {} } }, xaLeft = function (a) { return !!X.xaLevel && X.xaLevel(a, xap, window.pedaXact) >= 0; };
     /* « Je décompose » dans la boucle : fait quand les deux mots du son sont écrits (progress.decomp.done) ; pas proposé pour un son sans mot transparent */
     var dcDone = p.decomp && p.decomp.done && typeof p.decomp.done === "object" ? p.decomp.done : {};
     /* « Mes mots » dans la boucle : un imagier de la progression du vocabulaire par son (progress.loopx.vocab), tant qu’il en reste à faire */
@@ -124,9 +124,10 @@
       var Bdo = !!xap.debut.loop[id], hasB = need(id, "debut") && (Bdo || xaLeft("debut")), B = !hasB || Bdo;
       var Fdo = !!xap.fin.loop[id], hasF = need(id, "fin") && (Fdo || xaLeft("fin")), F = !hasF || Fdo;
       grid[id] = [hasP ? P : null, hasL ? L : null, hasW ? W : null, hasR ? R : null, hasC ? Cd : null, hasV ? V : null, hasD ? D : null, hasI ? I : null, hasB ? B : null, hasF ? F : null];
-      if (L && W && P && R && Cd && V && D && I && B && F) valid[id] = true;
+      var mOK = {}, mAll = true; XM.forEach(function (a) { var dn = !!(xap[a] || { loop: {} }).loop[id], has = need(id, a) && (dn || xaLeft(a)); mOK[a] = !has || dn; grid[id].push(has ? dn : null); if (!mOK[a]) mAll = false; });
+      if (L && W && P && R && Cd && V && D && I && B && F && mAll) valid[id] = true;
       /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de sa boucle */
-      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V, decomp: !D, infer: !I, debut: !B, fin: !F }; next = { id: id, act: CODE[loop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
+      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V, decomp: !D, infer: !I, debut: !B, fin: !F, resous: !mOK.resous, compare: !mOK.compare, place: !mOK.place }; next = { id: id, act: CODE[loop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
     }
     var nValid = ids.filter(function (id) { return valid[id]; }).length, nRead = Object.keys(readDone).length;
     var curIdx = order.findIndex(function (x) {
@@ -804,7 +805,7 @@
     ["a-gift", "Cadeaux à remettre"], ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
   function keep(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive) || (f === "allo" && r.allo); }
   /* Carte d'un élève (tour de contrôle, lot 2 du 07/12/2026) : où il en est, et la chose la plus importante qui l'attend */
-  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends", V: "🗂️ Imagier", D: "✂️ Je décompose", I: "🧠 J’infère", B: "🚀 J’entends le début", F: "🏁 J’entends la fin" };
+  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends", V: "🗂️ Imagier", D: "✂️ Je décompose", I: "🧠 J’infère", B: "🚀 J’entends le début", F: "🏁 J’entends la fin", X1: "🧩 Je résous", X2: "⚖️ Je compare", X3: "📏 Je place" };
   function whereText(r) {
     if (trackOf(r.s.id) === "gs") return "Parcours GS · les lettres";
     if (r.idle === null) return "Pas encore commencé";
@@ -1702,8 +1703,8 @@
     if (!stop) return null;
     var sec = section("🧭 Où en est " + r.s.nickname + ", son par son", null), wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-grid");
     var hd = mk("tr"); hd.append(mk("th", null, "Son"));
-    var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
-    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Imagier", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
+    var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
+    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Imagier", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
     t.append(hd);
     ids.slice(0, stop).forEach(function (id) {
       var g = r.grid[id] || [], tr = mk("tr", r.valid[id] ? "g-ok" : (r.next && r.next.id === id ? "g-cur" : null));

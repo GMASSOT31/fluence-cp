@@ -870,7 +870,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  </div>
  <div class="peda-more"><button type="button" class="secondary" id="doorCrit">🎯 Critères de réussite</button><button type="button" class="secondary" data-sub-btn="eval">🏅 Médailles</button></div>
 </section>
-<div class="prog-tabs" id="contenuTabs" data-section="reglages" role="group" aria-label="Activités à modifier"><button type="button" class="path-chip" data-sub-btn="son">🔤 Les sons du CP</button><button type="button" class="path-chip" data-sub-btn="comprehension">🧩 Images de « Je comprends »</button><button type="button" class="path-chip" data-sub-btn="gslettres">🔠 Lettres de GS</button><button type="button" class="path-chip" data-sub-btn="tiles">🎹 Tuiles de son</button><button type="button" class="path-chip" data-sub-btn="decroches">🖼️ Corpus de mots</button><button type="button" class="path-chip" data-sub-btn="infer">🧠 J’infère</button><button type="button" class="path-chip" data-sub-btn="xact">🚀 Début et fin des mots</button></div>
+<div class="prog-tabs" id="contenuTabs" data-section="reglages" role="group" aria-label="Activités à modifier"><button type="button" class="path-chip" data-sub-btn="son">🔤 Les sons du CP</button><button type="button" class="path-chip" data-sub-btn="comprehension">🧩 Images de « Je comprends »</button><button type="button" class="path-chip" data-sub-btn="gslettres">🔠 Lettres de GS</button><button type="button" class="path-chip" data-sub-btn="tiles">🎹 Tuiles de son</button><button type="button" class="path-chip" data-sub-btn="decroches">🖼️ Corpus de mots</button><button type="button" class="path-chip" data-sub-btn="infer">🧠 J’infère</button><button type="button" class="path-chip" data-sub-btn="xact">🎯 Évaluation de janvier</button></div>
 <details id="progressionPicker" class="pedagogy-picker exercise-picker" data-section="reglages"><summary>Progression et réussite</summary><div class="sub-picker set-pick" data-section="reglages" role="group" aria-label="Progression et réussite"><button type="button" data-sub-btn="obj"><span class="sp-ico">🎯</span><strong>Critère de réussite Fluence</strong><small>Vitesse à atteindre, passage au son suivant</small></button><button type="button" data-sub-btn="sons"><span class="sp-ico">🔤</span><strong>Progression des phonèmes</strong><small>L’ordre de la progression</small></button><button type="button" data-sub-btn="eval"><span class="sp-ico">🏅</span><strong>Explication des médailles</strong><small>Lecture enregistrée par l’élève</small></button></div></details>
 <details id="readingActivities" class="pedagogy-picker exercise-picker" data-section="reglages">
   <summary>Les activités</summary>
@@ -1041,7 +1041,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=14"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=72"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=15"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=73"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -2076,9 +2076,9 @@ function showTab(tab){
    Pour chaque son, l’élève fait les activités allumées, dans l’ordre choisi, puis passe au son suivant.
    settings.paths = { classes: { idClasse: { steps: [activités allumées, dans l’ordre], all: [ordre d’affichage des cinq blocs] } }, students: {…} }
    (réglages de l’enseignant : aucune migration ; le Zoo de l’élève lit paths par student_get_teacher_settings ; règles : ZooExo.pathClean / pathFor). */
-const PATH_NAMES={phono:"🖼️ J’entends",listen:"👂 J’écoute",write:"✏️ J’écris",read:"📖 Je lis",compr:"🧩 Je comprends",vocab:"🗂️ Imagier",decomp:"✂️ Je décompose",infer:"🧠 J’infère",debut:"🚀 J’entends le début",fin:"🏁 J’entends la fin"};
-const PATH_PLAIN={phono:"J’entends",listen:"J’écoute",write:"J’écris",read:"Je lis",compr:"Je comprends",vocab:"Imagier",decomp:"Je décompose",infer:"J’infère",debut:"J’entends le début",fin:"J’entends la fin"};
-const PATH_MODELS=[["Complet",["phono","listen","write","read","compr"]],["Oral d’abord",["phono","listen","write"]],["Lecture seule",["read","compr"]]];
+const PATH_NAMES={phono:"🖼️ J’entends",listen:"👂 J’écoute",write:"✏️ J’écris",read:"📖 Je lis",compr:"🧩 Je comprends",vocab:"🗂️ Imagier",decomp:"✂️ Je décompose",infer:"🧠 J’infère",debut:"🚀 J’entends le début",fin:"🏁 J’entends la fin",resous:"🧩 Je résous",compare:"⚖️ Je compare",place:"📏 Je place"};
+const PATH_PLAIN={phono:"J’entends",listen:"J’écoute",write:"J’écris",read:"Je lis",compr:"Je comprends",vocab:"Imagier",decomp:"Je décompose",infer:"J’infère",debut:"J’entends le début",fin:"J’entends la fin",resous:"Je résous",compare:"Je compare",place:"Je place"};
+const PATH_MODELS=[["Complet",["phono","listen","write","read","compr"]],["Oral d’abord",["phono","listen","write"]],["Lecture seule",["read","compr"]],["🎯 Prépa évaluation de janvier",["phono","listen","write","read","compr","debut","fin","infer","resous","compare","place"]]];
 window.pedaPaths={classes:{},students:{}};
 var pathTarget=null,pathStudent=null,pathDrag=null,pathNote="";
 /* ordre d’affichage des cinq blocs : les activités allumées dans leur ordre, les éteintes gardent leur place */
@@ -2087,7 +2087,7 @@ function pathAll(steps,all){
  const B=ZooExo.PATH_ACTS,X=ZooExo.PATH_EXTRA.filter(a=>steps.includes(a)),A=B.concat(X);
  if(Array.isArray(all)&&all.length===A.length&&A.every(a=>all.includes(a))&&stable(all.filter(a=>steps.includes(a)))===stable(steps))return all.slice();
  const baseOn=steps.filter(a=>B.includes(a));let i=0;const out=B.map(a=>baseOn.includes(a)?baseOn[i++]:a);
- X.forEach(x=>{const prev=steps[steps.indexOf(x)-1];out.splice(prev?out.indexOf(prev)+1:0,0,x)});
+ steps.filter(a=>X.includes(a)).forEach(x=>{const prev=steps[steps.indexOf(x)-1];out.splice(prev?out.indexOf(prev)+1:0,0,x)});   /* dans l’ordre de la boucle : chaque activité ajoutée se place après celle qui la précède */
  return out;
 }
 function pathsClean(x){
@@ -2117,7 +2117,7 @@ function xactOut(){const o={};Object.keys(ZooExo.XACTS).forEach(a=>{const c=wind
 function renderXact(){
  const box=$("xactBody");if(!box)return;box.innerHTML="";
  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
- box.append(mk("h3",null,"🚀 Début et fin des mots"),mk("p","muted","Deux activités pour préparer le point d’étape de janvier : l’élève écoute un mot, puis touche l’image qui commence (ou finit) par le même son. Elles s’ajoutent dans « Parcours des élèves » avec « + J’entends le début » et « + J’entends la fin ». L’élève garde le même niveau tant que sa série n’est pas réussie ; chaque niveau réussi donne 2 pièces et un tour de roue."));
+ box.append(mk("h3",null,"🎯 S’entraîner pour l’évaluation de janvier"),mk("p","muted","Cinq activités qui reprennent les exercices du point d’étape de janvier. Elles s’ajoutent dans « Parcours des élèves » (pour la classe ou pour des élèves choisis) avec les boutons « + ». À chaque son, l’élève fait une série ; il garde le même niveau tant que sa série n’est pas réussie. Chaque niveau réussi donne 2 pièces et un tour de roue. Les phrases à écouter (exercice 12) sont dans « J’infère »."));
  Object.keys(ZooExo.XACTS).forEach(act=>{
   const A=ZooExo.XACTS[act],c=window.pedaXact[act],card=mk("div","xa-card");
   card.append(mk("h4",null,A.icon+" "+A.name));
@@ -2126,13 +2126,13 @@ function renderXact(){
    cb.type="checkbox";cb.checked=!c.off.includes(L.k);
    cb.onchange=()=>{c.off=cb.checked?c.off.filter(k=>k!==L.k):c.off.concat(L.k);window.pedaXact=ZooExo.xaCfgClean(window.pedaXact);queueSave("pedaSave");renderXact()};
    lab.append(cb,document.createTextNode(" Niveau "+(i+1)+" : "+L.name));
-   const info=mk("span","muted",r.n+" mots, "+(r.n-r.err)+" justes pour réussir"),go=mk("button","secondary","▶ Essayer");go.type="button";go.title="Ouvre le vrai exercice, sans compte élève : rien n’est enregistré";
+   const info=mk("span","muted",A.math==="cmp"?r.n+" justes en 1 minute, "+r.err+" erreurs au plus":r.n+" "+(A.unit||"mots")+", "+(r.n-r.err)+" justes pour réussir"),go=mk("button","secondary","▶ Essayer");go.type="button";go.title="Ouvre le vrai exercice, sans compte élève : rien n’est enregistré";
    go.onclick=()=>window.ZooExercisePreview("zoo-connecte.html",{type:act,level:i,settings:{...exoValues(),xact:window.pedaXact}});
    row.append(lab,info,go);card.append(row);
   });
   const set=mk("div","xa-set"),num=(label,val,ph,lo,hi,key)=>{const l=mk("label",null,label+" "),inp=mk("input");inp.type="number";inp.min=lo;inp.max=hi;inp.placeholder=ph;inp.value=val;inp.setAttribute("aria-label",label+" ("+A.name+")");
    inp.onchange=()=>{const v=inp.value===""?null:Math.max(lo,Math.min(hi,Math.round(Number(inp.value))||lo));if(key==="n")c.n=v||0;else c.err=v==null?-1:v;queueSave("pedaSave");renderXact()};l.append(inp);return l};
-  set.append(num("Mots par série",c.n||"","auto",3,12,"n"),num("Erreurs permises",c.err>=0?c.err:"","auto",0,5,"err"),mk("span","muted","Case vide = réglage du Zoo ("+A.n+" mots, "+A.err+" erreur permise ; niveau avec les lettres : 10 mots, 2 erreurs)."));
+  set.append(num(A.math==="cmp"?"Bonnes réponses à atteindre":"Questions par série",c.n||"","auto",3,A.math==="cmp"?40:12,"n"),num("Erreurs permises",c.err>=0?c.err:"","auto",0,5,"err"),mk("span","muted","Case vide = réglage du Zoo ("+A.n+", "+A.err+(A.err>1?" erreurs permises":" erreur permise")+(act==="debut"?" ; niveau avec les lettres : 10 mots, 2 erreurs":"")+")."));
   card.append(set);box.append(card);
  });
  const st=mk("p","save-state");st.id="xactSave";box.append(st);
@@ -2258,8 +2258,12 @@ function pathEditor(box,group,id){
  li("Une activité rallumée reprend au son en cours de chaque élève : pas de rattrapage des sons déjà passés.");
  if(on.includes("vocab"))li("Imagier : à chaque son, l’élève fait le prochain imagier de la progression du vocabulaire (un par son, tant qu’il en reste). L’ordre des imagiers se règle dans « Progressions ».");
  if(on.includes("infer"))li("J’infère : à chaque son, l’élève écoute deux petites histoires et une phrase à comprendre (comme à l’évaluation de janvier), avec une question à chaque fois (120 histoires et 24 phrases en tout). Les histoires se modifient dans « Contenu des exercices › J’infère ».");
- if(on.includes("debut"))li("J’entends le début : à chaque son, l’élève écoute des mots et touche l’image qui commence par le même son (4 niveaux ; le dernier se fait avec 5 lettres, comme à l’évaluation de janvier). Il garde le même niveau tant que sa série n’est pas réussie. Réglages dans « Contenu des exercices › Début et fin des mots ».");
+ if(on.includes("debut"))li("J’entends le début : à chaque son, l’élève écoute des mots et touche l’image qui commence par le même son (4 niveaux ; le dernier se fait avec 5 lettres, comme à l’évaluation de janvier). Il garde le même niveau tant que sa série n’est pas réussie. Réglages dans « Contenu des exercices › Évaluation de janvier ».");
  if(on.includes("fin"))li("J’entends la fin : comme « J’entends le début », avec le dernier son du mot (3 niveaux).");
+ if(on.includes("resous"))li("Je résous (maths) : à chaque son, la voix lit trois petits problèmes ; l’élève touche la réponse parmi 6 nombres, avec des jetons pour s’aider (5 niveaux).");
+ if(on.includes("compare"))li("Je compare (maths) : pendant une minute, l’élève touche le plus grand de deux nombres (4 niveaux, de 10 à 99).");
+ if(on.includes("place"))li("Je place (maths) : l’élève trouve le nombre montré par la flèche sur une ligne graduée (4 niveaux).");
+ if(["resous","compare","place"].some(a=>on.includes(a)))li("Ces activités de maths se font dans le Zoo de Lecture, entre les activités du son. Réglages dans « Contenu des exercices › Évaluation de janvier ».");
  if(on.includes("decomp"))li("Je décompose : pour chaque son, l’élève écoute deux mots et les découpe en syllabes, en sons, puis en lettres. Les mots se choisissent dans « Contenu des exercices ».");
  li("Quand une activité n’existe pas pour un son (pas d’images, pas de texte…), elle est sautée.");
  say.append(sh,ul);
