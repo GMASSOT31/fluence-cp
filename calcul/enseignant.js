@@ -178,7 +178,9 @@
     (Array.isArray(p.hist) ? p.hist : []).forEach(function (h) { var t = tsOf(h && h.t), a = String(h && h.k || "").split(":")[0]; if (t && now - t < 7 * DAY && week[a] != null) { week[a]++; if (h.ok === true) won++; } });
     var ts = lastTs(p), idle = ts ? Math.floor((now - ts) / DAY) : null, gsWeek = 0;
     (Array.isArray(p.hist) ? p.hist : []).forEach(function (h) { var t = tsOf(h && h.t); if (t && now - t < 7 * DAY && String(h.k || "").indexOf("gs:") === 0) { gsWeek++; if (h.ok === true) won++; } });
-    var r = { s: s, p: p, lv: lv, done: done, won: won, stuck: stuck, week: week, series: week.nombres + week.addition + week.soustraction, idle: idle, ts: ts,
+    var secs = 0, dys = p.days && typeof p.days === "object" ? p.days : {};   /* temps actif des 7 derniers jours (lab_student_time) */
+    for (var di = 0; di < 7; di++) { var dd = new Date(now - di * DAY), dk = dd.getFullYear() + "-" + ("0" + (dd.getMonth() + 1)).slice(-2) + "-" + ("0" + dd.getDate()).slice(-2); secs += Number(dys[dk]) || 0; }
+    var r = { s: s, p: p, secs: secs, lv: lv, done: done, won: won, stuck: stuck, week: week, series: week.nombres + week.addition + week.soustraction, idle: idle, ts: ts,
              nums: Object.keys(p.nums || {}).length, calcs: Object.keys(p.calcs || {}).length, gsWeek: gsWeek, ce1: ce1, path: path };
     /* parcours GS (settings.tracks[élève].calcul = "gs") : avancement sur les paliers GS, jamais comparé aux élèves de CP */
     if (window.ZooPeda && window.ZooPeda.trackOf && window.ZooPeda.trackOf(s.student_id, "calcul") === "gs" && window.ZooGSData) {
@@ -564,10 +566,15 @@
     var nums = active.length ? Math.round(active.reduce(function (a, r) { return a + r.nums; }, 0) / active.length) : null;
     var mean = active.length ? Math.round(10 * active.reduce(function (a, r) { return a + r.won; }, 0) / active.length) / 10 : null;
     var gsW = rows.reduce(function (n, r) { return n + (r.gsWeek || 0); }, 0);
-    [["📊", String(w.nombres + w.addition + w.soustraction + gsW), "Séries faites : 👂 " + w.nombres + " écouter · ➕ " + w.addition + " addition · ➖ " + w.soustraction + " soustraction" + (gsW ? " · 🧒 " + gsW + " parcours GS" : "")],
+    /* temps moyen par jour de classe (÷ 5) et part du numérique (minutes de la semaine ÷ 1440, soit 24 h de classe), comme en Lecture */
+    var timed = rows.filter(function (r) { return r.secs > 0; });
+    var weekMin = timed.length ? timed.reduce(function (a, r) { return a + r.secs; }, 0) / timed.length / 60 : null;
+    var perDay = weekMin === null ? null : Math.round(10 * weekMin / 5) / 10, part = weekMin === null ? null : Math.round(10 * 100 * weekMin / 1440) / 10;
+    [["⏱️", perDay === null ? "—" : perDay.toLocaleString("fr-FR") + " min", "Temps moyen par jour et par élève actif"],
+     ["📊", String(w.nombres + w.addition + w.soustraction + gsW), "Séries faites : 👂 " + w.nombres + " écouter · ➕ " + w.addition + " addition · ➖ " + w.soustraction + " soustraction" + (gsW ? " · 🧒 " + gsW + " parcours GS" : "")],
      ["🏅", mean === null ? "—" : mean.toLocaleString("fr-FR"), "Exercices réussis en moyenne par élève actif"],
      ["🔢", nums === null ? "—" : String(nums), "Nombres reconnus en moyenne par élève actif (sur 101)"],
-     ["💤", String(rows.filter(function (r) { return r.inactive; }).length), "Élèves pas venus depuis " + IDLE_DAYS + " jours ou plus"]
+     ["💻", part === null ? "—" : part.toLocaleString("fr-FR") + " %", "Part du numérique sur le temps de classe"]
     ].forEach(function (t) { var d = el("div", "pb-tile"); d.appendChild(el("span", "pb-ico", t[0])); d.appendChild(el("b", "", t[1])); d.appendChild(el("small", "", t[2])); tiles.appendChild(d); });
     sec.appendChild(tiles); return sec;
   }
@@ -1191,7 +1198,7 @@
           var rows = byClass[cid].map(analyse); classify(rows);
           rows.forEach(function (r) {
             var ax = r.gs ? [] : calcAxes(r, now).list.filter(function (a) { return a.step && a.v !== null && a.v !== undefined; });
-            out[r.s.student_id] = { row: r, rows: rows, done: r.gs ? 0 : r.done, total: r.gs ? 0 : totalSteps(r.ce1, r.path), gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
+            out[r.s.student_id] = { row: r, rows: rows, secs: r.secs || 0, done: r.gs ? 0 : r.done, total: r.gs ? 0 : totalSteps(r.ce1, r.path), gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
               where: r.gs ? "parcours GS" : nextStep(r.lv, r.ce1, r.path),
               stuck: r.stuck ? ALL[r.stuck.act].icon + " " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || "") : null,
               avg: ax.length ? Math.round(ax.reduce(function (t, a) { return t + Math.min(150, a.v); }, 0) / ax.length) : null };
