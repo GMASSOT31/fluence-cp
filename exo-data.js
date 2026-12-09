@@ -376,7 +376,7 @@
      « Je comprends » reste après « Je lis » quand les deux sont allumés (les mots doivent avoir été lus). */
   var PATH_ACTS = ["phono", "listen", "write", "read", "compr"];
   /* Activités à glisser en plus dans la boucle (08/12/2026) : « vocab » = le prochain imagier de la progression du vocabulaire, un par son */
-  var PATH_EXTRA = ["vocab", "decomp", "infer", "debut", "fin"];
+  var PATH_EXTRA = ["vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place"];
   /* ===== « J’entends le début » / « J’entends la fin » (09/12/2026, entraînement au point d’étape de janvier : exercices 4, 9 et 1) =====
      La voix dit un mot puis nomme 4 images : toucher celle qui commence (ou finit) par le même son. Dernier niveau de « début » : 5 lettres au lieu d’images.
      Questions fabriquées avec PHONO_PICS (sons codés, un caractère par son). Réglage : settings.xact = { debut: { n, err, off:[niveaux éteints] }, fin: {…} }.
@@ -393,8 +393,68 @@
     fin: { icon: "🏁", name: "J’entends la fin", n: 6, err: 1, levels: [
       { k: "voy", name: "Voyelle à la fin (a, i, o, u, é)", set: "aioye" },
       { k: "nas", name: "On, an, in, ou à la fin", set: "OAIU" },
-      { k: "cons", name: "Consonne à la fin (r, l, t, ch…)", set: "rltSkpbdgmnfvszZj" }] }
+      { k: "cons", name: "Consonne à la fin (r, l, t, ch…)", set: "rltSkpbdgmnfvszZj" }] },
+    /* Mathématiques du point d’étape de janvier (exercices 7 et 15, 8, 14). Rangées dans la boucle de la Lecture : aucune migration (09/12/2026). */
+    resous: { icon: "🧩", name: "Je résous", math: "prob", unit: "problèmes", n: 3, err: 1, levels: [
+      { k: "ajout", name: "On ajoute, jusqu’à 10 (il en gagne…)" },
+      { k: "retrait", name: "On enlève, jusqu’à 10 (il en donne, il recule…)" },
+      { k: "tout", name: "Deux collections, jusqu’à 20 (combien en tout ?)" },
+      { k: "manque", name: "Ce qui manque (combien de cassés ?)" },
+      { k: "ecart", name: "De plus, de moins (hier, j’en avais 5 de moins)" }] },
+    compare: { icon: "⚖️", name: "Je compare", math: "cmp", unit: "bonnes réponses en 1 minute", n: 15, err: 2, levels: [
+      { k: "c10", name: "Nombres jusqu’à 10", max: 9 },
+      { k: "c20", name: "Nombres jusqu’à 20", max: 20 },
+      { k: "c40", name: "Nombres jusqu’à 40", max: 39 },
+      { k: "c99", name: "Chiffres inversés (13 et 31), jusqu’à 99", max: 99, flip: true }] },
+    place: { icon: "📏", name: "Je place", math: "line", unit: "lignes", n: 8, err: 2, levels: [
+      { k: "l10", name: "Ligne de 0 à 10", from: [0], len: 10, step: 1 },
+      { k: "l20", name: "Ligne de 0 à 20", from: [0], len: 20, step: 1 },
+      { k: "lx", name: "Lignes qui ne partent pas de 0 (10 à 20, 20 à 30…)", from: [10, 20, 30, 40], len: 10, step: 1 },
+      { k: "l100", name: "De 10 en 10, jusqu’à 100", from: [0], len: 100, step: 10 }] }
   };
+  function xaInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function xaChoices(ans, near, st) {
+    var out = [ans]; st = st || 1;
+    near.concat([ans + st, ans - st, ans + 2 * st, ans - 2 * st, ans + 3 * st, ans + 10, ans - 3 * st, ans + 4 * st, ans + 5 * st]).forEach(function (v) { if (out.length < 6 && v >= 0 && out.indexOf(v) < 0) out.push(v); });
+    return phonoShuffle(out);
+  }
+  var XA_WHO = [["Pierre", "Il", "il"], ["Sophie", "Elle", "elle"], ["Hugo", "Il", "il"], ["Lina", "Elle", "elle"], ["Tom", "Il", "il"], ["Inès", "Elle", "elle"]];
+  var XA_OBJ = ["billes", "images", "cartes", "bonbons", "perles", "crayons"];
+  function xaProblem(k) {
+    var w = XA_WHO[xaInt(0, XA_WHO.length - 1)], o = XA_OBJ[xaInt(0, XA_OBJ.length - 1)], a, b, ans, t;
+    if (k === "ajout") { a = xaInt(1, 6); b = xaInt(1, Math.min(5, 10 - a)); ans = a + b;
+      t = xaInt(0, 1) ? w[0] + " a " + a + " " + o + ". " + w[1] + " en gagne " + b + " à la récréation. Combien en a-t-" + w[2] + " maintenant ?"
+        : w[0] + " est sur la case " + a + ". " + w[1] + " avance de " + b + (b > 1 ? " cases" : " case") + ". Sur quelle case va-t-" + w[2] + " arriver ?"; }
+    else if (k === "retrait") { a = xaInt(4, 10); b = xaInt(1, a - 1); ans = a - b;
+      t = xaInt(0, 1) ? w[0] + " joue au jeu de l’oie. " + w[1] + " est sur la case " + a + ". " + w[1] + " doit reculer de " + b + (b > 1 ? " cases" : " case") + ". Sur quelle case va-t-" + w[2] + " arriver ?"
+        : w[0] + " a " + a + " " + o + ". " + w[1] + " en donne " + b + ". Combien lui en reste-t-il ?"; }
+    else if (k === "tout") { a = xaInt(6, 9); b = xaInt(Math.max(3, 11 - a), 9); ans = a + b;
+      t = xaInt(0, 1) ? "Dans la classe, il y a " + a + " chaises blanches et " + b + " chaises rouges. Combien y a-t-il de chaises en tout dans la classe ?"
+        : "Dans le panier, il y a " + a + " pommes rouges et " + b + " pommes vertes. Combien y a-t-il de pommes en tout dans le panier ?"; }
+    else if (k === "manque") { a = xaInt(6, 10); b = xaInt(2, a - 2); ans = a - b;
+      t = xaInt(0, 1) ? "Il y avait " + a + " verres dans la cuisine. Il n’en reste plus que " + b + ". Combien y en a-t-il eu de cassés ?"
+        : w[0] + " avait " + a + " " + o + ". Maintenant, " + w[2] + " en a seulement " + b + ". Combien en a-t-" + w[2] + " perdu ?"; }
+    else { a = xaInt(6, 10); b = xaInt(2, a - 2);
+      if (xaInt(0, 1)) { ans = a - b; t = "Aujourd’hui, j’ai " + a + " copains avec moi dans la cour. Hier, j’en avais " + b + " de moins. Avec combien de copains je jouais hier ?"; }
+      else { ans = a + b; t = w[0] + " a " + a + " " + o + ". Son ami en a " + b + " de plus. Combien de " + o + " a son ami ?"; } }
+    return { math: "prob", text: t, choices: xaChoices(ans, [a, b, a + b, Math.abs(a - b)]), ans: ans };
+  }
+  function xaPairs(L, n) {
+    var out = [], seen = Object.create(null);
+    for (var guard = 0; out.length < n && guard < 2000; guard++) {
+      var a, b;
+      if (L.flip && out.length % 2 === 0) { var d = xaInt(1, 8), u = xaInt(d + 1, 9); a = d * 10 + u; b = u * 10 + d; if (xaInt(0, 1)) { var t = a; a = b; b = t; } }
+      else { a = xaInt(L.max > 20 ? 10 : 1, L.max); b = L.max > 20 ? Math.max(10, Math.min(L.max, a + (xaInt(0, 1) ? 1 : -1) * xaInt(1, 9))) : xaInt(1, L.max); }
+      if (a === b || seen[a + "," + b]) continue;
+      seen[a + "," + b] = 1; out.push({ a: a, b: b });
+    }
+    return out;
+  }
+  function xaLine(L) {
+    var from = L.from[xaInt(0, L.from.length - 1)], ticks = L.len / L.step, i = xaInt(1, ticks - 1), at = from + i * L.step;
+    return { math: "line", from: from, to: from + L.len, step: L.step, at: at, ans: at,
+      choices: xaChoices(at, [at + L.step, at - L.step, at + 2 * L.step, at - 2 * L.step, at + 3 * L.step, at - 3 * L.step].filter(function (v) { return v >= from && v <= from + L.len; }), L.step) };
+  }
   function xaKey(act, code) { var c = act === "fin" ? code.charAt(code.length - 1) : code.charAt(0); return c === "E" ? "e" : c; }
   function xaNear(a, b) { return XA_NEARC[a] === b || XA_NEARV[a] === b || XA_NEARV[b] === a; }
   function xaNum(v, def, lo, hi) { v = Math.round(Number(v)); return v >= lo && v <= hi ? v : def; }
@@ -402,7 +462,7 @@
     var out = {};
     Object.keys(XACTS).forEach(function (act) {
       var x = c && c[act] && typeof c[act] === "object" ? c[act] : {}, A = XACTS[act];
-      out[act] = { n: xaNum(x.n, 0, 3, 12), err: x.err == null ? -1 : xaNum(x.err, -1, 0, 5),
+      out[act] = { n: xaNum(x.n, 0, 3, A.math === "cmp" ? 40 : 12), err: x.err == null ? -1 : xaNum(x.err, -1, 0, 5),
         off: (Array.isArray(x.off) ? x.off : []).filter(function (k) { return A.levels.some(function (l) { return l.k === k; }); }) };
       if (out[act].off.length >= A.levels.length) out[act].off = [];   /* tout éteindre = tout rallumer (éteindre l’activité se fait dans le parcours) */
     });
@@ -431,6 +491,9 @@
   /* n questions : { say: mot dit, key: son, choices: [[emoji, mot]…], ok: rang } ; niveau « lettres » : choices = lettres */
   function xaBuild(act, lvl, n) {
     var A = XACTS[act], L = A && A.levels[lvl]; if (!L) return [];
+    if (A.math === "prob") { var probs = [], told = Object.create(null); for (var pq = 0; probs.length < n && pq < 100; pq++) { var pb = xaProblem(L.k); if (!told[pb.text]) { told[pb.text] = 1; probs.push(pb); } } return probs; }
+    if (A.math === "cmp") return xaPairs(L, 60);
+    if (A.math === "line") { var lines = [], had = Object.create(null); for (var lq = 0; lines.length < n && lq < 200; lq++) { var ln = xaLine(L); if (!had[ln.from + ":" + ln.at]) { had[ln.from + ":" + ln.at] = 1; lines.push(ln); } } return lines; }
     var by = Object.create(null), LETTERS = "bcdfgjlmnprstvz".split("");
     PHONO_PICS.forEach(function (p) {
       var k = xaKey(act, p[2]); if (L.set.indexOf(k) < 0) return;
