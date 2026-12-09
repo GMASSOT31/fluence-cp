@@ -255,9 +255,49 @@
      Sans parcours (ou parcours égal à Écouter › Addition › Soustraction) : la mission ne change pas.
      « Écouter » reste en premier quand il est allumé : un calcul attend que ses nombres soient reconnus. */
   var PATH_ACTS = ["nombres", "addition", "soustraction"];
+  /* Activités à ajouter dans la boucle (10/12/2026, demandé par Gabriel : entraînement au point d'étape de janvier, avant dans la Lecture) :
+     🧩 Je résous, ⚖️ Je compare, 📏 Je place. Les questions et les règles (questions par série, erreurs permises) sont dans exo-data.js (ZooExo.XACTS, xaBuild, xaRule,
+     réglage settings.xact) ; ici : un animal par niveau et le plus grand nombre utilisé (cap), qui range le niveau dans le premier palier dont les nombres vont jusque-là.
+     Résultats rangés par le serveur comme les autres étapes : progress.levels["resous:ajout"] (migration 20261219). */
+  var PATH_EXTRA = ["resous", "compare", "place"];
+  var XLEVELS = {
+    resous: [
+      { id: "ajout", label: "Problèmes : on ajoute, jusqu’à 10", cap: 10, animal: { e: "🐒", nom: "le singe" } },
+      { id: "retrait", label: "Problèmes : on enlève, jusqu’à 10", cap: 10, animal: { e: "🦝", nom: "le raton laveur" } },
+      { id: "tout", label: "Problèmes : combien en tout ? jusqu’à 20", cap: 20, animal: { e: "🦜", nom: "le perroquet" } },
+      { id: "manque", label: "Problèmes : combien en manque-t-il ?", cap: 20, animal: { e: "🐙", nom: "la pieuvre" } },
+      { id: "ecart", label: "Problèmes : de plus, de moins", cap: 20, animal: { e: "🐬", nom: "le dauphin" } }],
+    compare: [
+      { id: "c10", label: "Le plus grand, jusqu’à 10", cap: 10, animal: { e: "🐞", nom: "la coccinelle" } },
+      { id: "c20", label: "Le plus grand, jusqu’à 20", cap: 20, animal: { e: "🐝", nom: "l’abeille" } },
+      { id: "c40", label: "Le plus grand, jusqu’à 40", cap: 39, animal: { e: "🦋", nom: "le papillon" } },
+      { id: "c99", label: "Le plus grand : 13 ou 31 ? jusqu’à 99", cap: 99, animal: { e: "🦚", nom: "le paon" } }],
+    place: [
+      { id: "l10", label: "La ligne des nombres, de 0 à 10", cap: 10, animal: { e: "🐠", nom: "le poisson" } },
+      { id: "l20", label: "La ligne des nombres, de 0 à 20", cap: 20, animal: { e: "🦀", nom: "le crabe" } },
+      { id: "lx", label: "La ligne des nombres, de 10 à 50", cap: 50, animal: { e: "🦈", nom: "le requin" } },
+      { id: "l100", label: "La ligne des nombres, de 10 en 10 jusqu’à 100", cap: 100, animal: { e: "🐳", nom: "la baleine" } }]
+  };
+  PATH_EXTRA.forEach(function (a) { XLEVELS[a].forEach(function (lv) { lv.x = true; lv.animal.kmh = null; }); });
+  /* niveaux proposés d'une activité ajoutée : tous, sauf ceux que l'enseignant a éteints (settings.xact[act].off ; tout éteindre = tout rallumer, comme ZooExo.xaCfgClean) */
+  function xLevels(activity, xcfg) {
+    var list = XLEVELS[activity] || [], off = xcfg && xcfg[activity] && Array.isArray(xcfg[activity].off) ? xcfg[activity].off : [];
+    var on = list.filter(function (lv) { return off.indexOf(lv.id) < 0; });
+    return (on.length ? on : list).map(function (lv) { return lv.id; });
+  }
+  /* palier d'un niveau ajouté : le premier dont les nombres reconnus vont jusqu'à son plus grand nombre (sinon le dernier) */
+  function xPalier(cap) {
+    var pals = paliers(), top = -1;
+    for (var i = 0; i < pals.length; i++) {
+      var info = levelInfo("nombres", pals[i].id);
+      if (info && info.allowed) top = Math.max(top, Math.max.apply(null, info.allowed));
+      if (top >= cap) return i;
+    }
+    return pals.length - 1;
+  }
   function pathClean(steps) {
     var out = [];
-    (Array.isArray(steps) ? steps : []).forEach(function (a) { if (PATH_ACTS.indexOf(a) >= 0 && out.indexOf(a) < 0) out.push(a); });
+    (Array.isArray(steps) ? steps : []).forEach(function (a) { if ((PATH_ACTS.indexOf(a) >= 0 || PATH_EXTRA.indexOf(a) >= 0) && out.indexOf(a) < 0) out.push(a); });
     if (!out.length) return null;
     var i = out.indexOf("nombres"); if (i > 0) { out.splice(i, 1); out.unshift("nombres"); }
     return out;
@@ -273,10 +313,16 @@
   function pathSteps(path) {
     if (!path) return MISSION_STEPS;
     var out = [];
-    paliers().forEach(function (pal) { path.forEach(function (a) { pal.steps.forEach(function (st) { if (st.act === a) out.push(st); }); }); });
+    paliers().forEach(function (pal, pi) {
+      path.forEach(function (a) {
+        if (XLEVELS[a]) XLEVELS[a].forEach(function (lv) { if (xPalier(lv.cap) === pi) out.push({ act: a, id: lv.id }); });
+        else pal.steps.forEach(function (st) { if (st.act === a) out.push(st); });
+      });
+    });
     return out;
   }
-  function missionLevels(activity, enabled, path) {
+  function missionLevels(activity, enabled, path, xcfg) {
+    if (XLEVELS[activity]) return path && path.indexOf(activity) >= 0 ? xLevels(activity, xcfg) : [];
     if (path && path.indexOf(activity) < 0) return [];
     var configured = Array.isArray(enabled) && enabled.length > 0;
     var selected = configured ? levelsOf(activity, enabled) : null;
@@ -294,17 +340,17 @@
     });
     return out;
   }
-  function mission(settings, progress, path) {
+  function mission(settings, progress, path, xcfg) {
     settings = settings || {}; progress = progress || {}; path = path || null;
     var offered = {};
-    Object.keys(LEVELS).forEach(function (act) { offered[act] = missionLevels(act, settings[act], path); });
+    Object.keys(LEVELS).concat(PATH_EXTRA).forEach(function (act) { offered[act] = missionLevels(act, settings[act], path, xcfg); });
     var known = {};
     NOMBRES.forEach(function (level) {
       if ((progress["nombres:" + level.id] || {}).ok >= 1) level.allowed.forEach(function (n) { known[n] = true; });
     });
     var knowsTo16 = range(0, 16).every(function (n) { return known[n]; });
     function ready(step) {
-      if (step.act === "nombres") return true;
+      if (step.act === "nombres" || XLEVELS[step.act]) return true;   /* une activité ajoutée est déjà rangée dans le palier de ses nombres */
       if (path && path.indexOf("nombres") < 0) return true;   /* « Écouter » éteint par l'enseignant : les calculs n'attendent plus les nombres */
       if (step.act === "soustraction" && !knowsTo16) return false;
       var level = levelInfo(step.act, step.id), low = level.minChoice || 0;
@@ -365,12 +411,15 @@
   function marks(activity) { return (ADDED[activity] || []).map(function (a) { return a.mark; }); }
   /* Étapes ouvertes : la liste de l'enseignant (complétée par les étapes ajoutées), sinon l'ordre par défaut ; identifiants inconnus retirés */
   function levelsOf(activity, enabled) {
+    if (XLEVELS[activity]) return XLEVELS[activity].map(function (lv) { return lv.id; });
     return (enabled && enabled.length ? withAdded(activity, enabled) : DEFAULT_LEVELS[activity] || []).filter(function (id) { return levelInfo(activity, id); });
   }
   function levelInfo(activity, id) {
     var list = LEVELS[activity] || [], i;
     for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     if (activity === "nombres") for (i = 0; i < CE1_NOMBRES.length; i++) if (CE1_NOMBRES[i].id === id) return CE1_NOMBRES[i];
+    list = XLEVELS[activity] || [];
+    for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
 
@@ -487,7 +536,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, PATH_ACTS: PATH_ACTS, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
+    mission: mission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     LEVELS: LEVELS, DEFAULT_LEVELS: DEFAULT_LEVELS, levelInfo: levelInfo, levelsOf: levelsOf, marks: marks, animalOf: animalOf, visibleLevels: visibleLevels, topAnimal: topAnimal, makeRound: makeRound, suggestLevel: suggestLevel, status: status
   };

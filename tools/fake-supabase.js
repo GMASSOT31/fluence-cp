@@ -19,6 +19,9 @@
   function remedOpt() {
     var m = /[?&]remed=(\w+)/.exec(location.search), o = {};
     if (!m) return undefined;
+    /* ?remed=multi : trois exercices insérés (J’entends le début niveau 1, J’infère « lieu », Je lis les syllabes des voyelles) ; ?remed=decomp : Je décompose le son m */
+    if (m[1] === "multi") { o[srv.me.id] = [{ type: "debut", lvl: "long", ts: 1763400000001 }, { type: "infer", theme: "lieu", ts: 1763400000002 }, { type: "read", sons: ["voy"], kind: "s", ts: 1763400000003 }]; return o; }
+    if (m[1] === "decomp") { o[srv.me.id] = { type: "decomp", sons: ["m"], ts: 1763400000000 }; return o; }
     o[srv.me.id] = m[1] === "tiles" ? { type: "tiles", pair: ["b", "d"], ts: 1763400000000 } : { type: m[1], sons: m[1] === "compr" ? ["p"] : ["voy", "m"], ts: 1763400000000 };
     return o;
   }

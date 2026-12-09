@@ -376,7 +376,9 @@
      « Je comprends » reste après « Je lis » quand les deux sont allumés (les mots doivent avoir été lus). */
   var PATH_ACTS = ["phono", "listen", "write", "read", "compr"];
   /* Activités à glisser en plus dans la boucle (08/12/2026) : « vocab » = le prochain imagier de la progression du vocabulaire, un par son */
-  var PATH_EXTRA = ["vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place"];
+  var PATH_EXTRA = ["vocab", "decomp", "infer", "debut", "fin"];
+  /* « Je résous », « Je compare », « Je place » sont des activités du Zoo de Calcul (10/12/2026, demandé par Gabriel) : elles ne s’ajoutent plus dans la boucle de la Lecture
+     (un ancien parcours qui les contient les perd : pathClean) ; elles s’ajoutent dans Pédagogie du Calcul › Parcours des élèves (CalcEngine.PATH_EXTRA). */
   /* ===== « J’entends le début » / « J’entends la fin » (09/12/2026, entraînement au point d’étape de janvier : exercices 4, 9 et 1) =====
      La voix dit un mot puis nomme 4 images : toucher celle qui commence (ou finit) par le même son. Dernier niveau de « début » : 5 lettres au lieu d’images.
      Questions fabriquées avec PHONO_PICS (sons codés, un caractère par son). Réglage : settings.xact = { debut: { n, err, off:[niveaux éteints] }, fin: {…} }.
@@ -394,7 +396,7 @@
       { k: "voy", name: "Voyelle à la fin (a, i, o, u, é)", set: "aioye" },
       { k: "nas", name: "On, an, in, ou à la fin", set: "OAIU" },
       { k: "cons", name: "Consonne à la fin (r, l, t, ch…)", set: "rltSkpbdgmnfvszZj" }] },
-    /* Mathématiques du point d’étape de janvier (exercices 7 et 15, 8, 14). Rangées dans la boucle de la Lecture : aucune migration (09/12/2026). */
+    /* Mathématiques du point d’étape de janvier (exercices 7 et 15, 8, 14). Depuis le 10/12/2026 : activités du Zoo de Calcul (labo-calcul.html, CalcEngine.XLEVELS) ; questions fabriquées ici. */
     resous: { icon: "🧩", name: "Je résous", math: "prob", unit: "problèmes", n: 3, err: 1, levels: [
       { k: "ajout", name: "On ajoute, jusqu’à 10 (il en gagne…)" },
       { k: "retrait", name: "On enlève, jusqu’à 10 (il en donne, il recule…)" },

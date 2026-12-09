@@ -187,7 +187,7 @@
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
     return { s: s, row: row || null, loop: loop, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
-      allo: window.pedaAllo.indexOf(s.id) >= 0, asg: currentAssignment(s.id), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
+      allo: window.pedaAllo.indexOf(s.id) >= 0, asgs: assignmentsOf(s.id), asg: currentAssignment(s.id, p.remed), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
   function classify(rows) {
     var med = median(rows.map(function (r) { return r.nValid; }));
@@ -439,14 +439,14 @@
     w.append(sec);
     /* groupes de besoin : même confusion, ou même compétence sous DIAG_LOW % ; un geste donne l'exercice à tout le groupe (un exercice par élève, comme dans la fiche) */
     var gs2 = section("🎯 Groupes de besoin", "un geste pour donner l’exercice au groupe"), cards = mk("div", "pb-gcards"); gs2.append(cards);
-    var mine = function (r) { return C.currentUser && r.s.teacher_id === C.currentUser.id; }, busy = function (r) { return r.asg && !asgState(r.asg, r.remed).ok; };
+    var mine = function (r) { return C.currentUser && r.s.teacher_id === C.currentUser.id; }, busy = function (r) { return asgPending(r.s.id, r.remed).length >= ASG_MAX; };
     function group(title, text, list, make, label) {
       var c = mk("div", "pb-gcard"); c.append(mk("strong", null, title), mk("p", null, text), nameBtns(list));
       var can = list.filter(function (r) { return mine(r) && !busy(r) && make(r); }), skipped = list.length - can.length;
       if (can.length) {
         var b = mk("button", "primary", "🎯 " + label + " (" + plur(can.length, "élève", "élèves") + ")"); b.type = "button";
         b.onclick = function () {
-          can.forEach(function (r) { var a = make(r); setAssignment(r.s.id, a); r.asg = a; });
+          can.forEach(function (r) { addAssignment(r, make(r)); });
           if (C.queueSave) C.queueSave("pedaSave");
           state.notice2 = "🎯 Exercice donné à " + can.map(function (r) { return r.s.nickname; }).join(", ") + ". Il apparaîtra en tête de leur mission à leur prochaine connexion.";
           draw();
@@ -805,7 +805,7 @@
     ["a-gift", "Cadeaux à remettre"], ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
   function keep(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive) || (f === "allo" && r.allo); }
   /* Carte d'un élève (tour de contrôle, lot 2 du 07/12/2026) : où il en est, et la chose la plus importante qui l'attend */
-  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends", V: "🗂️ Imagier", D: "✂️ Je décompose", I: "🧠 J’infère", B: "🚀 J’entends le début", F: "🏁 J’entends la fin", X1: "🧩 Je résous", X2: "⚖️ Je compare", X3: "📏 Je place" };
+  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends", V: "🗂️ J’apprends des mots", D: "✂️ Je décompose", I: "🧠 J’infère", B: "🚀 J’entends le début", F: "🏁 J’entends la fin", X1: "🧩 Je résous", X2: "⚖️ Je compare", X3: "📏 Je place" };
   function whereText(r) {
     if (trackOf(r.s.id) === "gs") return "Parcours GS · les lettres";
     if (r.idle === null) return "Pas encore commencé";
@@ -952,7 +952,7 @@
     if (r.fluChecks.length || r.legacyFlu) chips.append(mk("span", "pb-tag alert", "⚡ Fluence à suivre"));
     if (r.recs) chips.append(mk("span", "pb-tag alert", "🎧 " + plur(r.recs, "lecture à écouter", "lectures à écouter") + (r.recTabs.length ? " · 📱 " + r.recTabs.join(", ") : "")));
     else if (r.canRec) { var cr = mk("span", "pb-tag next", "🎙 Peut enregistrer sa lecture"); cr.title = "Réussi en entraînement : " + r.s.nickname + " peut s’enregistrer (« 🎙 Je m’enregistre » dans son Zoo) pour gagner sa médaille 🏅."; chips.append(cr); }
-    if (r.asg) { var ast = asgState(r.asg, r.remed); chips.append(mk("span", "pb-tag " + (ast.ok ? "ok" : "asg"), "🎯 " + asgLabel(r.asg) + " · " + asgStatusText(r.asg, r.remed))); }
+    (r.asgs || []).forEach(function (a) { var ast = asgState(a, r.remed); chips.append(mk("span", "pb-tag " + (ast.ok ? "ok" : "asg"), "🎯 " + asgLabel(a) + " · " + asgStatusText(a, r.remed))); });
     prog.append(chips);
     var flu = mk("div", "pb-flu", r.flu ? Math.round(Number(r.flu.mclm)) + "/min" : "—");
     flu.title = r.flu ? "Dernière lecture validée : " + Math.round(Number(r.flu.mclm)) + " " + (r.flu.k === "s" ? "syllabes lues" : "mots lus") + " par minute (" + ({ s: "syllabes", m: "mots", t: "texte" }[r.flu.k] || "lecture") + ")" : "Aucune lecture validée pour l’instant";
@@ -963,8 +963,8 @@
     var btns = mk("div", "pb-btns"); btns.append(act);
     /* « Donner un exercice » : seulement pour ses propres élèves (le réglage est celui de l’enseignant de la classe) */
     if (C.currentUser && r.s.teacher_id === C.currentUser.id) {
-      var asb = mk("button", "secondary pb-see pb-asb", r.asg && !asgState(r.asg, r.remed).ok ? "🎯 Gérer l’exercice" : "🎯 Donner un exercice"); asb.type = "button";
-      asb.title = "Donner un exercice à " + r.s.nickname + " (en tête de sa mission jusqu’à réussite)";
+      var asb = mk("button", "secondary pb-see pb-asb", "🎯 Insérer un exercice précis"); asb.type = "button";
+      asb.title = "Insérer un exercice précis dans la mission de " + r.s.nickname + " (en tête de sa mission jusqu’à réussite, 3 au plus)";
       asb.setAttribute("aria-expanded", "false");
       asb.onclick = function () {
         var nx = d.nextElementSibling;
@@ -1095,7 +1095,7 @@
     if (!own.length) return null;
     var B = state.bulk, key = scope || state.classId;
     if (B.scope !== key) { B.scope = key; B.sel = {}; }
-    var box = compactDetails("🔀 Changer le parcours de plusieurs élèves", "pb-bulk", key + ":bulk", state.folded);
+    var box = compactDetails("🔀 Changer le niveau de parcours de certains élèves", "pb-bulk", key + ":bulk", state.folded);
     var body = mk("div", "pb-bulk-body"), msg = mk("p", "msg"); msg.setAttribute("role", "status");
     function paint() {
       body.replaceChildren();
@@ -1626,14 +1626,14 @@
     if (!recs.length && r.canRec) item("🎙 Peut enregistrer sa lecture pour la médaille (« 🎙 Je m’enregistre » dans son Zoo).");
     if (r.blocked && r.cur) item("⚠️ Bloqué sur le son « " + soundName(r.cur.id) + " »" + (r.err !== null && r.answers >= 6 ? " (" + r.err + " % d’erreurs)" : " (" + r.readTries + " lectures sans réussite)") + " : un exercice peut l’aider.", "pb-now-warn");
     studentConf(r).forEach(function (c) { item("🔀 Confond « " + c[0].replace(" / ", " » et « ") + " » (" + c[1] + " fois)"); });
-    if (r.asg) item("🎯 Exercice donné : " + asgLabel(r.asg) + " · " + asgStatusText(r.asg, r.remed), asgState(r.asg, r.remed).ok ? "pb-now-ok" : null);
+    (r.asgs || []).forEach(function (a) { item("🎯 Exercice inséré : " + asgLabel(a) + " · " + asgStatusText(a, r.remed), asgState(a, r.remed).ok ? "pb-now-ok" : null); });
     if (r.inactive) item("💤 Pas venu depuis " + (r.idle === null ? "le début" : r.idle + " jours"), "pb-now-warn");
     if (!items.children.length) item("✅ Rien de particulier pour le moment.", "pb-now-ok");
     now.append(items); colA.append(now);
     /* 4. actions */
     var acts = compactDetails("⚙️ Parcours et options", "pb-fopts", "opts:" + r.s.id, state.folded), row = mk("div", "pb-factions"), optRow = mk("div", "pb-factions");
     if (own) {
-      var asb = mk("button", "primary", r.asg && !asgState(r.asg, r.remed).ok ? "🎯 Gérer l’exercice" : "🎯 Donner un exercice"); asb.type = "button";
+      var asb = mk("button", "primary", "🎯 Insérer un exercice précis"); asb.type = "button";
       var edSlot = mk("div");
       asb.onclick = function () { if (edSlot.firstChild) { edSlot.replaceChildren(); return; } edSlot.append(assignEditor(r, again)); };
       row.append(asb);
@@ -1704,7 +1704,7 @@
     var sec = section("🧭 Où en est " + r.s.nickname + ", son par son", null), wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-grid");
     var hd = mk("tr"); hd.append(mk("th", null, "Son"));
     var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
-    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Imagier", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
+    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ J’apprends des mots", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
     t.append(hd);
     ids.slice(0, stop).forEach(function (id) {
       var g = r.grid[id] || [], tr = mk("tr", r.valid[id] ? "g-ok" : (r.next && r.next.id === id ? "g-cur" : null));
@@ -1997,26 +1997,44 @@
   }
 
 
-  /* ===== Remédiation (jalon 7) : « Donner un exercice » un exercice à un élève =====
-     Réglage enseignant settings.assign[élève] = { type, sons, pair, ts } (enregistré avec les autres réglages, aucune migration).
-     Le Zoo de l’élève le met en tête de sa mission jusqu’à réussite et note le résultat dans progress.remed = { ts, done, ok, tries, hist }. */
+  /* ===== Remédiation (jalon 7) : « Insérer un exercice précis » pour un élève =====
+     Réglage enseignant settings.assign[élève] = un exercice { type, sons, pair, ts… } ou, depuis le 10/12/2026, une liste de 1 à 3 exercices
+     (enregistré avec les autres réglages, aucune migration). Types : les activités du parcours (phono, listen, write, read + kind, compr, decomp,
+     infer + theme, debut / fin + lvl), vocabulaire (+ corpus) et tiles (+ pair).
+     Le Zoo de l’élève les met en tête de sa mission, dans l’ordre, jusqu’à réussite et note le résultat dans progress.remed = { ts, done, ok, tries, hist }. */
   window.pedaAssign = window.pedaAssign || {};
   window.pedaVocabGiven = window.pedaVocabGiven || {};
+  var ASG_MAX = 3;
   function rememberVocabulary(sid, assignment) {
     if (!assignment || assignment.type !== "vocabulaire" || !ZooVocabulary.get(assignment.corpus)) return;
     var before = window.pedaVocabGiven[sid];
     var given = Array.isArray(before) ? before : [];
     if (given.indexOf(assignment.corpus) < 0) window.pedaVocabGiven[sid] = given.concat(assignment.corpus);
   }
-  function setAssignment(sid, assignment) {
-    rememberVocabulary(sid, window.pedaAssign[sid]);
-    rememberVocabulary(sid, assignment);
-    if (assignment) window.pedaAssign[sid] = assignment; else delete window.pedaAssign[sid];
+  /* les exercices insérés pour un élève (ancien réglage : un seul objet) */
+  function assignmentsOf(id) {
+    var x = (window.pedaAssign || {})[id];
+    return (Array.isArray(x) ? x : x ? [x] : []).filter(function (a) { return a && typeof a === "object" && RT[a.type] && (a.type !== "vocabulaire" || ZooVocabulary.get(a.corpus)); }).slice(0, ASG_MAX);
   }
+  function asgPending(id, rm) { return assignmentsOf(id).filter(function (a) { return !asgState(a, rm).ok; }); }
+  function storeAssignments(sid, list) {
+    assignmentsOf(sid).concat(list).forEach(function (a) { rememberVocabulary(sid, a); });
+    if (!list.length) delete window.pedaAssign[sid]; else window.pedaAssign[sid] = list.length === 1 ? list[0] : list.slice(0, ASG_MAX);
+  }
+  /* ajoute un exercice à la suite ; s’il n’y a plus de place, les exercices déjà réussis sont retirés ; false = déjà trois exercices à faire */
+  function addAssignment(r, a) {
+    var list = assignmentsOf(r.s.id);
+    while (list.length >= ASG_MAX) { var k = list.findIndex(function (x) { return asgState(x, r.remed).ok; }); if (k < 0) return false; list.splice(k, 1); }
+    while (list.some(function (x) { return Number(x.ts) === Number(a.ts); })) a.ts = Number(a.ts) + 1;
+    list.push(a); storeAssignments(r.s.id, list); syncRow(r);
+    return true;
+  }
+  function removeAssignment(r, ts) { storeAssignments(r.s.id, assignmentsOf(r.s.id).filter(function (x) { return Number(x.ts) !== Number(ts); })); syncRow(r); }
+  function syncRow(r) { r.asgs = assignmentsOf(r.s.id); r.asg = currentAssignment(r.s.id, r.remed); }
   function vocabularyStatus(r, book) {
-    var p = r.remed || {}, current = currentAssignment(r.s.id), given = window.pedaVocabGiven[r.s.id];
+    var p = r.remed || {}, given = window.pedaVocabGiven[r.s.id];
     if ((p.vocabCompleted && p.vocabCompleted[book.id]) || ZooVocabulary.reviewHistory(p)[book.id]) return "✓ Réussi";
-    if ((current && current.type === "vocabulaire" && current.corpus === book.id)
+    if (assignmentsOf(r.s.id).some(function (a) { return a.type === "vocabulaire" && a.corpus === book.id; })
         || (Array.isArray(given) && given.indexOf(book.id) >= 0)
         || (state.classVocab || []).indexOf(book.id) >= 0) return "↻ Déjà attribué";
     return "＋ Nouveau";
@@ -2026,11 +2044,11 @@
     rows.forEach(function (r) {
       if (r.s.teacher_id !== C.currentUser.id) return;
       var history = ZooVocabulary.reviewHistory(r.remed);
-      var active = r.asg && !asgState(r.asg, r.remed).ok;
+      var pend = asgPending(r.s.id, r.remed);
       ZooVocabulary.catalog.forEach(function (book) {
         var entry = history[book.id], due = ZooVocabulary.reviewDue(entry);
-        if (due !== null && due <= now && !(active && r.asg.type === "vocabulaire" && r.asg.corpus === book.id)) {
-          found.push({ r: r, book: book, due: due, count: entry.count, blocked: active });
+        if (due !== null && due <= now && !pend.some(function (a) { return a.type === "vocabulaire" && a.corpus === book.id; })) {
+          found.push({ r: r, book: book, due: due, count: entry.count, blocked: pend.length >= ASG_MAX });
         }
       });
     });
@@ -2040,13 +2058,11 @@
     var r = reminder.r, book = reminder.book, card = mk("div", "pb-alert a-asg");
     card.append(mk("strong", null, r.s.nickname + " · " + book.title));
     card.append(mk("small", "pb-tip", "Révision " + reminder.count + " sur 3 · prévue le " + frDate(reminder.due)));
-    var assign = mk("button", "secondary", reminder.blocked ? "Exercice individuel déjà attribué" : "Attribuer la révision");
+    var assign = mk("button", "secondary", reminder.blocked ? "Déjà 3 exercices à faire" : "Attribuer la révision");
     assign.type = "button"; assign.disabled = !!reminder.blocked;
     assign.onclick = function () {
-      var current = currentAssignment(r.s.id);
-      if (current && !asgState(current, r.remed).ok) return;
       assign.disabled = true;
-      setAssignment(r.s.id, { type: "vocabulaire", corpus: book.id, ts: Date.now() });
+      if (!addAssignment(r, { type: "vocabulaire", corpus: book.id, ts: Date.now() })) return;
       if (C.queueSave) C.queueSave("pedaSave");
       state.notice = "🎯 Révision « " + book.title + " » donnée à " + r.s.nickname + ".";
       render();
@@ -2055,27 +2071,36 @@
     return card;
   }
 
-  function currentAssignment(id) {
-    var a = (window.pedaAssign || {})[id];
-    return a && (a.type !== "vocabulaire" || ZooVocabulary.get(a.corpus)) ? a : null;
+  /* l’exercice à faire maintenant (le premier pas encore réussi), sinon le dernier inséré */
+  function currentAssignment(id, rm) {
+    var list = assignmentsOf(id);
+    return list.filter(function (a) { return !asgState(a, rm).ok; })[0] || list[list.length - 1] || null;
   }
-  var RT = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", compr: "🧩 Je comprends", tiles: "🎹 Tuiles des sons", vocabulaire: "🖼️ Corpus de vocabulaire" };
-  var RT_HELP = { phono: "trouver les images où l’on entend le son", listen: "reconnaître le son entendu parmi des écritures", write: "écrire ce que dit la voix", compr: "lire des mots et trouver leur image", tiles: "toucher une écriture et éviter celle qu’il confond (20 bonnes tuiles)", vocabulaire: "écouter et répéter les mots, puis reconnaître les images par blocs de six" };
+  var RT = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", vocabulaire: "🗂️ J’apprends des mots", decomp: "✂️ Je décompose", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons" };
+  var RT_HELP = { phono: "trouver les images où l’on entend le son", listen: "reconnaître le son entendu parmi des écritures", write: "écrire ce que dit la voix", read: "lire à voix haute, une fois, la série choisie", compr: "lire des mots et trouver leur image", decomp: "écouter deux mots du son et les découper en syllabes, en sons, puis en lettres", infer: "écouter trois petites histoires du thème choisi et répondre à une question (réussi avec la moitié de bonnes réponses)", debut: "écouter des mots et trouver l’image qui commence par le même son, au niveau choisi", fin: "écouter des mots et trouver l’image qui finit par le même son, au niveau choisi", tiles: "toucher une écriture et éviter celle qu’il confond (20 bonnes tuiles)", vocabulaire: "écouter et répéter les mots, puis reconnaître les images par blocs de six" };
+  var RT_KIND = { s: "syllabes", m: "mots", t: "texte" };
   var TILE_PAIRS = [["b", "d"], ["p", "q"], ["m", "n"], ["f", "v"], ["t", "d"], ["ou", "on"], ["on", "an"], ["an", "in"], ["ch", "j"], ["é", "è"]];
   function exo() { return window.ZooExo || {}; }
-  function remedCan(type, id) {
-    var X = exo(), skip = X.LISTEN_SKIP || {};
-    if (type === "tiles" || skip[id]) return false;
+  function sonTypes(t) { return ["phono", "listen", "write", "read", "compr", "decomp"].indexOf(t) >= 0; }
+  function xaLevels(t) { var A = (exo().XACTS || {})[t]; return A ? A.levels : []; }
+  function inferThemes() { return (window.ZooInfer && window.ZooInfer.THEMES) || []; }
+  function remedCan(type, id, kind) {
+    var X = exo(), skip = X.LISTEN_SKIP || {}, order = soundsOrder().map(function (x) { return x.id; });
+    if (type === "read") return !C.hasReading || C.hasReading(id, kind || "s");
+    if (type === "decomp") return !!(X.decompFor && X.decompFor(id, order, window.pedaDecomp).length);
+    if (!sonTypes(type) || skip[id]) return false;
     if (type === "phono") return !!(X.phonoKey && X.phonoKey(id));
-    if (type === "compr") return !!(X.comprHas && X.comprHas(id, soundsOrder().map(function (x) { return x.id; })));
+    if (type === "compr") return !!(X.comprHas && X.comprHas(id, order));
     return true;
   }
-  function q2(t) { return "« " + t + " »"; }
+  function q2(t) { return "« " + t + " »"; }
   function asgLabel(a) {
     if (!a) return "";
     if (a.type === "vocabulaire") { var book = ZooVocabulary.get(a.corpus); return RT.vocabulaire + (book ? " · " + book.title : ""); }
     if (a.type === "tiles") return RT.tiles + " " + q2(a.pair[0]) + " et " + q2(a.pair[1]);
-    return RT[a.type] + " · " + (a.sons || []).map(function (id) { return q2(soundName(id)); }).join(", ");
+    if (a.type === "infer") { var th = inferThemes().filter(function (t) { return t.id === a.theme; })[0]; return RT.infer + (th ? " · " + th.label : ""); }
+    if (a.type === "debut" || a.type === "fin") { var li = xaLevels(a.type).findIndex(function (l) { return l.k === a.lvl; }); return RT[a.type] + (li >= 0 ? " · niveau " + (li + 1) : ""); }
+    return RT[a.type] + (a.type === "read" && RT_KIND[a.kind] ? " (" + RT_KIND[a.kind] + ")" : "") + " · " + (a.sons || []).map(function (id) { return q2(soundName(id)); }).join(", ");
   }
   /* État d’un exercice donné : réussi (date), commencé (étapes faites), pas encore */
   function asgState(a, rm) {
@@ -2083,7 +2108,7 @@
     var same = a && Number(rm.ts) === Number(a.ts), done = same && rm.done && typeof rm.done === "object" ? Object.keys(rm.done).length : 0;
     var past = a && Array.isArray(rm.hist) && rm.hist.find(function (h) { return h && Number(h.ts) === Number(a.ts) && Number(h.ok) > 0; });
     var book = a && a.type === "vocabulaire" && ZooVocabulary.get(a.corpus);
-    return { ok: same && Number(rm.ok) > 0 ? Number(rm.ok) : past ? Number(past.ok) : 0, done: done, total: book ? ZooVocabulary.blocks(book).length : a ? (a.type === "tiles" ? 1 : (a.sons || []).length) : 0, tries: same ? Number(rm.tries) || 0 : 0 };
+    return { ok: same && Number(rm.ok) > 0 ? Number(rm.ok) : past ? Number(past.ok) : 0, done: done, total: book ? ZooVocabulary.blocks(book).length : a ? (sonTypes(a.type) ? (a.sons || []).length : 1) : 0, tries: same ? Number(rm.tries) || 0 : 0 };
   }
   function shortDate(ts) { var d = new Date(ts); return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2); }
   function asgStatusText(a, rm) {
@@ -2111,23 +2136,48 @@
     if (!top) return null;
     return { a: { type: top.t, sons: [cur.id] }, why: Math.round(top.e * 100) + " % d’erreurs à " + RT[top.t].slice(RT[top.t].indexOf(" ") + 1) + " sur le son " + q2(soundName(cur.id)) };
   }
+  /* « Insérer un exercice précis » : la liste des exercices déjà insérés (3 au plus, faits dans l’ordre), puis le choix d’une activité et de son exercice précis */
   function assignEditor(r, repaint) {
-    var box = mk("div", "pb-assign"), cur = window.pedaAssign[r.s.id], prop = propose(r);
-    if (cur && cur.type === "vocabulaire" && !ZooVocabulary.get(cur.corpus)) cur = null;
-    var pick = cur ? JSON.parse(JSON.stringify(cur)) : (prop ? JSON.parse(JSON.stringify(prop.a)) : { type: "listen", sons: [] });
-    box.append(mk("h4", null, "🎯 Exercice pour " + r.s.nickname));
+    var box = mk("div", "pb-assign"), prop = propose(r), list = assignmentsOf(r.s.id), full = asgPending(r.s.id, r.remed).length >= ASG_MAX;
+    var pick = prop ? JSON.parse(JSON.stringify(prop.a)) : { type: "listen", sons: [] };
+    function saved(text) { if (C.queueSave) C.queueSave("pedaSave"); repaint(); var m = $("pedaMsg"); if (m && text) m.textContent = text; }
+    box.append(mk("h4", null, "🎯 Exercices précis pour " + r.s.nickname));
+    if (list.length) {
+      var ol = mk("ol", "pb-as-list");
+      list.forEach(function (a) {
+        var li = mk("li"), rm = mk("button", "secondary pb-as-del", "Retirer"); rm.type = "button";
+        rm.setAttribute("aria-label", "Retirer l’exercice " + asgLabel(a));
+        rm.onclick = function () { removeAssignment(r, a.ts); saved(""); };
+        li.append(mk("span", null, asgLabel(a) + " · " + asgStatusText(a, r.remed)), rm); ol.append(li);
+      });
+      box.append(mk("p", "pb-as-lbl", "Déjà insérés (" + list.length + " sur " + ASG_MAX + "), faits dans cet ordre"), ol);
+    }
+    if (full) {
+      box.append(mk("p", "muted", ASG_MAX + " exercices attendent déjà cet élève : retirez-en un pour en insérer un autre."));
+      var close = mk("button", "secondary", "Fermer"); close.type = "button"; close.onclick = function () { box.remove(); }; box.append(close);
+      return box;
+    }
     if (prop) {
       var tip = mk("p", "pb-as-tip"); tip.append(mk("b", null, "💡 Proposé : "), document.createTextNode(asgLabel(prop.a) + " — " + prop.why + "."));
       box.append(tip);
     }
     var types = mk("div", "pb-chips"), what = mk("div", "pb-as-what"), help = mk("p", "muted pb-as-help");
-    box.append(mk("p", "pb-as-lbl", "1. L’exercice"), types, help, what);
-    Object.keys(RT).filter(function (t) { return t !== "vocabulaire" || ZooVocabulary.catalog.length; }).forEach(function (t) {
+    box.append(mk("p", "pb-as-lbl", "1. L’activité"), types, help, what);
+    function fresh(t) {
+      if (t === "vocabulaire") return { type: t, corpus: (ZooVocabulary.catalog.find(function (book) { return vocabularyStatus(r, book) === "＋ Nouveau"; }) || ZooVocabulary.catalog[0]).id };
+      if (t === "tiles") return { type: t, pair: prop && prop.a.type === "tiles" ? prop.a.pair.slice() : ["b", "d"] };
+      if (t === "infer") return { type: t, theme: inferThemes()[0].id };
+      if (t === "debut" || t === "fin") return { type: t, lvl: xaLevels(t)[0].k };
+      var kind = t === "read" ? "s" : undefined;
+      return { type: t, kind: kind, sons: (pick.sons || []).filter(function (id) { return remedCan(t, id, kind); }) };
+    }
+    Object.keys(RT).filter(function (t) { return t === "vocabulaire" ? ZooVocabulary.catalog.length : t === "infer" ? inferThemes().length : t === "debut" || t === "fin" ? xaLevels(t).length : true; }).forEach(function (t) {
       var b = mk("button", "pb-chip", RT[t]); b.type = "button"; b.dataset.t = t;
-      b.onclick = function () { if (pick.type === t) return; pick = t === "vocabulaire" ? { type: t, corpus: (ZooVocabulary.catalog.find(function (book) { return vocabularyStatus(r, book) === "＋ Nouveau"; }) || ZooVocabulary.catalog[0]).id } : t === "tiles" ? { type: t, pair: prop && prop.a.type === "tiles" ? prop.a.pair.slice() : ["b", "d"] } : { type: t, sons: (pick.sons || []).filter(function (id) { return remedCan(t, id); }) }; paint(); };
+      b.onclick = function () { if (pick.type === t) return; pick = fresh(t); paint(); };
       types.append(b);
     });
     var msg = mk("p", "pb-as-msg"); msg.setAttribute("role", "status");
+    function choice(label, on, fn) { var b = mk("button", "pb-chip" + (on ? " on" : ""), label); b.type = "button"; b.setAttribute("aria-pressed", String(!!on)); b.onclick = fn; return b; }
     function paint() {
       Array.prototype.forEach.call(types.children, function (b) { var on = b.dataset.t === pick.type; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
       help.textContent = "L’élève va " + RT_HELP[pick.type] + ". L’exercice passe en tête de sa mission jusqu’à ce qu’il soit réussi.";
@@ -2138,6 +2188,14 @@
         ZooVocabulary.catalog.forEach(function (book) { var option = mk("option", null, vocabularyStatus(r, book) + " · " + book.title + " (" + book.words.length + " mots)"); option.value = book.id; books.append(option); });
         books.value = pick.corpus; books.onchange = function () { pick.corpus = books.value; };
         what.append(mk("p", "pb-as-lbl", "2. Choisissez l’imagier"), books);
+      } else if (pick.type === "infer") {
+        what.append(mk("p", "pb-as-lbl", "2. Le thème des histoires"));
+        inferThemes().forEach(function (t) { chips.append(choice(t.label, pick.theme === t.id, function () { pick.theme = t.id; paint(); })); });
+        what.append(chips);
+      } else if (pick.type === "debut" || pick.type === "fin") {
+        what.append(mk("p", "pb-as-lbl", "2. Le niveau"));
+        xaLevels(pick.type).forEach(function (l, i) { chips.append(choice("Niveau " + (i + 1) + " : " + l.name, pick.lvl === l.k, function () { pick.lvl = l.k; paint(); })); });
+        what.append(chips);
       } else if (pick.type === "tiles") {
         what.append(mk("p", "pb-as-lbl", "2. Les écritures confondues"));
         var pairs = [];
@@ -2147,9 +2205,7 @@
         pairs.forEach(function (p) {
           var key = p.slice().sort().join("|"); if (seen[key] || shown >= 10) return; seen[key] = 1; shown++;
           var on = pick.pair && pick.pair.slice().sort().join("|") === key;
-          var b = mk("button", "pb-chip" + (on ? " on" : ""), (on ? pick.pair : p).join(" / ")); b.type = "button"; b.setAttribute("aria-pressed", String(on));
-          b.onclick = function () { pick.pair = on ? pick.pair : p.slice(); paint(); };
-          chips.append(b);
+          chips.append(choice((on ? pick.pair : p).join(" / "), on, function () { pick.pair = on ? pick.pair : p.slice(); paint(); }));
         });
         what.append(chips);
         var sw = mk("div", "pb-as-swap"), sb = mk("button", "secondary", "⇄ Inverser"); sb.type = "button";
@@ -2157,19 +2213,23 @@
         sb.onclick = function () { pick.pair = [pick.pair[1], pick.pair[0]]; paint(); };
         what.append(sw);
       } else {
-        what.append(mk("p", "pb-as-lbl", "2. Le ou les sons (3 au plus)"));
+        if (pick.type === "read") {
+          var kinds = mk("div", "pb-chips");
+          Object.keys(RT_KIND).forEach(function (k) { kinds.append(choice(RT_KIND[k].charAt(0).toUpperCase() + RT_KIND[k].slice(1), pick.kind === k, function () { pick.kind = k; pick.sons = (pick.sons || []).filter(function (id) { return remedCan("read", id, k); }); paint(); })); });
+          what.append(mk("p", "pb-as-lbl", "2. Ce qu’il lit"), kinds);
+        }
+        what.append(mk("p", "pb-as-lbl", (pick.type === "read" ? "3." : "2.") + " Le ou les sons (3 au plus)"));
         var order = soundsOrder(), ci = r.cur ? order.findIndex(function (x) { return x.id === r.cur.id; }) : order.length - 1;
         order.forEach(function (x, i) {
-          if (!remedCan(pick.type, x.id)) return;
+          if (!remedCan(pick.type, x.id, pick.kind)) return;
           var on = (pick.sons || []).indexOf(x.id) >= 0;
           if (i > ci + 1 && !on) return;   /* les sons déjà vus, le son en cours et le suivant */
-          var b = mk("button", "pb-chip" + (on ? " on" : "") + (r.cur && x.id === r.cur.id ? " cur" : ""), x.label || x.id); b.type = "button"; b.setAttribute("aria-pressed", String(on));
-          if (r.cur && x.id === r.cur.id) b.title = "Son en cours";
-          b.onclick = function () {
+          var b = choice(x.label || x.id, on, function () {
             var l = pick.sons || (pick.sons = []), k = l.indexOf(x.id);
             if (k >= 0) l.splice(k, 1); else if (l.length >= 3) { msg.textContent = "3 sons au plus : retirez-en un d’abord."; return; } else l.push(x.id);
             paint();
-          };
+          });
+          if (r.cur && x.id === r.cur.id) { b.classList.add("cur"); b.title = "Son en cours"; }
           chips.append(b);
         });
         if (!chips.children.length) what.append(mk("p", "muted", "Aucun son n’a encore cet exercice pour cet élève."));
@@ -2178,28 +2238,25 @@
     }
     paint();
     var acts = mk("div", "pb-as-acts");
-    var ok = mk("button", null, cur ? "✅ Remplacer l’exercice" : "✅ Donner l’exercice"); ok.type = "button";
+    var ok = mk("button", null, "✅ Insérer l’exercice"); ok.type = "button";
     ok.onclick = function () {
-      var a = pick.type === "vocabulaire" ? { type: pick.type, corpus: pick.corpus, ts: Date.now() } : pick.type === "tiles" ? { type: "tiles", pair: pick.pair.slice(0, 2), ts: Date.now() } : { type: pick.type, sons: (pick.sons || []).slice(0, 3), ts: Date.now() };
-      if (a.type !== "tiles" && a.type !== "vocabulaire" && !a.sons.length) { msg.textContent = "Choisissez au moins un son."; return; }
-      setAssignment(r.s.id, a);
-      if (C.queueSave) C.queueSave("pedaSave");
-      r.asg = a; repaint();
-      var m = $("pedaMsg"); if (m) m.textContent = "🎯 Exercice donné à " + r.s.nickname + " : " + asgLabel(a) + ". Il apparaîtra en tête de sa mission à sa prochaine connexion.";
+      var a = pick.type === "vocabulaire" ? { type: pick.type, corpus: pick.corpus } : pick.type === "tiles" ? { type: "tiles", pair: pick.pair.slice(0, 2) }
+        : pick.type === "infer" ? { type: "infer", theme: pick.theme } : pick.type === "debut" || pick.type === "fin" ? { type: pick.type, lvl: pick.lvl }
+        : pick.type === "read" ? { type: "read", kind: pick.kind, sons: (pick.sons || []).slice(0, 3) } : { type: pick.type, sons: (pick.sons || []).slice(0, 3) };
+      a.ts = Date.now();
+      if (sonTypes(a.type) && !a.sons.length) { msg.textContent = "Choisissez au moins un son."; return; }
+      if (!addAssignment(r, a)) { msg.textContent = ASG_MAX + " exercices au plus : retirez-en un d’abord."; return; }
+      var n = asgPending(r.s.id, r.remed).length;
+      saved("🎯 Exercice inséré pour " + r.s.nickname + " : " + asgLabel(a) + (n > 1 ? " (" + n + " exercices à faire, dans l’ordre)" : "") + ". Il apparaîtra en tête de sa mission à sa prochaine connexion.");
     };
-    var no = mk("button", "secondary", "Annuler"); no.type = "button";
+    var no = mk("button", "secondary", "Fermer"); no.type = "button";
     no.onclick = function () { box.remove(); };
     acts.append(ok, no);
-    if (cur) {
-      var rm = mk("button", "secondary pb-as-del", "Retirer l’exercice"); rm.type = "button";
-      rm.onclick = function () { setAssignment(r.s.id, null); if (C.queueSave) C.queueSave("pedaSave"); r.asg = null; repaint(); };
-      acts.append(rm);
-    }
     box.append(msg, acts);
     return box;
   }
 
   /* « Mes classes » › « Voir mes élèves » : ouvrir Ma classe sur cette classe */
   function pick(id) { if (id && id !== state.classId) { state.classId = id; state.open = {}; state.filter = "all"; } }
-  window.ZooPeda = { seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
+  window.ZooPeda = { seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
 })();
