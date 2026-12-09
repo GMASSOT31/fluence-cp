@@ -737,7 +737,6 @@
       var b = el("button", "peda-door"), i = el("span", "pd-ico", ico); b.type = "button"; i.setAttribute("aria-hidden", "true");
       b.appendChild(i); b.appendChild(el("strong", "", title)); b.appendChild(el("small", "", sub)); b.addEventListener("click", function () { go(view); }); doors.appendChild(b);
     }
-    door("parcours", "🔄", "Paramétrer le Parcours élève", "Le niveau de chaque élève (GS, CP, CE1) et les activités qui s’enchaînent à chaque palier de nombres.");
     door("contenu", "📚", "Modifier le contenu des exercices", "Les nombres à reconnaître et les calculs de chaque étape, à modifier case par case.");
     door("prog", "🔢", "Ordonner la progression", "Les étapes proposées en CP, en GS et en CE1.");
     /* critères de réussite : n° 4 de « Contenu des exercices », comme en Lecture (demandé par Gabriel le 08/12/2026 ; avant : une vue à part) */
