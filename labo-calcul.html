@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Figtree:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <!-- Même habillage que le Zoo de Lecture (copie générée par tools/extract_zoo_skin.py) ; les couleurs du calcul sont dans le bloc <style> ci-dessous -->
-<link rel="stylesheet" href="calcul/zoo-skin.css?v=3">
+<link rel="stylesheet" href="calcul/zoo-skin.css?v=4">
 <style>
   /* ===== Identité « calcul » : vert émeraude / turquoise (la lecture est bleu-violet). Le mot « Calcul » et le signe ➕ portent aussi la différence. ===== */
   [hidden] { display: none !important; }
@@ -38,6 +38,8 @@
   .panel-nav.nombres-cta { background: linear-gradient(145deg,#f3efff,#ddd0ff); border-color: #6d28d9; color: #4c1d95; }
   .panel-nav.nombres-cta .pn-sub { color: #4c1d95; }
   .panel-nav.nombres-cta[aria-current="page"] { background: #5b21b6; border-color: #5b21b6; color: #fff; } .panel-nav.nombres-cta[aria-current="page"] .pn-sub { color: #fff; }
+  body.mode-home #pr-games { display: none; }   /* Mode Maison : les parties ne sont pas dépensées, on ne les affiche pas */
+  .hw-face { font-size: 3.6rem; line-height: 1; }   /* Mode Maison : écran de bienvenue (le reste du style vient de zoo-skin.css) */
   body.mode-student .bottom-nav [data-go="boutique"], body.mode-student .bottom-nav [data-go="cartes"], body.mode-student .bottom-nav [data-go="reconnues"], body.mode-student .bottom-nav [data-go="progres"] { display: none; }
   body.gs-track [data-go="cartes"], body.gs-track [data-go="reconnues"], body.gs-track [data-go="progres"] { display: none !important; }
   body.ce1-track [data-go="reconnues"] { display: none !important; }   /* parcours CE1 : pas encore de calculs */   /* parcours GS : ces écrans sont ceux du CP */
@@ -253,6 +255,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         <div class="brand"><h1>Zoo de <span>Calcul</span></h1></div>
         <span class="zoo-hero-tag">➕ Compte · 🏆 Progresse · 🎮 Joue !</span>
         <div id="labo-switch" role="group" aria-label="Matière"><a href="zoo-connecte.html" aria-label="Zoo de Lecture" title="Zoo de Lecture">📖<b> Lecture</b></a><span class="on">➕<b> Calcul</b></span></div>
+        <div class="home-badge" id="home-badge" hidden role="status"><span aria-hidden="true">🏠</span> Mode Maison</div>
       </div>
       <div class="zoo-hero-art" aria-hidden="true"><span class="zoo-star zoo-star-one">✦</span><span class="zoo-mascot zoo-bee" id="mascot-1">🐌</span><span class="zoo-mascot zoo-llama" id="mascot-2">🐕</span><span class="zoo-mascot zoo-owl" id="mascot-3">🐆</span><span class="zoo-star zoo-star-two">✧</span><span class="zoo-pad">➕ <span>● ●</span></span></div>
     </div>
@@ -384,7 +387,11 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         /* parcours choisi par l'enseignant (Pédagogie du Calcul › Parcours des élèves : settings.calcPaths, l'élève gagne sur sa classe) ; null = mission habituelle */
         S.path = E.pathFor(S.teacher.calcPaths, S.sid, r[1] && r[1].class_id);
         /* « Activer la roue et les récompenses » décoché par l’enseignant (03/12/2026) : comme en Lecture, ni roue, ni pièces, ni jeux, ni boutique */
-        S.noReward = S.teacher.reward === false; document.body.classList.toggle("no-reward", S.noReward);
+        /* Mode Maison (09/12/2026, décidé par le serveur) : entraînement seulement, ni pièce ni roue ni boutique ; les jeux restent ouverts (sans pièce) si l’enseignant les autorise */
+        S.home = !!(r[0] && r[0].mode === "home");
+        S.noReward = S.teacher.reward === false || S.home; document.body.classList.toggle("no-reward", S.noReward);
+        document.body.classList.toggle("mode-home", S.home); document.body.classList.toggle("home-games", S.home && S.teacher.reward !== false);
+        $("home-badge").hidden = !S.home; if (S.home) homeWelcome(S.sid);
         if (GSC) { GSC.load(r[0].progress, S.teacher, S.sid); document.body.classList.toggle("gs-track", GSC.active()); }
         /* parcours CE1 du calcul (settings.tracks[élève].calcul = "ce1") : mêmes écrans, étapes CE1 (nombres jusqu'à 1 000) ; docs/parcours-ce1 */
         var tr = S.teacher.tracks && S.sid && S.teacher.tracks[S.sid];
@@ -808,7 +815,27 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   /* Cadeau du maître(sse) : pièces en attente sur le serveur, reprises à l'arrivée sur chaque écran et au retour sur la page ; la bulle s'affiche ICI, là où l'élève se trouve */
   var giftsBusy = false, giftsAt = 0;
+  /* Mode Maison ↔ Mode Classe : le serveur décide à chaque série ; ici on ne fait que rafraîchir l’affichage (au plus 1 fois par minute, jamais en pleine série) */
+  var modeAt = Date.now(), modeBusy = false;
+  function modeCheck() {
+    if (!token || previewMode || modeBusy || R || Date.now() - modeAt < 60000) return;
+    modeBusy = true; modeAt = Date.now();
+    rpc("student_mode", { p_token: token }).then(function (m) { if (m && !R && (m.mode === "home") !== !!S.home) location.reload(); })
+      .catch(function () {}).then(function () { modeBusy = false; });
+  }
+  function homeWelcome(sid) {
+    try { if (localStorage.getItem("zoo_maison_vu_" + sid)) return; localStorage.setItem("zoo_maison_vu_" + sid, "1"); } catch (e) {}
+    var t1 = "Bienvenue ! Entraîne-toi à la maison pour devenir encore plus fort en classe !", t2 = "Ici, tu t’entraînes. En classe, tu pourras gagner tes pièces et tes récompenses.";
+    var ov = el("div", "home-welcome"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Mode Maison");
+    var card = el("div", "home-welcome-card"), face = el("div", "hw-face", "🦉"); face.setAttribute("aria-hidden", "true"); card.appendChild(face);
+    card.appendChild(el("h2", "", "🏠 Mode Maison")); card.appendChild(el("p", "", t1)); card.appendChild(el("p", "", t2));
+    var say = el("button", "secondary", "🔊 Écouter"); say.type = "button"; say.addEventListener("click", function () { V.speak(t1 + " " + t2); });
+    var go = el("button", "primary big-btn go-next", "C’est parti !"); go.type = "button";
+    go.addEventListener("click", function () { V.stop(); if (ov.parentNode) ov.parentNode.removeChild(ov); });
+    var row = el("div", "row"); row.appendChild(say); row.appendChild(go); card.appendChild(row); ov.appendChild(card); document.body.appendChild(ov);
+  }
   function claimGifts(force) {
+    modeCheck(); if (S.home) return;   /* à la maison, les cadeaux attendent le retour en classe */
     if (!token || giftsBusy || claiming || (!force && Date.now() - giftsAt < 10000)) return;
     giftsBusy = true; giftsAt = Date.now();
     rpc("student_get_progress_v2", { p_token: token }).then(function (r) { return rpc("student_claim_coins", { p_token: token, p_version: r.version }); })
@@ -864,6 +891,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         R.calcs.forEach(function (x) { S.calcs[x] = (S.calcs[x] || 0) + 1; });
       }
       var after = (S.levels[key] || {}).ok || 0;
+      if (res.inserted && !res.reconciled && !!res.home !== !!S.home) {   /* le mode a changé pendant la série : on revérifie au prochain écran (la page se recharge) */
+        modeAt = 0; if (res.home) { S.noReward = true; document.body.classList.add("no-reward"); }   /* série rangée à la maison : ni pièce ni roue dès maintenant */
+      }
       if (!S.noReward && res.success && res.shared && res.coins) claimCoins();
       renderPanels();
       function bilan() {
@@ -877,6 +907,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         card.appendChild(el("p", "", score));
         var inf = el("p", "msg " + (res.success ? "good" : ""));
         if (!res.success) inf.textContent = after >= 2 ? "Presque ! Cette étape est déjà maîtrisée, tu peux passer à la suite." : "Continue, tu progresses ! Tu peux refaire cette série.";
+        else if (S.home) inf.textContent = "🏠 Bravo ! Bel entraînement à la maison.";
         else if (S.noReward || res.coins === null) inf.textContent = "🎉 Réussi !";
         else if (!res.coins) inf.textContent = "🎉 Réussi ! Ta pièce du jour est déjà gagnée, bravo !";
         else if (res.shared) inf.textContent = "🎉 Réussi ! +" + res.coins + " pièce" + (res.coins > 1 ? "s" : "") + " d’or";
