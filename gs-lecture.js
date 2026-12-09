@@ -140,6 +140,11 @@
       if (R !== run) return;
       if (opened) { diagnosticQuestion(true); return; }
       opened = true; d.chests++;
+      if (C.home) {   /* Mode Maison : un encouragement, pas de pièce */
+        C.save(); C.sfxGood();
+        icon.textContent = "🌟"; msg.textContent = C.homeCheer(); action.textContent = "Continuer";
+        return;
+      }
       C.data.coins[run.sid] = (C.data.coins[run.sid] || 0) + 1;
       C.save(); C.renderPanels(); C.sfxGood();
       icon.textContent = "🪙"; msg.textContent = "Tu as gagné 1 pièce d’or !"; action.textContent = "Continuer";

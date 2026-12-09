@@ -7,6 +7,14 @@
     me: { id: "s-moi", nickname: "Moi", progress: { coins: 13, credits: 20, results: /lirecartes/.test(location.search) ? [{id:"r1",sid:"s-moi",sound:"voy",k:"s",mclm:60,ts:1,src:"eval"},{id:"r2",sid:"s-moi",sound:"l",k:"s",mclm:60,ts:2,src:"eval"},{id:"r3",sid:"s-moi",sound:"l",k:"m",mclm:60,ts:3,src:"train"},{id:"r4",sid:"s-moi",sound:"l",k:"t",mclm:60,ts:4,src:"train"},{id:"r5",sid:"s-moi",sound:"f",k:"s",mclm:60,ts:5,src:"train"}].concat(/fraude=1/.test(location.search) ? [{id:"r6",sid:"s-moi",sound:"f",k:"s",mclm:999,ts:6,src:"eval"}] : []) : (/entrainements=1/.test(location.search) ? [{id:"t1",sid:"s-moi",sound:"voy",k:"s",mclm:60,ts:1,src:"train"},{id:"t2",sid:"s-moi",sound:"voy",k:"m",mclm:60,ts:2,src:"train"},{id:"t3",sid:"s-moi",sound:"voy",k:"t",mclm:60,ts:3,src:"train"}].concat(/[?&]eval=(\w+)/.test(location.search) ? [{id:"e1",sid:"s-moi",sound:RegExp.$1,k:"s",mclm:60,ts:4,src:"eval"}] : []) : []), hi: {}, avatar: "🦊", vouchers: [{ id: "v1", sid: "s-moi", label: "Image surprise", icon: "🖼️", price: 5, done: false }, { id: "v2", sid: "s-moi", label: "Crayon magique", icon: "✏️", price: 8, done: false }] }, given: [] },
     others: [{ id: "s-lea", nickname: "Léa", avatar: "🐼", hi: { memory: { best: 14, bts: 1 }, catch: { best: 9, bts: 1 } } }]
   };
+  srv.mode = /[?&]maison=1/.test(location.search) ? "home" : /[?&]maison=0/.test(location.search) ? "class" : "legacy";
+  /* le faux serveur repart de zéro à chaque chargement : sessionStorage « zoo_faux_serveur » garde l’officiel, l’entraînement et le mode
+     d’un rechargement à l’autre (seulement avec ?maison=…, pour essayer le changement de mode) */
+  if (/[?&]maison=/.test(location.search)) {
+    try { var kept = JSON.parse(sessionStorage.getItem("zoo_faux_serveur") || "null"); if (kept) { srv.me.progress = kept.progress; srv.me.practice = kept.practice; srv.version = kept.version; srv.mode = kept.mode; } } catch (e) {}
+    var keep = function () { try { sessionStorage.setItem("zoo_faux_serveur", JSON.stringify({ progress: srv.me.progress, practice: srv.me.practice || null, version: srv.version, mode: srv.mode })); } catch (e) {} };
+    setInterval(keep, 100); window.addEventListener("pagehide", keep); window.addEventListener("beforeunload", keep);
+  }
   /* ?remed=tiles|phono|listen|write|compr : exercice donné par l’enseignant (remédiation), sur les voyelles et m (ou « b / d » pour les tuiles) */
   function remedOpt() {
     var m = /[?&]remed=(\w+)/.exec(location.search), o = {};
@@ -45,7 +53,15 @@
   }
   var api = {
     lab_my_access: function () { return { allowed: /[?&]labo=1/.test(location.search), role: "student" }; },
-    student_get_progress_v2: function () { return { progress: JSON.parse(JSON.stringify(srv.me.progress)), version: srv.version }; },
+    /* Mode Maison (?maison=1, ou window.__srv.mode = "home" | "class" | "legacy" en cours de route) : mêmes règles que
+       student_get_progress_v2 / student_save_progress_v2 / student_mode de la migration 20261216 */
+    student_mode: function () { return { mode: srv.mode, why: srv.mode === "home" ? "hours" : srv.mode === "class" ? "ok" : "none" }; },
+    student_get_progress_v2: function () {
+      var r = { progress: JSON.parse(JSON.stringify(srv.me.progress)), version: srv.version, mode: srv.mode, why: srv.mode === "home" ? "hours" : "ok" };
+      srv.loaded = srv.mode;
+      if (srv.mode === "home") { r.practice = srv.me.practice ? JSON.parse(JSON.stringify(srv.me.practice)) : null; r.practice_at = null; }
+      return r;
+    },
     /* ?imagiers=3 : trois imagiers de 6 mots dans le catalogue (images absentes) ; ?vocabordre=3,1 : progression du vocabulaire de l'enseignant */
     get_vocabulary_corpora: function () { var n = Number((/[?&]imagiers=(\d+)/.exec(location.search) || [])[1]) || 0, out = []; for (var i = 1; i <= n; i++) out.push({ id: FAKE_CORPUS(i), title: "Imagier " + i, revision: 0, words: ["chat", "chien", "vache", "lapin", "poule", "cheval"].map(function (w) { return w + " " + i; }) }); return out; },
     student_vocabulary_queue: function () { return []; },
@@ -67,6 +83,13 @@
     },
     student_here: function () { srv.here = (srv.here || 0) + 1; return null; },   /* présence (03/12/2026) */
     student_save_progress_v2: function (a) {
+      if (srv.mode === "home") {
+        if (a.p_version !== srv.version) throw { message: "SYNC_CONFLICT" };
+        var pr = JSON.parse(JSON.stringify(a.p_progress));
+        ["coins", "credits", "wheels", "vouchers", "arcadeUnlocked", "avatarStyle", "hi", "playLog", "evos"].forEach(function (k) { delete pr[k]; });
+        srv.me.practice = pr; srv.loaded = "home"; return ++srv.version;
+      }
+      if (srv.mode === "class" && srv.loaded === "home") throw { message: "SYNC_CONFLICT" };
       if (a.p_version !== srv.version) throw { message: "SYNC_CONFLICT" };
       srv.me.progress = JSON.parse(JSON.stringify(a.p_progress)); return ++srv.version;
     },

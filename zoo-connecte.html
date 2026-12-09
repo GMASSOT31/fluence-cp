@@ -291,6 +291,16 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .bottom-nav { display: none; }
   .bottom-nav .bn-me, .me-menu { display: none; }
   body.no-reward .needs-reward { display: none !important; }
+  /* Mode Maison : pastille discrète ; « Jouer » reste (jeux déjà débloqués), la boutique et les pièces sont cachées */
+  body.no-reward.home-games .needs-reward[data-go="jeux"] { display: flex !important; }
+  .home-badge { align-self: center; margin: 0 8px; padding: 6px 12px; border-radius: 999px; background: #fff4c7; color: #5a4300; font: 600 .9rem/1.1 Fredoka, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 6px #0003; }
+  .home-badge[hidden] { display: none; }
+  .home-welcome { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9990; background: #15102bcc; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .home-welcome-card { max-width: 460px; background: #fff; color: #242044; border-radius: 22px; padding: 22px 22px 18px; text-align: center; box-shadow: 0 12px 40px #0006; }
+  .home-welcome-card h2 { margin: 4px 0 10px; font-family: Fredoka, system-ui, sans-serif; }
+  .home-welcome-card p { margin: 8px 0; font-size: 1.12rem; line-height: 1.45; }
+  .home-welcome-card .row { justify-content: center; margin-top: 14px; }
+  .hw-face { font-size: 3.6rem; line-height: 1; }
   .login-card { max-width: 440px; margin: 28px auto; }
   .bad-msg { color: var(--bad); font-weight: 600; min-height: 1.4em; margin: 0 0 10px; }
   .link { background: none; border: 0; color: var(--focus); text-decoration: underline; padding: 8px 4px; font-size: 1rem; }
@@ -1351,7 +1361,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 .gallery-pill, .arcade-price { display: inline-flex; align-items: center; gap: 4px; border-radius: 20px; font-weight: 800; }
 .gallery-pill { padding: 5px 8px; border: 1px solid #c4cfae; background: #fffaf0; font-size: .88rem; }
 .gallery-back { border: 0; border-radius: 50%; height: 44px; width: 44px; background: #e5ebd6; color: #164735; font-size: 1.45rem; }
-.gallery-title { text-align: center; color: inherit; font: 700 clamp(1.75rem, 6vw, 2.75rem)/1.1 Fredoka, system-ui, sans-serif; margin: 18px 0; }
+.gallery-title { text-align: center; color: inherit; font: 700 max(1.75rem, min(6vw, 2.75rem))/1.1 Fredoka, system-ui, sans-serif; margin: 18px 0; }
 .gallery-hint { text-align: center; margin: 0 0 12px; font-size: .88rem; }
 .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .arcade-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; border: 1px solid #e1d6bd; padding: 0 0 9px; border-radius: 15px; overflow: hidden; background: #fffaf0; color: #164735; font: inherit; text-align: center; min-width: 0; box-shadow: none; }
@@ -1386,6 +1396,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       </div>
       <div class="zoo-hero-art" aria-hidden="true"><span class="zoo-star zoo-star-one">✦</span><span class="zoo-mascot zoo-bee">🐝</span><span class="zoo-mascot zoo-llama">🦙</span><span class="zoo-mascot zoo-owl">🦉</span><span class="zoo-star zoo-star-two">✧</span><span class="zoo-pad">✚ <span>● ●</span></span></div>
     </div>
+    <div class="home-badge" id="home-badge" hidden role="status"><span aria-hidden="true">🏠</span> Mode Maison</div>
     <div class="zoo-top-stats needs-reward" id="zoo-top-stats" hidden aria-label="Mes récompenses et mon niveau">
       <div class="zoo-top-stat zoo-top-gold"><span class="gold-coin" aria-hidden="true"></span><strong id="top-coins">0</strong><small>Pièces</small></div>
       <div class="zoo-top-stat"><span aria-hidden="true">🎮</span><strong id="top-games">0</strong><small>Parties</small></div>
@@ -1886,7 +1897,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="exo-data.js?v=15"></script>
 <script src="inferences.js?v=2"></script>
 <script src="gs-data.js?v=8"></script>
-<script src="gs-lecture.js?v=9"></script>
+<script src="gs-lecture.js?v=10"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
@@ -2337,6 +2348,71 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     });
   }
   var cloudBusy = false, cloudDirty = false, cloudTimer = null, cloudStudentId = null, cloudClassId = null, cloudVersion = 0, cloudConflict = false, cloudStatusNode = null;
+  /* Mode Maison (docs/mode-maison/) : le serveur décide du mode à chaque chargement et à chaque sauvegarde.
+     À la maison, HOME = { off: résultats officiels, reward: réglage de l’enseignant, hi: scores des jeux à la maison, log: parties du jour } ;
+     l’élève travaille sur « officiel + entraînement », rien d’officiel ne change, ni pièces, ni roue, ni boutique. */
+  var HOME = null, cloudLoadedMode = "legacy", modeChecked = 0, modeChecking = false;
+  function homeObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+  /* Réunit une valeur officielle et une valeur d’entraînement : jamais moins que l’officiel
+     (nombres : le plus grand ; vrai / faux : vrai si l’un des deux ; objets : clé par clé ; listes : réunion ; sinon l’officiel). */
+  function homeUp(o, p) {
+    if (p === undefined || p === null) return o;
+    if (o === undefined || o === null) return p;
+    if (typeof o === "number" && typeof p === "number") return Math.max(o, p);
+    if (typeof o === "boolean" && typeof p === "boolean") return o || p;
+    if (homeObj(o) && homeObj(p)) {
+      var out = {}, k;
+      for (k in o) if (Object.prototype.hasOwnProperty.call(o, k)) out[k] = homeUp(o[k], p[k]);
+      for (k in p) if (Object.prototype.hasOwnProperty.call(p, k) && !Object.prototype.hasOwnProperty.call(o, k)) out[k] = p[k];
+      return out;
+    }
+    if (Array.isArray(o) && Array.isArray(p)) {
+      var num = function (a) { return a.every(function (x) { return typeof x === "number"; }); };
+      if (o.length === p.length && num(o) && num(p)) return o.map(function (x, i) { return Math.max(x, p[i]); });
+      var seen = {}, key = function (x) { return homeObj(x) ? (x.id === undefined ? null : "i:" + x.id) : (typeof x === "string" ? "s:" + x : null); };
+      o.forEach(function (x) { var q = key(x); if (q) seen[q] = 1; });
+      return o.concat(p.filter(function (x) { var q = key(x); return q && !seen[q]; }));
+    }
+    return o;
+  }
+  var HOME_KEYS = ["readOnce", "phonemeStarted", "phonemePlan", "pathPlan", "loopx", "listen", "dictee", "phono", "decomp", "infer", "xact", "gs", "compr", "stats"];
+  function homeMerge(off, pra) {
+    var out = {}, k;
+    for (k in off) if (Object.prototype.hasOwnProperty.call(off, k)) out[k] = off[k];
+    if (!homeObj(pra)) return out;
+    HOME_KEYS.forEach(function (key) { out[key] = homeUp(off[key], pra[key]); });
+    /* lectures faites à la maison : ajoutées, marquées « home » (elles ne valent jamais une médaille) */
+    var ids = {}, res = Array.isArray(off.results) ? off.results.slice() : [];
+    res.forEach(function (r) { if (r && r.id !== undefined) ids[r.id] = 1; });
+    (Array.isArray(pra.results) ? pra.results : []).slice(-400).forEach(function (r) {
+      if (!homeObj(r) || r.id === undefined || ids[r.id]) return;
+      var c = {}, j; for (j in r) c[j] = r[j]; c.home = 1; ids[r.id] = 1; res.push(c);
+    });
+    out.results = res;
+    /* exercice donné par l’enseignant : l’avancement suit l’attribution la plus récente ; le vocabulaire se réunit */
+    var ro = homeObj(off.remed) ? off.remed : null, rp = homeObj(pra.remed) ? pra.remed : null;
+    if (ro && rp) {
+      var newer = (Number(rp.ts) || 0) > (Number(ro.ts) || 0) ? rp : ro, same = (Number(rp.ts) || 0) === (Number(ro.ts) || 0), m = homeUp(ro, rp);
+      if (!same) ["ts", "done", "ok", "tries"].forEach(function (key) { m[key] = newer[key]; });
+      out.remed = m;
+    } else if (rp) out.remed = rp;
+    if (typeof pra.selSound === "string") out.selSound = pra.selSound;
+    if (typeof pra.selKind === "string") out.selKind = pra.selKind;
+    if (typeof pra.avatar === "string" && typeof off.avatar !== "string") out.avatar = pra.avatar;
+    return out;
+  }
+  /* Le mode a-t-il changé depuis le chargement ? (une session dure 7 jours : la tablette de l’école rouverte le soir, ou l’inverse)
+     On ne demande qu’à l’accueil, jamais pendant un exercice ; si le mode a changé, la page se recharge sans message. */
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && ses.role === "student" && !$("v-home").hidden) modeCheck(); });
+  async function modeCheck(force) {
+    if (!cloudToken || !cloudStudentId || window.ZOO_DEMO || cloudConflict || modeChecking || (!force && Date.now() - modeChecked < 60000)) return;
+    modeChecking = true; modeChecked = Date.now();
+    try {
+      var r = await cloudClient.rpc("student_mode", { p_token: cloudToken });
+      var m = !r.error && r.data && r.data.mode;
+      if (m && (m === "home") !== (cloudLoadedMode === "home")) { await cloudSettle(); location.reload(); }
+    } catch (e) {} finally { modeChecking = false; }
+  }
   /* Records de la classe, calculés par le serveur (student_get_class_records) */
   var classRecords = {}, classSize = 1, classRecordsRefreshing = false, classRecordsChecked = 0;
   function cloudStatus(label){if(window.ZOO_DEMO)label=label.replace("Sauvegardé","Simulé dans la démo").replace("Sauvegarde en attente","Simulation en cours");if(cloudStatusNode){cloudStatusNode.firstChild.textContent=label+" · "+(cloudStatusNode.dataset.nickname||"");cloudStatusNode.classList.toggle("cs-ok",/^☁️/.test(label));}}
@@ -2452,7 +2528,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       avatarStyle:(studentById(sid)||{}).avatarStyle||null,
       arcadeUnlocked:arcadeUnlocks(sid),
       selSound:data.sel.sound||null, selKind:data.sel.kind||"s",
-      shop:data.shop, maxPlays:data.maxPlays, reward:data.reward, sfx:data.sfx,
+      shop:data.shop, maxPlays:data.maxPlays, reward:HOME?HOME.reward:data.reward, sfx:data.sfx,
+      homeHi:HOME?HOME.hi:undefined, homeLog:HOME?HOME.log:undefined,
       liveAge:LIVE_AT?Math.max(0,Date.now()-LIVE_AT):null,
       /* écran en cours, pour « Sur le Zoo » de Ma classe (07/12/2026) */
       liveAct:LIVE_VIEW||null };
@@ -2487,10 +2564,20 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
   }
   function showSyncConflict(snapshot) {
-    if(document.getElementById("sync-warning"))return;
+    if(cloudConflict||document.getElementById("sync-warning"))return;
     cloudConflict=true;cloudDirty=false;
-    cloudStatus("⚠️ Synchronisation interrompue");
     clearTimeout(cloudTimer);
+    /* Mode Maison : la sauvegarde est refusée quand le mode a changé depuis le chargement (retour en classe).
+       Ce n’est pas un autre appareil : on recharge la progression officielle, sans message. */
+    if(window.ZOO_DEMO){syncWarning(snapshot);return;}
+    Promise.resolve(cloudClient.rpc("student_mode",{p_token:cloudToken})).then(function(r){
+      var m=r&&!r.error&&r.data&&r.data.mode;
+      if(m&&(m==="home")!==(cloudLoadedMode==="home"))location.reload();else syncWarning(snapshot);
+    },function(){syncWarning(snapshot);});
+  }
+  function syncWarning(snapshot) {
+    if(document.getElementById("sync-warning"))return;
+    cloudStatus("⚠️ Synchronisation interrompue");
     try{sessionStorage.setItem("zoo_conflict_backup",JSON.stringify(snapshot));}catch(ignored){}
     var warning=document.createElement("div");warning.id="sync-warning";warning.style.cssText="position:fixed;top: 0; right: 0; bottom: 0; left: 0;background:#15102bcb;z-index:100000;display:grid;place-items:center;padding:20px";
     warning.innerHTML='<div style="max-width:460px;background:white;color:#242044;border-radius:20px;padding:28px;font:16px system-ui;line-height:1.5"><h2>⚠️ Progression modifiée ailleurs</h2><p>Ton Zoo a été enregistré depuis un autre appareil. Pour ne pas écraser tes résultats, la sauvegarde est arrêtée.</p><p>Recharge les données récentes pour continuer. Les changements de cet onglet non enregistrés risquent de ne pas apparaître.</p><button id="sync-reload" style="padding:13px 18px;border:0;border-radius:10px;background:#7046ce;color:white;font-weight:bold;cursor:pointer">Recharger mon Zoo</button></div>';
@@ -2522,7 +2609,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Cadeau du maître(sse) : pièces en attente sur le serveur, récupérées ici sans conflit de sauvegarde */
   var giftsChecking = false, giftsChecked = 0;
   async function claimGifts(force) {
-    if(!cloudToken||!cloudStudentId||cloudConflict||giftsChecking||arcadePurchase||(!force&&Date.now()-giftsChecked<10000))return;
+    if(HOME||!cloudToken||!cloudStudentId||cloudConflict||giftsChecking||arcadePurchase||(!force&&Date.now()-giftsChecked<10000))return;
     giftsChecking=true;giftsChecked=Date.now();
     try{
       if(!(await cloudSettle()))return;
@@ -2757,7 +2844,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function best(sid, sound, kind) {
     var m = null;
     data.results.forEach(function (r) {
-      if (r.sid === sid && r.sound === sound && r.k === kind && r.src !== "train" && !r.void && (m === null || r.mclm > m)) m = r.mclm;
+      if (r.sid === sid && r.sound === sound && r.k === kind && r.src !== "train" && !r.void && !(HOME && !HOME.off.has(r)) && (m === null || r.mclm > m)) m = r.mclm;
     });
     return m;
   }
@@ -2910,11 +2997,47 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     document.body.classList.remove("mode-login", "mode-student", "mode-teacher");
     document.body.classList.add("mode-" + (r === "none" ? "login" : r));
     document.body.classList.toggle("no-reward", !data.reward);
+    document.body.classList.toggle("mode-home", !!HOME);
+    document.body.classList.toggle("home-games", homeGames());
+    $("home-badge").hidden = !(HOME && r === "student");
     $("nav").hidden = r !== "teacher";
     var st = r === "student";
     $("panel-left").hidden = !st; $("panel-right").hidden = !st; $("bottom-nav").hidden = !st;
     $("btn-back-teacher").hidden = !(st && ses.viaTeacher);
     $("zoo-top-stats").hidden = !st;
+  }
+  /* Mode Maison : les jeux déjà débloqués restent ouverts (si l’enseignant n’a pas coupé les récompenses), sans parties ni pièces */
+  function homeGames() { return !!(HOME && HOME.reward); }
+  function homePlaysToday() { var today = new Date().toDateString(); return HOME.log.filter(function (t) { return new Date(t).toDateString() === today; }).length; }
+  function homeLimit() { return data.maxPlays > 0 && homePlaysToday() >= data.maxPlays; }
+  var HOME_CHEERS = ["Bravo ! Tu progresses !", "Quel champion !", "Tu seras prêt pour la classe !", "Ton animal est fier de toi !", "Bravo ! Continue comme ça !"];
+  /* Les consignes des jeux parlent de pièces d’or : à la maison, on parle seulement de réussir */
+  function homeText(t) {
+    if (!HOME) return t;
+    return String(t).replace(/ pour gagner (une|la) pièce d’or/g, " pour réussir").replace(/ Tu (gagnes|as gagné) une pièce d’or !/g, "")
+      .replace(/\(pièce d’or à (\d+)\)/g, "(objectif : $1)").replace(/ donnent une pièce d’or/g, " pour réussir").replace(/Ta pièce d’or est déjà gagnée !/g, "Tu as déjà réussi !");
+  }
+  function homeGameMsg() {
+    var node = $("game-msg");
+    if (!HOME || !node || !window.MutationObserver) return;
+    new MutationObserver(function () { var t = node.textContent, h = homeText(t); if (h !== t) node.textContent = h; }).observe(node, { childList: true, characterData: true, subtree: true });
+  }
+  function homeCheer() { return HOME_CHEERS[Math.floor(Math.random() * HOME_CHEERS.length)]; }
+  /* Première venue à la maison sur cet appareil : un animal explique, une seule fois */
+  function homeWelcome(sid) {
+    try { if (localStorage.getItem("zoo_maison_vu_" + sid)) return; localStorage.setItem("zoo_maison_vu_" + sid, "1"); } catch (e) {}
+    var t1 = "Bienvenue ! Entraîne-toi à la maison pour devenir encore plus fort en classe !", t2 = "Ici, tu t’entraînes. En classe, tu pourras gagner tes pièces et tes récompenses.";
+    var ov = el("div", "home-welcome"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Mode Maison");
+    var card = el("div", "home-welcome-card");
+    var face = el("div", "hw-face", "🦉"); face.setAttribute("aria-hidden", "true"); card.appendChild(face);
+    card.appendChild(el("h2", "", "🏠 Mode Maison"));
+    card.appendChild(el("p", "", t1)); card.appendChild(el("p", "", t2));
+    var say = el("button", "secondary", "🔊 Écouter"); say.type = "button";
+    say.addEventListener("click", function () { listenSpeak(t1 + " " + t2, null, true); });
+    var go = el("button", "primary big-btn go-next", "C’est parti !"); go.type = "button";
+    go.addEventListener("click", function () { listenStopVoice(); ov.parentNode.removeChild(ov); });
+    var row = el("div", "row"); row.appendChild(say); row.appendChild(go); card.appendChild(row);
+    ov.appendChild(card); document.body.appendChild(ov);
   }
   function enterStudent(sid, viaTeacher, keepSel) {
     ses.role = "student"; ses.sid = sid; ses.viaTeacher = !!viaTeacher; ses.unlocked = !!viaTeacher; ses.mode = "live"; ses.goal = "train";
@@ -3206,8 +3329,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       va.appendChild(el("small", "", "Pour ma médaille 🏅"));
       va.addEventListener("click", function () { LR.goal = "eval"; renderSetup(); });
       /* le choix conseillé est en vert : s'entraîner s'il reste une étape à travailler, sinon valider avec l'enseignant */
-      (!nextStep(sid) && evalWaiting(sid) ? va : tr).classList.add("suggested");
-      row.appendChild(tr); row.appendChild(va); lm.appendChild(row);
+      (!HOME && !nextStep(sid) && evalWaiting(sid) ? va : tr).classList.add("suggested");
+      row.appendChild(tr); if (!HOME) row.appendChild(va); lm.appendChild(row);
       return;
     }
     var goal = LR.goal, list = lireSounds(sid, goal);
@@ -3956,6 +4079,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Scène d’évolution, avant la roue : l’œuf éclot ou l’animal grandit (certification, ou son réussi dans ÉCOUTER).
      o = { ch, from: {got,total}, to: {got,total}, listen, sid, zoo: "cartes" | "reconnues" } ; next() = suite (roue…) */
   function showEvolution(o, next) {
+    if (HOME) { toast("🏠 " + homeCheer()); if (next) next(); return; }
     var old = document.querySelector(".evo"); if (old) old.parentNode.removeChild(old);
     var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     var poss = petPoss(o.ch.nom), hatch = o.from.got === 0, full = !o.listen && o.to.total > 0 && o.to.got >= o.to.total;
@@ -4028,12 +4152,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   ];
   function gameInfo(id) { return GAMES.filter(function (g) { return g.id === id; })[0] || GAMES[0]; }
   function gameName(id) { return gameInfo(id).name; }
-  function hiOf(sid, id) { return (data.hi[sid] && data.hi[sid][id]) || { best: null, last: null, n: 0 }; }
+  /* À la maison, les scores sont gardés à part (HOME.hi) : les records officiels et ceux de la classe ne bougent pas */
+  function hiOf(sid, id) { var all = HOME ? HOME.hi : data.hi[sid]; return (all && all[id] && typeof all[id] === "object" && all[id]) || { best: null, last: null, n: 0 }; }
   /* Un record par élève et par jeu : plus petit est meilleur (coups, secondes), sinon plus grand */
   function recordScore(sid, id, value) {
-    var g = gameInfo(id);
-    if (!data.hi[sid]) data.hi[sid] = {};
-    var h = data.hi[sid][id] || (data.hi[sid][id] = { best: null, last: null, n: 0 });
+    var g = gameInfo(id), all = HOME ? HOME.hi : (data.hi[sid] || (data.hi[sid] = {}));
+    var h = all[id] && typeof all[id] === "object" ? all[id] : (all[id] = { best: null, last: null, n: 0 });
+    if (typeof h.best !== "number") h.best = null;
     var prev = h.best;
     var valid = g.mode === "min" ? true : value > 0;
     var better = prev === null ? valid : (g.mode === "min" ? value < prev : value > prev);
@@ -4085,6 +4210,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function finishScore(sid, area, id, value, extra) {
     var obj = !!G.objCoin;
     statDay(sid, 4);
+    if (HOME) {   /* à la maison : score pour le plaisir, ni pièce ni record officiel, rien n’est envoyé */
+      var rh = recordScore(sid, id, value);
+      showScoreResult(sid, area, id, value, { record: rh.record, first: rh.first, prev: rh.prev, abs: false, gain: 0, prevAbs: null, obj: false, home: true }, extra);
+      return;
+    }
     if (cloudMode) { finishScoreCloud(sid, area, id, value, obj, extra); return; }
     var g = gameInfo(id), prevAbs = absRecord(id);
     var res = recordScore(sid, id, value);
@@ -4120,11 +4250,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var ov = el("div", "game-result"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     var card = el("div", "game-result-card");
     card.appendChild(el("h2", "gr-title", gameName(id)));
-    card.appendChild(el("p", "gr-msg", $("game-msg").textContent));
+    card.appendChild(el("p", "gr-msg", homeText($("game-msg").textContent)));
     card.appendChild(content);
     if (extra) card.appendChild(extra);
     var acts = el("div", "gr-actions");
-    if (data.reward && credits(sid) > 0 && !limitReached(sid)) {
+    if (HOME ? (homeGames() && !homeLimit()) : (data.reward && credits(sid) > 0 && !limitReached(sid))) {
       var again = el("button", "primary go-next", "🔁 Rejouer"); again.type = "button";
       again.addEventListener("click", function () { closeGameResult(); playGame(id, sid); });
       acts.appendChild(again);
@@ -4143,7 +4273,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (res.record) {
       var gain = res.gain;
       var box = el("div", "record-banner" + (abs ? " absolute" : ""));
-      box.appendChild(el("div", "rb-title", abs ? "Record absolu !" : (res.first ? "Premier score !" : "Nouveau record !")));
+      box.appendChild(el("div", "rb-title", abs ? "Record absolu !" : (res.first ? "Premier score !" : (res.home ? "Nouveau record à la maison !" : "Nouveau record !"))));
       box.appendChild(el("div", "rb-value", g.fmt(value)));
       box.appendChild(el("div", "rb-prev", abs
         ? (prevAbs.sid === sid ? "Tu améliores ton propre record absolu : " + g.fmt(prevAbs.value) : "Tu prends le record de " + holderName(prevAbs) + " : " + g.fmt(prevAbs.value))
@@ -4163,7 +4293,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     } else {
       var h = hiOf(sid, id);
       var wrapR = el("div");
-      wrapR.appendChild(el("p", "score-line", "Ton score : " + g.fmt(value) + ". Ton record : " + (h.best !== null ? g.fmt(h.best) : "à établir") + "."));
+      wrapR.appendChild(el("p", "score-line", "Ton score : " + g.fmt(value) + ". Ton record" + (res.home ? " à la maison" : "") + " : " + (h.best !== null ? g.fmt(h.best) : "à établir") + "."));
       if (res.obj) { var gl2 = el("div", "rb-coins"); gl2.appendChild(coinEl()); gl2.appendChild(document.createTextNode(" +1 pièce d’or : objectif réussi")); wrapR.appendChild(gl2); }
       gameResultOverlay(sid, id, wrapR, extra);
     }
@@ -5621,7 +5751,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var ov = el("div", "game-result"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     var card = el("div", "game-result-card");
     card.appendChild(el("h2", "gr-title", ok ? "Bravo ! 👏" : "Presque !"));
-    card.appendChild(el("p", "gr-msg", $("game-msg").textContent));
+    card.appendChild(el("p", "gr-msg", homeText($("game-msg").textContent)));
     if (memo) card.appendChild(memo);
     var acts = el("div", "gr-actions row");
     card.appendChild(acts);
@@ -6536,7 +6666,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function dayGet(sid) { try { var o = JSON.parse(localStorage.getItem("zoo_day_" + sid) || "{}"); return o && o.d === dayKey() ? o : { d: dayKey() }; } catch (e) { return { d: dayKey() }; } }
   function dayMark(sid, k) { if (previewMode) return; try { var o = dayGet(sid); o[k] = 1; localStorage.setItem("zoo_day_" + sid, JSON.stringify(o)); } catch (e) {} }
   function recordingsToListen(sid) {
-    if (!recCount(sid)) return null;
+    if (HOME || !recCount(sid)) return null;
     var b = el("button", "secondary", "🎧 Mon maître ou ma maîtresse écoute"); b.type = "button";
     b.addEventListener("click", function () { ses.ear = false; RV.id = null; show("ecoute"); });
     return b;
@@ -6544,6 +6674,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 
   function renderHome() {
     if (cloudToken) {
+      modeCheck();
       claimGifts();
       refreshPhonemeOrder(false).then(function (changed) { if (changed && !$("v-home").hidden) renderHome(); });
     }
@@ -6762,13 +6893,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var unlocked = arcadeUnlocked(sid, g.id), price = gamePrice(data.shop.gamePrice);
     var pending = arcadePurchase && arcadePurchase.sid === sid && arcadePurchase.id === g.id;
     var b = el("button", "arcade-tile"); b.type = "button"; b.dataset.game = g.id;
-    b.disabled = !data.reward || !!pending || (unlocked && (lim || cr <= 0));
+    b.disabled = HOME ? !(homeGames() && unlocked && !lim) : (!data.reward || !!pending || (unlocked && (lim || cr <= 0)));
     var poster = document.createElement("img");
     poster.src = "img/arcade/" + g.id + ".jpg"; poster.alt = ""; poster.width = 480; poster.height = 360;
     b.appendChild(poster);
     b.appendChild(el("span", "arcade-name", g.name));
     if (pending) b.appendChild(el("span", "arcade-action", "Sauvegarde…"));
-    else if (unlocked) b.appendChild(el("span", "arcade-action", lim ? "Reviens demain" : cr ? "Jouer" : "Il te faut une partie"));
+    else if (unlocked) b.appendChild(el("span", "arcade-action", lim ? "Reviens demain" : cr || HOME ? "Jouer" : "Il te faut une partie"));
+    else if (HOME) b.appendChild(el("span", "arcade-price", "🔒 En classe"));
     else {
       var lock = el("span", "arcade-price", "🔒 ");
       lock.appendChild(coinEl()); lock.appendChild(document.createTextNode(" " + price));
@@ -6796,12 +6928,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!document.documentElement.classList.contains("embed")) top.appendChild(back);
     var balances = el("div", "gallery-balances"), wallet = el("span", "gallery-pill");
     wallet.appendChild(coinEl()); wallet.appendChild(document.createTextNode(" " + nb(coins(sid), "pièce", "pièces")));
-    balances.appendChild(wallet);
-    var cr = credits(sid), lim = limitReached(sid);
-    balances.appendChild(el("span", "gallery-pill", "🎮 " + nb(cr, "partie", "parties")));
+    var cr = credits(sid), lim = HOME ? homeLimit() : limitReached(sid);
+    if (HOME) balances.appendChild(el("span", "gallery-pill", "🏠 Mode Maison"));
+    else { balances.appendChild(wallet); balances.appendChild(el("span", "gallery-pill", "🎮 " + nb(cr, "partie", "parties"))); }
     top.appendChild(balances); room.appendChild(top);
     room.appendChild(el("h2", "gallery-title", "Salle de jeux"));
-    if (lim || !cr) room.appendChild(el("p", "gallery-hint", lim ? "Reviens demain pour jouer." : "Gagne une partie dans ta mission ou va à la boutique."));
+    if (HOME) room.appendChild(el("p", "gallery-hint", lim ? "Reviens demain pour jouer." : "Ici, tu joues pour le plaisir. Tes pièces et tes records t’attendent en classe."));
+    else if (lim || !cr) room.appendChild(el("p", "gallery-hint", lim ? "Reviens demain pour jouer." : "Gagne une partie dans ta mission ou va à la boutique."));
     var floor = el("div", "gallery-grid");
     ["safari", "tiles", "tiles_e", "memory", "snake", "flap", "order", "simon", "stack"].forEach(function (id) {
       floor.appendChild(arcadeCard(gameInfo(id), sid, cr, lim));
@@ -7244,13 +7377,16 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     } catch (e) {}
   }
   function playGame(gameId, sid) {
-    if (!data.reward || !arcadeUnlocked(sid, gameId) || credits(sid) <= 0 || limitReached(sid)) return;
+    if (HOME ? (!homeGames() || !arcadeUnlocked(sid, gameId) || homeLimit()) : (!data.reward || !arcadeUnlocked(sid, gameId) || credits(sid) <= 0 || limitReached(sid))) return;
     if (cloudMode && (cloudConflict || arcadePurchase || arcadeSaveNeedsRetry())) { toast("Attends que ton Zoo soit sauvegardé."); return; }
-    data.credits[sid] = credits(sid) - 1;
     G.objCoin = false;
     if (G.remed) { G.remed = false; $("game-back").textContent = "Retour aux jeux"; }
-    data.playLog.push({ sid: sid, ts: Date.now() });
-    if (data.playLog.length > 300) data.playLog = data.playLog.slice(-300);
+    if (HOME) { HOME.log.push(Date.now()); if (HOME.log.length > 300) HOME.log = HOME.log.slice(-300); }   /* à la maison : ni partie dépensée, ni compteur officiel */
+    else {
+      data.credits[sid] = credits(sid) - 1;
+      data.playLog.push({ sid: sid, ts: Date.now() });
+      if (data.playLog.length > 300) data.playLog = data.playLog.slice(-300);
+    }
     save();
     gameFullscreen(true);
     show("jeu");
@@ -7490,6 +7626,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function praise() { return PRAISE[Math.floor(Math.random() * PRAISE.length)]; }
   /* une pièce d’or par jeu réussi, une seule fois par partie */
   function winCoin(sid, area) {
+    if (HOME) { area.appendChild(el("div", "coin-win", "🏠 " + homeCheer())); return; }
     G.objCoin = true;
     data.coins[sid] = coins(sid) + COIN_GOAL;
     save();
@@ -8508,6 +8645,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     body.innerHTML = "";
     var sid = ses.sid;
     if (!studentById(sid)) return;
+    if (HOME) { var hb = el("div", "card"); hb.appendChild(el("p", "instruction", "🏠 À la maison, tu t’entraînes. La boutique t’attend en classe !")); body.appendChild(hb); return; }
     takeNote(body);
     var cn = coins(sid);
     var shop = el("div", "shop");
@@ -9556,7 +9694,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   window.ZooGSCtx = function () {
     return { get data() { return data; }, el: el, $: $, save: save, renderPanels: renderPanels, listenSpeak: listenSpeak, listenStopVoice: listenStopVoice,
       diagnosticPop: function () { tone(245, 0, .07, "sine", .15); tone(760, .035, .10, "sine", .07); },
-      sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
+      get home() { return !!HOME; }, homeCheer: homeCheer, sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
       listenFocus: listenFocus, studentById: studentById, statDay: statDay, statExercise: statExercise };
   };
   async function bootCloud(){
@@ -9568,6 +9706,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(profile.error)throw profile.error;
       if(!result.data)throw new Error("Session expirée");
       var st=profile.data, p=result.data.progress||{};
+      /* Mode Maison : on travaille sur « officiel + entraînement » ; les pièces, parties, roues, jeux et records restent ceux de l’officiel */
+      cloudLoadedMode=typeof result.data.mode==="string"?result.data.mode:"legacy";modeChecked=Date.now();
+      var homePra=cloudLoadedMode==="home"?(result.data.practice&&typeof result.data.practice==="object"?result.data.practice:{}):null;
+      if(homePra)p=homeMerge(p,homePra);
       cloudVersion=Number(result.data.version)||0;
       var requests=await Promise.all([
         cloudClient.rpc("student_get_teacher_settings",{p_token:cloudToken}),
@@ -9600,6 +9742,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       p=voy2Fix(p,Number(data.thr.s)||25);
       data.students=[{id:st.student_id,name:st.nickname,avatar:typeof p.avatar==="string"?p.avatar:undefined,avatarStyle:p.avatarStyle,arcadeUnlocked:p.arcadeUnlocked}];
       data.results=Array.isArray(p.results)?cleanFraud(p.results):[];
+      if(homePra)HOME={off:new Set(data.results.filter(function(r){return !r.home;})),reward:true,why:String(result.data.why||""),
+        hi:homePra.homeHi&&typeof homePra.homeHi==="object"&&!Array.isArray(homePra.homeHi)?homePra.homeHi:{},
+        log:(Array.isArray(homePra.homeLog)?homePra.homeLog:[]).filter(function(t){return typeof t==="number"&&Date.now()-t<86400000*2;}).slice(-300)};
       data.coins={[st.student_id]:Number(p.coins)||0};
       data.credits={[st.student_id]:Number(p.credits)||0};
       data.wheels=Array.isArray(p.wheels)?p.wheels:[];
@@ -9633,6 +9778,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(Number.isInteger(p.maxPlays)&&p.maxPlays>=0&&teacherSettings.maxPlays==null)data.maxPlays=p.maxPlays;
       if(typeof p.reward==="boolean"&&teacherSettings.reward==null)data.reward=p.reward;
       if(typeof p.sfx==="boolean"&&teacherSettings.sfx==null)data.sfx=p.sfx;
+      if(HOME){HOME.reward=data.reward;data.reward=false;}   /* à la maison : ni pièces, ni roue, ni boutique (les jeux déjà débloqués restent, voir playGame) */
       data.sel.sid=st.student_id;data.sel.sound=p.selSound||null;
       if(["s","m","t"].includes(p.selKind))data.sel.kind=p.selKind;
       data.phonemeStarted[st.student_id]=p.phonemeStarted||{};
@@ -9641,11 +9787,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.path={};data.pathPlan={};if(p.pathPlan&&typeof p.pathPlan==="object")data.pathPlan[st.student_id]=ZooExo.pathPlanClean(p.pathPlan);
       applyPhonemeOrder(teacherSettings, st.student_id);
       phonemeChecked = Date.now();
-      applyRecDecisions(teacherSettings.recDec, st.student_id);   /* lectures validées ou à refaire depuis l'espace enseignant */
+      if(!HOME)applyRecDecisions(teacherSettings.recDec, st.student_id);   /* lectures validées ou à refaire depuis l'espace enseignant */
       ses.role="student";ses.sid=st.student_id;ses.viaTeacher=false;ses.unlocked=false;ses.teacherAuth=false;
       /* ?vue=boutique|jeux : ouvre directement la boutique ou la salle d’arcade (liens du Zoo de Calcul vers ces espaces partagés) */
       var wantView=(/[?&]vue=(boutique|jeux)(&|$)/.exec(location.search)||[])[1];
       setMode();show(wantView||"home");document.documentElement.classList.remove("booting");
+      if(HOME){homeGameMsg();if(!wantView)homeWelcome(st.student_id);}
       if(wantView==="boutique"&&/[?&]avatar=1(&|$)/.test(location.search))openAvatarPicker();
       var bar=document.createElement("div");
       bar.id="cloud-status";bar.className="cs-ok";bar.style.cssText="position:fixed;bottom:10px;left:10px;z-index:9999;background:#372465;color:white;border-radius:12px;padding:8px 12px;font:13px system-ui;box-shadow:0 3px 12px #0005";
