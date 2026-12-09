@@ -61,3 +61,12 @@ Le tableau ci-dessus reste la référence pour la forme, les niveaux et la réus
 - Images de ce thème : **scènes en pictogrammes par défaut, remplaçables par les images de Gabriel** (le dépôt d’images demande la migration déjà prévue pour « J’infère » : accord de Gabriel avant).
 - **Ordre** : 1) J’entends le début (avec son niveau « lettres »), 2) J’entends la fin, 3) le thème « phrases » de J’infère, 4) le Calcul (Je résous, Je compare, Je place). Une activité à la fois, testée, publiée avec l’accord de Gabriel.
 - À construire dans une **nouvelle conversation** (celle du 08–09/12 est trop longue).
+
+## Fait le 09/12/2026 (en ligne, PR #464, #465, #466)
+
+- 🚀 J’entends le début (4 niveaux, le dernier avec 5 lettres) et 🏁 J’entends la fin (3 niveaux) : PR #464.
+- Thème « 🗣️ Comprendre la phrase » de J’infère : 24 phrases, 4 images en pictogrammes, un cycle = 2 histoires + 1 phrase : PR #465.
+- 🧩 Je résous (5 niveaux), ⚖️ Je compare (4 niveaux, 1 minute), 📏 Je place (4 niveaux) + modèle de parcours « 🎯 Prépa évaluation de janvier » : PR #466.
+- **Écart avec la proposition** : les trois activités de maths sont dans la boucle du **Zoo de Lecture**, pas dans le Zoo de Calcul. Raison : le Zoo de Calcul enregistre ses résultats par une fonction de la base (`lab_student_submit_round`) qu’il aurait fallu modifier pendant que la classe s’en servait ; ici aucune migration. Conséquence : un élève en parcours « Calcul seul » ne les a pas. À déplacer seulement si Gabriel le demande.
+- Réglages : Pédagogie › Contenu des exercices › « 🎯 Évaluation de janvier » (niveaux à allumer, questions par série, erreurs permises, « Essayer »). Le contenu est fabriqué automatiquement (mots de la banque d’images, problèmes à gabarits, nombres tirés au sort) : pas encore de liste de mots ou de problèmes saisie par l’enseignant.
+- Limites connues : rien n’a été essayé sur une vraie tablette ; « Je trouve la lettre » propose toutes les consonnes (pas seulement celles déjà étudiées) ; les jetons de « Je résous » sont 20 ronds à toucher (pas de dessin libre) ; images des phrases en pictogrammes, remplaçables plus tard par de vraies images (migration à prévoir, comme pour J’infère).
