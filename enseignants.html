@@ -2098,12 +2098,12 @@ function pathsClean(x){
 /* Parcours des élèves du Calcul (docs/pedagogie-calcul, lot C) : settings.calcPaths = {classes:{id:{steps, all}}, students:{…}}, réglé dans calcul/enseignant.js (window.pedaCalcPaths) */
 window.pedaCalcPaths={classes:{},students:{}};
 function calcPathsClean(x){
- const A=["nombres","addition","soustraction"],o={classes:{},students:{}};
+ const A=["nombres","addition","soustraction"],XA=["resous","compare","place"],OK=A.concat(XA),o={classes:{},students:{}};   /* XA : activités ajoutées au parcours (CalcEngine.PATH_EXTRA) */
  ["classes","students"].forEach(g=>{const src=x&&x[g]&&typeof x[g]==="object"&&!Array.isArray(x[g])?x[g]:{};Object.keys(src).slice(0,400).forEach(id=>{
-  const e=src[id]||{};let st=[...new Set((Array.isArray(e.steps)?e.steps:[]).filter(a=>A.includes(a)))];if(!st.length)return;
+  const e=src[id]||{};let st=[...new Set((Array.isArray(e.steps)?e.steps:[]).filter(a=>OK.includes(a)))];if(!st.length)return;
   if(st.includes("nombres"))st=["nombres",...st.filter(a=>a!=="nombres")];
   if(g==="classes"&&st.join()===A.join())return;
-  const all=Array.isArray(e.all)&&e.all.length===A.length&&A.every(a=>e.all.includes(a))&&e.all.filter(a=>st.includes(a)).join()===st.join()?e.all.slice():st.concat(A.filter(a=>!st.includes(a)));
+  const all=Array.isArray(e.all)&&new Set(e.all).size===e.all.length&&e.all.every(a=>OK.includes(a))&&A.every(a=>e.all.includes(a))&&e.all.filter(a=>st.includes(a)).join()===st.join()?e.all.slice():st.concat(A.filter(a=>!st.includes(a)));
   o[g][id]={steps:st,all}})});
  return o;
 }
@@ -2118,25 +2118,31 @@ function renderXact(){
  const box=$("xactBody");if(!box)return;box.innerHTML="";
  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
  box.append(mk("h3",null,"🎯 S’entraîner pour l’évaluation de janvier"),mk("p","muted","Deux activités qui reprennent les exercices de français du point d’étape de janvier (« Je résous », « Je compare » et « Je place » sont dans la Pédagogie du Calcul). Elles s’ajoutent dans « Parcours des élèves » (pour la classe ou pour des élèves choisis) avec les boutons « + ». À chaque son, l’élève fait une série ; il garde le même niveau tant que sa série n’est pas réussie. Chaque niveau réussi donne 2 pièces et un tour de roue. Les phrases à écouter (exercice 12) sont dans « J’infère »."));
- Object.keys(ZooExo.XACTS).filter(act=>!ZooExo.XACTS[act].math).forEach(act=>{
+ xactCards(box,false,renderXact);
+ const st=mk("p","save-state");st.id="xactSave";box.append(st);
+}
+/* cartes de réglage des activités à niveaux : math = false → J’entends le début / la fin (Lecture) ; true → Je résous, Je compare, Je place (Pédagogie du Calcul, window.ZooXactCards) */
+function xactCards(box,math,repaint){
+ const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+ Object.keys(ZooExo.XACTS).filter(act=>!!ZooExo.XACTS[act].math===!!math).forEach(act=>{
   const A=ZooExo.XACTS[act],c=window.pedaXact[act],card=mk("div","xa-card");
   card.append(mk("h4",null,A.icon+" "+A.name));
   A.levels.forEach((L,i)=>{
    const row=mk("div","xa-row"),lab=mk("label","check"),cb=mk("input"),r=ZooExo.xaRule(act,i,window.pedaXact);
    cb.type="checkbox";cb.checked=!c.off.includes(L.k);
-   cb.onchange=()=>{c.off=cb.checked?c.off.filter(k=>k!==L.k):c.off.concat(L.k);window.pedaXact=ZooExo.xaCfgClean(window.pedaXact);queueSave("pedaSave");renderXact()};
+   cb.onchange=()=>{c.off=cb.checked?c.off.filter(k=>k!==L.k):c.off.concat(L.k);window.pedaXact=ZooExo.xaCfgClean(window.pedaXact);queueSave("pedaSave");repaint()};
    lab.append(cb,document.createTextNode(" Niveau "+(i+1)+" : "+L.name));
    const info=mk("span","muted",A.math==="cmp"?r.n+" justes en 1 minute, "+r.err+" erreurs au plus":r.n+" "+(A.unit||"mots")+", "+(r.n-r.err)+" justes pour réussir"),go=mk("button","secondary","▶ Essayer");go.type="button";go.title="Ouvre le vrai exercice, sans compte élève : rien n’est enregistré";
-   go.onclick=()=>window.ZooExercisePreview("zoo-connecte.html",{type:act,level:i,settings:{...exoValues(),xact:window.pedaXact}});
+   go.onclick=()=>math?window.ZooExercisePreview("labo-calcul.html",{act,id:L.k,settings:{},xact:window.pedaXact}):window.ZooExercisePreview("zoo-connecte.html",{type:act,level:i,settings:{...exoValues(),xact:window.pedaXact}});
    row.append(lab,info,go);card.append(row);
   });
   const set=mk("div","xa-set"),num=(label,val,ph,lo,hi,key)=>{const l=mk("label",null,label+" "),inp=mk("input");inp.type="number";inp.min=lo;inp.max=hi;inp.placeholder=ph;inp.value=val;inp.setAttribute("aria-label",label+" ("+A.name+")");
-   inp.onchange=()=>{const v=inp.value===""?null:Math.max(lo,Math.min(hi,Math.round(Number(inp.value))||lo));if(key==="n")c.n=v||0;else c.err=v==null?-1:v;queueSave("pedaSave");renderXact()};l.append(inp);return l};
+   inp.onchange=()=>{const v=inp.value===""?null:Math.max(lo,Math.min(hi,Math.round(Number(inp.value))||lo));if(key==="n")c.n=v||0;else c.err=v==null?-1:v;queueSave("pedaSave");repaint()};l.append(inp);return l};
   set.append(num(A.math==="cmp"?"Bonnes réponses à atteindre":"Questions par série",c.n||"","auto",3,A.math==="cmp"?40:12,"n"),num("Erreurs permises",c.err>=0?c.err:"","auto",0,5,"err"),mk("span","muted","Case vide = réglage du Zoo ("+A.n+", "+A.err+(A.err>1?" erreurs permises":" erreur permise")+(act==="debut"?" ; niveau avec les lettres : 10 mots, 2 erreurs":"")+")."));
   card.append(set);box.append(card);
  });
- const st=mk("p","save-state");st.id="xactSave";box.append(st);
 }
+window.ZooXactCards=xactCards;
 /* « J’infère » (08/12/2026) : settings.infer.items[id] = {t, q, a, ok, p} pour les histoires modifiées ; données et règles dans inferences.js (ZooInfer) */
 window.pedaInfer={items:{}};var inferSel="c1-1";
 function renderInfer(){
@@ -3356,5 +3362,5 @@ refresh();
 <script src="share.js" defer></script>
 <script src="install.js?v=1" defer></script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=44" defer></script>
+<script src="labo-switch.js?v=45" defer></script>
 </body></html>

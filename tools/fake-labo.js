@@ -138,10 +138,12 @@
         if (lab.rounds[a.p_round] !== undefined) return mix({ inserted: false, coins: 0 });
         var gr = gsRound(a); if (lab.lostPending) { lab.lostPending = false; throw { message: "Failed to fetch" }; } return gr;
       }
-      if (["nombres", "addition", "soustraction"].indexOf(a.p_activity) < 0 || !/^[a-z0-9_-]{1,20}$/.test(a.p_level) || a.p_total < 1 || a.p_total > 20 || a.p_correct < 0 || a.p_correct > a.p_total) throw { message: "Données invalides" };
+      /* activités ajoutées au parcours (migration 20261219) : resous, compare, place ; série jusqu'à 60 réponses, réussite dite par p_stats.pass */
+      var xact = ["resous", "compare", "place"].indexOf(a.p_activity) >= 0 && !lab.noXact;
+      if ((["nombres", "addition", "soustraction"].indexOf(a.p_activity) < 0 && !xact) || !/^[a-z0-9_-]{1,20}$/.test(a.p_level) || a.p_total < 1 || a.p_total > (xact ? 60 : 20) || a.p_correct < 0 || a.p_correct > a.p_total) throw { message: "Données invalides" };
       if (lab.rounds[a.p_round]) return mix({ inserted: false, coins: 0 });
-      var pass = Math.min(Math.max(lab.settings.pass || 80, 50), 100), ok = a.p_correct * 100 >= pass * a.p_total, coins = 0;
-      if (ok && a.p_total >= 5 && lab.rewardedToday < 10) { coins = a.p_correct === a.p_total ? 2 : 1; lab.rewardedToday++; }
+      var pass = Math.min(Math.max(lab.settings.pass || 80, 50), 100), ok = xact ? !!(a.p_stats && a.p_stats.pass === true) && a.p_correct >= 1 : a.p_correct * 100 >= pass * a.p_total, coins = 0;
+      if (ok && (a.p_total >= 5 || xact) && lab.rewardedToday < 10) { coins = a.p_correct === a.p_total ? 2 : 1; lab.rewardedToday++; }
       lab.rounds[a.p_round] = coins;
       var assigned = lab.assignments.s1;
       if (ok && assigned && assigned.activity === a.p_activity && assigned.level === a.p_level) assigned.done = true;

@@ -178,6 +178,12 @@
   /* Étape suggérée : TOUJOURS la couleur du parcours en cours, et qui pulse. Trois parcours : ÉCOUTER = violet, Addition = orange, Soustraction = rose (la lecture utilise le vert et le bleu) */
   :root, body[data-path="nombres"], .go-nombres { --go1: #a78bfa; --go2: #6d28d9; --go-bd: #5b21b6; --go-glow: 109, 40, 217; --go-glow2: 139, 92, 246; --go-pale: #f3efff; }
   body[data-path="addition"], .go-addition { --go1: #fb923c; --go2: #ea580c; --go-bd: #c2410c; --go-glow: 234, 88, 12; --go-glow2: 251, 146, 60; --go-pale: #fff3e8; }
+  /* activités ajoutées au parcours (Je résous, Je compare, Je place) : bleu */
+  body[data-path="resous"], body[data-path="compare"], body[data-path="place"], .go-resous, .go-compare, .go-place { --go1: #60a5fa; --go2: #2563eb; --go-bd: #1d4ed8; --go-glow: 37, 99, 235; --go-glow2: 96, 165, 250; --go-pale: #eef5ff; }
+  .xa-pair { display: flex; justify-content: center; margin: 14px 0; } .xa-pair .choice { width: 40%; max-width: 240px; min-height: 130px; font-size: 3.4rem; margin: 0 10px; }
+  .xa-timer { font: 700 1.6rem Fredoka, Figtree, sans-serif; margin: 4px 0; } .xa-line { max-width: 640px; margin: 6px auto 10px; } .xa-line svg { width: 100%; height: auto; display: block; }
+  .xa-dots { display: flex; flex-wrap: wrap; justify-content: center; max-width: 360px; margin: 0 auto 10px; } .xa-dot { width: 28px; height: 28px; margin: 3px; border-radius: 50%; border: 2px solid #9aa6c4; background: #fff; padding: 0; cursor: pointer; } .xa-dot.on { background: #f5b82e; border-color: #c98a00; }
+  .xa-tip { margin: 6px 0 2px; font-size: .95rem; color: var(--muted); } .xa-score { font-weight: 700; min-height: 1.4em; margin: 4px 0; }
   body[data-path="soustraction"], .go-soustraction { --go1: #f472b6; --go2: #db2777; --go-bd: #be185d; --go-glow: 219, 39, 119; --go-glow2: 244, 114, 182; --go-pale: #fff0f7; }
   .go-next { background: linear-gradient(135deg, var(--go1), var(--go2)) !important; color: #fff !important; border-color: var(--go-bd) !important; text-shadow: 0 1px 2px rgba(0,0,0,.25); animation: go-pulse 1.4s ease-in-out infinite; }
   .go-next:disabled { animation: none; opacity: .6; }
@@ -316,7 +322,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="gs-data.js?v=6"></script>
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
-<script src="calcul/engine.js?v=12"></script>
+<script src="exo-data.js?v=16"></script>
+<script src="calcul/engine.js?v=13"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=2"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -331,8 +338,14 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   var ACT = {
     nombres: { icon: "👂", title: "Écouter", sub: "J’écoute un nombre et je trouve comment il s’écrit", say: "J’écoute le nombre et je trouve comment il s’écrit." },
     addition: { icon: "➕", title: "Addition", sub: "Je calcule des additions", say: "Je calcule des additions." },
-    soustraction: { icon: "➖", title: "Soustraction", sub: "Je calcule des soustractions", say: "Je calcule des soustractions." }
+    soustraction: { icon: "➖", title: "Soustraction", sub: "Je calcule des soustractions", say: "Je calcule des soustractions." },
+    /* activités ajoutées au parcours par l’enseignant (10/12/2026) : questions et règles dans exo-data.js (ZooExo.XACTS), niveaux et animaux dans calcul/engine.js (XLEVELS) */
+    resous: { icon: "🧩", title: "Je résous", sub: "J’écoute un problème et je trouve le bon nombre", say: "J’écoute un problème et je touche le bon nombre." },
+    compare: { icon: "⚖️", title: "Je compare", sub: "Je touche le plus grand des deux nombres", say: "Je touche le plus grand des deux nombres, le plus vite possible." },
+    place: { icon: "📏", title: "Je place", sub: "Je trouve le nombre sur la ligne", say: "Je trouve le nombre montré par la flèche sur la ligne." }
   };
+  var XACTS = ["resous", "compare", "place"], X = window.ZooExo;
+  function xCfgRaw() { return previewExercise ? previewExercise.xact : S.teacher && S.teacher.xact; }
   var GSC = window.ZooGSCalc && window.ZooGSData ? window.ZooGSCalc : null;
   var ANIMALS = ["🐥", "🦁", "🐸", "🐘", "🦒", "🐼", "🐢", "🦊"];
 
@@ -408,7 +421,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function ce1Cfg() { var c = S.teacher && S.teacher.ce1 && S.teacher.ce1.calcul; return c && Array.isArray(c.nombres) ? c.nombres : null; }
   function enabledLevels(act) {
     if (S.ce1) return act === "nombres" ? E.ce1Levels(ce1Cfg()) : [];
-    return E.missionLevels(act, S.settings.levels && S.settings.levels[act], S.path);
+    return E.missionLevels(act, S.settings.levels && S.settings.levels[act], S.path, xCfgRaw());
   }
 
   /* ===== Chiffres : niveau = niveaux réussis, nombres = nombres reconnus ===== */
@@ -421,7 +434,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function numsCount() { return Object.keys(S.nums).length; }
   function calcsCount() { return Object.keys(S.calcs).length; }
   function mission() {
-    var route = S.ce1 ? E.ce1Mission(ce1Cfg(), S.levels) : E.mission(S.settings.levels, S.levels, S.path), a = S.assignment;
+    var route = S.ce1 ? E.ce1Mission(ce1Cfg(), S.levels) : E.mission(S.settings.levels, S.levels, S.path, xCfgRaw()), a = S.assignment;
     if (a && !a.done && E.levelInfo(a.activity, a.level)) {
       route.next = { act: a.activity, id: a.level, assigned: true };
     }
@@ -571,6 +584,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function startRound(act, id) {
     if (!previewMode && !canPlay(mission(), act, id)) { goTo("home"); return; }
     setPath(act);
+    if (E.XLEVELS[act]) { xStart(act, id); return; }
     var n = Math.max(5, Math.min(20, parseInt(S.settings.questions, 10) || 10));
     R = { act: act, lv: id, qs: E.makeRound(act, id, n, null, previewExercise ? previewExercise.items : S.teacher && S.teacher.calcItems && S.teacher.calcItems[act + ":" + id]), i: 0, good: 0, replays: 0, helps: 0, times: [], id: uuid(), res: [], q: null, nums: [], calcs: [] };
     document.body.classList.add("listen-focus"); question();
@@ -790,6 +804,110 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     });
     card.appendChild(cs); card.appendChild(msg); box.appendChild(card);
   }
+  /* ===== Activités ajoutées au parcours (10/12/2026, demandé par Gabriel) : 🧩 Je résous, ⚖️ Je compare, 📏 Je place =====
+     Mêmes exercices qu’à leur création dans le Zoo de Lecture (09/12/2026) : questions ZooExo.xaBuild, règle ZooExo.xaRule (settings.xact de l’enseignant).
+     Une seule réponse par question ; la série est rangée par lab_student_submit_round comme une étape (étoile, animal, roue). */
+  function xIdx(act, id) { var L = X.XACTS[act].levels; for (var i = 0; i < L.length; i++) if (L[i].k === id) return i; return -1; }
+  function xScore(r) {
+    if (r.act === "compare") return "Tu as trouvé " + r.good + " fois le plus grand en une minute" + (r.bad ? ", avec " + nb(r.bad, "erreur", "erreurs") + "." : r.good ? ", sans erreur !" : ".");
+    return "Tu as trouvé " + r.good + " " + (r.act === "resous" ? (r.good > 1 ? "problèmes" : "problème") : (r.good > 1 ? "nombres" : "nombre")) + " sur " + r.list.length + ".";
+  }
+  function xNeed(r) { return r.act === "compare" ? "Il en faut " + r.goal + ", avec " + nb(r.err, "erreur", "erreurs") + " au plus." : "Il en faut " + (r.list.length - r.err) + "."; }
+  function xSpeak(text, then) { if (S.settings.voice === false) { if (then) then(); return; } V.speak(text, then); }
+  function xLater(run, fn, ms) { setTimeout(function () { if (R === run) fn(); }, ms); }
+  function xTop(card) {
+    var top = el("div", "exo-top"), quit = el("button", "exo-quit", "← Arrêter"); quit.type = "button";
+    quit.addEventListener("click", function () { if (!R.res.length && !R.good && !R.bad) { goTo("home"); return; } stopConfirm(); });
+    top.appendChild(quit); if (R.act !== "compare") top.appendChild(dots()); card.appendChild(top);
+  }
+  function xStart(act, id) {
+    var li = xIdx(act, id), cfg = X.xaCfgClean(xCfgRaw()), rule = X.xaRule(act, li, cfg), list = li < 0 ? [] : X.xaBuild(act, li, rule.n);
+    if (!list.length) { goTo("home"); return; }
+    R = { x: true, act: act, lv: id, list: list, qs: act === "compare" ? [] : list, i: 0, good: 0, bad: 0, err: rule.err, goal: rule.n, replays: 0, helps: 0, times: [], id: uuid(), res: [], q: null, nums: [], calcs: [] };
+    document.body.classList.add("listen-focus");
+    if (act === "compare") xCompare(); else xQuestion();
+  }
+  function xEnd() {
+    var cmp = R.act === "compare";
+    R.pass = cmp ? (R.good >= R.goal && R.bad <= R.err) : (R.list.length - R.good <= R.err);
+    R.n = cmp ? Math.max(1, Math.min(60, R.good + R.bad)) : R.list.length; R.g = Math.min(R.good, R.n);
+    finish();
+  }
+  /* 📏 la ligne graduée d’une question (SVG) : traits, nombres aux deux bouts, flèche avec une étiquette vide */
+  function xLineSvg(it) {
+    var n = (it.to - it.from) / it.step, W = 320, x0 = 22, dx = (W - 2 * x0) / n, k = (it.at - it.from) / it.step, xa = x0 + k * dx, h = "";
+    for (var i = 0; i <= n; i++) { var x = x0 + i * dx, big = i === 0 || i === n; h += '<line x1="' + x + '" y1="' + (big ? 52 : 60) + '" x2="' + x + '" y2="' + (big ? 82 : 74) + '" stroke="#172447" stroke-width="' + (big ? 3 : 2) + '"/>'; }
+    h += '<line x1="' + x0 + '" y1="67" x2="' + (W - x0) + '" y2="67" stroke="#172447" stroke-width="3"/>';
+    h += '<text x="' + x0 + '" y="100" text-anchor="middle" font-size="18" font-weight="700" fill="#172447">' + it.from + '</text><text x="' + (W - x0) + '" y="100" text-anchor="middle" font-size="18" font-weight="700" fill="#172447">' + it.to + '</text>';
+    h += '<rect x="' + (xa - 13) + '" y="4" width="26" height="26" rx="5" fill="#fff8d6" stroke="#e0a800" stroke-width="2.5"/><text x="' + xa + '" y="23" text-anchor="middle" font-size="16" font-weight="700" fill="#b27a00">?</text>';
+    h += '<line x1="' + xa + '" y1="31" x2="' + xa + '" y2="50" stroke="#e0704f" stroke-width="3"/><path d="M' + (xa - 6) + ' 46 L' + xa + ' 57 L' + (xa + 6) + ' 46 Z" fill="#e0704f"/>';
+    var box = el("div", "xa-line", ""); box.innerHTML = '<svg viewBox="0 0 ' + W + ' 108" role="img" aria-label="Ligne graduée de ' + it.from + ' à ' + it.to + '">' + h + "</svg>"; return box;
+  }
+  /* 🧩 Je résous (problème lu deux fois, 6 nombres, jetons pour s’aider) et 📏 Je place (ligne graduée, 6 nombres) */
+  function xQuestion() {
+    V.stop(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var run = R, it = R.list[R.i], prob = R.act === "resous", box = $("view"), card = el("div", "card calc-card exo"), st = el("div", "stage"), cs = el("div", "choices c6"), btns = [], answered = false, t0 = Date.now(), heard = false, seq = 0;
+    clear(box); R.q = it; xTop(card); card.appendChild(st);
+    var msg = el("div", "msg"); msg.setAttribute("role", "status");
+    function tell(first) {
+      var mine = ++seq; V.stop();
+      if (!prob) { if (first) xSpeak("Regarde la ligne. Touche le nombre qui va à la place de la flèche."); return; }
+      xSpeak((first ? "Écoute bien le problème. " : "") + it.text, function () { xLater(run, function () { if (R.q === it && !answered && seq === mine) xSpeak(it.text); }, 700); });
+    }
+    if (prob) {
+      var sp = el("button", "say", "🔊 Écouter"); sp.type = "button"; sp.setAttribute("aria-label", "Réécouter le problème");
+      sp.addEventListener("click", function () { if (answered) return; if (heard) R.replays++; heard = true; seq++; if (!V.speak(it.text)) msg.textContent = "Ton appareil ne sait pas lire à voix haute : demande à un adulte de te lire le problème."; });
+      st.appendChild(sp); st.appendChild(el("p", "exo-ask", "Écoute bien le problème, puis touche le bon nombre."));
+      var help = el("div", "xa-dots"); help.setAttribute("aria-label", "Jetons pour t’aider : touche-les pour compter");
+      for (var d = 0; d < 20; d++) (function () { var j = el("button", "xa-dot", ""); j.type = "button"; j.setAttribute("aria-label", "jeton"); j.addEventListener("click", function () { j.classList.toggle("on"); }); help.appendChild(j); })();
+      st.appendChild(el("p", "xa-tip", "Pour t’aider, touche les jetons :")); st.appendChild(help);
+    } else { st.appendChild(el("p", "exo-ask", "Quel nombre va à la place de la flèche ?")); st.appendChild(xLineSvg(it)); }
+    it.choices.forEach(function (c) {
+      var b = el("button", "choice", String(c)); b.type = "button";
+      b.addEventListener("click", function () {
+        if (answered || R !== run) return;
+        answered = true; seq++; V.stop();
+        var good = c === it.ans;
+        btns.forEach(function (t) { t.disabled = true; if (Number(t.textContent) === it.ans) t.classList.add("good"); });
+        if (!good) b.classList.add("bad");
+        R.res[R.i] = good ? 1 : 0; R.times.push(Math.min(120000, Date.now() - t0));
+        if (good) { R.good++; if (window.ZooFx) { ZooFx.tone(784, 0, 0.09, "triangle", 0.07); ZooFx.tone(1175, 0.08, 0.14, "triangle", 0.07); } }
+        msg.className = "msg " + (good ? "good" : "bad"); msg.textContent = good ? "Bravo !" : "La bonne réponse est en vert : " + it.ans + ".";
+        if (!good) xSpeak("La bonne réponse était " + it.ans + ".");
+        var nx = el("button", "primary big-btn go-next", R.i + 1 < R.list.length ? (prob ? "Problème suivant ▶" : "Ligne suivante ▶") : "Continuer"); nx.type = "button";
+        nx.addEventListener("click", function () { if (R !== run) return; V.stop(); R.i++; if (R.i < R.list.length) xQuestion(); else xEnd(); });
+        card.appendChild(nx);
+      });
+      btns.push(b); cs.appendChild(b);
+    });
+    card.appendChild(cs); card.appendChild(msg); box.appendChild(card);
+    setTimeout(function () { if (R === run && R.q === it && !answered) { heard = true; tell(R.i === 0); } }, 350);
+  }
+  /* ⚖️ Je compare : deux nombres, toucher le plus grand ; une minute ; réussi avec assez de bonnes réponses et peu d’erreurs */
+  function xCompare() {
+    V.stop();
+    var run = R, box = $("view"), card = el("div", "card calc-card exo"), st = el("div", "stage"), left = 60, started = false, t0 = 0;
+    clear(box); xTop(card); card.appendChild(st);
+    st.appendChild(el("p", "exo-ask", "Touche le plus grand des deux nombres. Tu as une minute : fais-en le plus possible !"));
+    var timer = el("p", "xa-timer", "⏱ 60"), pair = el("div", "xa-pair"), score = el("p", "xa-score", ""); score.setAttribute("role", "status");
+    var bA = el("button", "choice", ""), bB = el("button", "choice", ""); bA.type = bB.type = "button"; pair.appendChild(bA); pair.appendChild(bB);
+    function cur() { return R.list[R.i % R.list.length]; }
+    function paint() { var it = cur(); bA.textContent = it.a; bB.textContent = it.b; bA.className = bB.className = "choice"; score.textContent = "✅ " + R.good + (R.bad ? "   ❌ " + R.bad : ""); t0 = Date.now(); }
+    function tick() { if (R !== run) return; left--; timer.textContent = "⏱ " + left; if (left <= 0) xEnd(); else xLater(run, tick, 1000); }
+    function answer(btn, mine, other) {
+      if (!started || R !== run || left <= 0) return;
+      var good = mine > other; btn.classList.add(good ? "good" : "bad"); R.times.push(Math.min(120000, Date.now() - t0));
+      if (good) { R.good++; if (window.ZooFx) ZooFx.tone(988, 0, 0.07, "triangle", 0.06); } else { R.bad++; if (window.ZooFx) ZooFx.tone(196, 0, 0.16, "sawtooth", 0.05); }
+      R.i++; xLater(run, paint, good ? 140 : 380);
+    }
+    bA.addEventListener("click", function () { var it = cur(); answer(bA, it.a, it.b); });
+    bB.addEventListener("click", function () { var it = cur(); answer(bB, it.b, it.a); });
+    var go = el("button", "primary big-btn go-next", "▶ C’est parti !"); go.type = "button";
+    go.addEventListener("click", function () { V.stop(); started = true; go.parentNode.removeChild(go); pair.hidden = false; timer.hidden = false; paint(); xLater(run, tick, 1000); });
+    pair.hidden = true; timer.hidden = true;
+    st.appendChild(timer); st.appendChild(pair); st.appendChild(score); st.appendChild(go); box.appendChild(card);
+    setTimeout(function () { if (R === run && !started) xSpeak("Touche le plus grand des deux nombres. Tu as une minute. Touche le bouton quand tu es prêt."); }, 350);
+  }
   /* Arrêter une série entamée : elle n'est pas gardée (rien n'est enregistré, aucune pièce) ; on le dit avant de quitter */
   function stopConfirm() {
     var old = document.querySelector(".buy-confirm"); if (old) old.parentNode.removeChild(old);
@@ -859,16 +977,17 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   function finish() {
     V.stop(); var box = $("view"); clear(box);
-    var n = R.qs.length, g = R.good;
+    var xr = R.x ? R : null, n = xr ? xr.n : R.qs.length, g = xr ? xr.g : R.good;
     if (previewMode) {
       var card=el("div","card calc-card stage"), replay=el("button","primary big-btn","Rejouer");
       var pass=Math.min(100,Math.max(50,Number(S.settings.pass)||80));
       card.appendChild(el("h2","","Série terminée !"));
-      card.appendChild(el("p","",g+" bonnes réponses du premier coup sur "+n+" · "+(g*100>=pass*n?"Série réussie":"Seuil de réussite : "+pass+" %")));
+      card.appendChild(el("p","",xr?xScore(xr)+" · "+(xr.pass?"Série réussie":"Série à refaire : "+xNeed(xr)):g+" bonnes réponses du premier coup sur "+n+" · "+(g*100>=pass*n?"Série réussie":"Seuil de réussite : "+pass+" %")));
       replay.type="button";replay.onclick=function(){startRound(previewExercise.act,previewExercise.id);};
       card.appendChild(replay);box.appendChild(card);return;
     }
     var wait = el("div", "card calc-card stage"), stats = { replays: R.replays, helps: R.helps, ms: median(R.times), nums: R.nums, calcs: R.calcs };
+    if (xr) stats = { replays: R.replays, helps: R.helps, ms: median(R.times), pass: !!xr.pass };   /* activités ajoutées : la règle (erreurs permises, une minute) est jugée ici, le serveur range la série (migration 20261219) */
     var info = el("p", "msg", "Je range ton résultat…"); wait.appendChild(el("h2", "", "Bravo, tu as fini !")); wait.appendChild(info); var row = el("div", "crow"); wait.appendChild(row); box.appendChild(wait);
     /* Ordre : d'abord l'éclosion (si un œuf doit éclore ou un animal grandir), le bilan seulement après « Continuer » ; aucun bouton du bilan n'existe avant */
     function done(res) {
@@ -899,14 +1018,14 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       function bilan() {
         clear(box); var card = el("div", "card calc-card stage"), act2 = act;
         card.appendChild(el("h2", "", "Série terminée !")); card.appendChild(starsOf(after, "bstars"));
-        var score = "Tu as trouvé " + g + (act2 === "nombres" ? (g > 1 ? " nombres" : " nombre") : (g > 1 ? " calculs" : " calcul")) + " du premier coup sur " + n + ".";
+        var score = xr ? xScore(xr) : "Tu as trouvé " + g + (act2 === "nombres" ? (g > 1 ? " nombres" : " nombre") : (g > 1 ? " calculs" : " calcul")) + " du premier coup sur " + n + ".";
         var enc = after >= 2 ? "Tu es un champion de cette étape !" : after === 1 ? "Tu as gagné ta première étoile !" : "Réussis une série pour gagner ta première étoile !";
         card.appendChild(el("p", "msg good", enc));
         var say6 = score + " " + (!S.noReward && res.success && res.coins === 0 ? "Ta pièce du jour est déjà gagnée, bravo ! " : "") + enc;
         if (S.settings.voice !== false) setTimeout(function () { if (document.querySelector(".bstars")) V.speak(say6); }, 400);
         card.appendChild(el("p", "", score));
         var inf = el("p", "msg " + (res.success ? "good" : ""));
-        if (!res.success) inf.textContent = after >= 2 ? "Presque ! Cette étape est déjà maîtrisée, tu peux passer à la suite." : "Continue, tu progresses ! Tu peux refaire cette série.";
+        if (!res.success) inf.textContent = after >= 2 ? "Presque ! Cette étape est déjà maîtrisée, tu peux passer à la suite." : xr ? "Presque ! " + xNeed(xr) + " Tu peux refaire cette série." : "Continue, tu progresses ! Tu peux refaire cette série.";
         else if (S.home) inf.textContent = "🏠 Bravo ! Bel entraînement à la maison.";
         else if (S.noReward || res.coins === null) inf.textContent = "🎉 Réussi !";
         else if (!res.coins) inf.textContent = "🎉 Réussi ! Ta pièce du jour est déjà gagnée, bravo !";
@@ -1031,7 +1150,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   function calcsView(box) {
     var keys = Object.keys(S.calcs), card = el("div", "card calc-card"), hatched = 0, total = 0;
-    ["addition", "soustraction"].forEach(function (act) { enabledLevels(act).forEach(function (id) { total++; if ((S.levels[act + ":" + id] || {}).ok) hatched++; }); });
+    ["addition", "soustraction"].concat(XACTS).forEach(function (act) { enabledLevels(act).forEach(function (id) { total++; if ((S.levels[act + ":" + id] || {}).ok) hatched++; }); });
     card.appendChild(el("h2", "", "Mes calculs gagnés"));
     card.appendChild(el("p", "muted", nb(hatched, "animal a éclos", "animaux ont éclos") + " sur " + total + " · " + (keys.length ? nb(keys.length, "calcul gagné", "calculs gagnés") + " du premier coup." : "pas encore de calcul gagné : va dans ADDITION ou SOUSTRACTION !")));
     box.appendChild(card);
@@ -1045,6 +1164,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       }
       box.appendChild(c);
     });
+    XACTS.forEach(function (act) {   /* activités ajoutées au parcours : leurs animaux */
+      if (!enabledLevels(act).length) return;
+      var c = el("div", "card calc-card"); c.appendChild(el("h2", "", ACT[act].icon + " " + ACT[act].title)); petCards(c, act); box.appendChild(c);
+    });
   }
   function progressView(box) {
     var card = el("div", "card calc-card");
@@ -1053,13 +1176,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     card.appendChild(el("p", "muted", "✓ " + nb(levelsDone(), "niveau réussi", "niveaux réussis") + (hid ? " (" + (levelsDone() + hid) + " au total, dont " + nb(hid, "masqué", "masqués") + " par ton enseignant)" : "") + " · ⭐ " + nb(levelsMastered(), "niveau maîtrisé", "niveaux maîtrisés") + " · 👂 " + numsCount() + " nombres sur 101 · 🧮 " + nb(calcsCount(), "calcul gagné", "calculs gagnés")));
     card.appendChild(el("p", "muted", "✓ Réussi : une série avec au moins " + Math.min(Math.max(parseInt(S.settings.pass, 10) || 80, 50), 100) + " % de bonnes réponses du premier coup. ⭐ Maîtrisé : deux séries réussies. Une aide ou une erreur ne compte pas comme « du premier coup »."));
     var route = mission();
-    ["nombres", "addition", "soustraction"].forEach(function (act) {
+    ["nombres", "addition", "soustraction"].concat(XACTS).forEach(function (act) {
       if (!enabledLevels(act).length) return;   /* parcours CE1 : seulement les nombres pour l'instant */
       card.appendChild(el("h2", "", ACT[act].icon + " " + ACT[act].title));
       enabledLevels(act).filter(function (id) { return canPlay(route, act, id); }).forEach(function (id) {
         var lv = E.levelInfo(act, id), e = S.levels[act + ":" + id], row = el("div", "prog-row");
         row.appendChild(el("span", "nm", (e && e.ok ? lv.animal.e : "🥚") + " " + lv.label));
-        if (e && e.q) row.appendChild(el("span", "sc", nb(e.r, "série", "séries") + " · " + Math.round(e.c * 100 / e.q) + " % du premier coup"));
+        if (e && e.q) row.appendChild(el("span", "sc", nb(e.r, "série", "séries") + " · " + Math.round(e.c * 100 / e.q) + (lv.x ? " % de bonnes réponses" : " % du premier coup")));
         var st = E.status(e); row.appendChild(el("span", "pill " + st, statusText(act, id)));
         if (st === "done") row.appendChild(el("span", "sc", "encore une série réussie pour ⭐"));
         var play = el("button", "secondary", e && e.ok ? "Rejouer" : "Démarrer"); play.type = "button";
