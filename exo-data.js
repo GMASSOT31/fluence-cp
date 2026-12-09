@@ -376,7 +376,90 @@
      « Je comprends » reste après « Je lis » quand les deux sont allumés (les mots doivent avoir été lus). */
   var PATH_ACTS = ["phono", "listen", "write", "read", "compr"];
   /* Activités à glisser en plus dans la boucle (08/12/2026) : « vocab » = le prochain imagier de la progression du vocabulaire, un par son */
-  var PATH_EXTRA = ["vocab", "decomp", "infer"];
+  var PATH_EXTRA = ["vocab", "decomp", "infer", "debut", "fin"];
+  /* ===== « J’entends le début » / « J’entends la fin » (09/12/2026, entraînement au point d’étape de janvier : exercices 4, 9 et 1) =====
+     La voix dit un mot puis nomme 4 images : toucher celle qui commence (ou finit) par le même son. Dernier niveau de « début » : 5 lettres au lieu d’images.
+     Questions fabriquées avec PHONO_PICS (sons codés, un caractère par son). Réglage : settings.xact = { debut: { n, err, off:[niveaux éteints] }, fin: {…} }.
+     Progression : progress.xact = { debut: { lv:{clé:1}, loop:{son:true}, tries }, fin: {…} } (aucune migration). */
+  var XA_LONG = "fsSvlrmZzn", XA_BREF = "ptkbdg", XA_NEARC = { p: "b", b: "p", t: "d", d: "t", k: "g", g: "k", f: "v", v: "f", s: "z", z: "s", S: "Z", Z: "S", m: "n", n: "m" };
+  var XA_NEARV = { o: "O", O: "o", a: "A", A: "a", y: "U", U: "y", I: "e", i: "j", j: "i" };
+  var XA_LET = { f: "f", s: "s", v: "v", l: "l", r: "r", m: "m", Z: "j", z: "z", n: "n", p: "p", t: "t", b: "b", d: "d", g: "g", k: "c" };
+  var XACTS = {
+    debut: { icon: "🚀", name: "J’entends le début", n: 6, err: 1, levels: [
+      { k: "long", name: "Sons qui durent (f, s, ch, v, l, r, m, j)", set: XA_LONG },
+      { k: "bref", name: "Sons brefs (p, t, c, b, d, g)", set: XA_BREF },
+      { k: "proche", name: "Sons proches en piège (p / b, t / d, f / v, c / g)", set: XA_LONG + XA_BREF, near: true },
+      { k: "lettre", name: "Avec les lettres, comme à l’évaluation", set: XA_LONG + XA_BREF, letters: true, n: 10, err: 2 }] },
+    fin: { icon: "🏁", name: "J’entends la fin", n: 6, err: 1, levels: [
+      { k: "voy", name: "Voyelle à la fin (a, i, o, u, é)", set: "aioye" },
+      { k: "nas", name: "On, an, in, ou à la fin", set: "OAIU" },
+      { k: "cons", name: "Consonne à la fin (r, l, t, ch…)", set: "rltSkpbdgmnfvszZj" }] }
+  };
+  function xaKey(act, code) { var c = act === "fin" ? code.charAt(code.length - 1) : code.charAt(0); return c === "E" ? "e" : c; }
+  function xaNear(a, b) { return XA_NEARC[a] === b || XA_NEARV[a] === b || XA_NEARV[b] === a; }
+  function xaNum(v, def, lo, hi) { v = Math.round(Number(v)); return v >= lo && v <= hi ? v : def; }
+  function xaCfgClean(c) {
+    var out = {};
+    Object.keys(XACTS).forEach(function (act) {
+      var x = c && c[act] && typeof c[act] === "object" ? c[act] : {}, A = XACTS[act];
+      out[act] = { n: xaNum(x.n, 0, 3, 12), err: x.err == null ? -1 : xaNum(x.err, -1, 0, 5),
+        off: (Array.isArray(x.off) ? x.off : []).filter(function (k) { return A.levels.some(function (l) { return l.k === k; }); }) };
+      if (out[act].off.length >= A.levels.length) out[act].off = [];   /* tout éteindre = tout rallumer (éteindre l’activité se fait dans le parcours) */
+    });
+    return out;
+  }
+  function xaRule(act, lvl, cfg) {
+    var A = XACTS[act], L = A.levels[lvl] || {}, c = (cfg && cfg[act]) || {};
+    return { n: c.n || L.n || A.n, err: c.err >= 0 ? c.err : (L.err != null ? L.err : A.err) };
+  }
+  function xaProgClean(p) {
+    var out = {};
+    Object.keys(XACTS).forEach(function (act) {
+      var x = p && p[act] && typeof p[act] === "object" ? p[act] : {}, lv = {}, loop = {};
+      Object.keys(x.lv && typeof x.lv === "object" ? x.lv : {}).slice(0, 20).forEach(function (k) { if (x.lv[k]) lv[k] = 1; });
+      Object.keys(x.loop && typeof x.loop === "object" ? x.loop : {}).slice(0, 200).forEach(function (k) { if (x.loop[k]) loop[k] = true; });
+      out[act] = { lv: lv, loop: loop, tries: xaNum(x.tries, 0, 0, 100000) };
+    });
+    return out;
+  }
+  /* niveau à faire : le premier niveau allumé pas encore réussi ; -1 = tout est réussi */
+  function xaLevel(act, prog, cfg) {
+    var A = XACTS[act], off = ((cfg && cfg[act]) || {}).off || [], lv = ((prog && prog[act]) || {}).lv || {};
+    for (var i = 0; i < A.levels.length; i++) if (off.indexOf(A.levels[i].k) < 0 && !lv[A.levels[i].k]) return i;
+    return -1;
+  }
+  /* n questions : { say: mot dit, key: son, choices: [[emoji, mot]…], ok: rang } ; niveau « lettres » : choices = lettres */
+  function xaBuild(act, lvl, n) {
+    var A = XACTS[act], L = A && A.levels[lvl]; if (!L) return [];
+    var by = Object.create(null), LETTERS = "bcdfgjlmnprstvz".split("");
+    PHONO_PICS.forEach(function (p) {
+      var k = xaKey(act, p[2]); if (L.set.indexOf(k) < 0) return;
+      if (L.letters && p[1].charAt(0) !== XA_LET[k]) return;   /* « cerise », « girafe », « kiwi » : la première lettre ne fait pas le son habituel */
+      (by[k] = by[k] || []).push(p);
+    });
+    var keys = phonoShuffle(Object.keys(by).filter(function (k) { return by[k].length >= (L.letters ? 1 : 2) && (!L.near || XA_NEARC[k]); })), out = [], used = Object.create(null);
+    if (!keys.length) return out;
+    for (var q = 0; q < n; q++) {
+      var k = keys[q % keys.length], pool = phonoShuffle(by[k]).sort(function (a, b) { return (used[a[1]] || 0) - (used[b[1]] || 0); }), target = pool[0];
+      used[target[1]] = (used[target[1]] || 0) + 1;
+      if (L.letters) {
+        var good = XA_LET[k], near = XA_LET[XA_NEARC[k]], rest = phonoShuffle(LETTERS.filter(function (x) { return x !== good && x !== near; })), ch = [good];
+        if (near && near !== good) ch.push(near);
+        while (ch.length < 5) ch.push(rest.shift());
+        ch = phonoShuffle(ch);
+        out.push({ say: target[1], key: k, letters: true, choices: ch, ok: ch.indexOf(good) });
+        continue;
+      }
+      var goodPic = pool[1]; used[goodPic[1]] = (used[goodPic[1]] || 0) + 1;
+      var others = phonoShuffle(PHONO_PICS.filter(function (p) { var o = xaKey(act, p[2]); return o !== k && p[1] !== target[1] && (L.near || !xaNear(k, o)); })), traps = [], seen = Object.create(null);
+      if (L.near) { var nearPic = others.filter(function (p) { return xaKey(act, p[2]) === XA_NEARC[k]; })[0]; if (nearPic) { traps.push(nearPic); seen[XA_NEARC[k]] = 1; } }
+      others.forEach(function (p) { var o = xaKey(act, p[2]); if (traps.length < 3 && !seen[o] && traps.indexOf(p) < 0) { traps.push(p); seen[o] = 1; } });
+      if (traps.length < 3) continue;
+      var list = phonoShuffle([goodPic].concat(traps));
+      out.push({ say: target[1], key: k, choices: list.map(function (p) { return [p[0], p[1]]; }), ok: list.indexOf(goodPic) });
+    }
+    return out;
+  }
   /* ===== « Je décompose » (demandé par Gabriel le 08/12/2026) : l'élève entend un mot transparent et le découpe en syllabes, puis en sons, puis choisit les lettres.
      Deux mots par son. Réglage de l'enseignant : settings.decomp.items[son] = [{w:"riche", cut:"r i / ch e", traps:["j","s","a"]}, …] (au plus 2) ; sans réglage, mots choisis ici. ===== */
   var DECOMP_VOW = /^[aeiouyéèêàâîôûù]/, DECOMP_MAX = 2;
@@ -523,6 +606,7 @@
     return out;
   }
   window.ZooExo = {
+    XACTS: XACTS, xaCfgClean: xaCfgClean, xaRule: xaRule, xaProgClean: xaProgClean, xaLevel: xaLevel, xaBuild: xaBuild,
     decompGuess: decompGuess, decompSyl: decompSyl, decompTraps: decompTraps, decompCut: decompCut, decompCutText: decompCutText, decompItem: decompItem, decompCfgClean: decompCfgClean, decompAuto: decompAuto, decompFor: decompFor, decompSay: decompSay,
     PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, vocabOrderOf: vocabOrderOf, pathClean: pathClean, pathFor: pathFor, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
     workedSounds: workedSounds, LISTEN_ITEMS: LISTEN_ITEMS, LISTEN_SKIP: LISTEN_SKIP, SYL_VOWELS: SYL_VOWELS, SYL_E_WORDS: SYL_E_WORDS, LISTEN_SYL_CONS: LISTEN_SYL_CONS,
