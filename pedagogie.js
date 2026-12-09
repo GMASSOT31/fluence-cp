@@ -639,14 +639,9 @@
       groups[cls].push(c); n++;
       recordCriterion(criteria, cls, list);
     }
-    /* cadeaux de la boutique à remettre (01/12/2026, demandé par Gabriel : avant, seulement dans Réglages › Boutique) */
+    /* cadeaux à remettre : plus de groupe ici (10/12/2026, demandé par Gabriel : déjà dans « À régler en un geste ») ; le filtre « Cadeaux à remettre » reste */
     var gifted = rows.filter(function (r) { return r.gifts.length; }), nG = 0;
-    if (gifted.length) {
-      var gl = mk("ul", "pb-now");
-      gifted.forEach(function (r) { r.gifts.forEach(function (v) { gl.append(giftItem(r, v, true)); }); });
-      nG = gifted.reduce(function (a, r) { return a + r.gifts.length; }, 0);
-      card("a-gift", "🎁 " + plur(nG, "cadeau à remettre", "cadeaux à remettre"), gifted, "Achetés dans la boutique du Zoo. Touchez « ✅ Remis » quand l’élève a reçu son cadeau.", gl);
-    }
+    if (gifted.length) recordCriterion(criteria, "a-gift", gifted);
     /* lectures enregistrées à écouter */
     var recs = rows.filter(function (r) { return r.recs > 0; }), nRec = recs.reduce(function (a, r) { return a + r.recs; }, 0);
     if (nRec) {
@@ -925,8 +920,7 @@
     var legend = mk("details", "pb-legend"); legend.append(mk("summary", "muted", "Que veulent dire les couleurs ?"),
       mk("p", "muted", "🔴 en difficulté (bloqué, ou " + LATE + " sons de retard sur l’élève du milieu de la classe) · 🟡 avance normalement · 🟢 en avance de " + AHEAD + " sons ou plus · ⚪ pas venu depuis " + INACTIVE_DAYS + " jours · 📱 en bleu : sur le Zoo en ce moment (mis à jour chaque minute). Sous le prénom, les barres : 📖 sons validés en Lecture, ➕ étapes réussies en Calcul, 🗂️ mots appris en Vocabulaire. Barre pleine = le programme de l’année ; le petit trait = ce qui est attendu aujourd’hui ; vert = au niveau, orange = un peu en dessous, rouge = loin. Puis ce qui vous attend pour lui. Touchez un élève pour voir le détail."));
     sec.append(bar, list, legend);
-    var bulk = trackBulk(rows);
-    if (bulk) sec.append(bulk);
+    /* « Changer le niveau de parcours de certains élèves » retiré (10/12/2026, demandé par Gabriel : doublon de Pédagogie › Parcours des élèves › Niveau) */
     paint();
     return sec;
   }
@@ -1586,7 +1580,7 @@
     function again() { draw(); }
     /* navigation : retour à la classe, élève précédent / suivant (ordre alphabétique) */
     var order = rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), i = order.indexOf(r);
-    var nav = mk("div", "pb-fnav"), back = mk("button", "secondary", "← Classe"); back.type = "button"; back.title = "Revenir à toute la classe";
+    var nav = mk("div", "pb-fnav"), back = mk("button", "primary pb-fback", "⬅️ Retour au pilotage de la classe"); back.type = "button"; back.title = "Revenir à toute la classe";
     back.onclick = function () { state.focus = null; draw(); };
     nav.append(back);
     var pn = mk("span", "pb-fpn");
