@@ -50,3 +50,14 @@ Points techniques repérés :
 - « Je comprends la phrase » : les émojis ne suffisent pas pour « Le vélo est suivi par la moto » ; soit des scènes dessinées par le programme (émojis placés : ordre, dedans, dessus, devant), soit de vraies images déposées par l’admin (demande la même migration que les images de « J’infère »).
 - Calcul : la boucle par palier (`CalcEngine.pathFor`, `settings.calcPaths`) ne connaît que nombres / addition / soustraction ; il faut y ajouter la notion d’activités supplémentaires, et décider où ranger leurs résultats (`lab_student_submit_round` n’accepte que ses activités : migration probable, ou résultats dans la progression de la Lecture).
 - Modèle « Prépa évaluation de janvier » à proposer dans Parcours des élèves : allume les sept tuiles en un geste pour les élèves choisis.
+
+## Choix de Gabriel (09/12/2026) — ce qu’il faut construire
+
+Le tableau ci-dessus reste la référence pour la forme, les niveaux et la réussite, avec ces changements :
+
+- Noms validés. **Cinq tuiles nouvelles** au lieu de sept : 🚀 J’entends le début, 🏁 J’entends la fin (Lecture) ; 🧩 Je résous, ⚖️ Je compare, 📏 Je place (Calcul).
+- **« Je trouve la lettre » n’est pas une tuile** (doublon avec J’écoute et Je décompose) : c’est le **dernier niveau de « J’entends le début »** — mêmes mots, l’élève répond avec 5 lettres au lieu d’images, comme à l’exercice 1 de l’évaluation (lettres déjà étudiées, lettres proches en pièges).
+- **« Je comprends la phrase » n’est pas une tuile** : c’est **un thème de plus dans « J’infère »** (phrases de l’exercice 12 et phrases du même type : négation, position, « est suivi par », pronoms ; une phrase dite une fois, 4 images au lieu de 3 réponses). À voir : `inferences.js` est fabriqué par `tools/inferences.py` (thèmes `THEMES`), `ZooInfer.next` prend les histoires dans l’ordre des fiches.
+- Images de ce thème : **scènes en pictogrammes par défaut, remplaçables par les images de Gabriel** (le dépôt d’images demande la migration déjà prévue pour « J’infère » : accord de Gabriel avant).
+- **Ordre** : 1) J’entends le début (avec son niveau « lettres »), 2) J’entends la fin, 3) le thème « phrases » de J’infère, 4) le Calcul (Je résous, Je compare, Je place). Une activité à la fois, testée, publiée avec l’accord de Gabriel.
+- À construire dans une **nouvelle conversation** (celle du 08–09/12 est trop longue).
