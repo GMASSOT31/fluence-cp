@@ -2048,10 +2048,13 @@ function showTab(tab){
  document.querySelectorAll("[data-sub-btn]").forEach(b=>{const on=b.dataset.subBtn===activeSubs[b.closest("[data-section]").dataset.section];b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on))});
  const navTab=tab==="eleves"?(classTabBtn()||{dataset:{}}).dataset.tab:(NAV_OF[tab]||tab);
  document.querySelectorAll(".teacher-nav [data-tab]").forEach(el=>el.classList.toggle("active",el.dataset.tab===navTab));
+ if(tab!=="reglages")pedaReturn=false;
  if(tab==="reglages"){
   /* Accueil de Pédagogie (07/12/2026) : portes « Contenu des exercices » / « Progression des sons », puis une vue à la fois avec « ← Pédagogie » */
   const sub=activeSubs.reglages,isSub=["obj","sons","eval","parcours"].includes(sub),view=isSub?"sub":sub||pedaContenu?"contenu":"home";
   document.body.dataset.peda=view;
+  if(sub!=="parcours")pedaReturn=false;
+  $("pedaHomeBtn").textContent=pedaReturn?"← Retour au pilotage de la classe":"← Pédagogie";
   if(isSub&&sub!=="parcours")$("progressionPicker").open=true;
   if(view==="contenu")$("readingActivities").open=true;
   $("pedaWhere").textContent=view==="contenu"?"📚 Modifier le contenu des exercices":sub==="sons"?"🔤 Ordonner la progression":sub==="parcours"?"🔄 Paramétrer le Parcours élève":sub==="obj"?"🎯 Objectifs de fluence":sub==="eval"?"🏅 Médailles":"";
@@ -2409,16 +2412,17 @@ function renderLevels(){
 }
 /* Raccourci depuis la fiche de l’élève (Ma classe › ⚙️ Parcours et options) */
 /* Ma classe › « Pilotage du parcours FRANÇAIS » (09/12/2026) : ouvre Pédagogie › Parcours des élèves sur la classe affichée */
+var pedaReturn=false;
 function openClassPath(classId){
  if(document.body.classList.contains("calc-mode")&&window.CalcTeacher&&window.CalcTeacher.sw&&window.CalcTeacher.sw.l)window.CalcTeacher.sw.l.click();
- if(classId)pathTarget=classId;pathStudent=null;pathNote="";pathView="acts";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
+ pedaReturn=true;if(classId)pathTarget=classId;pathStudent=null;pathNote="";pathView="acts";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
 }
 function openStudentPath(studentId){
  const st=allStudents.find(x=>x.id===studentId);if(!st)return;
  if(document.body.classList.contains("calc-mode")&&window.CalcTeacher&&window.CalcTeacher.sw&&window.CalcTeacher.sw.l)window.CalcTeacher.sw.l.click();
- pathTarget=st.class_id;pathStudent=st.id;pathNote="";pathView="acts";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
+ pedaReturn=true;pathTarget=st.class_id;pathStudent=st.id;pathNote="";pathView="acts";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
 }
-var pedaContenu=false,pedaScroll=false;
+var pedaContenu=false,pedaScroll=false;   /* pedaReturn : on arrive de Ma classe (pilotage du parcours / fiche élève) → le retour y ramène */
 $("doorContenu").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab("reglages");window.scrollTo({top:0})};
 /* Critères de réussite regroupés dans « Contenu des exercices » (n° 4, demandé par Gabriel le 08/12/2026) : les champs des anciens éditeurs par activité y sont déplacés (mêmes identifiants, mêmes enregistrements) */
 (()=>{const put=(box,...els)=>els.forEach(e=>{if(e)$(box).append(e)});
@@ -2427,7 +2431,7 @@ $("doorContenu").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab
  const dr=$("dicSylN").closest(".row");put("critWrite",dr.previousElementSibling,dr,$("dicteeSave"));
 })();
 $("doorCrit").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab("reglages");setTimeout(()=>$("sonCrit").scrollIntoView({behavior:"smooth",block:"start"}),60)};
-$("pedaHomeBtn").onclick=()=>{pedaContenu=false;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
+$("pedaHomeBtn").onclick=()=>{if(pedaReturn){pedaReturn=false;showTab("pedagogie");window.scrollTo({top:0});return}pedaContenu=false;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
 $("readingActivities").addEventListener("click",e=>{if(e.target.closest("[data-sub-btn]"))pedaScroll=true},true);
 $("progressionPicker").addEventListener("toggle",()=>{
  if(!$("progressionPicker").open&&["obj","sons","eval"].includes(activeSubs.reglages)){

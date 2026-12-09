@@ -81,7 +81,7 @@
   }
 
   /* ===== Construction de la page ===== */
-  var nav, bProg, bReg, bEcou, content, wantPath = null;
+  var nav, bProg, bReg, bEcou, content, wantPath = null, pBack = false;
   function build() {
     nav = $("nav.teacher-nav"); content = $(".teacher-content"); if (!nav || !content) return false;
     bProg = $('[data-tab="pedagogie"]', nav); bReg = $('[data-tab="reglages"]', nav); bEcou = $('[data-tab="ecouter"]', nav);
@@ -743,9 +743,9 @@
     /* critères de réussite : n° 4 de « Contenu des exercices », comme en Lecture (demandé par Gabriel le 08/12/2026 ; avant : une vue à part) */
     var bSucc = el("button", "secondary", "🎯 Critères de réussite"); bSucc.type = "button"; bSucc.addEventListener("click", function () { go("contenu"); setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }); more.appendChild(bSucc);
     var back = el("div", "peda-back cv-back"), bBack = el("button", "secondary", "← Pédagogie"), where = el("strong", "", ""); bBack.type = "button"; back.appendChild(bBack); back.appendChild(where);
-    bBack.addEventListener("click", function () { go("home"); });
+    bBack.addEventListener("click", function () { if (pBack) { pBack = false; bProg.click(); window.scrollTo(0, 0); } else go("home"); });
     box.appendChild(back); box.appendChild(home);
-    var go = function (view) { box.setAttribute("data-cv", view); where.textContent = VIEWS[view] || ""; window.scrollTo(0, 0); };
+    var go = function (view) { if (view !== "parcours") pBack = false; bBack.textContent = pBack ? "← Retour au pilotage de la classe" : "← Pédagogie"; box.setAttribute("data-cv", view); where.textContent = VIEWS[view] || ""; window.scrollTo(0, 0); };
     box.setAttribute("data-cv", "home");
     var content = el("div", "panel cv-body"), menu = el("div", "actions cv-menu");
     var st = el("span", "save-state", ""); st.id = "calcSave"; st.setAttribute("role", "status");
@@ -1093,7 +1093,7 @@
         window.scrollTo(0, 0);
       };
       /* demandé depuis Ma classe (« Pilotage du parcours MATH ») : ouvrir tout de suite le parcours de la classe */
-      if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = null; wantPath = null; go("parcours"); }
+      if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = null; wantPath = null; pBack = true; go("parcours"); }
       function collect() {
         var levels = {}; Object.keys(orders).forEach(function (a) { levels[a] = orders[a].filter(function (id) { return boxes[a][id]; }); if (levels[a].length) levels[a] = levels[a].concat(E.marks(a)); });
         return { questions: +q.value, pass: +p.value, voice: v.checked, levels: levels };
