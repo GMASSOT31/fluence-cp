@@ -1041,7 +1041,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=14"></script><script src="inferences.js?v=1"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=72"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=14"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=72"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -2148,11 +2148,11 @@ function renderInfer(){
    if(window.pedaInfer.items[x.id]){const m=document.createElement("i");m.textContent="✏️";m.title="Modifiée par vous";b.append(m)}
    b.onclick=()=>{inferSel=x.id;renderInfer()};list.append(b)})});
  const it=Z.get(inferSel,window.pedaInfer),base=Z.get(inferSel,null),th=Z.themeOf(inferSel);
- const head=document.createElement("div");head.className="son-head";const h2=document.createElement("h2");h2.textContent="Histoire "+it.n+" sur "+Z.ITEMS.length;head.append(h2);
+ const head=document.createElement("div");head.className="son-head";const h2=document.createElement("h2");h2.textContent=(it.pic?"Phrase ":"Histoire ")+it.n+" sur "+Z.ITEMS.length;head.append(h2);
  const sub=document.createElement("small");sub.className="muted";sub.textContent=th?th.label:"";head.append(sub);mid.append(head);
  const cur={t:it.t,q:it.q,a:it.a.slice(),ok:it.ok,p:it.p.slice()};
- const store=()=>{const c=Z.cleanItem(cur);
-  if(!c){note.textContent="Il faut une histoire, une question et trois réponses.";return}
+ const N=it.a.length,store=()=>{const c=Z.cleanItem(cur,N);
+  if(!c){note.textContent=it.pic?"Il faut une phrase, une consigne et quatre images décrites.":"Il faut une histoire, une question et trois réponses.";return}
   note.textContent="";
   const same=c.t===base.t&&c.q===base.q&&c.ok===base.ok&&c.a.join("|")===base.a.join("|")&&c.p.join("|")===base.p.join("|");
   if(same)delete window.pedaInfer.items[inferSel];else window.pedaInfer.items[inferSel]=c;
@@ -2161,10 +2161,10 @@ function renderInfer(){
  const lab=(text)=>{const l=document.createElement("p");l.className="son-lab";l.textContent=text;return l};
  const ta=document.createElement("textarea");ta.className="son-text";ta.rows=5;ta.value=cur.t;ta.id="inferText";ta.setAttribute("aria-label","Histoire à écouter");ta.oninput=()=>{cur.t=ta.value;store()};
  const q=document.createElement("input");q.type="text";q.value=cur.q;q.id="inferQ";q.setAttribute("aria-label","Question");q.oninput=()=>{cur.q=q.value;store()};
- blk.append(lab("L’histoire que l’élève écoute"),ta,lab("La question"),q,lab("Les trois réponses : cochez la bonne, changez l’image si besoin"));
+ blk.append(lab(it.pic?"La phrase que l’élève écoute (une seule fois)":"L’histoire que l’élève écoute"),ta,lab(it.pic?"La consigne":"La question"),q,lab(it.pic?"Les quatre images : cochez la bonne. À gauche l’image en pictogrammes, à droite sa description (elle n’est ni lue ni montrée à l’élève)":"Les trois réponses : cochez la bonne, changez l’image si besoin"));
  cur.a.forEach((a,i)=>{const row=document.createElement("label");row.className="inf-ans"+(cur.ok===i?" ok":"");
   const r=document.createElement("input");r.type="radio";r.name="inferOk";r.checked=cur.ok===i;r.title="Bonne réponse";r.onchange=()=>{cur.ok=i;store();blk.querySelectorAll(".inf-ans").forEach((x,k)=>x.classList.toggle("ok",k===i))};
-  const pic=document.createElement("input");pic.type="text";pic.className="inf-pic";pic.value=cur.p[i];pic.maxLength=12;pic.title="Image : un émoji (ou un mot très court)";pic.setAttribute("aria-label","Image de la réponse "+(i+1));pic.oninput=()=>{cur.p[i]=pic.value.trim();store()};
+  const pic=document.createElement("input");pic.type="text";pic.className="inf-pic";pic.value=cur.p[i];pic.maxLength=it.pic?24:12;pic.title=it.pic?"Pictogrammes séparés par un espace ; A/B = A sur B ; A@B = A dans B ; A^B = A devant B ; + grand ; - petit":"Image : un émoji (ou un mot très court)";pic.setAttribute("aria-label","Image de la réponse "+(i+1));pic.oninput=()=>{cur.p[i]=pic.value.trim();store()};
   const t=document.createElement("input");t.type="text";t.value=a;t.setAttribute("aria-label","Réponse "+(i+1));t.oninput=()=>{cur.a[i]=t.value;store()};
   row.append(r,pic,t);blk.append(row)});
  const note=document.createElement("p");note.className="path-note";note.setAttribute("role","status");blk.append(note);
@@ -2172,12 +2172,12 @@ function renderInfer(){
  const how=document.createElement("small");how.className="muted";how.textContent="L’histoire, la question et les réponses sont lues par la voix de la tablette. Pour que vos élèves aient cette activité, ajoutez « 🧠 J’infère » dans Parcours des élèves : trois histoires à chaque son.";blk.append(how);
  mid.append(blk);
  function paintPrev(){
-  prev.replaceChildren();const v=Z.cleanItem(cur)||it;
-  const h=document.createElement("h3");h.textContent="Aperçu";const s1=document.createElement("p");s1.className="muted";s1.textContent="🔊 L’élève entend l’histoire, puis la question et les trois réponses.";
+  prev.replaceChildren();const v=Z.cleanItem(cur,N)||it;
+  const h=document.createElement("h3");h.textContent="Aperçu";const s1=document.createElement("p");s1.className="muted";s1.textContent=it.pic?"🔊 L’élève entend la phrase puis la consigne, et touche une des quatre images (sans texte).":"🔊 L’élève entend l’histoire, puis la question et les trois réponses.";
   const st=document.createElement("div");st.className="son-view is-text";st.style.fontSize="1rem";st.textContent=v.t;
   const qq=document.createElement("p");qq.style.fontWeight="800";qq.textContent=v.q;
-  const row=document.createElement("div");row.className="inf-prevrow";v.a.forEach((a,i)=>{const d=document.createElement("div");if(i===v.ok)d.className="ok";const e=document.createElement("span");e.textContent=v.p[i]||base.p[i];d.append(e,document.createTextNode(a));row.append(d)});
-  const tip=document.createElement("p");tip.className="muted";tip.textContent="La bonne réponse est en vert (pas pour l’élève). À chaque son, l’élève écoute trois histoires : l’essai joue celle-ci et deux autres.";
+  const row=document.createElement("div");row.className="inf-prevrow";v.a.forEach((a,i)=>{const d=document.createElement("div");if(i===v.ok)d.className="ok";const e=document.createElement("span");if(it.pic)e.append(Z.scene(v.p[i]||base.p[i]));else e.textContent=v.p[i]||base.p[i];d.append(e,document.createTextNode(it.pic?"":a));row.append(d)});
+  const tip=document.createElement("p");tip.className="muted";tip.textContent="La bonne réponse est en vert (pas pour l’élève). À chaque son, l’élève écoute trois textes : deux histoires et une phrase à comprendre, tant qu’il reste des phrases. L’essai joue celui-ci et deux autres.";
   const go=document.createElement("button");go.type="button";go.textContent="▶ Essayer l’exercice";go.title="Ouvre le vrai exercice, sans compte élève : rien n’est enregistré";
   go.onclick=()=>window.ZooExercisePreview("zoo-connecte.html",{type:"infer",id:inferSel,settings:{...exoValues(),infer:window.pedaInfer}});
   prev.append(h,s1,st,qq,row,tip,go);
@@ -2257,7 +2257,7 @@ function pathEditor(box,group,id){
  if(!on.includes("read"))li("Sans « Je lis » : pas de lecture enregistrée ni de médaille. Le son suivant s’ouvre quand les activités allumées sont faites.");
  li("Une activité rallumée reprend au son en cours de chaque élève : pas de rattrapage des sons déjà passés.");
  if(on.includes("vocab"))li("Imagier : à chaque son, l’élève fait le prochain imagier de la progression du vocabulaire (un par son, tant qu’il en reste). L’ordre des imagiers se règle dans « Progressions ».");
- if(on.includes("infer"))li("J’infère : à chaque son, l’élève écoute trois petites histoires et répond à une question par histoire (120 histoires en tout, dans l’ordre des fiches). Les histoires se modifient dans « Contenu des exercices › J’infère ».");
+ if(on.includes("infer"))li("J’infère : à chaque son, l’élève écoute deux petites histoires et une phrase à comprendre (comme à l’évaluation de janvier), avec une question à chaque fois (120 histoires et 24 phrases en tout). Les histoires se modifient dans « Contenu des exercices › J’infère ».");
  if(on.includes("debut"))li("J’entends le début : à chaque son, l’élève écoute des mots et touche l’image qui commence par le même son (4 niveaux ; le dernier se fait avec 5 lettres, comme à l’évaluation de janvier). Il garde le même niveau tant que sa série n’est pas réussie. Réglages dans « Contenu des exercices › Début et fin des mots ».");
  if(on.includes("fin"))li("J’entends la fin : comme « J’entends le début », avec le dernier son du mot (3 niveaux).");
  if(on.includes("decomp"))li("Je décompose : pour chaque son, l’élève écoute deux mots et les découpe en syllabes, en sons, puis en lettres. Les mots se choisissent dans « Contenu des exercices ».");
