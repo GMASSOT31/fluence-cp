@@ -33,7 +33,7 @@
 - Changement de mode page ouverte : `modeCheck` (RPC `student_mode`, à l’accueil et au retour sur la page, au plus 1×/min, jamais pendant un exercice) recharge la page ; une sauvegarde refusée (`SYNC_CONFLICT`) parce que le mode a changé recharge aussi, sans le message « modifiée ailleurs » (`showSyncConflict` → `syncWarning` seulement si le mode n’a pas changé).
 - GS : coffre du défi sans pièce à la maison (`C.home`, gs-lecture.js v10).
 - Faux serveur : `zoo-test.html?maison=1` (maison), `?maison=0` (classe), puis `window.__srv.mode = "class" | "home"` ; l’état du faux serveur survit au rechargement (sessionStorage `zoo_faux_serveur`).
-- **À valider avec Gabriel** : à la maison, une carte « son reconnu / écrit » gagnée à l’entraînement montre son animal dans « Mes cartes » (elle redevient un œuf en classe) ; les jeux à la maison sont illimités en parties mais gardent la limite quotidienne.
+- **Décidé par Gabriel (09/12/2026)** : à la maison, une carte « son reconnu / écrit » gagnée à l’entraînement montre son animal dans « Mes cartes » (elle redevient un œuf en classe) ; les jeux à la maison ne dépensent pas de partie mais gardent la limite quotidienne de l’enseignant.
 - **À corriger dans la migration 4** : si l’enseignant désactive la protection (mode `legacy`) pendant qu’une tablette a chargé ses données à la maison, sa prochaine sauvegarde est acceptée comme officielle (`student_save_progress_v2` ne refuse que `class` + `loaded_mode = home`) → refuser dès que le mode n’est pas `home` et `loaded_mode = 'home'`. Le Zoo se recharge déjà à l’accueil, mais le serveur doit le garantir.
 
 ## Migrations prévues (une à la fois, accord de Gabriel avant chaque application)
