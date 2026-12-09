@@ -1894,7 +1894,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=15"></script>
+<script src="exo-data.js?v=16"></script>
 <script src="inferences.js?v=2"></script>
 <script src="gs-data.js?v=8"></script>
 <script src="gs-lecture.js?v=10"></script>
@@ -5483,7 +5483,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      ou tiles = « Tuiles des sons » sur deux écritures confondues (pair = [à toucher, piège], 20 bonnes tuiles, sans partie de jeu ni record).
      Résultat dans progress.remed = { ts, done: { son | "tiles": 1 }, ok: date de réussite, tries, hist: [10 derniers exercices réussis] } : lu par le tableau de bord. */
   var REMED_COINS = 3;
-  var REMED_NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", compr: "🧩 Je comprends", tiles: "🎹 Tuiles des sons", vocabulaire: "🖼️ Corpus de vocabulaire" };
+  var REMED_NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", decomp: "✂️ Je décompose", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons", vocabulaire: "🖼️ Corpus de vocabulaire" };
+  /* « Insérer un exercice précis » (10/12/2026, demandé par Gabriel) : toutes les activités peuvent être données, trois exercices au plus par élève.
+     settings.assign[élève] = un exercice (ancien format) ou une liste de 1 à 3 exercices, faits dans l’ordre. Types ajoutés :
+     read (sons + kind s | m | t), decomp (sons), infer (theme = thème de ZooInfer, trois histoires), debut / fin (lvl = clé du niveau de ZooExo.XACTS). */
+  function assignList(x) { return (Array.isArray(x) ? x : x ? [x] : []).map(assignClean).filter(Boolean).filter(function (a, i, all) { return all.findIndex(function (b) { return b.ts === a.ts; }) === i; }).slice(0, 3); }
+  function remedThemeIds(theme) { var t = ZooInfer.THEMES.filter(function (x) { return x.id === theme; })[0]; return t ? ZooInfer.ITEMS.slice(t.from, t.to).map(function (it) { return it.id; }) : []; }
+  function remedXaLevel(act, k) { var L = ZooExo.XACTS[act].levels; for (var i = 0; i < L.length; i++) if (L[i].k === k) return i; return -1; }
   function remedStr(x) { return typeof x === "string" && x.length > 0 && x.length <= 12; }
   function assignClean(a) {
     if (!a || typeof a !== "object" || !REMED_NAMES[a.type] || !(Number(a.ts) > 0)) return null;
@@ -5492,13 +5498,16 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var p = Array.isArray(a.pair) ? a.pair.filter(remedStr).slice(0, 2) : [];
       return p.length === 2 && p[0] !== p[1] ? { type: "tiles", sons: [], pair: p, ts: Number(a.ts) } : null;
     }
+    if (a.type === "infer") return remedThemeIds(a.theme).length ? { type: "infer", sons: [], pair: null, theme: a.theme, ts: Number(a.ts) } : null;
+    if (a.type === "debut" || a.type === "fin") return remedXaLevel(a.type, a.lvl) >= 0 ? { type: a.type, sons: [], pair: null, lvl: a.lvl, ts: Number(a.ts) } : null;
     var sons = Array.isArray(a.sons) ? a.sons.filter(remedStr).slice(0, 3) : [];
-    return sons.length ? { type: a.type, sons: sons, pair: null, ts: Number(a.ts) } : null;
+    if (a.type === "read" && ["s", "m", "t"].indexOf(a.kind) < 0) return null;
+    return sons.length ? { type: a.type, sons: sons, pair: null, kind: a.type === "read" ? a.kind : undefined, ts: Number(a.ts) } : null;
   }
   function remedClean(o) {
-    var r = { ts: 0, done: {}, ok: 0, tries: 0, hist: [], vocabCompleted: {}, vocabWords: {}, vocabReview: ZooVocabulary.reviewHistory(o), individualDone: 0 };
+    var r = { ts: 0, done: {}, ok: 0, tries: 0, hist: [], vocabCompleted: {}, vocabWords: {}, vocabReview: ZooVocabulary.reviewHistory(o), individualDone: 0, indDone: [] };
     if (!o || typeof o !== "object") return r;
-    r.ts = Number(o.ts) || 0; r.ok = Number(o.ok) || 0; r.individualDone = Number(o.individualDone) || 0; r.tries = listenInt(o.tries, 0, 99999, 0);
+    r.ts = Number(o.ts) || 0; r.ok = Number(o.ok) || 0; r.individualDone = Number(o.individualDone) || 0; if (Array.isArray(o.indDone)) r.indDone = o.indDone.map(Number).filter(function (t) { return t > 0; }).slice(-8); r.tries = listenInt(o.tries, 0, 99999, 0);
     if (o.done && typeof o.done === "object") Object.keys(o.done).slice(0, 10).forEach(function (k) { if (o.done[k]) r.done[k] = 1; });
     if (o.vocabCompleted && typeof o.vocabCompleted === "object") Object.keys(o.vocabCompleted).forEach(function (id) {
       if (/^[0-9a-f-]{36}$/.test(id) && o.vocabCompleted[id]) r.vocabCompleted[id] = 1;
@@ -5513,8 +5522,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function remedMine(sid) { if (!data.remed[sid]) data.remed[sid] = remedClean(null); return data.remed[sid]; }
   /* L’exercice existe-t-il pour ce son ? (l’enseignant ne propose que ceux qui existent, mais l’ordre des sons a pu changer) */
-  function remedCan(type, id) {
+  function remedCan(type, id, a) {
     if (!soundById(id)) return false;
+    if (type === "read") return hasContent(id, a.kind);
+    if (type === "decomp") return decompHas(id);
     if (type === "phono") return !!phonoKey(id) && !LISTEN_SKIP[id];
     if (type === "compr") return comprHas(id);
     return !LISTEN_SKIP[id];
@@ -5522,26 +5533,36 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function remedLabel(a, k) {
     if (a.type === "vocabulaire") return "🖼️ " + ZooVocabulary.get(a.corpus).title + " · Bloc " + k.slice(1);
     if (a.type === "tiles") return REMED_NAMES.tiles + " " + q(a.pair[0]) + " et " + q(a.pair[1]);
+    if (a.type === "infer") return "🧠 J’infère : j’écoute des histoires";
+    if (a.type === "debut" || a.type === "fin") return REMED_NAMES[a.type];
+    if (a.type === "read") { var rs = soundById(k); return "📖 Je lis " + { s: "les syllabes", m: "les mots", t: "le texte" }[a.kind] + " du son " + q(rs ? rs.label : k); }
     var s = soundById(k);
     return REMED_NAMES[a.type] + " le son " + q(s ? s.label : k);
   }
   /* L’exercice à faire maintenant, ou null : { a, R, steps (une étape par son, ou une seule pour les tuiles), next } */
+  function remedKeys(a) {
+    if (a.type === "tiles") return a.pair.some(function (id) { return data.phonemeCatalog.some(function (sound) { return sound.id === id && sound.retired; }); }) ? [] : ["tiles"];
+    if (a.type === "vocabulaire") return ZooVocabulary.blocks(ZooVocabulary.get(a.corpus)).map(function (_, i) { return "v" + (i + 1); });
+    if (a.type === "infer") return ["infer"];
+    if (a.type === "debut" || a.type === "fin") return [a.lvl];
+    return a.sons.filter(function (id) { return remedCan(a.type, id, a); });
+  }
   function remedNow(sid) {
-    var R = remedMine(sid), individual = data.assign && data.assign[sid];
+    var R = remedMine(sid), mine = data.assign && data.assign[sid], list = Array.isArray(mine) ? mine : mine ? [mine] : [];
     var queue = (data.vocabQueue || []).concat(data.loopVocab[sid] ? [data.loopVocab[sid]] : []);
     function pending(a) {
-      return a && !(!a.collective && R.individualDone === a.ts) && !(R.ts === a.ts && R.ok) && !R.hist.some(function (h) { return h.ts === a.ts && h.ok; });
+      return a && !(!a.collective && (R.individualDone === a.ts || R.indDone.indexOf(a.ts) >= 0)) && !(R.ts === a.ts && R.ok) && !R.hist.some(function (h) { return h.ts === a.ts && h.ok; });
     }
-    if (individual && R.ts === individual.ts && R.ok) R.individualDone = individual.ts;
+    list.forEach(function (individual) { if (R.ts === individual.ts && R.ok) { R.individualDone = individual.ts; if (R.indDone.indexOf(individual.ts) < 0) R.indDone = R.indDone.concat(individual.ts).slice(-8); } });
     var collective = queue.filter(function (item) { return !R.vocabCompleted[item.corpus] && pending(item); });
-    var a = collective.filter(function (item) { return item.ts === R.ts && Object.keys(R.done).length > 0; })[0]
-      || (pending(individual) ? individual : null) || collective[0];
+    /* ordre : un imagier collectif déjà commencé, puis les exercices de l’enseignant (dans l’ordre où il les a insérés), puis les imagiers collectifs */
+    var order = collective.filter(function (item) { return item.ts === R.ts && Object.keys(R.done).length > 0; }).slice(0, 1).concat(list.filter(pending), collective), a = null, keys = [];
+    for (var ai = 0; ai < order.length && !a; ai++) {
+      var ks = remedKeys(order[ai]);
+      if (ks.length && !(order[ai].ts === R.ts && R.ok)) { a = order[ai]; keys = ks; }
+    }
     if (!a) return null;
     if (R.ts !== a.ts) { R.ts = a.ts; R.done = {}; R.ok = 0; R.tries = 0; }   /* nouvel exercice donné */
-    if (R.ok) return null;
-    var keys = a.type === "tiles" ? (a.pair.some(function (id) { return data.phonemeCatalog.some(function (sound) { return sound.id === id && sound.retired; }); }) ? [] : ["tiles"]) : a.type === "vocabulaire"
-      ? ZooVocabulary.blocks(ZooVocabulary.get(a.corpus)).map(function (_, i) { return "v" + (i + 1); })
-      : a.sons.filter(function (id) { return remedCan(a.type, id); });
     var next = null, steps = [];
     keys.forEach(function (k) {
       var done = !!R.done[k];
@@ -5571,14 +5592,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     if (all) {
       cur.R.ok = Date.now();
-      if (!cur.a.collective) cur.R.individualDone = cur.a.ts;
+      if (!cur.a.collective) { cur.R.individualDone = cur.a.ts; cur.R.indDone = cur.R.indDone.concat(cur.a.ts).slice(-8); }
       if (type === "vocabulaire") {
         var corpus = cur.a.corpus, history = cur.R.vocabReview[corpus];
         cur.R.vocabCompleted[corpus] = 1;
         if (cur.a.loop) { var LX = loopMine(sid); LX.vocab[cur.a.loop] = corpus; LX.cur = null; data.loopVocab[sid] = null; }
         cur.R.vocabReview[corpus] = { count: Math.min(4, history ? history.count + 1 : 1), last: cur.R.ok };
       }
-      cur.R.hist.unshift({ type: cur.a.type, sons: cur.a.sons, pair: cur.a.pair, corpus: cur.a.corpus, ts: cur.a.ts, ok: cur.R.ok, tries: cur.R.tries });
+      cur.R.hist.unshift({ type: cur.a.type, sons: cur.a.sons, pair: cur.a.pair, corpus: cur.a.corpus, kind: cur.a.kind, theme: cur.a.theme, lvl: cur.a.lvl, ts: cur.a.ts, ok: cur.R.ok, tries: cur.R.tries });
       cur.R.hist = cur.R.hist.slice(0, 10);
       if (data.reward && type !== "vocabulaire") { data.coins[sid] = coins(sid) + REMED_COINS; gained = REMED_COINS; }
     }
@@ -5611,6 +5632,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     else if (a.type === "compr") { setPath("read"); CP.pick = k; goTo("compr"); }
     else if (a.type === "listen") { goTo("audition"); listenStart(sid, k); }
     else if (a.type === "write") { goTo("dictee"); dicteeStart(sid, k); }
+    else if (a.type === "read") { setPath("read"); openStep(sid, k, a.kind, "mission"); }
+    else if (a.type === "decomp") { setPath("write"); DC.pick = k; goTo("decomp"); }
+    else if (a.type === "infer") {
+      /* trois histoires du thème choisi : d’abord celles que l’élève n’a pas encore écoutées */
+      var res = inferMine(sid).res, ids = remedThemeIds(a.theme), fresh = ids.filter(function (id) { return res[id] == null; });
+      setPath("read"); goTo("infer"); inferStart(sid, null, fresh.concat(shuffle(ids.filter(function (id) { return res[id] != null; }))).slice(0, ZooInfer.PER), true);
+    }
+    else if (a.type === "debut" || a.type === "fin") { goTo("xact"); xaStart(sid, a.type, null, remedXaLevel(a.type, a.lvl), true); }
     else tilesRemed(sid, a.pair);
   }
   var VOCAB_PASS = 4, vocabRun = null;
@@ -5782,7 +5811,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     data.loopVocab[sid] = lv;
     var rm = remedNow(sid);
     /* Exercice donné par l’enseignant : il passe en tête de la mission jusqu’à ce qu’il soit réussi */
-    if (rm) { out.base = { sound: out.sound, kind: out.kind }; out.remed = rm; out.kind = "remed"; out.level = null; out.steps = rm.steps; out.sound = (rm.a.type === "tiles" || rm.a.type === "vocabulaire") ? (out.sound || data.sounds[0] || null) : soundById(rm.next); }
+    if (rm) { out.base = { sound: out.sound, kind: out.kind }; out.remed = rm; out.kind = "remed"; out.level = null; out.steps = rm.steps; out.sound = soundById(rm.next) || out.sound || data.sounds[0] || null; }
     return out;
   }
   /* Les étapes suivent la boucle de l’élève (pathSteps) : activités allumées, dans l’ordre choisi par l’enseignant.
@@ -5849,7 +5878,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function missionAct(sid, ms) {
     if (!ms || !ms.sound) return null;
     var s = ms.sound, KW = { s: "les syllabes", m: "les mots", t: "le texte" };
-    if (ms.kind === "remed") { var rm = ms.remed; return { pet: (rm.a.type === "tiles" || rm.a.type === "vocabulaire") ? (s ? s.id : null) : rm.next, kind: "remed", rk: rm.a.type, btn: remedLabel(rm.a, rm.next), say: rm.a.loop ? "Tu vas apprendre des mots avec des images. Touche le gros bouton pour commencer." : "Ton maître ou ta maîtresse t’a donné un exercice. Touche le gros bouton pour commencer.", go: function () { remedGo(sid, rm.a, rm.next); } }; }
+    if (ms.kind === "remed") { var rm = ms.remed; return { pet: soundById(rm.next) ? rm.next : (s ? s.id : null), kind: "remed", rk: rm.a.type, btn: remedLabel(rm.a, rm.next), say: rm.a.loop ? "Tu vas apprendre des mots avec des images. Touche le gros bouton pour commencer." : "Ton maître ou ta maîtresse t’a donné un exercice. Touche le gros bouton pour commencer.", go: function () { remedGo(sid, rm.a, rm.next); } }; }
     if (ms.kind === "vocab") return null;   /* l’imagier de la boucle passe par l’exercice donné (remed) ; sans imagier jouable, rien à proposer */
     if (ZooExo.XACTS[ms.kind]) { var xk = ms.kind, xA = ZooExo.XACTS[xk], xl = xA.levels[xaTodo(sid, xk)] || {};
       var xsay = xA.math === "prob" ? "Tu vas écouter un problème et toucher le bon nombre." : xA.math === "cmp" ? "Tu vas toucher le plus grand des deux nombres, le plus vite possible." : xA.math === "line" ? "Tu vas trouver le nombre montré par la flèche sur la ligne." : xl.letters ? "Tu vas écouter un mot et toucher la lettre du son que tu entends au début." : "Tu vas écouter un mot et trouver l’image qui " + (xk === "fin" ? "finit" : "commence") + " par le même son.";
@@ -5901,13 +5930,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     body.appendChild(card);
   }
   /* soundId = son de la boucle (null dans l’essai de l’enseignant) ; lvl imposé = essai */
-  function xaStart(sid, act, soundId, lvl) {
-    var test = lvl != null; if (!test) lvl = xaTodo(sid, act);
+  function xaStart(sid, act, soundId, lvl, remed) {
+    var test = lvl != null && !remed; if (lvl == null) lvl = xaTodo(sid, act);
     var rule = ZooExo.xaRule(act, lvl, xaCfg()), list = ZooExo.xaBuild(act, lvl, rule.n);
     if (!list.length) { toast("Il n’y a rien à écouter ici."); goTo("home"); return; }
     xaClear();
     setPath(ZooExo.XACTS[act].math ? "read" : "listen");
-    XA.run = { sid: sid, act: act, sound: soundId, lvl: lvl, list: list, i: 0, ok: 0, err: rule.err, test: test };
+    XA.run = { sid: sid, act: act, sound: soundId, lvl: lvl, list: list, i: 0, ok: 0, err: rule.err, test: test, remed: !!remed };
     listenFocus(true);
     if (ZooExo.XACTS[act].math === "cmp") xaCompare(); else xaQuestion();
   }
@@ -6043,7 +6072,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function xaEnd() {
     xaClear();
-    var R = XA.run, sid = R.sid, A = ZooExo.XACTS[R.act], L = A.levels[R.lvl], body = $("xact-body"), cmp = A.math === "cmp", n = cmp ? R.goal : R.list.length, pass = cmp ? (R.ok >= R.goal && R.bad <= R.err) : n - R.ok <= R.err, gained = 0, wheel = false;
+    var R = XA.run, sid = R.sid, A = ZooExo.XACTS[R.act], L = A.levels[R.lvl], body = $("xact-body"), cmp = A.math === "cmp", n = cmp ? R.goal : R.list.length, pass = cmp ? (R.ok >= R.goal && R.bad <= R.err) : n - R.ok <= R.err, gained = 0, wheel = false, xrmd = null;
     if (!R.test) {
       var M = xaMine(sid)[R.act], first = pass && !M.lv[L.k];
       M.tries++; if (R.sound) M.loop[R.sound] = true;
@@ -6053,9 +6082,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (XA_COINS > 0) { data.coins[sid] = coins(sid) + XA_COINS; gained = XA_COINS; }
         data.wheels.push({ id: uid(), sid: sid, ts: Date.now() }); wheel = true;
       }
+      xrmd = R.remed ? remedMark(sid, R.act, L.k, pass) : null;
       save(); renderPanels();
     } else if (previewMode && data.reward && pass) { gained = XA_COINS; wheel = true; }   /* essai de l’enseignant : on montre la récompense, rien n’est enregistré */
-    var act = R.act, sound = R.sound, lvl = R.lvl, test = R.test;
+    var act = R.act, sound = R.sound, lvl = R.lvl, test = R.test, remed = R.remed;
     XA.run = null;
     body.innerHTML = "";
     var card = el("div", "card listen-card dc-card");
@@ -6067,11 +6097,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (pass) { confetti(50, gained > 0); if (data.sfx) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, k * 0.1, 0.26, "triangle", 0.15); }); }
     var row = el("div", "row"), follow = test || wheel || !pass ? null : missionAct(sid, mission(sid));
     if (follow && follow.kind === act) follow = null;
-    if (!pass) row.appendChild(dcBtn("primary big-btn go-next " + (A.math ? "go-blue" : "go-green"), "Je recommence", function () { xaStart(sid, act, sound, test ? lvl : undefined); }));
+    if (!pass) row.appendChild(dcBtn("primary big-btn go-next " + (A.math ? "go-blue" : "go-green"), "Je recommence", function () { xaStart(sid, act, sound, test || remed ? lvl : undefined, remed); }));
     else if (follow) row.appendChild(dcBtn("primary big-btn go-next " + actCls(follow), follow.btn, function () { listenStopVoice(); listenFocus(false); follow.go(); }));
     else row.appendChild(dcBtn("primary big-btn go-next", "Continuer", function () { listenFocus(false); goTo("home"); }));
     if (!pass) row.appendChild(dcBtn("secondary big-btn", "🎯 Ma mission", function () { listenFocus(false); goTo("home"); }));
     card.appendChild(row); body.appendChild(card);
+    if (xrmd) remedShow(card, xrmd, sid);
   }
   function renderInfer() {
     listenFocus(false);
@@ -6089,11 +6120,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     body.appendChild(card);
   }
   /* soundId = son de la boucle (null dans l’aperçu de l’enseignant) ; ids = textes imposés (aperçu) */
-  function inferStart(sid, soundId, ids) {
+  function inferStart(sid, soundId, ids, remed) {
     var list = (ids || ZooInfer.next(inferMine(sid).res, ZooInfer.PER)).map(function (id) { return ZooInfer.get(id, data.inferCfg); }).filter(Boolean);
     if (!list.length) { toast("Il n’y a plus d’histoire à écouter."); goTo("home"); return; }
     inferClear();
-    IF.run = { sid: sid, sound: soundId, list: list, i: 0, ok: 0, test: !!ids };
+    IF.run = { sid: sid, sound: soundId, list: list, i: 0, ok: 0, test: !!ids && !remed, remed: !!remed };
     listenFocus(true);
     inferStory();
   }
@@ -6151,7 +6182,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function inferEnd() {
     inferClear();
-    var R = IF.run, sid = R.sid, body = $("infer-body"), n = R.list.length, gained = 0, wheel = false;
+    var R = IF.run, sid = R.sid, body = $("infer-body"), n = R.list.length, gained = 0, wheel = false, irmd = null;
     if (!R.test) {
       var M = inferMine(sid), first = R.sound && !M.loop[R.sound];
       M.tries++; if (R.sound) M.loop[R.sound] = true;
@@ -6160,6 +6191,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (INFER_COINS > 0) { data.coins[sid] = coins(sid) + INFER_COINS; gained = INFER_COINS; }
         data.wheels.push({ id: uid(), sid: sid, ts: Date.now() }); wheel = true;
       }
+      if (R.remed) irmd = remedMark(sid, "infer", "infer", R.ok * 2 >= n);
       save(); renderPanels();
     } else if (previewMode && data.reward && R.ok * 2 >= n) { gained = INFER_COINS; wheel = true; }   /* essai de l’enseignant : on montre la récompense de l’élève, rien n’est enregistré */
     IF.run = null;
@@ -6175,6 +6207,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (follow) row.appendChild(dcBtn("primary big-btn go-next " + actCls(follow), follow.btn, function () { listenStopVoice(); listenFocus(false); follow.go(); }));
     else row.appendChild(dcBtn("primary big-btn go-next", "Continuer", function () { listenFocus(false); goTo("home"); }));
     card.appendChild(row); body.appendChild(card);
+    if (irmd) remedShow(card, irmd, sid);
   }
   /* ===== « Je décompose » (08/12/2026, demandé par Gabriel) : l’élève entend un mot transparent et le découpe pour l’écrire sans oublier de son.
      Pour chacun des deux mots du son : 1) combien de syllabes ? 2) combien de sons dans chaque syllabe ? 3) une lettre pour chaque son (des lettres pièges sont proposées).
@@ -6336,6 +6369,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (first && data.reward && DECOMP_COINS > 0) { data.coins[sid] = coins(sid) + DECOMP_COINS; gained = DECOMP_COINS; }
     var wheel = first && data.reward && !previewMode;   /* comme l’écoute et la dictée : un tour de roue quand le son est fait pour la première fois */
     if (wheel) data.wheels.push({ id: uid(), sid: sid, ts: Date.now() });
+    var drmd = previewMode ? null : remedMark(sid, "decomp", id, true);
     save(); renderPanels();
     DC.run = null;
     body.innerHTML = "";
@@ -6353,6 +6387,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     else row.appendChild(dcBtn("primary big-btn go-next", "Continuer", function () { listenFocus(false); goTo("home"); }));
     row.appendChild(dcBtn("secondary big-btn", "Arrêter", function () { listenStopVoice(); listenFocus(false); goTo("home"); }));
     card.appendChild(row); body.appendChild(card);
+    if (drmd) remedShow(card, drmd, sid);
   }
   function dicteeClear() { DS.timers.forEach(clearTimeout); DS.timers = []; }
   function dicteeStop() { dicteeClear(); if (DS.run) { listenStopVoice(); DS.run = null; } }
@@ -8891,6 +8926,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     S.singleRun = null;
     var completed = data.readOnce[sid] || (data.readOnce[sid] = {});
     completed[sound + ":" + kind] = true;
+    if (!previewMode) { var rnow = remedNow(sid); if (rnow && rnow.a.type === "read" && rnow.a.kind === kind) remedMark(sid, "read", sound, true); }   /* lecture insérée par l’enseignant : étape faite */
     var rv = { id: id, sid: sid, sound: sound, kind: kind, ts: ts, secs: secs, single: true };
     if (!previewMode) {
       data.reviews.push(rv);
@@ -9768,7 +9804,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.compr={};data.compr[st.student_id]=listenClean(p.compr);
       data.stats={};data.stats[st.student_id]=statsClean(p.stats);
       data.remed={};data.remed[st.student_id]=remedClean(p.remed);
-      data.assign={};{var asg=teacherSettings.assign&&typeof teacherSettings.assign==="object"?assignClean(teacherSettings.assign[st.student_id]):null;if(asg)data.assign[st.student_id]=asg;}
+      data.assign={};{var asg=teacherSettings.assign&&typeof teacherSettings.assign==="object"?assignList(teacherSettings.assign[st.student_id]):[];if(asg.length)data.assign[st.student_id]=asg;}
       data.dicteeCfg=dicteeCfgClean(teacherSettings.dictee);
       if(p.shop&&typeof p.shop==="object"&&Array.isArray(p.shop.rewards)&&!Array.isArray(teacherSettings.rewards))data.shop=p.shop;
       if(Array.isArray(teacherSettings.rewards))data.shop.rewards=teacherSettings.rewards;

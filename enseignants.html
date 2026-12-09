@@ -290,7 +290,7 @@ body.teacher-mode .teacher-header .teacher-nav button.active{background:#1b2433;
 .pb-chips{display:flex;flex-wrap:wrap;gap:6px}.pb-chip{padding:7px 12px;border-radius:999px;background:#fff;color:var(--ink);border:1px solid #cfd6e3;font-weight:600}
 .pb-chip.on{background:#2563eb;border-color:#2563eb;color:#fff}.pb-chip.cur{box-shadow:inset 0 0 0 2px #f5b82e}.pb-chip.on.cur{box-shadow:inset 0 0 0 2px #fde68a}
 .pb-as-swap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.pb-as-swap button{padding:5px 10px}
-.pb-as-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pb-as-msg{margin:6px 0 0;color:#b42318;font-weight:600;min-height:0}.pb-as-del{margin-left:auto}
+.pb-as-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pb-as-msg{margin:6px 0 0;color:#b42318;font-weight:600;min-height:0}.pb-as-del{margin-left:auto}.pb-as-list{margin:4px 0 12px;padding:0 0 0 22px;display:grid;gap:6px}.pb-as-list li{padding-left:2px}.pb-as-list li>span{display:inline-block;margin-right:10px;font-weight:600}.pb-as-list .pb-as-del{margin:0;padding:3px 10px;min-height:32px;font-size:.85rem}
 @media(max-width:600px){.pb-assign{margin-left:0}}.pb-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .pb-empty{padding:18px;border-radius:14px;background:#f2f5fb;text-align:center}
 .pb-tags{display:flex;flex-wrap:wrap;gap:5px 6px;margin-top:5px}.pb-tag{display:inline-block;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:700;background:#f2f5fb;color:#33405a;border:1px solid #dfe5f0}
@@ -898,7 +898,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
 </details>
 <section class="panel feature-card" data-section="reglages" data-sub="decroches" id="readingDetached">
   <h2>Corpus de mots</h2>
-  <p class="muted">Pour que toute la classe travaille les imagiers, ajoutez « 🗂️ Imagier » dans Pédagogie › Parcours des élèves ; leur ordre se règle dans Progressions. Pour un seul élève, ouvrez sa fiche dans Ma classe.</p>
+  <p class="muted">Pour que toute la classe travaille les imagiers, ajoutez « 🗂️ J’apprends des mots » dans Pédagogie › Parcours des élèves ; leur ordre se règle dans Progressions. Pour un seul élève, ouvrez sa fiche dans Ma classe.</p>
   <section class="panel" data-admin-surface id="vocabImport" hidden>
     <span class="admin-scope-label">Administration</span>
     <details id="vocabLibrary">
@@ -1041,7 +1041,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=15"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=73"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=74"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -2076,9 +2076,9 @@ function showTab(tab){
    Pour chaque son, l’élève fait les activités allumées, dans l’ordre choisi, puis passe au son suivant.
    settings.paths = { classes: { idClasse: { steps: [activités allumées, dans l’ordre], all: [ordre d’affichage des cinq blocs] } }, students: {…} }
    (réglages de l’enseignant : aucune migration ; le Zoo de l’élève lit paths par student_get_teacher_settings ; règles : ZooExo.pathClean / pathFor). */
-const PATH_NAMES={phono:"🖼️ J’entends",listen:"👂 J’écoute",write:"✏️ J’écris",read:"📖 Je lis",compr:"🧩 Je comprends",vocab:"🗂️ Imagier",decomp:"✂️ Je décompose",infer:"🧠 J’infère",debut:"🚀 J’entends le début",fin:"🏁 J’entends la fin",resous:"🧩 Je résous",compare:"⚖️ Je compare",place:"📏 Je place"};
-const PATH_PLAIN={phono:"J’entends",listen:"J’écoute",write:"J’écris",read:"Je lis",compr:"Je comprends",vocab:"Imagier",decomp:"Je décompose",infer:"J’infère",debut:"J’entends le début",fin:"J’entends la fin",resous:"Je résous",compare:"Je compare",place:"Je place"};
-const PATH_MODELS=[["Complet",["phono","listen","write","read","compr"]],["Oral d’abord",["phono","listen","write"]],["Lecture seule",["read","compr"]],["🎯 Prépa évaluation de janvier",["phono","listen","write","read","compr","debut","fin","infer","resous","compare","place"]]];
+const PATH_NAMES={phono:"🖼️ J’entends",listen:"👂 J’écoute",write:"✏️ J’écris",read:"📖 Je lis",compr:"🧩 Je comprends",vocab:"🗂️ J’apprends des mots",decomp:"✂️ Je décompose",infer:"🧠 J’infère",debut:"🚀 J’entends le début",fin:"🏁 J’entends la fin",resous:"🧩 Je résous",compare:"⚖️ Je compare",place:"📏 Je place"};
+const PATH_PLAIN={phono:"J’entends",listen:"J’écoute",write:"J’écris",read:"Je lis",compr:"Je comprends",vocab:"J’apprends des mots",decomp:"Je décompose",infer:"J’infère",debut:"J’entends le début",fin:"J’entends la fin",resous:"Je résous",compare:"Je compare",place:"Je place"};
+const PATH_MODELS=[["Complet",["phono","listen","write","read","compr"]],["Oral d’abord",["phono","listen","write"]],["Lecture seule",["read","compr"]],["🎯 Prépa évaluation de janvier",["phono","listen","write","read","compr","debut","fin","infer"]]];
 window.pedaPaths={classes:{},students:{}};
 var pathTarget=null,pathStudent=null,pathDrag=null,pathNote="";
 /* ordre d’affichage des cinq blocs : les activités allumées dans leur ordre, les éteintes gardent leur place */
@@ -2117,8 +2117,8 @@ function xactOut(){const o={};Object.keys(ZooExo.XACTS).forEach(a=>{const c=wind
 function renderXact(){
  const box=$("xactBody");if(!box)return;box.innerHTML="";
  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
- box.append(mk("h3",null,"🎯 S’entraîner pour l’évaluation de janvier"),mk("p","muted","Cinq activités qui reprennent les exercices du point d’étape de janvier. Elles s’ajoutent dans « Parcours des élèves » (pour la classe ou pour des élèves choisis) avec les boutons « + ». À chaque son, l’élève fait une série ; il garde le même niveau tant que sa série n’est pas réussie. Chaque niveau réussi donne 2 pièces et un tour de roue. Les phrases à écouter (exercice 12) sont dans « J’infère »."));
- Object.keys(ZooExo.XACTS).forEach(act=>{
+ box.append(mk("h3",null,"🎯 S’entraîner pour l’évaluation de janvier"),mk("p","muted","Deux activités qui reprennent les exercices de français du point d’étape de janvier (« Je résous », « Je compare » et « Je place » sont dans la Pédagogie du Calcul). Elles s’ajoutent dans « Parcours des élèves » (pour la classe ou pour des élèves choisis) avec les boutons « + ». À chaque son, l’élève fait une série ; il garde le même niveau tant que sa série n’est pas réussie. Chaque niveau réussi donne 2 pièces et un tour de roue. Les phrases à écouter (exercice 12) sont dans « J’infère »."));
+ Object.keys(ZooExo.XACTS).filter(act=>!ZooExo.XACTS[act].math).forEach(act=>{
   const A=ZooExo.XACTS[act],c=window.pedaXact[act],card=mk("div","xa-card");
   card.append(mk("h4",null,A.icon+" "+A.name));
   A.levels.forEach((L,i)=>{
@@ -2256,14 +2256,10 @@ function pathEditor(box,group,id){
  if(off.length)li("Éteint : "+off.map(a=>PATH_PLAIN[a]).join(", ")+". "+(off.length>1?"Ces activités ne sont plus proposées et ne comptent plus":"Cette activité n’est plus proposée et ne compte plus")+" pour valider un son dans Ma classe.");
  if(!on.includes("read"))li("Sans « Je lis » : pas de lecture enregistrée ni de médaille. Le son suivant s’ouvre quand les activités allumées sont faites.");
  li("Une activité rallumée reprend au son en cours de chaque élève : pas de rattrapage des sons déjà passés.");
- if(on.includes("vocab"))li("Imagier : à chaque son, l’élève fait le prochain imagier de la progression du vocabulaire (un par son, tant qu’il en reste). L’ordre des imagiers se règle dans « Progressions ».");
+ if(on.includes("vocab"))li("J’apprends des mots : à chaque son, l’élève fait le prochain imagier de la progression du vocabulaire (un par son, tant qu’il en reste). L’ordre des imagiers se règle dans « Progressions ».");
  if(on.includes("infer"))li("J’infère : à chaque son, l’élève écoute deux petites histoires et une phrase à comprendre (comme à l’évaluation de janvier), avec une question à chaque fois (120 histoires et 24 phrases en tout). Les histoires se modifient dans « Contenu des exercices › J’infère ».");
  if(on.includes("debut"))li("J’entends le début : à chaque son, l’élève écoute des mots et touche l’image qui commence par le même son (4 niveaux ; le dernier se fait avec 5 lettres, comme à l’évaluation de janvier). Il garde le même niveau tant que sa série n’est pas réussie. Réglages dans « Contenu des exercices › Évaluation de janvier ».");
  if(on.includes("fin"))li("J’entends la fin : comme « J’entends le début », avec le dernier son du mot (3 niveaux).");
- if(on.includes("resous"))li("Je résous (maths) : à chaque son, la voix lit trois petits problèmes ; l’élève touche la réponse parmi 6 nombres, avec des jetons pour s’aider (5 niveaux).");
- if(on.includes("compare"))li("Je compare (maths) : pendant une minute, l’élève touche le plus grand de deux nombres (4 niveaux, de 10 à 99).");
- if(on.includes("place"))li("Je place (maths) : l’élève trouve le nombre montré par la flèche sur une ligne graduée (4 niveaux).");
- if(["resous","compare","place"].some(a=>on.includes(a)))li("Ces activités de maths se font dans le Zoo de Lecture, entre les activités du son. Réglages dans « Contenu des exercices › Évaluation de janvier ».");
  if(on.includes("decomp"))li("Je décompose : pour chaque son, l’élève écoute deux mots et les découpe en syllabes, en sons, puis en lettres. Les mots se choisissent dans « Contenu des exercices ».");
  li("Quand une activité n’existe pas pour un son (pas d’images, pas de texte…), elle est sautée.");
  say.append(sh,ul);
@@ -2329,7 +2325,7 @@ function renderPath(){
 /* ===== Progressions (08/12/2026, demandé par Gabriel ; remplace la tuile « Progression des sons ») =====
    Trois volets, un seul affiché (body[data-prog]) : niveau du parcours (GS / CP / CE1, par élève : settings.tracks),
    progression des sons (panneau existant) et progression du vocabulaire (settings.vocabOrder = imagiers dans l’ordre,
-   settings.vocabSkip = imagiers retirés ; suivie par l’activité « Imagier » de la boucle). D’autres progressions s’ajouteront ici. */
+   settings.vocabSkip = imagiers retirés ; suivie par l’activité « J’apprends des mots » de la boucle). D’autres progressions s’ajouteront ici. */
 var progView="sons",progClass=null,progDrag=null,progMsg="";
 window.pedaVocabOrder=[];window.pedaVocabSkip=[];
 function idList(x){return Array.isArray(x)?x.filter((v,i,l)=>typeof v==="string"&&/^[0-9a-f-]{36}$/.test(v)&&l.indexOf(v)===i).slice(0,300):[]}
@@ -2343,7 +2339,7 @@ function renderProg(){
 function renderVocabOrder(){
  const box=$("vocabOrderBody");box.replaceChildren();
  const h=document.createElement("h2");h.textContent="🗂️ Progression du vocabulaire";
- const p=document.createElement("p");p.className="muted";p.textContent="L’ordre dans lequel les imagiers sont proposés quand l’activité « Imagier » est dans le parcours (Pédagogie › Parcours des élèves) : un imagier par son, du premier au dernier. Faites glisser une ligne ou utilisez ▲ ▼. Tout s’enregistre automatiquement.";
+ const p=document.createElement("p");p.className="muted";p.textContent="L’ordre dans lequel les imagiers sont proposés quand l’activité « J’apprends des mots » est dans le parcours (Pédagogie › Parcours des élèves) : un imagier par son, du premier au dernier. Faites glisser une ligne ou utilisez ▲ ▼. Tout s’enregistre automatiquement.";
  box.append(h,p);
  const books=ZooVocabulary.catalog;
  if(!books.length){const e=document.createElement("p");e.className="muted";e.id="vocabOrderEmpty";e.textContent="Chargement des imagiers…";box.append(e);refreshVocabularyCatalog().then(()=>{if(ZooVocabulary.catalog.length){if(progView==="vocab"&&activeSubs.reglages==="sons")renderVocabOrder()}else e.textContent="Aucun imagier dans le catalogue pour l’instant."}).catch(()=>{e.textContent="Les imagiers n’ont pas pu être chargés."});return}
@@ -2704,9 +2700,11 @@ function studentDetail(s,row,after){
     if(fraudN)c.append(mk("div","pd-note","⚠️ "+fraudN+" "+pl(fraudN,"résultat écarté","résultats écartés")+" : durée trop courte ou score inhabituel"));
     more(c,evaluations.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(Boolean).slice(0,20).map(r=>dfmt(r.ts)+" · "+soundName(r.sound)+" · "+kindOf(r.k)+" · "+scoreTxt(r)+" · "+fmt(r.n)+" "+pl(r.n,"lu","lus")+" · "+fmt(r.e)+" "+pl(r.e,"erreur","erreurs")+(r.short?" · durée insuffisante":"")));grid.append(c)}
    /* 3 bis. Exercices donnés (remédiation, tableau de bord « + Assigner ») : en cours et réussis */
-   {const ZP=window.ZooPeda,a=(window.pedaAssign||{})[s.id]||null,rm=p.remed&&typeof p.remed==="object"?p.remed:{},hist=Array.isArray(rm.hist)?rm.hist.filter(h=>h&&h.type):[];
-    if(ZP&&ZP.asgLabel&&(a||hist.length)){const c=pcard("🎯 Exercices donnés","pd-remed");
-     c.append(mk("div","pd-note",a?(ZP.asgState(a,rm).ok?"Dernier : ":"En cours : ")+ZP.asgLabel(a)+" · "+ZP.asgStatusText(a,rm):"Aucun exercice en cours."),mk("div","pd-note",hist.length+" "+pl(hist.length,"exercice réussi","exercices réussis")));
+   {const ZP=window.ZooPeda,as=ZP&&ZP.assignmentsOf?ZP.assignmentsOf(s.id):[],rm=p.remed&&typeof p.remed==="object"?p.remed:{},hist=Array.isArray(rm.hist)?rm.hist.filter(h=>h&&h.type):[];
+    if(ZP&&ZP.asgLabel&&(as.length||hist.length)){const c=pcard("🎯 Exercices insérés","pd-remed");
+     if(!as.length)c.append(mk("div","pd-note","Aucun exercice en cours."));
+     as.forEach(a=>c.append(mk("div","pd-note",(ZP.asgState(a,rm).ok?"Réussi : ":"À faire : ")+ZP.asgLabel(a)+" · "+ZP.asgStatusText(a,rm))));
+     c.append(mk("div","pd-note",hist.length+" "+pl(hist.length,"exercice réussi","exercices réussis")));
      more(c,hist.map(h=>"✅ "+ZP.asgLabel(h)+" · donné le "+dfmt(h.ts)+", réussi le "+dfmt(h.ok)+(Number(h.tries)>1?" ("+h.tries+" essais)":"")));grid.append(c)}}
    /* 4. Jeux */
    {const c=pcard("🎮 Jeux","pd-games"),played=games.reduce((n,[,h])=>n+(h&&typeof h==="object"?(Number(h.n)>0?Number(h.n):(h.best!=null?1:0)):0),0);
