@@ -742,7 +742,7 @@
     door("prog", "🔢", "Ordonner la progression", "Les étapes proposées en CP, en GS et en CE1.");
     /* critères de réussite : n° 4 de « Contenu des exercices », comme en Lecture (demandé par Gabriel le 08/12/2026 ; avant : une vue à part) */
     var bSucc = el("button", "secondary", "🎯 Critères de réussite"); bSucc.type = "button"; bSucc.addEventListener("click", function () { go("contenu"); setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }); more.appendChild(bSucc);
-    var back = el("div", "peda-back cv-back"), bBack = el("button", "secondary", "← Pédagogie"), where = el("strong", "", ""); bBack.type = "button"; back.appendChild(bBack); back.appendChild(where);
+    var back = el("div", "peda-back cv-back"), bBack = el("button", "secondary", pBack || wantPath ? "← Retour au pilotage de la classe" : "← Pédagogie"), where = el("strong", "", ""); bBack.type = "button"; back.appendChild(bBack); back.appendChild(where);
     bBack.addEventListener("click", function () { if (pBack) { pBack = false; bProg.click(); window.scrollTo(0, 0); } else go("home"); });
     box.appendChild(back); box.appendChild(home);
     var go = function (view) { if (view !== "parcours") pBack = false; bBack.textContent = pBack ? "← Retour au pilotage de la classe" : "← Pédagogie"; box.setAttribute("data-cv", view); where.textContent = VIEWS[view] || ""; window.scrollTo(0, 0); };
