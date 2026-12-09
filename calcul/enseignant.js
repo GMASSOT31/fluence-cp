@@ -723,16 +723,16 @@
   function renderSettings() {
     var box = $("#calcSettings"); clear(box);
     /* Accueil à tuiles, comme la Pédagogie de la Lecture (docs/pedagogie-calcul, lot A) : une vue à la fois (data-cv = home / contenu / prog / reussite), « ← Pédagogie » */
-    var VIEWS = { contenu: "📚 Contenu des exercices", prog: "🔢 Progressions", parcours: "🧭 Parcours des élèves", reussite: "🎯 Réussite d’une série" };
+    var VIEWS = { contenu: "📚 Modifier le contenu des exercices", prog: "🔢 Ordonner la progression", parcours: "🔄 Paramétrer le Parcours élève", reussite: "🎯 Réussite d’une série" };
     var home = el("section", "peda-home cv-home"), h2 = el("h2", "", "🎓 Pédagogie "), doors = el("div", "peda-doors"), more = el("div", "peda-more");
     h2.appendChild(el("small", "", "Calcul · tout s’enregistre automatiquement")); home.appendChild(h2); home.appendChild(doors); home.appendChild(more);
     function door(view, ico, title, sub) {
       var b = el("button", "peda-door"), i = el("span", "pd-ico", ico); b.type = "button"; i.setAttribute("aria-hidden", "true");
       b.appendChild(i); b.appendChild(el("strong", "", title)); b.appendChild(el("small", "", sub)); b.addEventListener("click", function () { go(view); }); doors.appendChild(b);
     }
-    door("contenu", "📚", "Contenu des exercices", "Les nombres à reconnaître et les calculs de chaque étape, à modifier case par case.");
-    door("prog", "🔢", "Progressions", "Les étapes proposées en CP, en GS et en CE1.");
-    door("parcours", "🧭", "Parcours des élèves", "Le niveau de chaque élève (GS, CP, CE1) et les activités qui s’enchaînent à chaque palier de nombres.");
+    door("parcours", "🔄", "Paramétrer le Parcours élève", "Le niveau de chaque élève (GS, CP, CE1) et les activités qui s’enchaînent à chaque palier de nombres.");
+    door("contenu", "📚", "Modifier le contenu des exercices", "Les nombres à reconnaître et les calculs de chaque étape, à modifier case par case.");
+    door("prog", "🔢", "Ordonner la progression", "Les étapes proposées en CP, en GS et en CE1.");
     /* critères de réussite : n° 4 de « Contenu des exercices », comme en Lecture (demandé par Gabriel le 08/12/2026 ; avant : une vue à part) */
     var bSucc = el("button", "secondary", "🎯 Critères de réussite"); bSucc.type = "button"; bSucc.addEventListener("click", function () { go("contenu"); setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }); more.appendChild(bSucc);
     var back = el("div", "peda-back cv-back"), bBack = el("button", "secondary", "← Pédagogie"), where = el("strong", "", ""); bBack.type = "button"; back.appendChild(bBack); back.appendChild(where);

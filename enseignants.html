@@ -864,9 +864,9 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
 <section id="pedaHome" class="peda-home" data-section="reglages">
  <h2>🎓 Pédagogie <small>Lecture · tout s’enregistre automatiquement</small></h2>
  <div class="peda-doors">
-  <button type="button" class="peda-door" id="doorContenu"><span class="pd-ico" aria-hidden="true">📚</span><strong>Contenu des exercices</strong><small>Ce que l’élève entend, écrit, lit et comprend pour chaque son, les critères de réussite et les autres activités.</small></button>
-  <button type="button" class="peda-door" data-sub-btn="sons"><span class="pd-ico" aria-hidden="true">🔤</span><strong>Progressions</strong><small>L’ordre des sons, l’ordre des imagiers.</small></button>
-  <button type="button" class="peda-door" data-sub-btn="parcours"><span class="pd-ico" aria-hidden="true">🧭</span><strong>Parcours des élèves</strong><small>Le niveau de chaque élève (GS, CP, CE1) et les activités qui s’enchaînent pour chaque son, pour la classe ou pour un élève.</small></button>
+  <button type="button" class="peda-door" data-sub-btn="parcours"><span class="pd-ico" aria-hidden="true">🔄</span><strong>Paramétrer le Parcours élève</strong><small>Le niveau de chaque élève (GS, CP, CE1) et les activités qui s’enchaînent pour chaque son, pour la classe ou pour un élève.</small></button>
+  <button type="button" class="peda-door" id="doorContenu"><span class="pd-ico" aria-hidden="true">📚</span><strong>Modifier le contenu des exercices</strong><small>Ce que l’élève entend, écrit, lit et comprend pour chaque son, les critères de réussite et les autres activités.</small></button>
+  <button type="button" class="peda-door" data-sub-btn="sons"><span class="pd-ico" aria-hidden="true">🔤</span><strong>Ordonner la progression</strong><small>L’ordre des sons, l’ordre des imagiers.</small></button>
  </div>
  <div class="peda-more"><button type="button" class="secondary" id="doorCrit">🎯 Critères de réussite</button><button type="button" class="secondary" data-sub-btn="eval">🏅 Médailles</button></div>
 </section>
@@ -2052,7 +2052,7 @@ function showTab(tab){
   document.body.dataset.peda=view;
   if(isSub&&sub!=="parcours")$("progressionPicker").open=true;
   if(view==="contenu")$("readingActivities").open=true;
-  $("pedaWhere").textContent=view==="contenu"?"📚 Contenu des exercices":sub==="sons"?"🔤 Progressions":sub==="parcours"?"🧭 Parcours des élèves":sub==="obj"?"🎯 Objectifs de fluence":sub==="eval"?"🏅 Médailles":"";
+  $("pedaWhere").textContent=view==="contenu"?"📚 Modifier le contenu des exercices":sub==="sons"?"🔤 Ordonner la progression":sub==="parcours"?"🔄 Paramétrer le Parcours élève":sub==="obj"?"🎯 Objectifs de fluence":sub==="eval"?"🏅 Médailles":"";
   if(sub==="sons"){loadWorkedSounds();renderProg();}
   document.body.classList.toggle("peda-son",sub==="son");
   if(sub==="son")renderSon();
