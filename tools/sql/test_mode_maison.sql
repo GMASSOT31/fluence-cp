@@ -192,6 +192,47 @@ select pg_temp.expect(public.student_save_progress_v2(repeat('4',64), '{"coins":
 select pg_temp.expect(public.student_get_progress_v2(repeat('9',64)) is null, 'jeton inconnu : rien');
 reset role;
 select pg_temp.expect((select progress->>'coins' = '5' and practice is null from public.student_progress where student_id = '54000000-0000-0000-0000-000000000004'), 'classe non réglée : officiel écrit, pas d''entraînement');
+
+-- 9 ter. Scores et cadeaux (migration 20261217) : S2 est en Mode Maison (classe B gelée), officiel = 11 pièces, version 8
+alter table public.student_progress add column if not exists pending_credits int not null default 0, add column if not exists given_vouchers jsonb not null default '[]', add column if not exists pending_level jsonb not null default '[]';
+alter table public.students add column if not exists avatar text;
+\ir ../../supabase/migrations/20261217_mode_maison_scores_cadeaux.sql
+update public.student_progress set pending_coins = 7, pending_credits = 2, given_vouchers = '["b1"]', pending_level = '[{"k":"l","sound":"m","on":true}]',
+  progress = progress || '{"vouchers":[{"id":"b1"}],"hi":{"memory":{"best":20,"last":20,"n":1}}}' where student_id = '52000000-0000-0000-0000-000000000002';
+create function pg_temp.row2() returns public.student_progress language sql as $$ select * from public.student_progress where student_id = '52000000-0000-0000-0000-000000000002' $$;
+create temp table snap as select progress, sync_version, pending_coins, pending_credits, given_vouchers, pending_level from public.student_progress where student_id = '52000000-0000-0000-0000-000000000002';
+grant select on snap to anon;
+set role anon;
+select pg_temp.expect(public.student_claim_coins(repeat('2',64), 8) = '{"claimed":0,"home":true,"version":8}'::jsonb, 'Maison : les pièces offertes restent en attente');
+select pg_temp.expect((public.student_claim_credits(repeat('2',64), 8)->>'claimed')::int = 0, 'Maison : les parties offertes restent en attente');
+select pg_temp.expect((public.student_claim_vouchers(repeat('2',64), 8)->>'claimed')::int = 0, 'Maison : les bons remis restent en attente');
+select pg_temp.expect((public.student_claim_level(repeat('2',64), 8)->>'claimed')::int = 0, 'Maison : le changement de niveau reste en attente');
+select pg_temp.expect(public.student_submit_score(repeat('2',64), 'memory', 8, 8) @> '{"record":false,"gain":0,"coins":11,"home":true,"version":8,"entry":{"best":20}}'::jsonb, 'Maison : score non enregistré, aucune pièce');
+select pg_temp.expect(public.student_submit_score(repeat('2',64), 'snake', 50, 0)->>'gain' = '0', 'Maison : score d''un jeu jamais joué, même avec une mauvaise version → rien');
+select pg_temp.expect_fail($$select public.student_submit_score(repeat('2',64), 'memory', 1, 8)$$, 'Maison : score hors bornes toujours refusé');
+select pg_temp.expect_fail($$select public.student_claim_coins(repeat('9',64), 0)$$, 'jeton inconnu refusé');
+reset role;
+select pg_temp.expect((select (t.progress, t.sync_version, t.pending_coins, t.pending_credits, t.given_vouchers, t.pending_level) = (s.progress, s.sync_version, s.pending_coins, s.pending_credits, s.given_vouchers, s.pending_level) from public.student_progress t, snap s where t.student_id = '52000000-0000-0000-0000-000000000002'), 'Maison : rien n''a bougé (officiel, version, files d''attente)');
+-- protection désactivée pendant que la tablette a ses données de la maison : refusé (avant la migration : accepté comme officiel)
+set role authenticated; select set_config('request.jwt.claim.sub', :A, false) \gset
+select public.teacher_class_mode_set(:CB,'{"frozen":false,"protection":"off"}');
+set role anon; select set_config('request.jwt.claim.sub','',false) \gset
+select pg_temp.expect(public.student_mode(repeat('2',64))->>'mode' = 'legacy', 'protection désactivée → historique');
+select pg_temp.expect_fail($$select public.student_save_progress_v2(repeat('2',64), '{"coins":999}', 8)$$, 'historique : données chargées à la maison refusées');
+select pg_temp.expect(public.student_get_progress_v2(repeat('2',64))->>'mode' = 'legacy', 'la tablette recharge');
+-- hors Mode Maison : tout est versé comme avant
+select pg_temp.expect(public.student_claim_coins(repeat('2',64), 8) @> '{"claimed":7,"coins":18,"version":9}'::jsonb, 'retour : 7 pièces versées');
+select pg_temp.expect(public.student_claim_credits(repeat('2',64), 9) @> '{"claimed":2,"credits":2,"version":10}'::jsonb, 'retour : 2 parties versées');
+select pg_temp.expect(public.student_claim_vouchers(repeat('2',64), 10) @> '{"claimed":1,"version":11}'::jsonb, 'retour : bon remis');
+select pg_temp.expect(public.student_claim_level(repeat('2',64), 11) @> '{"claimed":1,"version":12,"listen":{"done":{"m":true}}}'::jsonb, 'retour : niveau appliqué');
+select pg_temp.expect(public.student_submit_score(repeat('2',64), 'memory', 8, 12) @> '{"record":true,"gain":3,"coins":21,"version":13}'::jsonb, 'retour : record battu, 3 pièces');
+select pg_temp.expect(public.student_save_progress_v2(repeat('2',64), '{"coins":21}', 13) = 14, 'retour : sauvegarde officielle acceptée après rechargement');
+reset role;
+drop table snap;
+set role authenticated; select set_config('request.jwt.claim.sub', :A, false) \gset
+select public.teacher_class_mode_set(:CB,'{"protection":"auto"}');
+reset role; select set_config('request.jwt.claim.sub','',false) \gset
+update public.student_progress set pending_coins = 0 where student_id = '52000000-0000-0000-0000-000000000002';
 update public.student_progress set progress = '{"coins":9}', sync_version = 5, practice = null, practice_at = null where student_id = '52000000-0000-0000-0000-000000000002';
 delete from public.student_progress where student_id = '54000000-0000-0000-0000-000000000004';
 
