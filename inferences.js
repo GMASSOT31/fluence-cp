@@ -1,7 +1,7 @@
-/* « J’infère » : 120 petites histoires à écouter (source : fiches d’inférences fournies par Gabriel). Fichier fabriqué par tools/inferences.py : ne pas le modifier à la main. */
+/* « J’infère » : 120 petites histoires à écouter (source : fiches d’inférences fournies par Gabriel) + phrases à comprendre (une phrase, 4 images). Fichier fabriqué par tools/inferences.py : ne pas le modifier à la main. */
 (function () {
   "use strict";
-  var THEMES = [{"id": "lieu", "label": "📍 Où ? (le lieu)", "from": 0, "to": 20}, {"id": "agent", "label": "🙋 Qui ? (le personnage)", "from": 20, "to": 40}, {"id": "temps", "label": "⏰ Quand ? (le moment)", "from": 40, "to": 60}, {"id": "action", "label": "🏃 Que fait-il ? (l’action)", "from": 60, "to": 80}, {"id": "objet", "label": "🎁 De quoi parle-t-on ? (l’objet)", "from": 80, "to": 100}, {"id": "instrument", "label": "🔧 Avec quoi ? (l’instrument)", "from": 100, "to": 110}, {"id": "categorie", "label": "🗂️ Quelle sorte ? (la catégorie)", "from": 110, "to": 120}];
+  var THEMES = [{"id": "lieu", "label": "📍 Où ? (le lieu)", "from": 0, "to": 20}, {"id": "agent", "label": "🙋 Qui ? (le personnage)", "from": 20, "to": 40}, {"id": "temps", "label": "⏰ Quand ? (le moment)", "from": 40, "to": 60}, {"id": "action", "label": "🏃 Que fait-il ? (l’action)", "from": 60, "to": 80}, {"id": "objet", "label": "🎁 De quoi parle-t-on ? (l’objet)", "from": 80, "to": 100}, {"id": "instrument", "label": "🔧 Avec quoi ? (l’instrument)", "from": 100, "to": 110}, {"id": "categorie", "label": "🗂️ Quelle sorte ? (la catégorie)", "from": 110, "to": 120}, {"id": "phrase", "label": "🗣️ Comprendre la phrase (point d’étape de janvier)", "from": 120, "to": 144}];
   var ITEMS = [
     {"id": "c1-1", "t": "C’est l’après-midi. Aline met son maillot de bain, prend sa bouée et rejoint sa maîtresse.", "q": "Où est Aline ?", "a": ["en classe", "à la piscine", "dans sa salle de bain"], "ok": 1, "p": ["🏫", "🏊", "🛁"]},
     {"id": "c1-2", "t": "Les enfants s’installent dans le calme. La leçon va commencer. La maîtresse demande à Brandon de sortir ses affaires.", "q": "Où est Brandon ?", "a": ["dans la cour", "chez lui", "en classe"], "ok": 2, "p": ["🏃", "🏠", "🏫"]},
@@ -122,36 +122,67 @@
     {"id": "c12-7", "t": "Pendant la leçon de géographie, nous avons collé des étiquettes sur la carte de France, près des lignes bleues. Je n’ai pas su placer celle de la Loire.", "q": "Que désignent toutes ces étiquettes ?", "a": ["les montagnes", "les villes", "les fleuves"], "ok": 2, "p": ["⛰️", "🏙️", "🌊"]},
     {"id": "c12-8", "t": "Samedi, papa est sorti du magasin avec un tout petit paquet cadeau pour l’anniversaire de maman. Tout ce que je sais, c’est qu’il a coûté très cher.", "q": "Quel cadeau papa a-t-il acheté ?", "a": ["un bouquet de fleurs", "un bijou", "un gâteau"], "ok": 1, "p": ["💐", "💍", "🎂"]},
     {"id": "c12-9", "t": "Maman dit toujours qu’ils traînent dans ma chambre. Elle me demande de les ranger dans mon coffre et de vérifier s’ils ne sont ni cassés ni incomplets. Pour moi, c’est un gros effort et je n’aime pas ça.", "q": "De quoi parle-t-elle ?", "a": ["de mes cahiers", "de mes vêtements", "de mes jouets"], "ok": 2, "p": ["📓", "👕", "🧸"]},
-    {"id": "c12-10", "t": "Dans la boutique, j’hésite toujours entre enrobés ou fourrés. Ma grand-mère les suce car elle ne peut pas les croquer. Maman ne veut pas que j’en abuse, sinon gare aux caries.", "q": "De quoi s’agit-il ?", "a": ["de bonbons", "de glaces", "de gâteaux"], "ok": 0, "p": ["🍬", "🍦", "🍰"]}
+    {"id": "c12-10", "t": "Dans la boutique, j’hésite toujours entre enrobés ou fourrés. Ma grand-mère les suce car elle ne peut pas les croquer. Maman ne veut pas que j’en abuse, sinon gare aux caries.", "q": "De quoi s’agit-il ?", "a": ["de bonbons", "de glaces", "de gâteaux"], "ok": 0, "p": ["🍬", "🍦", "🍰"]},
+    {"id": "ph-1", "t": "Le chien n’est pas dans la maison.", "q": "Touche l’image qui va avec la phrase.", "a": ["le chien à côté de la maison", "le chien dans la maison", "le chat dans la maison", "le chat à côté de la maison"], "ok": 0, "p": ["🐶 🏠", "🐶@🏠", "🐱@🏠", "🐱 🏠"], "pic": 1},
+    {"id": "ph-2", "t": "La fille ne court pas.", "q": "Touche l’image qui va avec la phrase.", "a": ["une fille qui court", "une fille qui marche", "un garçon qui court", "un garçon qui marche"], "ok": 1, "p": ["🏃‍♀️", "🚶‍♀️", "🏃‍♂️", "🚶‍♂️"], "pic": 1},
+    {"id": "ph-3", "t": "L’oiseau n’est pas sur l’arbre.", "q": "Touche l’image qui va avec la phrase.", "a": ["l’oiseau sur l’arbre", "le chat sur l’arbre", "l’oiseau à côté de l’arbre", "le chat à côté de l’arbre"], "ok": 2, "p": ["🐦/🌳", "🐱/🌳", "🐦 🌳", "🐱 🌳"], "pic": 1},
+    {"id": "ph-4", "t": "La pomme n’est pas dans le panier.", "q": "Touche l’image qui va avec la phrase.", "a": ["la pomme dans le panier", "la banane dans le panier", "la banane à côté du panier", "la pomme à côté du panier"], "ok": 3, "p": ["🍎@🧺", "🍌@🧺", "🍌 🧺", "🍎 🧺"], "pic": 1},
+    {"id": "ph-5", "t": "Le rond est grand mais pas rouge.", "q": "Touche l’image qui va avec la phrase.", "a": ["un grand rond rouge", "un grand rond bleu", "un petit rond bleu", "un petit rond rouge"], "ok": 1, "p": ["🔴+", "🔵+", "🔵-", "🔴-"], "pic": 1},
+    {"id": "ph-6", "t": "Le cœur est rouge mais pas grand.", "q": "Touche l’image qui va avec la phrase.", "a": ["un grand cœur rouge", "un grand cœur bleu", "un petit cœur rouge", "un petit cœur bleu"], "ok": 2, "p": ["❤️+", "💙+", "❤️-", "💙-"], "pic": 1},
+    {"id": "ph-7", "t": "L’étoile est dans le cercle.", "q": "Touche l’image qui va avec la phrase.", "a": ["l’étoile dans le cercle", "l’étoile à côté du cercle", "l’étoile sur le cercle", "le cœur dans le cercle"], "ok": 0, "p": ["⭐@⭕", "⭐ ⭕", "⭐/⭕", "❤️@⭕"], "pic": 1},
+    {"id": "ph-8", "t": "Le crayon est sur le cahier.", "q": "Touche l’image qui va avec la phrase.", "a": ["le cahier sur le crayon", "le crayon à côté du cahier", "le crayon sur le cahier", "les ciseaux sur le cahier"], "ok": 2, "p": ["📓/✏️", "✏️ 📓", "✏️/📓", "✂️/📓"], "pic": 1},
+    {"id": "ph-9", "t": "Le chat est sous le parapluie.", "q": "Touche l’image qui va avec la phrase.", "a": ["le chat sur le parapluie", "le chat sous le parapluie", "le chien sous le parapluie", "le chat à côté du parapluie"], "ok": 1, "p": ["🐱/☂️", "☂️/🐱", "☂️/🐶", "🐱 ☂️"], "pic": 1},
+    {"id": "ph-10", "t": "La tasse est devant le carton.", "q": "Touche l’image qui va avec la phrase.", "a": ["le carton devant la tasse", "la tasse sur le carton", "le verre devant le carton", "la tasse devant le carton"], "ok": 3, "p": ["📦^☕", "☕/📦", "🥛^📦", "☕^📦"], "pic": 1},
+    {"id": "ph-11", "t": "Le ballon est derrière le carton.", "q": "Touche l’image qui va avec la phrase.", "a": ["le ballon derrière le carton", "le ballon devant le carton", "le ballon sur le carton", "le ballon à côté du carton"], "ok": 0, "p": ["📦^⚽", "⚽^📦", "⚽/📦", "⚽ 📦"], "pic": 1},
+    {"id": "ph-12", "t": "Le ballon est sur le carton.", "q": "Touche l’image qui va avec la phrase.", "a": ["le carton sur le ballon", "le ballon sur le carton", "le ballon dans le carton", "le ballon à côté du carton"], "ok": 1, "p": ["📦/⚽", "⚽/📦", "⚽@📦", "⚽ 📦"], "pic": 1},
+    {"id": "ph-13", "t": "Le vélo est suivi par la moto.", "q": "Touche l’image qui va avec la phrase.", "a": ["le vélo devant, la moto derrière", "la moto devant, le vélo derrière", "la voiture devant, la moto derrière", "le vélo devant, la voiture derrière"], "ok": 0, "p": ["⬅️ 🚲 🏍️", "⬅️ 🏍️ 🚲", "⬅️ 🚗 🏍️", "⬅️ 🚲 🚗"], "pic": 1},
+    {"id": "ph-14", "t": "Le vélo suit la moto.", "q": "Touche l’image qui va avec la phrase.", "a": ["le vélo devant, la moto derrière", "la moto devant, le vélo derrière", "la voiture devant, la moto derrière", "le vélo devant, la voiture derrière"], "ok": 1, "p": ["⬅️ 🚲 🏍️", "⬅️ 🏍️ 🚲", "⬅️ 🚗 🏍️", "⬅️ 🚲 🚗"], "pic": 1},
+    {"id": "ph-15", "t": "La voiture est suivie par le bus.", "q": "Touche l’image qui va avec la phrase.", "a": ["le bus devant, la voiture derrière", "la voiture devant, le vélo derrière", "la voiture devant, le bus derrière", "le vélo devant, le bus derrière"], "ok": 2, "p": ["⬅️ 🚌 🚗", "⬅️ 🚗 🚲", "⬅️ 🚗 🚌", "⬅️ 🚲 🚌"], "pic": 1},
+    {"id": "ph-16", "t": "Le chien est poursuivi par le chat.", "q": "Touche l’image qui va avec la phrase.", "a": ["le chat devant, le chien derrière", "le chien devant, la souris derrière", "la souris devant, le chat derrière", "le chien devant, le chat derrière"], "ok": 3, "p": ["⬅️ 🐱 🐶", "⬅️ 🐶 🐭", "⬅️ 🐭 🐱", "⬅️ 🐶 🐱"], "pic": 1},
+    {"id": "ph-17", "t": "La souris suit le chat.", "q": "Touche l’image qui va avec la phrase.", "a": ["le chat devant, la souris derrière", "la souris devant, le chat derrière", "le chien devant, la souris derrière", "le chat devant, le chien derrière"], "ok": 0, "p": ["⬅️ 🐱 🐭", "⬅️ 🐭 🐱", "⬅️ 🐶 🐭", "⬅️ 🐱 🐶"], "pic": 1},
+    {"id": "ph-18", "t": "Le camion est suivi par la voiture.", "q": "Touche l’image qui va avec la phrase.", "a": ["la voiture devant, le camion derrière", "le camion devant, la voiture derrière", "le camion devant, le bus derrière", "le bus devant, la voiture derrière"], "ok": 1, "p": ["⬅️ 🚗 🚚", "⬅️ 🚚 🚗", "⬅️ 🚚 🚌", "⬅️ 🚌 🚗"], "pic": 1},
+    {"id": "ph-19", "t": "Le garçon les montre.", "q": "Touche l’image qui va avec la phrase.", "a": ["le garçon montre une fille", "la fille montre deux garçons", "le garçon montre deux filles", "deux filles montrent le garçon"], "ok": 2, "p": ["👦 👉 👧", "👧 👉 👦 👦", "👦 👉 👧 👧", "👧 👧 👉 👦"], "pic": 1},
+    {"id": "ph-20", "t": "La fille le montre.", "q": "Touche l’image qui va avec la phrase.", "a": ["la fille montre un garçon", "la fille montre deux garçons", "le garçon montre la fille", "la fille montre une fille"], "ok": 0, "p": ["👧 👉 👦", "👧 👉 👦 👦", "👦 👉 👧", "👧 👉 👧"], "pic": 1},
+    {"id": "ph-21", "t": "Il la montre.", "q": "Touche l’image qui va avec la phrase.", "a": ["un garçon montre un garçon", "une fille montre un garçon", "un garçon montre deux filles", "un garçon montre une fille"], "ok": 3, "p": ["👦 👉 👦", "👧 👉 👦", "👦 👉 👧 👧", "👦 👉 👧"], "pic": 1},
+    {"id": "ph-22", "t": "Elle les montre.", "q": "Touche l’image qui va avec la phrase.", "a": ["une fille montre un garçon", "une fille montre deux garçons", "un garçon montre deux filles", "deux garçons montrent une fille"], "ok": 1, "p": ["👧 👉 👦", "👧 👉 👦 👦", "👦 👉 👧 👧", "👦 👦 👉 👧"], "pic": 1},
+    {"id": "ph-23", "t": "Ils la montrent.", "q": "Touche l’image qui va avec la phrase.", "a": ["un garçon montre une fille", "deux filles montrent un garçon", "deux garçons montrent une fille", "deux garçons montrent deux filles"], "ok": 2, "p": ["👦 👉 👧", "👧 👧 👉 👦", "👦 👦 👉 👧", "👦 👦 👉 👧 👧"], "pic": 1},
+    {"id": "ph-24", "t": "Elles le montrent.", "q": "Touche l’image qui va avec la phrase.", "a": ["deux filles montrent un garçon", "une fille montre un garçon", "deux garçons montrent une fille", "deux filles montrent deux garçons"], "ok": 0, "p": ["👧 👧 👉 👦", "👧 👉 👦", "👦 👦 👉 👧", "👧 👧 👉 👦 👦"], "pic": 1}
   ];
   /* Règles communes (Zoo élève, espace enseignant). Réglage de l’enseignant : settings.infer.items[id] = {t, q, a:[3], ok, p:[3]} (texte modifié). */
   var BY = {}, PER = 3;
   ITEMS.forEach(function (x, i) { x.n = i + 1; BY[x.id] = x; });
   function str(v, max) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max); }
-  function cleanItem(x) {
+  /* n = nombre de réponses (3 pour une histoire, 4 pour une phrase à comprendre) */
+  function cleanItem(x, n) {
     if (!x || typeof x !== "object") return null;
-    var t = str(x.t, 900), q = str(x.q, 200), a = (Array.isArray(x.a) ? x.a : []).slice(0, 3).map(function (s) { return str(s, 80); });
-    var p = (Array.isArray(x.p) ? x.p : []).slice(0, 3).map(function (s) { return str(s, 12); }), ok = Math.floor(Number(x.ok));
-    if (!t || !q || a.length !== 3 || a.some(function (s) { return !s; }) || !(ok >= 0 && ok <= 2)) return null;
-    while (p.length < 3) p.push("");
+    n = n === 4 ? 4 : 3;
+    var t = str(x.t, 900), q = str(x.q, 200), a = (Array.isArray(x.a) ? x.a : []).slice(0, n).map(function (s) { return str(s, 80); });
+    var p = (Array.isArray(x.p) ? x.p : []).slice(0, n).map(function (s) { return str(s, n === 4 ? 24 : 12); }), ok = Math.floor(Number(x.ok));
+    if (!t || !q || a.length !== n || a.some(function (s) { return !s; }) || !(ok >= 0 && ok < n)) return null;
+    while (p.length < n) p.push("");
     return { t: t, q: q, a: a, ok: ok, p: p };
   }
   function clean(cfg) {
     var out = { items: {} }, src = cfg && cfg.items && typeof cfg.items === "object" && !Array.isArray(cfg.items) ? cfg.items : {};
-    Object.keys(src).forEach(function (id) { var it = BY[id] && cleanItem(src[id]); if (it) out.items[id] = it; });
+    Object.keys(src).forEach(function (id) { var it = BY[id] && cleanItem(src[id], BY[id].a.length); if (it) out.items[id] = it; });
     return out;
   }
   /* un texte tel que l’élève l’aura : celui de l’enseignant s’il l’a modifié, sinon celui du Zoo */
   function get(id, cfg) {
     var base = BY[id]; if (!base) return null;
     var mine = cfg && cfg.items && cfg.items[id], src = mine || base;
-    return { id: id, n: base.n, t: src.t, q: src.q, a: src.a.slice(), ok: src.ok, p: src.a.map(function (s, i) { return (src.p && src.p[i]) || base.p[i] || "❓"; }), own: !!mine };
+    return { id: id, n: base.n, t: src.t, q: src.q, a: src.a.slice(), ok: src.ok, p: src.a.map(function (s, i) { return (src.p && src.p[i]) || base.p[i] || "❓"; }), own: !!mine, pic: !!base.pic };
   }
   function themeOf(id) { var i = BY[id] ? BY[id].n - 1 : -1; return THEMES.filter(function (t) { return i >= t.from && i < t.to; })[0] || null; }
   /* les prochains textes d’un élève : dans l’ordre des fiches, ceux qu’il n’a pas encore écoutés (res = {id: 1 juste, 0 faux}) */
   function next(res, n) {
     res = res && typeof res === "object" ? res : {};
-    return ITEMS.filter(function (x) { return res[x.id] == null; }).slice(0, n || PER).map(function (x) { return x.id; });
+    n = n || PER;
+    /* tant qu’il reste des phrases à comprendre, la dernière place du cycle est pour une phrase (sinon elles n’arriveraient qu’après les 120 histoires) */
+    var left = ITEMS.filter(function (x) { return res[x.id] == null; }), st = left.filter(function (x) { return !x.pic; }), ph = left.filter(function (x) { return x.pic; });
+    var take = !ph.length ? st.slice(0, n) : st.length ? st.slice(0, Math.max(n - 1, 0)).concat(n > 1 || !st.length ? ph.slice(0, 1) : []) : ph.slice(0, n);
+    if (n === 1) take = (st.length ? st : ph).slice(0, 1);
+    return take.map(function (x) { return x.id; });
   }
   function progressClean(o) {
     var out = { res: {}, loop: {}, tries: 0 };
@@ -164,5 +195,24 @@
   }
   /* score d’un élève : textes écoutés, réponses justes du premier coup */
   function score(o) { var r = progressClean(o).res, ids = Object.keys(r); return { done: ids.length, ok: ids.filter(function (id) { return r[id] === 1; }).length, total: ITEMS.length }; }
-  window.ZooInfer = { THEMES: THEMES, ITEMS: ITEMS, PER: PER, clean: clean, cleanItem: cleanItem, get: get, themeOf: themeOf, next: next, progressClean: progressClean, score: score };
+  /* Scène en pictogrammes pour les phrases : mots côte à côte ; A/B = A sur B ; A@B = A dans B ; A^B = A devant B ; + grand, - petit */
+  function scene(spec) {
+    var box = document.createElement("span"); box.className = "zi-scene";
+    function part(t, cls) {
+      var size = /\+$/.test(t) ? " zi-big" : /-$/.test(t) ? " zi-small" : ""; if (size) t = t.slice(0, -1);
+      var e = document.createElement("span"); e.className = "zi-e" + size + (cls ? " " + cls : ""); e.textContent = t; return e;
+    }
+    String(spec || "").split(" ").filter(Boolean).forEach(function (tok) {
+      var w = document.createElement("span"), m;
+      if (tok.indexOf("@") > 0) { m = tok.split("@"); w.className = "zi-in"; w.appendChild(part(m[1], "zi-out")); w.appendChild(part(m[0], "zi-inner")); }
+      else if (tok.indexOf("/") > 0) { m = tok.split("/"); w.className = "zi-on"; w.appendChild(part(m[0])); w.appendChild(part(m[1])); }
+      else if (tok.indexOf("^") > 0) { m = tok.split("^"); w.className = "zi-front"; w.appendChild(part(m[1], "zi-back")); w.appendChild(part(m[0], "zi-fore")); }
+      else { w.className = "zi-one"; w.appendChild(part(tok)); }
+      box.appendChild(w);
+    });
+    return box;
+  }
+  var SCENE_CSS = ".zi-scene{display:inline-flex;align-items:flex-end;justify-content:center;line-height:1}.zi-scene>span{margin:0 .06em}.zi-big{font-size:1.45em}.zi-small{font-size:.55em}.zi-on{display:inline-flex;flex-direction:column;align-items:center;line-height:.92}.zi-in{position:relative;display:inline-block}.zi-in .zi-out{font-size:1.55em}.zi-in .zi-inner{position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);font-size:.72em}.zi-front{position:relative;display:inline-block;padding:0 0 .3em .62em}.zi-front .zi-back{opacity:.9}.zi-front .zi-fore{position:absolute;left:0;bottom:0;font-size:1.05em}";
+  if (typeof document !== "undefined" && document.head) { var zs = document.createElement("style"); zs.textContent = SCENE_CSS; document.head.appendChild(zs); }
+  window.ZooInfer = { scene: scene, THEMES: THEMES, ITEMS: ITEMS, PER: PER, clean: clean, cleanItem: cleanItem, get: get, themeOf: themeOf, next: next, progressClean: progressClean, score: score };
 })();

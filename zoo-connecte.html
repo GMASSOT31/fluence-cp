@@ -1314,6 +1314,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 .if-choice.say{border-color:#e0a800;box-shadow:0 0 0 4px rgba(224,168,0,.3)}.if-choice.good{border-color:#18865b;background:#d9f5e5}.if-choice.bad{border-color:#e0704f;background:#fde8e2;opacity:.75}
 .if-choice:disabled{cursor:default}
 .if-choice.xa-pic{width:22%}@media (max-width:600px){.if-choice.xa-pic{width:44%}}
+.if-choice.if-scene{width:45%;max-width:300px;overflow:hidden}.if-choice.if-scene .if-pic{min-height:104px;font-size:2.5rem}@media (max-width:600px){.if-choice.if-scene{padding:8px 2px}.if-choice.if-scene .if-pic{min-height:84px;font-size:1.65rem}}
 .if-choice.xa-letter{width:17%;min-width:54px;max-width:110px;margin:4px}.if-choice.xa-letter .if-pic{min-height:64px;font-size:2.6rem}
 .dc-card{max-width:640px;margin:0 auto;text-align:center}.dc-top{color:inherit;opacity:.75;font-weight:700;margin:0 0 4px}.dc-q{font-size:1.25rem;font-weight:800;margin:10px 0}
 .dc-hear{min-width:72px;min-height:60px;font-size:1.6rem;border-radius:16px;margin:4px}
@@ -1882,7 +1883,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 })();
 </script>
 <script src="exo-data.js?v=14"></script>
-<script src="inferences.js?v=1"></script>
+<script src="inferences.js?v=2"></script>
 <script src="gs-data.js?v=8"></script>
 <script src="gs-lecture.js?v=9"></script>
 <script src="vocabulaire.js?v=5"></script>
@@ -5720,7 +5721,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (ms.kind === "remed") { var rm = ms.remed; return { pet: (rm.a.type === "tiles" || rm.a.type === "vocabulaire") ? (s ? s.id : null) : rm.next, kind: "remed", rk: rm.a.type, btn: remedLabel(rm.a, rm.next), say: rm.a.loop ? "Tu vas apprendre des mots avec des images. Touche le gros bouton pour commencer." : "Ton maître ou ta maîtresse t’a donné un exercice. Touche le gros bouton pour commencer.", go: function () { remedGo(sid, rm.a, rm.next); } }; }
     if (ms.kind === "vocab") return null;   /* l’imagier de la boucle passe par l’exercice donné (remed) ; sans imagier jouable, rien à proposer */
     if (ms.kind === "debut" || ms.kind === "fin") { var xk = ms.kind, xl = ZooExo.XACTS[xk].levels[xaTodo(sid, xk)] || {}; return { pet: s.id, kind: xk, cls: " listen-go", btn: ZooExo.XACTS[xk].icon + " " + ZooExo.XACTS[xk].name, say: xl.letters ? "Tu vas écouter un mot et toucher la lettre du son que tu entends au début. Touche le gros bouton pour commencer." : "Tu vas écouter un mot et trouver l’image qui " + (xk === "fin" ? "finit" : "commence") + " par le même son. Touche le gros bouton pour commencer.", go: function () { setPath("listen"); XA.pick = { act: xk, sound: s.id }; goTo("xact"); } }; }
-    if (ms.kind === "infer") return { pet: s.id, kind: "infer", btn: "🧠 J’infère : j’écoute des histoires", say: "Tu vas écouter trois petites histoires et répondre à une question. Touche le gros bouton pour commencer.", go: function () { setPath("read"); IF.pick = s.id; goTo("infer"); } };
+    if (ms.kind === "infer") return { pet: s.id, kind: "infer", btn: "🧠 J’infère : j’écoute des histoires", say: "Tu vas écouter des petites histoires et répondre à une question. Touche le gros bouton pour commencer.", go: function () { setPath("read"); IF.pick = s.id; goTo("infer"); } };
     if (ms.kind === "decomp") return { pet: s.id, kind: "decomp", cls: " write-go", btn: "✂️ Je décompose les mots du son " + q(s.label), say: "Tu vas écouter un mot et le découper pour bien l’écrire. Touche le gros bouton pour commencer.", go: function () { setPath("write"); DC.pick = s.id; goTo("decomp"); } };
     if (ms.kind === "phono") return { pet: s.id, kind: "phono", cls: " listen-go", btn: "🖼️ J’entends le son " + q(s.label), say: "Tu vas trouver les images où tu entends le son " + phonoName(s.id) + ". Touche le gros bouton pour commencer.", go: function () { setPath("listen"); PH.pick = s.id; goTo("phono"); } };
     if (ms.kind === "listen") return { pet: s.id, kind: "listen", cls: " listen-go", btn: "👂 J’écoute le son " + q(s.label), say: "Tu vas écouter et retrouver le son " + s.label + ". Touche le gros bouton pour commencer.", go: function () { setPath("listen"); LS.pick = s.id; goTo("audition"); } };
@@ -5885,8 +5886,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function inferStory() {
     var R = IF.run, it = R.list[R.i], body = $("infer-body"), card = el("div", "card listen-card dc-card"), choices = el("div", "if-choices"), tiles = [], answered = false;
     body.innerHTML = "";
-    card.appendChild(el("p", "dc-top", "🧠 J’infère · histoire " + (R.i + 1) + " sur " + R.list.length));
-    card.appendChild(el("p", "dc-q", "Écoute bien l’histoire."));
+    card.appendChild(el("p", "dc-top", "🧠 J’infère · " + (it.pic ? "phrase " : "histoire ") + (R.i + 1) + " sur " + R.list.length));
+    card.appendChild(el("p", "dc-q", it.pic ? "Écoute bien la phrase." : "Écoute bien l’histoire."));
     var again = dcBtn("secondary dc-hear", "🔊", function () { if (!answered) tell(); }); again.setAttribute("aria-label", "Réécouter l’histoire");
     card.appendChild(again);
     var qEl = el("p", "dc-q", ""); card.appendChild(qEl);
@@ -5899,7 +5900,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       listenSpeak(it.t, function () {
         ifLater(function () {
           qEl.textContent = it.q;
-          listenSpeak(it.q, function () { sayChoice(0); });
+          listenSpeak(it.q, function () { sayChoice(it.pic ? tiles.length : 0); });   /* phrase à comprendre : les images ne sont pas nommées */
         }, 350);
       });
     }
@@ -5910,18 +5911,19 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       listenSpeak(it.a[k], function () { ifLater(function () { sayChoice(k + 1); }, 250); });
     }
     it.a.forEach(function (label, k) {
-      var b = el("button", "if-choice", ""), pic = el("span", "if-pic" + (/^[\w.]/.test(it.p[k]) ? " txt" : ""), it.p[k]);
-      b.type = "button"; b.disabled = true; b.appendChild(pic); b.appendChild(el("span", "if-lab", label));
+      var b = el("button", "if-choice" + (it.pic ? " xa-pic if-scene" : ""), ""), pic = el("span", "if-pic" + (!it.pic && /^[\w.]/.test(it.p[k]) ? " txt" : ""), it.pic ? "" : it.p[k]);
+      b.type = "button"; b.disabled = true; b.appendChild(pic);
+      if (it.pic) { pic.appendChild(ZooInfer.scene(it.p[k])); b.setAttribute("aria-label", label); } else b.appendChild(el("span", "if-lab", label));
       b.addEventListener("click", function () {
         if (answered || b.disabled) return;
         answered = true; listenStopVoice(); inferClear(); light(-1);
         var good = k === it.ok;
         tiles.forEach(function (t, j) { t.disabled = true; if (j === it.ok) t.classList.add("good"); });
         if (!good) b.classList.add("bad");
-        fb.className = "dc-fb " + (good ? "good" : "bad"); fb.textContent = good ? DC_YES[Math.floor(Math.random() * DC_YES.length)] : "La bonne réponse est en vert.";
+        fb.className = "dc-fb " + (good ? "good" : "bad"); fb.textContent = good ? DC_YES[Math.floor(Math.random() * DC_YES.length)] : (it.pic ? "La bonne image est en vert." : "La bonne réponse est en vert.");
         if (good) { R.ok++; if (data.sfx) sfxGood(); } else if (data.sfx) sfxBad();
         if (!R.test) { var M = inferMine(R.sid); if (M.res[it.id] == null) M.res[it.id] = good ? 1 : 0; save(); }
-        listenSpeak(good ? "Bravo !" : "La bonne réponse était : " + it.a[it.ok] + ".");
+        listenSpeak(good ? "Bravo !" : (it.pic ? it.t : "La bonne réponse était : " + it.a[it.ok] + "."));
         var nx = dcBtn("primary big-btn go-next go-blue", R.i + 1 < R.list.length ? "Histoire suivante ▶" : "Continuer", function () { listenStopVoice(); R.i++; if (R.i < R.list.length) inferStory(); else inferEnd(); });
         row.insertBefore(nx, row.firstChild);
       });
