@@ -739,8 +739,10 @@
   /* 3. La classe en chiffres */
   function rhythm(rows) {
     var sec = section("📊 La classe en chiffres", "7 derniers jours");
-    var active = rows.filter(function (r) { return r.secs > 0; });
-    var weekMin = active.length ? active.reduce(function (a, r) { return a + r.secs; }, 0) / active.length / 60 : null; /* minutes par élève actif sur 7 jours */
+    /* Lecture + temps du Zoo de Calcul (CalcTeacher.summary → r.calc.secs, 09/12/2026) */
+    function secsOf(r) { return (r.secs || 0) + (r.calc && r.calc.secs ? r.calc.secs : 0); }
+    var active = rows.filter(function (r) { return secsOf(r) > 0; });
+    var weekMin = active.length ? active.reduce(function (a, r) { return a + secsOf(r); }, 0) / active.length / 60 : null; /* minutes par élève actif sur 7 jours */
     var avg = weekMin === null ? null : Math.round(10 * weekMin / 5) / 10; /* par jour de classe : 5 jours par semaine (demandé par Gabriel le 09/12/2026) */
     var part = weekMin === null ? null : Math.round(10 * 100 * weekMin / 1440) / 10; /* part du numérique : 24 h de classe par semaine = 1440 min */
     var series = [0, 0, 0, 0]; rows.forEach(function (r) { for (var i = 0; i < 4; i++) series[i] += r.series[i]; });

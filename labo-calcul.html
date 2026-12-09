@@ -1264,6 +1264,15 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     HERE_SENT = now;
     try { client.rpc("student_here", { p_token: token }).then(function () {}, function () {}); } catch (e) {}
   }, 15000);
+  /* Temps actif (09/12/2026) : 15 s comptées tant que l’élève a touché l’écran dans la dernière minute, envoyées une fois par minute (lab_student_time ; rien en Mode Maison, côté serveur) */
+  var TIME_ACC = 0;
+  setInterval(function () {
+    if (!client || !token || document.hidden || Date.now() - HERE_TOUCH > 60000) return;
+    TIME_ACC += 15;
+    if (TIME_ACC < 60) return;
+    var n = TIME_ACC; TIME_ACC = 0;
+    try { client.rpc("lab_student_time", { p_token: token, p_secs: n }).then(function () {}, function () {}); } catch (e) {}
+  }, 15000);
   window.addEventListener("focus", function () { if (!R) claimGifts(); });
   function logout() { try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html"; }
   $("btn-logout").addEventListener("click", logout); $("me-logout").addEventListener("click", logout);

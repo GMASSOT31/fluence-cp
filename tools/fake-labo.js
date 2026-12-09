@@ -91,6 +91,7 @@
       if (!a.p_activity && !a.p_level) { delete lab.assignments[a.p_student]; return null; }
       return lab.assignments[a.p_student] = { activity: a.p_activity, level: a.p_level, assigned_at: new Date().toISOString(), done: false };
     },
+    lab_student_time: function (a) { needStudent(); lab.secs = (lab.secs || 0) + (a.p_secs || 0); return null; },   /* temps actif (09/12/2026) */
     student_here: function () { needStudent(); lab.here = (lab.here || 0) + 1; return null; },   /* présence (03/12/2026) */
     /* Mode Maison (migration 20261218) : ?maison=1 (à la maison), ?maison=0 (classe réglée, en classe) ; window.__lab.mode modifiable en cours d'essai.
        À la maison : les séries vont dans lab.practice (copie de l'officiel), ni pièce ni roue ; lab.me (officiel) ne bouge pas. */
@@ -182,7 +183,8 @@
       /* même format d’heure que le vrai serveur (to_char … OF) : « 2026-11-18T10:00:00+00 » */
       function pgTs(ms) { return new Date(ms).toISOString().slice(0, 19) + "+00"; }
       needTeacher();
-      var rich = { levels: { "nombres:n1": { r: 3, q: 30, c: 27, rp: 4, h: 0, ms: 1800, ok: 2, best: 100, last: "2026-11-12T10:00:00+01:00" }, "nombres:n2": { r: 1, q: 10, c: 5, rp: 2, h: 0, ms: 2500, ok: 0, best: 50, last: "2026-11-12T10:00:00+01:00" },
+      var dk = function (n) { var d = new Date(Date.now() - n * 864e5); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+      var rich = { days: (function () { var o = {}; o[dk(0)] = 600; o[dk(1)] = 900; return o; })(), levels: { "nombres:n1": { r: 3, q: 30, c: 27, rp: 4, h: 0, ms: 1800, ok: 2, best: 100, last: "2026-11-12T10:00:00+01:00" }, "nombres:n2": { r: 1, q: 10, c: 5, rp: 2, h: 0, ms: 2500, ok: 0, best: 50, last: "2026-11-12T10:00:00+01:00" },
                               "addition:a1": { r: 1, q: 10, c: 9, rp: 0, h: 1, ms: 2000, ok: 1, best: 90, last: "2026-11-12T10:00:00+01:00" } },
                    hist: [{ t: pgTs(Date.now() - 2 * 864e5), k: "nombres:n1", c: 9, n: 10, ok: true }, { t: pgTs(Date.now() - 3600e3), k: "addition:a1", c: 9, n: 10, ok: true }], nums: { "3": 2, "7": 1, "10": 1 }, calcs: { "2+3": 1, "4+1": 2 } };
       return [{ student_id: "s1", nickname: "lea", class_id: "c1", class_name: "CP-A", progress: lab.me.hist.length ? { levels: lab.me.levels, hist: lab.me.hist, nums: lab.me.nums, calcs: lab.me.calcs } : rich },
