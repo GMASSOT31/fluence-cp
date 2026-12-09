@@ -740,14 +740,16 @@
   function rhythm(rows) {
     var sec = section("📊 La classe en chiffres", "7 derniers jours");
     var active = rows.filter(function (r) { return r.secs > 0; });
-    var avg = active.length ? Math.round(active.reduce(function (a, r) { return a + r.secs; }, 0) / active.length / 60) : null;
+    var weekMin = active.length ? active.reduce(function (a, r) { return a + r.secs; }, 0) / active.length / 60 : null; /* minutes par élève actif sur 7 jours */
+    var avg = weekMin === null ? null : Math.round(10 * weekMin / 5) / 10; /* par jour de classe : 5 jours par semaine (demandé par Gabriel le 09/12/2026) */
+    var part = weekMin === null ? null : Math.round(10 * 100 * weekMin / 1440) / 10; /* part du numérique : 24 h de classe par semaine = 1440 min */
     var series = [0, 0, 0, 0]; rows.forEach(function (r) { for (var i = 0; i < 4; i++) series[i] += r.series[i]; });
     var practising = rows.filter(function (r) { return r.secs > 0 || r.exercises > 0 || r.series.slice(0, 3).some(Boolean); });
     var mean = practising.some(function (r) { return r.exercises > 0; }) ? Math.round(10 * practising.reduce(function (a, r) { return a + r.successes; }, 0) / practising.length) / 10 : null;
     var tiles = mk("div", "pb-tiles");
-    [["⏱️", avg === null ? "—" : avg + " min", "Temps moyen par élève actif"],
+    [["⏱️", avg === null ? "—" : avg.toLocaleString("fr-FR") + " min", "Temps moyen par jour et par élève actif"],
      ["🏅", mean === null ? "—" : mean.toLocaleString("fr-FR"), "Exercices réussis en moyenne par élève actif"],
-     ["💤", String(rows.filter(function (r) { return r.inactive; }).length), "Élèves pas venus depuis " + INACTIVE_DAYS + " jours ou plus"],
+     ["💻", part === null ? "—" : part.toLocaleString("fr-FR") + " %", "Part du numérique sur le temps de classe"],
      ["📊", String(series[0] + series[1] + series[2]), "Exercices faits : 👂 " + series[0] + " écoute · ✏️ " + series[1] + " dictée · 📖 " + series[2] + " lecture"]
     ].forEach(function (t) { var d = mk("div", "pb-tile"); d.append(mk("span", "pb-ico", t[0]), mk("b", null, t[1]), mk("small", null, t[2])); tiles.append(d); });
     sec.append(tiles);
