@@ -374,6 +374,10 @@
       b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String((state.view || "pilot") === v[0]));
       b.onclick = function () { state.view = v[0]; draw(); }; tabs.append(b);
     });
+    /* raccourcis vers le parcours des élèves (09/12/2026, demandé par Gabriel) : le même écran que Pédagogie › Parcours des élèves, en Lecture et en Calcul */
+    var C0 = C, cid0 = state.classId || null;
+    if (C0.openClassPath) { var bf = mk("button", "pb-view pb-vgo", "📖 Pilotage du parcours FRANÇAIS"); bf.type = "button"; bf.title = "Régler les activités du parcours de lecture de la classe"; bf.onclick = function () { C0.openClassPath(cid0); }; tabs.append(bf); }
+    if (window.CalcTeacher && window.CalcTeacher.openPath) { var bm = mk("button", "pb-view pb-vgo", "➕ Pilotage du parcours MATH"); bm.type = "button"; bm.title = "Régler les activités du parcours de calcul de la classe"; bm.onclick = function () { window.CalcTeacher.openPath(cid0); }; tabs.append(bm); }
     c.append(tabs);
     if (state.view === "groupe") { state.paint = null; c.append(groupView(rows)); return; }
     if (state.view === "diag") { state.paint = null; c.append(diagView(rows)); return; }
@@ -384,14 +388,14 @@
     side.setAttribute("aria-label", "Maintenant dans la classe");
     cols.append(listSec, side, alerts);
     /* « Corpus de la classe » retiré de Ma classe (08/12/2026, demandé par Gabriel) : les imagiers de la classe se règlent dans Pédagogie › Parcours des élèves (« + 🗂️ Imagier ») */
-    cols.append(rhythm(rows));
+    cols.append(classSkills(rows), rhythm(rows));
     c.append(cols);
     var paintList = state.paint;
     state.paint = function () { paintList(); nowPanel(side, rows); };
     nowPanel(side, rows);
   }
 
-  var VIEWS = [["pilot", "🧭 Pilotage", "Qui fait quoi, à qui donner la tablette"], ["diag", "🩺 Diagnostic", "Chaque élève, compétence par compétence, et les groupes de besoin"], ["groupe", "👥 Grand groupe", "Ce qu’il faut revoir avec toute la classe"]];
+  var VIEWS = [["pilot", "🧭 Pilotage en direct", "Qui fait quoi, à qui donner la tablette"], ["diag", "🩺 Remédiation individuelle", "Chaque élève, compétence par compétence, et les groupes de besoin"], ["groupe", "👥 Remédiation TBI", "Ce qu’il faut revoir avec toute la classe"]];
   /* « Diagnostic » (lot 4 du 07/12/2026) : tableau élèves × compétences en % de l'attendu à cette date (chiffres de la toile), puis groupes de besoin */
   var DIAG_LOW = 60, DIAG_OK = 90;
   function diagView(rows) {
@@ -527,21 +531,7 @@
         showOnBoard("Tuiles « " + pr[0] + " / " + pr[1] + " » au tableau", "tiles", pr[0] + "|" + pr[1]));
     });
     if (!pairs.length) g2.append(mk("p", "muted", "Aucune confusion partagée par plusieurs élèves pour le moment."));
-    /* 3. compétences de la classe, en % de l'attendu à cette date (mêmes chiffres que la toile) */
-    var s3 = section("📊 Compétences de la classe", "100 % = attendu à cette date"), bars = mk("div", "pb-gbars"), now = Date.now(), sum = {};
-    act.forEach(function (r) { axes(r, now).list.forEach(function (a) { if (a.v === null || a.v === undefined) return; var e = sum[a.k] || (sum[a.k] = { name: a.name, t: 0, n: 0, low: [] }); e.t += Math.min(150, a.v); e.n++; if (a.v < 60) e.low.push(r); }); });
-    var keys = Object.keys(sum).filter(function (k) { return sum[k].n >= 2; }), low = keys.slice().sort(function (a, b) { return sum[a].t / sum[a].n - sum[b].t / sum[b].n; })[0];
-    keys.forEach(function (k) {
-      var e = sum[k], v = Math.round(e.t / e.n), row = mk("div", "pb-gbar" + (k === low ? " low" : "")), tr = mk("div", "pb-gtrack"), fill = mk("i");
-      fill.style.width = Math.min(100, v * 100 / 150) + "%"; tr.append(fill, mk("u"));
-      row.append(mk("span", null, e.name), tr, mk("b", null, v + " %"));
-      bars.append(row);
-    });
-    if (keys.length) {
-      s3.append(bars);
-      if (sum[low].low.length) { var lw = mk("div", "pb-gcard"); lw.append(mk("strong", null, "La plus fragile : " + sum[low].name), mk("p", null, plur(sum[low].low.length, "élève est", "élèves sont") + " sous 60 % de l’attendu."), nameBtns(sum[low].low)); s3.append(lw); }
-    } else s3.append(mk("p", "muted", "Pas encore assez de résultats pour comparer les compétences."));
-    w.append(s1, s2, s3, mk("p", "muted pb-gnote", "Calculé sur les " + plur(act.length, "élève venu", "élèves venus") + " ces " + INACTIVE_DAYS + " derniers jours (parcours CP). « Au tableau » ouvre l’exercice sans compte élève : rien n’est enregistré."));
+    w.append(s1, s2, mk("p", "muted pb-gnote", "Calculé sur les " + plur(act.length, "élève venu", "élèves venus") + " ces " + INACTIVE_DAYS + " derniers jours (parcours CP). « Au tableau » ouvre l’exercice sans compte élève : rien n’est enregistré."));
     return w;
   }
 
@@ -734,6 +724,25 @@
     sec.append(grid);
     if (!rows.some(function (r) { return r.measured; })) sec.append(mk("p", "muted pb-note", "Les erreurs, les confusions et le temps de travail sont mesurés depuis le 17 novembre 2026 : ces informations se rempliront au fil des séances."));
     return sec;
+  }
+
+  /* Compétences de la classe, en % de l'attendu à cette date (mêmes chiffres que la toile) : dans « Pilotage en direct », avant « La classe en chiffres » (09/12/2026, demandé par Gabriel ; avant : dans « Grand groupe ») */
+  function classSkills(rows) {
+    var act = rows.filter(function (r) { return !r.inactive && trackOf(r.s.id) !== "gs"; });
+    var s3 = section("📊 Compétences de la classe", "100 % = attendu à cette date"), bars = mk("div", "pb-gbars"), now = Date.now(), sum = {};
+    act.forEach(function (r) { axes(r, now).list.forEach(function (a) { if (a.v === null || a.v === undefined) return; var e = sum[a.k] || (sum[a.k] = { name: a.name, t: 0, n: 0, low: [] }); e.t += Math.min(150, a.v); e.n++; if (a.v < 60) e.low.push(r); }); });
+    var keys = Object.keys(sum).filter(function (k) { return sum[k].n >= 2; }), low = keys.slice().sort(function (a, b) { return sum[a].t / sum[a].n - sum[b].t / sum[b].n; })[0];
+    keys.forEach(function (k) {
+      var e = sum[k], v = Math.round(e.t / e.n), row = mk("div", "pb-gbar" + (k === low ? " low" : "")), tr = mk("div", "pb-gtrack"), fill = mk("i");
+      fill.style.width = Math.min(100, v * 100 / 150) + "%"; tr.append(fill, mk("u"));
+      row.append(mk("span", null, e.name), tr, mk("b", null, v + " %"));
+      bars.append(row);
+    });
+    if (keys.length) {
+      s3.append(bars);
+      if (sum[low].low.length) { var lw = mk("div", "pb-gcard"); lw.append(mk("strong", null, "La plus fragile : " + sum[low].name), mk("p", null, plur(sum[low].low.length, "élève est", "élèves sont") + " sous 60 % de l’attendu."), nameBtns(sum[low].low)); s3.append(lw); }
+    } else s3.append(mk("p", "muted", "Pas encore assez de résultats pour comparer les compétences."));
+    return s3;
   }
 
   /* 3. La classe en chiffres */
