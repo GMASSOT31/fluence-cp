@@ -12,4 +12,8 @@ trap 'su postgres -c "$BIN/pg_ctl -D $D stop -m immediate" >/dev/null 2>&1 || tr
 PSQL="su postgres -c \"cd $(pwd) && $BIN/psql -h /tmp -p $P -d postgres -v ON_ERROR_STOP=1 -q"
 su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d postgres -v ON_ERROR_STOP=1 -q -f stub_schema.sql"
 su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d postgres -v ON_ERROR_STOP=1 -q -f test_mode_maison.sql" 2>&1
+# Zoo de Calcul : base à part (mêmes rôles), migration 20261218
+su postgres -c "$BIN/createdb -h /tmp -p $P calcul"
+su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f stub_schema.sql"
+su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f test_mode_maison_calcul.sql" 2>&1
 echo "=== TOUS LES CONTROLES SQL PASSENT ==="
