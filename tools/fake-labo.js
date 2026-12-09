@@ -47,6 +47,8 @@
   lab.ce1Mode = opt("ce1", "");
   if (lab.ce1Mode && lab.ce1Mode !== "1") ["n10"].concat(lab.ce1Mode === "c3" ? ["c100", "c1", "c2"] : []).forEach(function (id) { lab.me.levels["nombres:" + id] = { r: 2, q: 20, c: 18, ok: 2 }; });
   function myProg() { return { levels: lab.me.levels, hist: lab.me.hist, nums: lab.me.nums, calcs: lab.me.calcs, gs: lab.me.gs, gsh: lab.me.gsh, gsw: lab.me.gsw, gsr: lab.me.gsr }; }
+  lab.mode = opt("maison", "") === "1" ? "home" : opt("maison", "") === "0" ? "class" : "legacy"; lab.practice = null;
+  function homeProg() { var p = lab.practice; return { levels: p.levels, hist: p.hist, nums: p.nums, calcs: p.calcs, gs: p.gs, gsh: p.gsh, gsw: lab.me.gsw, gsr: p.gsr }; }
   function pgNow() { return new Date().toISOString().slice(0, 19) + "+00"; }
   /* Copie de public.lab__gs_round : règle des séries d'affilée, aide, une roue par série réussie, pas de pièce */
   function gsRound(a) {
@@ -90,9 +92,12 @@
       return lab.assignments[a.p_student] = { activity: a.p_activity, level: a.p_level, assigned_at: new Date().toISOString(), done: false };
     },
     student_here: function () { needStudent(); lab.here = (lab.here || 0) + 1; return null; },   /* présence (03/12/2026) */
-    lab_student_state: function () { needStudent(); return mix({ progress: myProg(), settings: lab.settings, wheels: wheelsLeft() }); },
+    /* Mode Maison (migration 20261218) : ?maison=1 (à la maison), ?maison=0 (classe réglée, en classe) ; window.__lab.mode modifiable en cours d'essai.
+       À la maison : les séries vont dans lab.practice (copie de l'officiel), ni pièce ni roue ; lab.me (officiel) ne bouge pas. */
+    lab_student_state: function () { needStudent(); var h = lab.mode === "home"; return mix({ progress: h && lab.practice ? homeProg() : myProg(), settings: lab.settings, wheels: h ? 0 : wheelsLeft(), mode: lab.mode, why: h ? "frozen" : lab.mode === "class" ? "schedule" : "none" }); },
+    student_mode: function () { needStudent(); return { mode: lab.mode, why: lab.mode === "home" ? "frozen" : "none" }; },
     lab_student_spin_wheel: function () {
-      needStudent(); if (wheelsLeft() <= 0) throw { message: "Aucune roue à tourner" };
+      needStudent(); if (lab.mode === "home" || wheelsLeft() <= 0) throw { message: "Aucune roue à tourner" };
       var PLAYS = [1, 0, 2, 1, 0, 3, 1, 2], COINS = [0, 5, 0, 0, 10, 0, 0, 0];   /* mêmes 8 cases que la roue du Zoo de Lecture */
       var k = typeof lab.nextSlice === "number" ? lab.nextSlice : Math.floor(Math.random() * 8), pl = PLAYS[k], c = COINS[k]; lab.wheelsUsed++;
       if (lab.shared) { if (pl) lab.pendingCredits = Math.min((lab.pendingCredits || 0) + pl, 1000); else lab.pending = Math.min(lab.pending + c, 10000); }
@@ -100,7 +105,8 @@
       return { slice: k, kind: pl ? "plays" : "coins", coins: c, plays: pl, shared: !!lab.shared, wheels: wheelsLeft(), test_coins: lab.me.coins, test_credits: lab.me.credits || 0 };
     },
     student_claim_credits: function (a) {
-      needStudent(); if (!lab.pendingCredits) return { claimed: 0, version: lab.version };
+      needStudent(); if (lab.mode === "home") return { claimed: 0, home: true, version: lab.version };
+      if (!lab.pendingCredits) return { claimed: 0, version: lab.version };
       if (a.p_version !== lab.version) throw { message: "SYNC_CONFLICT" };
       var n = lab.pendingCredits; lab.pendingCredits = 0; lab.realWallet.credits += n; lab.version++; return { claimed: n, credits: lab.realWallet.credits, version: lab.version };
     },
@@ -111,12 +117,21 @@
       if (lab.gsMode) o.tracks = { s1: { calcul: "gs" } }; if (lab.ce1Mode) o.tracks = { s1: { calcul: "ce1" } }; if (lab.gsCfg) o.gs = lab.gsCfg; if (opt("sansrecompense", "0") === "1") o.reward = false; return o; },
     student_change_pin: function (a) { needStudent(); return a.p_old_pin === "1234" ? { ok: true } : { ok: false, code: "bad_pin" }; },
     student_claim_coins: function (a) {
-      needStudent(); if (!lab.pending) return { claimed: 0, version: lab.version };
+      needStudent(); if (lab.mode === "home") return { claimed: 0, home: true, version: lab.version };
+      if (!lab.pending) return { claimed: 0, version: lab.version };
       if (a.p_version !== lab.version) throw { message: "SYNC_CONFLICT" };
       var n = lab.pending; lab.pending = 0; lab.realWallet.coins += n; lab.version++; return { claimed: n, coins: lab.realWallet.coins, version: lab.version };
     },
     lab_student_submit_round: function (a) {
       needStudent();
+      if (lab.mode === "home" && !a.__home) {   /* la même série, rejouée sur la copie d'entraînement, sans pièce, sans roue, sans exercice donné terminé */
+        var keep = { me: lab.me, pending: lab.pending, rewardedToday: lab.rewardedToday, assignments: lab.assignments }, res;
+        if (!lab.practice) lab.practice = JSON.parse(JSON.stringify(lab.me));
+        lab.me = lab.practice; lab.rewardedToday = 99; lab.assignments = {}; a.__home = true;
+        try { res = api.lab_student_submit_round(a); } finally { lab.practice = lab.me; lab.me = keep.me; lab.pending = keep.pending; lab.rewardedToday = keep.rewardedToday; lab.assignments = keep.assignments; delete a.__home; }
+        if (res && res.inserted) { res.home = true; res.coins = 0; res.shared = false; if ("wheels" in res) res.wheels = 0; lab.homeRounds = (lab.homeRounds || 0) + 1; }
+        return res;
+      }
       if (lab.failOnce) { lab.failOnce = false; throw { message: "Failed to fetch" }; }
       if (lab.lostOnce) { lab.lostOnce = false; lab.lostPending = true; }   /* ?lost=1 : la série est enregistrée mais la réponse se perd */
       if (a.p_activity === "gs" && /^[a-z0-9_-]{1,20}$/.test(a.p_level) && a.p_total >= 1 && a.p_total <= 20 && a.p_correct >= 0 && a.p_correct <= a.p_total) {
