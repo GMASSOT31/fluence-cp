@@ -28,3 +28,25 @@ Demande de Gabriel (09/12/2026) : associer chaque consigne du livret de l’ense
 - Déjà proche dans le Zoo : 3 et 11 (J’écris), 6 et 13 (Addition, Soustraction), 16 et 17 (lecture d’une minute), 4 et 9 (J’entends, sur le son du début ou de la fin au lieu de « dans le mot »), 12 (même forme que J’infère).
 - À créer : 1, 2 et 10 (phrase lue + 4 images), 5, 7 et 15 (problèmes écoutés), 8 (comparaison chronométrée), 14 (ligne graduée).
 - Les images des exercices 2, 4, 9, 10 et 12 sont celles du cahier officiel : à voir avec Gabriel avant de les reprendre telles quelles.
+
+## Décision de Gabriel (09/12/2026) et proposition d’activités
+
+Seuls les huit exercices dont il a donné la consigne l’intéressent (les autres existent déjà dans le Zoo). Chaque type devient une **activité = tuile à ajouter dans la boucle** du parcours d’élèves choisis (comme l’imagier, « Je décompose », « J’infère »), pour s’entraîner aux évaluations de janvier. Les n° 7 et 15 sont le même type : **sept activités**. Proposition ci-dessous, **pas encore validée ni commencée**.
+
+Règles communes : tuile dans Pédagogie › Parcours des élèves (classe ou élève) ; une série par passage dans la boucle (par son en Lecture, par palier en Calcul) ; l’élève reste au même niveau tant que la série n’est pas réussie, puis passe au suivant ; consigne dite par la voix, 🔊 pour réécouter ; son de réussite / d’erreur ; 2 pièces + un tour de roue à chaque niveau réussi pour la première fois ; contenu modifiable dans Contenu des exercices, « ▶ Essayer » ; colonne dans la grille de Ma classe. Réglables pour chaque activité : niveaux allumés, nombre de questions, erreurs permises.
+
+| Tuile | Exercice | Zoo | Forme | Niveaux (progression) | Réussite par défaut |
+|---|---|---|---|---|---|
+| 🔤 **Je trouve la lettre** | 1 | Lecture | La voix dit un mot deux fois ; 5 lettres à l’écran ; toucher celle du premier son | 1 consonnes longues (f, s, m, l, r, v, j) · 2 consonnes brèves (p, t, d, b, n) · 3 lettres proches ensemble (b/d, m/n, f/v, t/d, p/b). Seulement les lettres déjà étudiées par l’élève | 10 mots, 8 justes du premier coup |
+| 🚀 **J’entends le début** | 4 | Lecture | La voix dit un mot, puis nomme 4 images ; toucher celle qui commence par le même son | 1 sons très différents · 2 sons brefs (p, t, k, b, d) · 3 pièges proches (p/b, f/v, t/d, k/g) | 6 mots, 5 justes |
+| 🏁 **J’entends la fin** | 9 | Lecture | Comme « J’entends le début », avec le dernier son | 1 voyelle finale (a, i, o, u, é) · 2 on, an, in, ou · 3 consonne finale (r, l, t, j…) | 6 mots, 5 justes |
+| 🗣️ **Je comprends la phrase** | 12 | Lecture | La voix dit une phrase une seule fois ; 4 images ; toucher la bonne | 1 phrase simple · 2 négation (« ne court pas ») · 3 position (dans, sur, devant, derrière) · 4 « est suivi par », « est poussé par » · 5 pronoms (« la porte », « les regarde ») | 6 phrases, 5 justes |
+| 🧩 **Je résous** | 7 et 15 | Calcul | La voix lit un problème deux fois ; 6 nombres ; jetons à déplacer pour s’aider ; toucher la réponse | 1 on ajoute, jusqu’à 10 · 2 on enlève, jusqu’à 10 · 3 deux collections, jusqu’à 20 · 4 « combien de cassés ? » (ce qui manque) · 5 « 5 de moins », « 3 de plus » | 3 problèmes, 2 justes |
+| ⚖️ **Je compare** | 8 | Calcul | Deux nombres dans un cadre ; toucher le plus grand ; 1 minute | 1 jusqu’à 10 · 2 jusqu’à 20 · 3 jusqu’à 40 · 4 chiffres inversés (13 / 31), jusqu’à 100 | 15 justes en 1 minute, 2 erreurs au plus |
+| 📏 **Je place** | 14 | Calcul | Ligne graduée avec une flèche ; 6 nombres ; toucher celui qui va à la flèche | 1 de 0 à 10 · 2 de 0 à 20 · 3 lignes qui ne partent pas de 0 (10 à 20, 20 à 30) · 4 de 10 en 10 jusqu’à 100 | 8 lignes, 6 justes |
+
+Points techniques repérés :
+- Lecture : s’ajoute à `ZooExo.PATH_EXTRA` (exo-data.js), `missionBase` de zoo-connecte.html, `analyse()` de pedagogie.js. « J’entends le début / la fin » et « Je trouve la lettre » peuvent se fabriquer avec la banque `PHONO_PICS` (emoji + sons codés) : contenu automatique, modifiable.
+- « Je comprends la phrase » : les émojis ne suffisent pas pour « Le vélo est suivi par la moto » ; soit des scènes dessinées par le programme (émojis placés : ordre, dedans, dessus, devant), soit de vraies images déposées par l’admin (demande la même migration que les images de « J’infère »).
+- Calcul : la boucle par palier (`CalcEngine.pathFor`, `settings.calcPaths`) ne connaît que nombres / addition / soustraction ; il faut y ajouter la notion d’activités supplémentaires, et décider où ranger leurs résultats (`lab_student_submit_round` n’accepte que ses activités : migration probable, ou résultats dans la progression de la Lecture).
+- Modèle « Prépa évaluation de janvier » à proposer dans Parcours des élèves : allume les sept tuiles en un geste pour les élèves choisis.
