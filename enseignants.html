@@ -1066,7 +1066,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=5"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=78"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=5"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=79"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -1958,7 +1958,7 @@ async function loadPendingRewards(){const {data,error}=await client.from("studen
 /* ▶️ de « Fluence à mesurer » (Ma classe) : la vraie lecture d’une minute, sur l’ordinateur de l’enseignant ; le score revient par onResult */
 window.ZooReadingRun=(sound,kind,onResult)=>window.ZooExercisePreview("zoo-connecte.html",{type:"exo",sound,kind,settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}},onResult);
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
-window.ZooPedaCtx=()=>({openStudentPath,pathMount,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+window.ZooPedaCtx=()=>({openStudentPath,pathMount,pathClassMode,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 /* Ma classe › Grand groupe : montrer un exercice au tableau (aperçu sans compte élève, rien n’est enregistré) */
 window.ZooShowExercise=(type,sound)=>window.ZooExercisePreview("zoo-connecte.html",{type,sound,kind:"s",settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}});
@@ -2441,7 +2441,8 @@ function pathMount(classId,studentId){
  if(!pathMounted)setTimeout(()=>{if(holder.isConnected){pathMounted=true;renderPath()}},0);
  return holder;
 }
-/* Raccourci depuis la fiche de l’élève (Ma classe › ⚙️ Parcours et options) : ouvre l’onglet « Pilotage du parcours FRANÇAIS » sur cet élève */
+function pathClassMode(){pathStudent=null;pathNote="";pathMounted=false}   /* clic sur l’onglet : on règle la classe, plus un élève */
+/* Raccourci depuis la fiche de l’élève : ouvre l’onglet « Pilotage du parcours FRANÇAIS » sur cet élève */
 function openStudentPath(studentId){
  const st=allStudents.find(x=>x.id===studentId);if(!st)return;
  pathStudent=st.id;pathTarget=st.class_id;pathNote="";pathView="acts";pathMounted=false;

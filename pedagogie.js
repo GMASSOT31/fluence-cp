@@ -376,11 +376,11 @@
     views.forEach(function (v) {
       var b = mk("button", "pb-view" + ((state.view || "pilot") === v[0] ? " on" : ""), v[1]); b.type = "button"; b.title = v[2];
       b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String((state.view || "pilot") === v[0]));
-      b.onclick = function () { state.view = v[0]; draw(); }; tabs.append(b);
+      b.onclick = function () { state.view = v[0]; state.kid = null; if (v[0] === "parcours" && C.pathClassMode) C.pathClassMode(); draw(); }; tabs.append(b);
     });
     c.append(tabs);
     if (state.view === "parcours" && C.pathMount) { state.paint = null; c.append(C.pathMount(state.classId)); return; }
-    if (state.view === "parcoursmath" && window.CalcTeacher && window.CalcTeacher.mountPath) { state.paint = null; c.append(window.CalcTeacher.mountPath(state.classId)); return; }
+    if (state.view === "parcoursmath" && window.CalcTeacher && window.CalcTeacher.mountPath) { state.paint = null; c.append(window.CalcTeacher.mountPath(state.classId, state.kid)); return; }
     if (state.view === "groupe") { state.paint = null; c.append(groupView(rows)); return; }
     if (state.view === "diag") { state.paint = null; c.append(diagView(rows)); return; }
     var criteria = {};
@@ -1647,6 +1647,15 @@
       asb.onclick = function () { if (edSlot.firstChild) { edSlot.replaceChildren(); return; } edSlot.append(assignEditor(r, again)); };
       row.append(asb);
     }
+    /* parcours de CET élève (10/12/2026, demandé par Gabriel : la porte d'entrée la plus naturelle) : mêmes onglets que « Pilotage du parcours FRANÇAIS / MATH », l'élève déjà choisi */
+    if (own && C.pathMount && trackOf(r.s.id) !== "gs") {
+      var pf = mk("button", "secondary", "📖 Parcours français"); pf.type = "button"; pf.title = "Régler les activités du parcours de lecture de " + r.s.nickname;
+      pf.onclick = function () { C.openStudentPath(r.s.id); }; row.append(pf);
+    }
+    if (own && window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(r.s.id, "calcul") === "cp") {
+      var pm = mk("button", "secondary", "➕ Parcours math"); pm.type = "button"; pm.title = "Régler les activités du parcours de calcul de " + r.s.nickname;
+      pm.onclick = function () { openView("parcoursmath", r.s.class_id || state.classId, r.s.id); draw(); window.scrollTo(0, 0); }; row.append(pm);
+    }
     if (C.pdfMake) { var fi = mk("button", "secondary", "📄 Fiche de suivi (PDF)"); fi.type = "button"; fi.onclick = function () { makeFiches([r], state.cls, fi, "fiche-suivi-" + (C.pdfSlug(r.s.nickname) || "eleve")); }; row.append(fi); }
     if (own) {
       var al = mk("button", "secondary", r.allo ? "🌍 Ne plus marquer « apprend le français »" : "🌍 Apprend le français"); al.type = "button";
@@ -2267,7 +2276,7 @@
 
   /* « Mes classes » › « Voir mes élèves » : ouvrir Ma classe sur cette classe */
   /* ouvre un onglet de la classe (ex. « parcours » depuis la fiche d\u2019un élève) ; l\u2019appelant affiche ensuite Ma classe */
-  function openView(v, classId) { pick(classId); state.view = v; state.focus = null; }
+  function openView(v, classId, kidId) { pick(classId); state.view = v; state.kid = kidId || null; state.focus = null; }
   function pick(id) { if (id && id !== state.classId) { state.classId = id; state.open = {}; state.filter = "all"; } }
   window.ZooPeda = { openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
 })();
