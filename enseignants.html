@@ -2103,7 +2103,7 @@ function showTab(tab){
    (réglages de l’enseignant : aucune migration ; le Zoo de l’élève lit paths par student_get_teacher_settings ; règles : ZooExo.pathClean / pathFor). */
 const PATH_NAMES={phono:"🖼️ J’entends",listen:"👂 J’écoute",write:"✏️ J’écris",read:"📖 Je lis",compr:"🧩 Je comprends",vocab:"🗂️ J’apprends des mots",decomp:"✂️ Je décompose",infer:"🧠 J’infère",debut:"🚀 J’entends le début",fin:"🏁 J’entends la fin",resous:"🧩 Je résous",compare:"⚖️ Je compare",place:"📏 Je place"};
 const PATH_PLAIN={phono:"J’entends",listen:"J’écoute",write:"J’écris",read:"Je lis",compr:"Je comprends",vocab:"J’apprends des mots",decomp:"Je décompose",infer:"J’infère",debut:"J’entends le début",fin:"J’entends la fin",resous:"Je résous",compare:"Je compare",place:"Je place"};
-const PATH_MODELS=[["Complet",["phono","listen","write","read","compr"]],["Oral d’abord",["phono","listen","write"]],["Lecture seule",["read","compr"]],["🎯 Prépa évaluation de janvier",["phono","listen","write","read","compr","debut","fin","infer"]]];
+const PATH_MODELS=[["Complet",["phono","listen","write","read","compr"]],["Oral d’abord",["phono","listen","write"]],["Lecture seule",["read","compr"]]];
 window.pedaPaths={classes:{},students:{}};
 var pathTarget=null,pathStudent=null,pathDrag=null,pathNote="";
 /* ordre d’affichage des cinq blocs : les activités allumées dans leur ordre, les éteintes gardent leur place */
