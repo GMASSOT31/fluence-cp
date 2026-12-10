@@ -13,7 +13,7 @@
 /* Interrupteur général. false = personne ne voit l’introduction à la connexion, sauf l’administrateur
    qui a coché « essai sur cet appareil ». À passer à true après la validation artistique de Gabriel. */
 var GLOBAL_ON=false;
-var VERSION="1";
+var VERSION="2";
 var DIR="intro/";
 var FILMS={long:{mp4:"intro-longue.mp4",webm:"intro-longue.webm",max:9000,poster:2400},
            short:{mp4:"intro-courte.mp4",webm:"intro-courte.webm",max:4000,poster:1300}};

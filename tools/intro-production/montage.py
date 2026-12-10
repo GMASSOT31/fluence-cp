@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Images de l'introduction « LE ZOO DES SAVOIRS » : une seule photo de lion (sources/lion.jpg, voir SOURCES.md)
-animée image par image (mâchoire, crinière, caméra, lumière dorée, particules, titre).
+"""Images de l'introduction « LE ZOO DES SAVOIRS » : la vidéo du lion qui rugit (sources/lion.mp4, voir SOURCES.md)
+recalée sur la bande-son, puis étalonnée (noir et or), avec poussière dorée et titre.
 Usage : python3 -I montage.py long|court <sortie.mkv>      (film sans son, sans perte)
         python3 -I montage.py image <long|court> <t> <sortie.png>   (une image, pour contrôler)"""
 import sys, os, subprocess
@@ -23,56 +23,34 @@ def cles(t, pts):
     return vs[-1]
 
 # ---------- le lion ----------
-SRC = cv2.imread(os.path.join(ICI, "sources", "lion.jpg")).astype(np.float32) / 255.0   # 1920 x 1440, BGR
-SH, SW = SRC.shape[:2]
-yy, xx = np.mgrid[0:SH, 0:SW].astype(np.float32)
-lum0 = cv2.GaussianBlur(SRC.max(axis=2), (0, 0), 6)
-# fond de la photo (planches sombres) ramené au noir pur
-cache = ss(0.07, 0.24, lum0) * (1 - ss(1400, 1640, xx)) * (1 - 0.0 * yy)
-SRC = SRC * cache[..., None]
-def poly(points, flou):
-    m = np.zeros((SH, SW), np.float32); cv2.fillPoly(m, [np.array(points, np.int32)], 1.0)
-    return cv2.GaussianBlur(m, (0, 0), flou)
-# mâchoire du bas (et la zone qu'elle balaie), sans toucher à la lèvre du haut
-CHARNIERE = np.array([770.0, 815.0], np.float32)
-MACHOIRE = poly([(830, 800), (900, 790), (1000, 770), (1100, 760), (1160, 790), (1190, 850), (1170, 960), (1120, 1060), (1040, 1130), (930, 1150), (840, 1110), (790, 1000), (790, 880)], 28)
-HAUT = poly([(600, 700), (800, 770), (900, 770), (1000, 748), (1090, 715), (1150, 742), (1172, 772), (1200, 740), (1260, 700), (1400, 600), (1400, 0), (600, 0)], 7)
-MACHOIRE = MACHOIRE * (1 - HAUT)
-CRINIERE = cv2.GaussianBlur((ss(0.2, 0.5, lum0) * (1 - poly([(640, 330), (1300, 420), (1320, 800), (1150, 1100), (850, 1150), (700, 900)], 60))).astype(np.float32), (0, 0), 20)
-GUEULE = np.array([1150.0, 860.0])   # d'où part le souffle doré
-
-def bruit(seed, n=6):
-    r = np.random.default_rng(seed); return r.uniform(0, 6.28, n), r.uniform(0.6, 1.6, n)
-PH1, FR1 = bruit(1); PH2, FR2 = bruit(2)
-def tremble(t, ph, fr, f0):
-    return sum(np.sin(2 * np.pi * f0 * fr[i] * t + ph[i]) for i in range(len(ph))) / len(ph)
-
+def charger():
+    cap = cv2.VideoCapture(os.path.join(ICI, "sources", "lion.mp4")); fps = cap.get(cv2.CAP_PROP_FPS); im = []
+    while True:
+        ok, f = cap.read()
+        if not ok: break
+        im.append(f if f.shape[1] == W else cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA))
+    return im, fps
+SRC, SFPS = charger()                                   # 144 images, 24 par seconde, 1280 x 720
+def source(tv):
+    """Image de la vidéo au temps tv (mélange des deux images voisines)."""
+    x = min(max(tv * SFPS, 0), len(SRC) - 1.001); i = int(x); k = x - i
+    return (SRC[i].astype(np.float32) * (1 - k) + SRC[i + 1].astype(np.float32) * k) / 255.0
+def recale(pts):
+    """Temps du film -> temps de la vidéo : clés reliées en ligne droite, angles adoucis."""
+    ts = [p[0] for p in pts]; vs = [p[1] for p in pts]
+    return lambda t: float(np.mean(np.interp(t + np.linspace(-0.14, 0.14, 15), ts, vs)))
 def lion(t, P):
     """Image du lion (float, BGR, W x H) au temps t, selon les courbes P."""
-    z = P["zoom"](t); cx, cy = P["centre"](t); sec = P["secousse"](t)
-    cx += sec * 9 * tremble(t, PH1, FR1, 9); cy += sec * 7 * tremble(t, PH2, FR2, 8)
-    rot = np.deg2rad(P["tete"](t))
-    u, v = np.meshgrid((np.arange(W, dtype=np.float32) - W / 2) / z, (np.arange(H, dtype=np.float32) - H / 2) / z)
-    c, s = np.cos(rot), np.sin(rot)
-    mx = (cx + c * u - s * v).astype(np.float32); my = (cy + s * u + c * v).astype(np.float32)
-    # mâchoire : rotation autour de la charnière, pondérée par le masque
-    w = cv2.remap(MACHOIRE, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-    a = np.deg2rad(P["machoire"](t)) * w
-    dx, dy = mx - CHARNIERE[0], my - CHARNIERE[1]
-    ca, sa = np.cos(a), np.sin(a)
-    mx = (CHARNIERE[0] + ca * dx - sa * dy).astype(np.float32); my = (CHARNIERE[1] + sa * dx + ca * dy).astype(np.float32)
-    # crinière : ondulation lente, plus forte pendant le rugissement
-    k = cv2.remap(CRINIERE, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) * P["vent"](t)
-    mx = mx + k * 5 * np.sin(my / 70 + t * 5.0 + np.sin(mx / 130 + t * 1.7) * 2)
-    my = my + k * 3 * np.sin(mx / 90 - t * 4.0)
-    return cv2.remap(SRC, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT), (z, cx, cy)
+    z = P["zoom"](t); cx, cy = P["centre"](t)
+    M = np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]])
+    return cv2.warpAffine(source(P["temps"](t)), M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), (z, cx, cy)
 
 OR = np.array([0.40, 0.76, 1.0], np.float32)       # doré (BGR)
 UU, VV = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
 VIGNETTE = (1 - 0.75 * ss(0.45, 1.05, np.hypot((UU - W * 0.5) / W, (VV - H * 0.5) / H * 1.25) * 1.6)).astype(np.float32)
 def eclairer(L, t, P):
     lum = L.max(axis=2)
-    L = L * 0.5 + (lum ** 1.08)[..., None] * OR * 0.62                        # étalonnage noir et or
+    L = L * 0.8 + (lum ** 1.08)[..., None] * OR * 0.24                        # étalonnage noir et or
     remplissage, contour = P["lumiere"](t), P["contour"](t)
     rim = ss(0.42, 0.85, lum)                                                 # les poils clairs s'allument d'abord
     I = L * (remplissage + contour * rim)[..., None]
@@ -102,9 +80,6 @@ def poser(img, x, y, r, a, dur=False):
     xa, ya, xb, yb = max(x0, 0), max(y0, 0), min(x0 + n, W), min(y0 + n, H)
     if xa >= xb or ya >= yb: return
     img[ya:yb, xa:xb] += s[ya - y0:yb - y0, xa - x0:xb - x0, None] * (OR * a)
-NS = 140                                                # souffle du rugissement
-SA, SV, ST = rng.normal(-0.25, 0.5, NS), rng.uniform(260, 900, NS), rng.uniform(0, 0.9, NS)
-SR_, SL = rng.uniform(1.0, 2.6, NS), rng.uniform(0.8, 1.7, NS)
 def particules(img, t, P, cam):
     q = P["poussiere"](t)
     if q > 0:
@@ -115,14 +90,6 @@ def particules(img, t, P, cam):
             sc = 0.55 + 0.45 * np.sin(t * 2.2 * PSP[i] + PPH[i])
             if z > 0.72: poser(img, x, y, 10 + 34 * (z - 0.72) / 0.28, q * 0.038 * (0.5 + 0.5 * sc), True)
             else: poser(img, x, y, 1.0 + 2.6 * z, q * (0.25 + 0.6 * sc) * (0.5 + z))
-    t0 = P["souffle"]
-    if t0 is not None and t > t0:
-        zc, cx, cy = cam; gx, gy = (GUEULE[0] - cx) * zc + W / 2, (GUEULE[1] - cy) * zc + H / 2
-        for i in range(NS):
-            a = t - t0 - ST[i]
-            if a <= 0 or a > SL[i]: continue
-            d = SV[i] * (1 - np.exp(-a * 2.2)) / 2.2
-            poser(img, gx + np.cos(SA[i]) * d, gy + np.sin(SA[i]) * d - 14 * a * a, SR_[i] * (1 + a), 0.9 * (1 - a / SL[i]) ** 1.5)
 
 # ---------- le titre ----------
 def titre_calque():
@@ -168,35 +135,27 @@ def titre(img, t, P):
 # ---------- les deux films ----------
 def film_long():
     return dict(duree=6.0,
-        zoom=lambda t: 0.675 + 0.075 * (t / 6.0) + 0.035 * ss(2.25, 2.7, t) - 0.02 * ss(4.0, 5.4, t),
-        centre=lambda t: (935 + 25 * ss(0, 6, t) + 22 * ss(2.25, 2.7, t), 662 - 14 * ss(2.25, 2.7, t) + 30 * ss(4.0, 5.2, t)),
-        tete=lambda t: cles(t, [(0, 1.5), (2.1, 2.2), (2.35, 3.2), (2.75, -1.6), (3.9, -1.0), (4.8, 0.6), (6, 0.8)]),
-        machoire=lambda t: cles(t, [(0, 9), (1.9, 8), (2.3, 9.5), (2.72, -7), (3.0, -5.5), (3.6, -6), (4.5, 5), (6, 7)]) + (0.6 * tremble(t, PH1, FR1, 13) * ss(2.6, 2.9, t) * (1 - ss(3.5, 4.0, t))),
-        secousse=lambda t: ss(2.45, 2.75, t) * (1 - ss(3.2, 4.1, t)),
-        vent=lambda t: 0.35 + 1.0 * ss(2.4, 2.8, t) * (1 - ss(3.6, 4.6, t)),
-        lumiere=lambda t: cles(t, [(0, 0), (1.1, 0.0), (2.2, 0.26), (2.7, 0.74), (3.8, 0.68), (4.7, 0.17), (6, 0.11)]),
-        contour=lambda t: cles(t, [(0, 0), (0.7, 0), (1.7, 0.42), (2.7, 0.36), (3.8, 0.3), (4.7, 0.13), (6, 0.08)]),
+        temps=recale([(0, 0.0), (2.15, 1.0), (2.75, 2.7), (3.85, 4.9), (4.6, 5.5), (6.0, 5.95)]),   # rugissement calé sur le son (2,3 s)
+        zoom=lambda t: 1.0 + 0.05 * (t / 6.0) + 0.03 * ss(2.25, 2.75, t) - 0.03 * ss(4.0, 5.4, t),
+        centre=lambda t: (W / 2, H / 2 - 22 * ss(3.9, 5.0, t)),
+        lumiere=lambda t: cles(t, [(0, 0), (0.9, 0.0), (2.2, 0.62), (2.8, 0.9), (3.8, 0.86), (4.7, 0.42), (6, 0.34)]),
+        contour=lambda t: cles(t, [(0, 0), (0.3, 0), (1.5, 0.5), (2.7, 0.2), (3.8, 0.14), (4.7, 0.08), (6, 0.06)]),
         balayage=lambda t: (-300 + (t - 0.9) / 1.6 * (W + 500)) if 0.9 < t < 2.5 else None,
-        bas=lambda t: 0.97 * ss(3.9, 4.7, t),
-        poussiere=lambda t: ss(0.1, 1.2, t) * (1 - 0.35 * ss(4.2, 5.2, t)),
-        souffle=2.5,
+        bas=lambda t: 0.94 * ss(3.9, 4.7, t),
+        poussiere=lambda t: 0.8 * ss(0.1, 1.2, t) * (1 - 0.35 * ss(4.2, 5.2, t)),
         titre=lambda t: float(ss(4.05, 4.75, t)),
         reflet=lambda t: (150 + (t - 4.7) / 0.9 * (W - 100)) if 4.7 < t < 5.6 else None,
         fondu=lambda t: 1.0)
 def film_court():
     return dict(duree=1.4,
-        zoom=lambda t: 0.74 + 0.03 * t,
-        centre=lambda t: (975, 655 + 26 * ss(0.2, 0.9, t)),
-        tete=lambda t: -1.4 + 1.5 * ss(0.2, 1.2, t),
-        machoire=lambda t: cles(t, [(0, -6), (0.3, -5.5), (1.0, 4), (1.4, 6)]),
-        secousse=lambda t: 0.7 * (1 - ss(0.0, 0.45, t)),
-        vent=lambda t: 1.2 - 0.8 * ss(0.2, 1.0, t),
-        lumiere=lambda t: cles(t, [(0, 0), (0.14, 0.74), (0.35, 0.68), (0.85, 0.17), (1.4, 0.12)]),
-        contour=lambda t: cles(t, [(0, 0.1), (0.14, 0.36), (0.85, 0.13), (1.4, 0.08)]),
+        temps=recale([(-0.2, 3.1), (0.5, 4.6), (1.6, 5.95)]),
+        zoom=lambda t: 1.07 - 0.03 * ss(0.1, 1.2, t),
+        centre=lambda t: (W / 2, H / 2 - 22 * ss(0.2, 0.9, t)),
+        lumiere=lambda t: cles(t, [(0, 0), (0.14, 0.9), (0.35, 0.86), (0.85, 0.42), (1.4, 0.34)]),
+        contour=lambda t: cles(t, [(0, 0.1), (0.14, 0.2), (0.85, 0.08), (1.4, 0.06)]),
         balayage=lambda t: None,
-        bas=lambda t: 0.97 * ss(0.25, 0.7, t),
-        poussiere=lambda t: ss(0, 0.2, t),
-        souffle=-0.35,
+        bas=lambda t: 0.94 * ss(0.25, 0.7, t),
+        poussiere=lambda t: 0.8 * ss(0, 0.2, t),
         titre=lambda t: float(ss(0.28, 0.72, t)),
         reflet=lambda t: (150 + (t - 0.7) / 0.6 * (W - 100)) if 0.7 < t < 1.3 else None,
         fondu=lambda t: 1.0)
