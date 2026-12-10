@@ -904,7 +904,7 @@
         var vc = vocabCount(r.p || {});
         if (vc.total) kb.append(kbar("🗂️", "Vocabulaire", vc.done, vc.total, expected(vc.total, nowB), "", "mots appris"));
         var isc = window.ZooInfer ? ZooInfer.score((r.p || {}).infer) : null;
-        if (isc && isc.done) kb.append(kbar("🧠", "Inférences", isc.ok, isc.total, expected(isc.total, nowB), isc.done + " histoires écoutées", "histoires comprises"));
+        if (isc && isc.done) kb.append(kbar("🧠", "Inférences", isc.ok, isc.total, inferTarget(nowB), isc.done + " histoires écoutées", "histoires réussies"));
         b.append(kb);
         if (r.alerts.length) {
           var al = mk("span", "pb-kalert k-" + r.alerts[0][0], r.alerts[0][1]);
@@ -1435,7 +1435,7 @@
     el("polygon", { points: poly(function (a) { return Math.min(WEB_MAX, a.v || 0) / WEB_MAX; }), fill: "rgba(112,70,206,.25)", stroke: "#7046ce", "stroke-width": 2 });
     list.forEach(function (a, i) {
       var e = pt(i, 1.2), t = el("text", { x: e[0], y: e[1], "text-anchor": Math.abs(e[0] - cx) < 8 ? "middle" : e[0] < cx ? "end" : "start", "dominant-baseline": "middle", "font-size": mini ? 17 : 11, "font-weight": mini ? 700 : 400, fill: a.v === null ? "#9aa3b2" : "#242044" });
-      t.textContent = mini ? ({ "Du premier coup": "1er coup", "Compréhension": "Compréh.", "Soustraction": "Soustract.", "Nombres jusqu’à 1 000": "Nombres" }[a.name] || (a.name.length > 11 ? a.name.slice(0, 9) + "." : a.name)) : a.name + (a.v === null ? "" : " " + a.v + " %");
+      t.textContent = mini ? ({ "Du premier coup": "1er coup", "Compréhension de mots": "Compréh. mots", "Compréhension d’inférence": "Inférences", "Soustraction": "Soustract.", "Nombres jusqu’à 1 000": "Nombres" }[a.name] || (a.name.length > 11 ? a.name.slice(0, 9) + "." : a.name)) : a.name + (a.v === null ? "" : " " + a.v + " %");
     });
     return svg;
   }
@@ -1830,13 +1830,15 @@
   }
   /* Axe « Inférences » : seulement pour un élève qui a écouté au moins une histoire de « J’infère ». Réponses justes du premier coup,
      rapportées au nombre d’histoires attendu à cette date (120 histoires × semaines d’école écoulées / 36). */
-  function inferAxis(progress, now) {
+  /* rythme : 2 histoires réussies par semaine d’école (à la 12e semaine : 24 histoires = 100 %) */
+  function inferTarget(now) { return Math.max(2, Math.round(2 * schoolWeeks(now))); }
+  function inferAxis(progress, now, inLoop) {
     var Z = window.ZooInfer; if (!Z) return [];
-    var sc = Z.score(progress.infer); if (!sc.done) return [];
-    var target = expected(sc.total, now);
-    return [{ k: "infer", name: "Inférences", v: target ? Math.round(sc.ok * 100 / target) : null,
-      txt: sc.ok + " " + (sc.ok > 1 ? "histoires comprises" : "histoire comprise") + " sur " + sc.done + " écoutées · " + target + " attendues",
-      tip: "Comprendre ce qu’une histoire écoutée ne dit pas directement (" + sc.total + " histoires dans l’année)" }];
+    var sc = Z.score(progress.infer); if (!sc.done && !inLoop) return [];
+    var target = inferTarget(now);
+    return [{ k: "infer", name: "Compréhension d’inférence", v: Math.round(sc.ok * 100 / target),
+      txt: sc.ok + " " + (sc.ok > 1 ? "histoires réussies" : "histoire réussie") + " · " + target + " attendues (2 par semaine)",
+      tip: "Comprendre ce qu’une histoire écoutée ne dit pas directement : 2 histoires réussies par semaine = 100 % (activité « J’infère »)" }];
   }
   function vocabularyAxis(progress, now) {
     var remed = progress.remed || {}, total = new Set(), validated = new Set();
@@ -1880,9 +1882,9 @@
     var done = result && (result.done || result.passes) ? offered.filter(function (id) {
       return (result.done && result.done[id]) || (result.passes && Number(result.passes[id]) >= 1);
     }).length : null;
-    return { k: "compr", name: "Compréhension", v: target && done !== null ? Math.round(done * 100 / target) : null,
+    return { k: "compr", name: "Compréhension de mots", v: target && done !== null ? Math.round(done * 100 / target) : null,
       txt: !target ? "aucun exercice disponible" : done === null ? "pas encore mesuré" : plur(done, "son", "sons") + " · " + target + " attendus",
-      tip: "Associer un mot lu à son image" };
+      tip: "Associer un mot lu à son image (activité « Je comprends »)" };
   }
   function axes(r, now) {
     var p = r.p, tot = Math.max(1, r.total), thr = thrOf();
@@ -1904,7 +1906,7 @@
       comprehensionAxis(p, now),
       { k: "vitesse", name: "Vitesse", v: sp, txt: sp === null ? "pas encore de lecture" : sp + " % du seuil attendu", tip: "3 dernières lectures, par rapport au seuil de réussite de la classe" },
       vocabularyAxis(p, now)
-    ].concat(inferAxis(p, now)).map(function (a) {
+    ].concat(inferAxis(p, now, loop.indexOf("infer") >= 0)).map(function (a) {
       var act = OFF[a.k];
       if (loop.length && act && loop.indexOf(act) < 0 && !a.v) { a.v = null; a.txt = "pas dans son parcours"; a.off = true; }
       return a;
