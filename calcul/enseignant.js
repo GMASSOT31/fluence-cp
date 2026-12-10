@@ -623,9 +623,9 @@
     var P = window.ZooPeda, wk = P.schoolWeeks(now), lv = r.lv, q = 0, c = 0, h = 0, ms = [], list = [];
     Object.keys(ALL).forEach(function (a) {
       var ids = stepsOf(a, r.ce1, r.path), done = ids.filter(function (id) { return (lv[a + ":" + id] || {}).ok >= 1; }).length, exp = P.expected(ids.length, now);
-      if (!ids.length) { if (!r.ce1 && !XACT[a]) list.push({ name: ACT[a].title, v: null, txt: "pas dans son parcours", off: true }); return; }   /* CE1 : pas encore d'addition ni de soustraction ; activité éteinte dans le parcours de l'élève : ni mesurée ni attendue (comme a.off de pedagogie.js) */
+      if (!ids.length) { if (!r.ce1 && !XACT[a]) list.push({ name: ALL[a].title, v: null, txt: "pas dans son parcours", off: true }); return; }   /* CE1 : pas encore d'addition ni de soustraction ; activité éteinte dans le parcours de l'élève : ni mesurée ni attendue (comme a.off de pedagogie.js) */
       ids.forEach(function (id) { var e = lv[a + ":" + id]; if (!e || !e.q) return; q += e.q; c += e.c || 0; h += (e.h || 0) + (e.rp || 0); if (e.ms > 0) ms.push(e.ms); });
-      list.push({ name: r.ce1 && a === "nombres" ? "Nombres jusqu’à 1 000" : ACT[a].title, v: Math.round(done * 100 / exp), txt: done + " " + pl(done, "étape", "étapes") + " · " + exp + " " + pl(exp, "attendue", "attendues"), tip: ids.length + " étapes dans l’année", step: true });
+      list.push({ name: r.ce1 && a === "nombres" ? "Nombres jusqu’à 1 000" : ALL[a].title, v: Math.round(done * 100 / exp), txt: done + " " + pl(done, "étape", "étapes") + " · " + exp + " " + pl(exp, "attendue", "attendues"), tip: ids.length + " étapes dans l’année", step: true });
     });
     var first = q ? Math.round(c * 100 / q) : null, alone = q ? Math.max(0, 100 - Math.round(h * 100 / q)) : null, med = ms.length ? median(ms) : null;
     var fraction = wk / P.YEAR_WEEKS;
@@ -1253,13 +1253,16 @@
         Object.keys(byClass).forEach(function (cid) {
           var rows = byClass[cid].map(analyse); classify(rows);
           rows.forEach(function (r) {
+            try { sumOne(r, rows); } catch (e) { if (window.console) console.warn("Calcul : résumé impossible pour un élève", e); }
+          });
+          function sumOne(r, rows) {
             var ax = r.gs ? [] : calcAxes(r, now).list.filter(function (a) { return a.step && a.v !== null && a.v !== undefined; });
             out[r.s.student_id] = { row: r, rows: rows, secs: r.secs || 0, done: r.gs ? 0 : r.done, total: r.gs ? 0 : totalSteps(r.ce1, r.path), gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
               steps: r.gs ? [] : calcSteps(r), axes: r.gs ? [] : calcAxes(r, now).list,
               where: r.gs ? "parcours GS" : nextStep(r.lv, r.ce1, r.path),
               stuck: r.stuck ? ALL[r.stuck.act].icon + " " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || "") : null,
               avg: ax.length ? Math.round(ax.reduce(function (t, a) { return t + Math.min(150, a.v); }, 0) / ax.length) : null };
-          });
+          }
         });
         view.sum = out; return out;
       });
