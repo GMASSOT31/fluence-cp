@@ -990,7 +990,7 @@
       /* ===== Parcours des élèves (lot C) : la « boucle par palier ». settings.calcPaths (window.pedaCalcPaths) = {classes:{id:{steps, all}}, students:{…}},
          steps = activités allumées dans l'ordre, all = ordre d'affichage des trois blocs (les éteints gardent leur place). Enregistré avec les réglages de lecture (queueSave). ===== */
       var PA = E.PATH_ACTS, PX = E.PATH_EXTRA, PNAME = { nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place" }, PPLAIN = { nombres: "Écouter", addition: "Addition", soustraction: "Soustraction", resous: "Je résous", compare: "Je compare", place: "Je place" };
-      var PMODELS = [["Complet", PA.slice()], ["Nombres seuls", ["nombres"]], ["Sans soustraction", ["nombres", "addition"]], ["🎯 Prépa évaluation de janvier", PA.concat(PX)]];
+      var PMODELS = [["Complet", PA.slice()], ["Nombres seuls", ["nombres"]], ["Sans soustraction", ["nombres", "addition"]]];
       var pathPane = el("div", "cv-parcours"), pClass = null, pKid = null, pNote = "", pDrag = null, pView = "acts"; content.appendChild(pathPane);
       function pTabs() {
         var t = el("div", "prog-tabs"); t.setAttribute("role", "group"); t.setAttribute("aria-label", "Parcours des élèves");
