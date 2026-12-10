@@ -1902,6 +1902,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
 <script src="aide-ecoute.js?v=2"></script>
+<script src="lionceau.js?v=1"></script>
 <script>/* Anciens iPad (iOS 12 et avant) : le navigateur ne connaît pas les événements « pointer » → les jeux au doigt (Serpent, Oiseau, Tuiles, Tour, Safari) ne réagissaient pas. On les traduit en événements tactiles (ou souris sur un vieil ordinateur). Rien ne change sur les appareils récents. */
 (function () {
   if (window.PointerEvent || !window.EventTarget) return;
@@ -6795,6 +6796,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     row.appendChild(col);
     card.appendChild(row);
     body.appendChild(card);
+    /* Lionceau de l’accueil (lionceau.js) : décoratif, une seule animation par élève ; absent = rien ne change */
+    try { if (window.ZooCub && !previewMode && !/[?&]integre=1(&|$)/.test(location.search)) ZooCub.mount(card, { sid: sid, wait: data.evos.some(function (v) { return v.sid === sid; }) }); } catch (e) {}
     /* La consigne est lue à voix haute une seule fois à l'arrivée (un CP ne sait pas encore tout lire) ; le gros 🔊 permet de la réécouter. Rien si les bruitages sont coupés. */
     if (data.sfx && !homeSaid[sid]) { homeSaid[sid] = 1; setTimeout(function () { if (!$("v-home").hidden) listenSpeak(say); }, 700); }
     var qc = el("div", "card quote-card"); qc.appendChild(el("blockquote", "", "«\u00a0" + sessionQuote + "\u00a0»")); body.appendChild(qc);
