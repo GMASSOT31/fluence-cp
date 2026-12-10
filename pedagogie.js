@@ -1422,7 +1422,7 @@
     }).sort(function (a, b) { return (Number(a.tab) || 99) - (Number(b.tab) || 99) || (a.ts || 0) - (b.ts || 0); });
   }
   /* Toile en SVG (même axes que la fiche PDF) : 100 % = attendu à cette date (cercle vert), bord = 150 % */
-  function svgWeb(list) {
+  function svgWeb(list, mini) {
     var NS = "http://www.w3.org/2000/svg", W = 380, cx = 190, cy = 130, R = 82, n = list.length;
     var svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " 260"); svg.setAttribute("class", "pb-web"); svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", list.map(function (a) { return a.name + " : " + (a.v === null ? "pas mesuré" : a.v + " %"); }).join(", "));
@@ -1434,8 +1434,8 @@
     el("polygon", { points: poly(function () { return 100 / WEB_MAX; }), fill: "none", stroke: "#2e9b6a", "stroke-width": 1.5, "stroke-dasharray": "4 3" });
     el("polygon", { points: poly(function (a) { return Math.min(WEB_MAX, a.v || 0) / WEB_MAX; }), fill: "rgba(112,70,206,.25)", stroke: "#7046ce", "stroke-width": 2 });
     list.forEach(function (a, i) {
-      var e = pt(i, 1.2), t = el("text", { x: e[0], y: e[1], "text-anchor": Math.abs(e[0] - cx) < 8 ? "middle" : e[0] < cx ? "end" : "start", "dominant-baseline": "middle", "font-size": 11, fill: a.v === null ? "#9aa3b2" : "#242044" });
-      t.textContent = a.name + (a.v === null ? "" : " " + a.v + " %");
+      var e = pt(i, 1.2), t = el("text", { x: e[0], y: e[1], "text-anchor": Math.abs(e[0] - cx) < 8 ? "middle" : e[0] < cx ? "end" : "start", "dominant-baseline": "middle", "font-size": mini ? 17 : 11, "font-weight": mini ? 700 : 400, fill: a.v === null ? "#9aa3b2" : "#242044" });
+      t.textContent = mini ? ({ "Du premier coup": "1er coup", "Compréhension": "Compréh.", "Soustraction": "Soustract.", "Nombres jusqu’à 1 000": "Nombres" }[a.name] || (a.name.length > 11 ? a.name.slice(0, 9) + "." : a.name)) : a.name + (a.v === null ? "" : " " + a.v + " %");
     });
     return svg;
   }
@@ -1577,12 +1577,35 @@
     if (quick) box.append(quick);
     box.append(okb, no); li.append(box, form); return li;
   }
+  /* Fiche élève « le chemin de l'élève » (maquette C1 choisie par Gabriel le 10/12/2026 ; remplace la fiche à deux colonnes du lot 6) :
+     à gauche une carte par matière (chemin de ronds : vert = fait, rouge = en cours, pointillés = attendu à cette date ; toucher un rond = ses activités ; petite toile à agrandir),
+     à droite les deux actions (insérer un exercice, changer le parcours) et « À régler » ; tout le reste derrière « Fiche PDF · détail » */
+  function plw(n, one, many) { return n > 1 ? many : one; }
+  function pathRow(steps, sel, onSel) {
+    var wrap = mk("div", "pb-cpath"), curEl = null;
+    steps.forEach(function (s, i) {
+      if (i) wrap.append(mk("i", "pb-cl"));
+      var b = mk("button", "pb-cs " + s.st + (s.exp ? " exp" : "") + (i === sel ? " sel" : ""), s.txt); b.type = "button";
+      b.title = s.title + (s.st === "ok" ? " · fait" : s.st === "cur" ? " · en cours" : " · à venir") + (s.exp ? " · attendu à cette date" : ""); b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(i === sel));
+      b.onclick = function () { onSel(i); };
+      if (s.st === "cur") curEl = b;
+      wrap.append(b);
+    });
+    if (curEl) setTimeout(function () { try { wrap.scrollLeft = Math.max(0, curEl.offsetLeft - wrap.clientWidth / 2); } catch (e) {} }, 0);
+    return wrap;
+  }
+  function miniWeb(list, key) {
+    var big = !!state.folded[key], b = mk("button", "pb-cweb" + (big ? " big" : "")); b.type = "button"; b.title = big ? "Réduire la toile" : "Agrandir la toile";
+    b.append(svgWeb(list, !big), mk("small", "muted", big ? "Pointillés verts : attendu à cette date · toucher pour réduire" : "toucher pour agrandir"));
+    b.onclick = function () { state.folded[key] = !big; draw(); };
+    return b;
+  }
   function studentView(r, rows) {
-    var w = mk("div", "pb-fiche"), own = C.currentUser && r.s.teacher_id === C.currentUser.id, st = STATUS[r.color] || STATUS.yellow, gs = trackOf(r.s.id) === "gs";
+    var w = mk("div", "pb-fiche pb-c1f"), own = C.currentUser && r.s.teacher_id === C.currentUser.id, st = STATUS[r.color] || STATUS.yellow, gs = trackOf(r.s.id) === "gs", nowT = Date.now();
     function again() { draw(); }
     /* navigation : retour à la classe, élève précédent / suivant (ordre alphabétique) */
     var order = rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), i = order.indexOf(r);
-    var nav = mk("div", "pb-fnav"), back = mk("button", "primary pb-fback", "⬅️ Retour au pilotage de la classe"); back.type = "button"; back.title = "Revenir à toute la classe";
+    var nav = mk("div", "pb-fnav"), back = mk("button", "primary pb-fback", "⬅️ Classe"); back.type = "button"; back.title = "Revenir au pilotage de la classe";
     back.onclick = function () { state.focus = null; draw(); };
     nav.append(back);
     var pn = mk("span", "pb-fpn");
@@ -1591,87 +1614,20 @@
       b.onclick = function () { state.focus = o.s.id; draw(); };
       if (order.length > 1) pn.append(b);
     });
-    nav.append(pn);
-    /* fiche resserrée (lot 6 du 07/12/2026) : une barre qui reste en haut (retour, élève précédent / suivant, prénom, actions), puis deux colonnes */
     var bar = mk("div", "pb-fbar c-" + r.color); bar.append(nav); w.append(bar);
     var m = mk("p", "msg pb-dmsg"); m.setAttribute("role", "status");
     if (state.flash && state.flash.id === r.s.id) { m.textContent = state.flash.text; m.classList.toggle("err", !!state.flash.err); state.flash = null; }
     w.append(m);
-    var fcols = mk("div", "pb-fcols"), colA = mk("div", "pb-fcol"), colB = mk("div", "pb-fcol"); fcols.append(colA, colB); w.append(fcols);
-    /* 1. en-tête */
     var head = mk("div", "pb-fhead c-" + r.color);
     var h = mk("h3", null); h.append(mk("span", "pb-dot", st[0]), document.createTextNode(" " + r.s.nickname));
     h.append(renameBtn(r.s, own, function (text, err) { if (err) { m.textContent = text; m.classList.add("err"); return; } state.flash = { id: r.s.id, text: text, err: false }; render(); }));
     var chips = mk("div", "pb-tags");
     if (online(r)) chips.append(liveChip(r));
-    chips.append(mk("span", "pb-tag", st[1]), mk("span", "pb-tag" + (r.inactive ? " warn" : ""), "🕒 " + whenText(r)), mk("span", "pb-tag", "📖 Parcours " + (gs ? "GS" : "CP")));
+    chips.append(mk("span", "pb-tag" + (r.inactive ? " warn" : ""), "🕒 " + whenText(r)));
     if (r.allo) chips.append(mk("span", "pb-tag", "🌍 Apprend le français"));
-    head.append(h, chips); bar.append(head);
-    /* 2. chiffres clés + toile */
-    var top = mk("div", "pb-ftop"), tiles = mk("div", "pb-tiles pb-ftiles");
-    function tile(ico, val, lab) { var d = mk("div", "pb-tile"); d.append(mk("span", "pb-ico", ico), mk("b", null, val), mk("small", null, lab)); tiles.append(d); }
-    if (gs && window.ZooGSData) {
-      var D = window.ZooGSData, g = (r.p && r.p.gs) || {}, gl = D.path(D.config(window.pedaGsCfg), r.s.nickname, D.diagnosticState(g.diagnostic)), gst = D.lecState(g.lecture), sm = D.pathSummary(gst, gl, g.series || []), gc = sm.item;
-      tile("🔤", sm.done + " / " + sm.total, "Étapes des lettres validées");
-      tile("🎯", gc ? gc.step.targets.join(" ") : "✓", gc ? D.COMP[gc.comp].court + (gst[gc.comp].aid ? " · aide" : "") : "Toutes les lettres");
-    } else {
-      tile("📖", r.nValid + " / " + r.total, "Sons validés");
-      tile("🔤", r.cur ? "« " + soundName(r.cur.id) + " »" : "🎉", r.cur ? (r.blocked ? "Son en cours · bloqué" : "Son en cours") : "Tous les sons validés");
-    }
-    tile("⚡", r.flu ? Math.round(Number(r.flu.mclm)) + "/min" : "—", r.flu ? (KN[r.flu.k] || "lecture") + " lus par minute" : "Pas encore de lecture validée");
-    tile("⏱️", Math.round((r.secs || 0) / 60) + " min", "Travail sur 7 jours");
-    top.append(tiles);
-    var wl = webAxes(r, Date.now()).list;
-    if (wl.length >= 3) { var web = mk("div", "pb-fweb"); web.append(svgWeb(wl), mk("small", "muted", "Pointillés verts : attendu à cette date")); top.append(web); }
-    colB.append(top);
-    /* 3. pour lui maintenant */
-    var now = section("📌 Pour " + r.s.nickname + " maintenant", null), items = mk("ul", "pb-now");
-    function item(txt, cls) { items.append(mk("li", cls || null, txt)); }
-    r.gifts.forEach(function (v) { items.append(giftItem(r, v, false)); });
-    var recs = pendingRecs(r.p || {});
-    recs.filter(function (v) { return !v.single; }).forEach(function (v) { items.append(recItem(r, v, own)); });
-    fluItems(r, own, false).forEach(function (li) { items.append(li); });
-    if (r.legacyFlu) item("⚡ " + legacyFluLabel(r), "pb-now-warn");
-    if (!recs.length && r.canRec) item("🎙 Peut enregistrer sa lecture pour la médaille (« 🎙 Je m’enregistre » dans son Zoo).");
-    if (r.blocked && r.cur) item("⚠️ Bloqué sur le son « " + soundName(r.cur.id) + " »" + (r.err !== null && r.answers >= 6 ? " (" + r.err + " % d’erreurs)" : " (" + r.readTries + " lectures sans réussite)") + " : un exercice peut l’aider.", "pb-now-warn");
-    studentConf(r).forEach(function (c) { item("🔀 Confond « " + c[0].replace(" / ", " » et « ") + " » (" + c[1] + " fois)"); });
-    (r.asgs || []).forEach(function (a) { item("🎯 Exercice inséré : " + asgLabel(a) + " · " + asgStatusText(a, r.remed), asgState(a, r.remed).ok ? "pb-now-ok" : null); });
-    if (r.inactive) item("💤 Pas venu depuis " + (r.idle === null ? "le début" : r.idle + " jours"), "pb-now-warn");
-    if (!items.children.length) item("✅ Rien de particulier pour le moment.", "pb-now-ok");
-    now.append(items); colA.append(now);
-    /* 4. actions */
-    var acts = compactDetails("⚙️ Parcours et options", "pb-fopts", "opts:" + r.s.id, state.folded), row = mk("div", "pb-factions"), optRow = mk("div", "pb-factions");
-    if (own) {
-      var asb = mk("button", "primary", "🎯 Insérer un exercice précis"); asb.type = "button";
-      var edSlot = mk("div");
-      asb.onclick = function () { if (edSlot.firstChild) { edSlot.replaceChildren(); return; } edSlot.append(assignEditor(r, again)); };
-      row.append(asb);
-    }
-    /* parcours de CET élève (10/12/2026, demandé par Gabriel : la porte d'entrée la plus naturelle) : mêmes onglets que « Pilotage du parcours FRANÇAIS / MATH », l'élève déjà choisi */
-    if (own && C.pathMount && trackOf(r.s.id) !== "gs") {
-      var pf = mk("button", "secondary", "📖 Parcours français"); pf.type = "button"; pf.title = "Régler les activités du parcours de lecture de " + r.s.nickname;
-      pf.onclick = function () { C.openStudentPath(r.s.id); }; row.append(pf);
-    }
-    if (own && window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(r.s.id, "calcul") === "cp") {
-      var pm = mk("button", "secondary", "➕ Parcours math"); pm.type = "button"; pm.title = "Régler les activités du parcours de calcul de " + r.s.nickname;
-      pm.onclick = function () { openView("parcoursmath", r.s.class_id || state.classId, r.s.id); draw(); window.scrollTo(0, 0); }; row.append(pm);
-    }
-    if (C.pdfMake) { var fi = mk("button", "secondary", "📄 Fiche de suivi (PDF)"); fi.type = "button"; fi.onclick = function () { makeFiches([r], state.cls, fi, "fiche-suivi-" + (C.pdfSlug(r.s.nickname) || "eleve")); }; row.append(fi); }
-    if (own) {
-      var al = mk("button", "secondary", r.allo ? "🌍 Ne plus marquer « apprend le français »" : "🌍 Apprend le français"); al.type = "button";
-      al.onclick = function () { var k = window.pedaAllo.indexOf(r.s.id); if (k >= 0) window.pedaAllo.splice(k, 1); else window.pedaAllo.push(r.s.id); r.allo = k < 0; if (C.queueSave) C.queueSave("pedaSave"); draw(); };
-      optRow.append(al);
-      /* parcours de l’élève (lot 4 du chantier Pédagogie) : ouvre l’éditeur de sa boucle dans Pédagogie */
-      if (C.openStudentPath && trackOf(r.s.id) !== "gs") {
-        var mineP = !!(window.pedaPaths && window.pedaPaths.students && window.pedaPaths.students[r.s.id]);
-        var pb = mk("button", "secondary", "🧭 " + (mineP ? "Parcours à " + r.s.nickname + " : " + C.pathLabel(r.loop) : "Parcours : comme la classe")); pb.type = "button";
-        pb.title = "Choisir les activités qui s’enchaînent pour " + r.s.nickname;
-        pb.onclick = function () { C.openStudentPath(r.s.id); };
-        optRow.append(pb);
-      }
-    }
+    head.append(h, chips); bar.append(head, pn);
     if (C.studentActions && (C.currentRole === "admin" || own)) {
-      row.append(C.studentActions(r.s, function (text, err) {
+      bar.append(C.studentActions(r.s, function (text, err) {
         if (err) { m.textContent = text; m.classList.add("err"); return; }
         if (window.ZooPedaCtx) C = window.ZooPedaCtx();
         var still = (C.allStudents || []).some(function (x) { return x.id === r.s.id && !x.ghosted_at && x.class_id === state.classId; });
@@ -1679,36 +1635,128 @@
         render();
       }));
     }
-    bar.append(row);
-    if (own) colA.insertBefore(edSlot, colA.firstChild);
-    /* où il en est, son par son */
-    var gridSec = soundGrid(r); if (gridSec) w.append(gridSec);
-    acts.append(optRow, trackBox(r));
-    w.append(acts);
-    /* 5. tous les résultats, sur demande */
-    var all = mk("details", "pb-fold pb-fall"); all.append(mk("summary", null, "📈 Tous les résultats"));
-    all.open = !!state.folded["all:" + r.s.id];
-    all.addEventListener("toggle", function () { state.folded["all:" + r.s.id] = all.open; });
-    if (gs || (r.p && r.p.gs && r.p.gs.series && r.p.gs.series.length)) all.append(gsCard(r));
-    if (C.studentDetail) all.append(C.studentDetail(r.s, r.row, function (text, err, reload) {
-      if (reload) { state.flash = { id: r.s.id, text: text, err: err }; render(); return; }
-      m.textContent = text; m.classList.toggle("err", !!err);
-    }));
-    w.append(all);
-    /* Lecture + Calcul réunis (lot 7) : deux onglets dans la fiche quand le module Calcul connaît l'élève */
-    var kc = state.calc && state.calc[r.s.id];
-    if (kc && window.CalcTeacher.fiche) {
-      var onCalc = state.ficheTab === "calcul", ft = mk("div", "pb-views pb-ftabs"); ft.setAttribute("role", "tablist");
-      [["lecture", "📖 Lecture"], ["calcul", "➕ Calcul"]].forEach(function (t) {
-        var tb = mk("button", "pb-view" + ((t[0] === "calcul") === onCalc ? " on" : ""), t[1]); tb.type = "button"; tb.setAttribute("role", "tab"); tb.setAttribute("aria-selected", String((t[0] === "calcul") === onCalc));
-        tb.onclick = function () { state.ficheTab = t[0]; draw(); }; ft.append(tb);
+    var c1 = mk("div", "pb-c1"), main = mk("div", "pb-c1main"), side = mk("div", "pb-c1side"), edSlot = mk("div", "pb-c1ed"); c1.append(main, side); w.append(c1); main.append(edSlot);
+    var selK = "sel:" + r.s.id, sel = state.folded[selK] || (state.folded[selK] = {});
+    function card(title, sub) { var c = mk("section", "pb-c1card"), a = mk("div", "pb-c1a"), hh = mk("h3", "pb-c1h", title); if (sub) hh.append(mk("small", null, " · " + sub)); a.append(hh); c.append(a); c.body = a; return c; }
+    function chip(txt, cls) { return mk("span", "pb-cact" + (cls ? " " + cls : ""), txt); }
+    /* ----- Français ----- */
+    var fr, wl = webAxes(r, nowT).list;
+    if (gs && window.ZooGSData) {
+      var D = window.ZooGSData, g = (r.p && r.p.gs) || {}, gl = D.path(D.config(window.pedaGsCfg), r.s.nickname, D.diagnosticState(g.diagnostic)), gst = D.lecState(g.lecture), sm = D.pathSummary(gst, gl, g.series || []), gc = sm.item;
+      fr = card("📖 Français", "parcours GS · " + sm.done + " étapes sur " + sm.total);
+      fr.body.append(mk("p", "pb-c1sel", gc ? "En cours : " + D.COMP[gc.comp].court + " · " + gc.step.targets.join(" ") + (gst[gc.comp].aid ? " (avec aide)" : "") : "🎉 Toutes les lettres sont faites"));
+    } else {
+      var so = soundsOrder(), ids = so.map(function (x) { return x.id; }), curId = r.next ? r.next.id : r.cur ? r.cur.id : null, ci = ids.indexOf(curId), ei = Math.min(ids.length - 1, expected(r.total, nowT));
+      fr = card("📖 Français", r.nValid + " " + plw(r.nValid, "son", "sons") + " sur " + r.total + " · " + st[1].toLowerCase());
+      var stop = Math.min(ids.length, Math.max(ci, ei, 0) + 3), fsel = ids.indexOf(sel.fr); if (fsel < 0 || fsel >= stop) fsel = ci >= 0 ? ci : Math.max(0, stop - 1);
+      var fsteps = ids.slice(0, stop).map(function (id, k) { return { txt: soundName(id).length > 4 ? soundName(id).slice(0, 3) + "…" : soundName(id), title: "Son « " + soundName(id) + " »", st: r.valid[id] ? "ok" : id === curId ? "cur" : "todo", exp: k === ei && !r.valid[id] }; });
+      fr.body.append(pathRow(fsteps, fsel, function (k) { sel.fr = ids[k]; draw(); }));
+      if (stop < ids.length) fr.body.append(mk("small", "muted pb-c1more", "… puis " + (ids.length - stop) + " autres sons"));
+      var sid = ids[fsel], gg = (r.grid && r.grid[sid]) || [], ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place"];
+      var NAMES = ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Mots", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place"], SK = { phono: "p", listen: "l", write: "w", compr: "c" };
+      var snd = (((r.p || {}).stats || {}).snd || {})[sid] || {}, acts = mk("div", "pb-cacts");
+      (r.loop && r.loop.length ? r.loop : ACTS.slice(0, 5)).forEach(function (a) {
+        var c = ACTS.indexOf(a), v = gg[c]; if (c < 0 || (v !== true && v !== false)) return;
+        var e = snd[SK[a]], bad = !v && e && e[0] + e[1] >= 4 && e[1] / (e[0] + e[1]) >= 0.3;
+        acts.append(chip(NAMES[c] + (v ? " ✓" : bad ? " ✗ " + Math.round(e[1] * 100 / (e[0] + e[1])) + " %" : ""), v ? "v" : bad ? "x" : ""));
       });
-      w.insertBefore(ft, m);
-      if (onCalc) {
-        [fcols, gridSec, acts, all, row].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
-        var cf = window.CalcTeacher.fiche(r.s.id, function () { render().catch(function () {}); });
-        if (cf) { cf.classList.add("pb-calcfiche"); w.append(cf); }
+      fr.body.append(mk("p", "pb-c1sel", "Son « " + soundName(sid) + " »" + (sid === curId ? " · en cours" : r.valid[sid] ? " · validé" : "")));
+      if (acts.children.length) fr.body.append(acts);
+      if (fsteps.some(function (s) { return s.exp; })) fr.body.append(mk("small", "muted pb-c1more", "Rond en pointillés : où il devrait être à cette date."));
+    }
+    if (wl.length >= 3) fr.append(miniWeb(wl, "wfr:" + r.s.id));
+    main.append(fr);
+    /* ----- Maths (si le module Calcul connaît l'élève) ----- */
+    var kc = state.calc && state.calc[r.s.id];
+    if (kc && kc.gs) { var mg = card("➕ Maths", "parcours GS"); mg.body.append(mk("p", "pb-c1sel", kc.started ? "A commencé son parcours de calcul." : "Pas encore commencé.")); main.append(mg); }
+    else if (kc && kc.steps && kc.steps.length) {
+      var ks = kc.steps, kci = -1; ks.forEach(function (s, k) { if (kci < 0 && !s.ok) kci = k; });
+      var kei = Math.min(ks.length - 1, expected(kc.total, nowT)), kstop = Math.min(ks.length, Math.max(kci, kei, 0) + 3), ksel = typeof sel.ma === "number" && sel.ma < kstop ? sel.ma : kci >= 0 ? Math.min(kci, kstop - 1) : kstop - 1;
+      var ma = card("➕ Maths", kc.done + " " + plw(kc.done, "étape", "étapes") + " sur " + kc.total + (kc.started ? " · " + ((STATUS[kc.color] || STATUS.yellow)[1]).toLowerCase() : " · pas commencé"));
+      ma.body.append(pathRow(ks.slice(0, kstop).map(function (s, k) { return { txt: s.icon, title: s.label, st: s.ok ? "ok" : k === kci ? "cur" : "todo", exp: k === kei && !s.ok }; }), ksel, function (k) { sel.ma = k; draw(); }));
+      if (kstop < ks.length) ma.body.append(mk("small", "muted pb-c1more", "… puis " + (ks.length - kstop) + " autres étapes"));
+      var cs = ks[ksel], ca = mk("div", "pb-cacts");
+      ma.body.append(mk("p", "pb-c1sel", cs.icon + " " + cs.label + (ksel === kci ? " · en cours" : "")));
+      ca.append(chip(cs.ok ? "Réussie ✓" : cs.q ? "Pas encore réussie" : "Pas commencée", cs.ok ? "v" : cs.q ? "x" : ""));
+      if (cs.q) { ca.append(chip("Du premier coup : " + Math.round(cs.c * 100 / cs.q) + " %")); ca.append(chip(cs.h ? "Aides : " + cs.h : "Sans aide")); }
+      ma.body.append(ca);
+      if (kc.axes && kc.axes.length >= 3) ma.append(miniWeb(kc.axes, "wma:" + r.s.id));
+      main.append(ma);
+    }
+    /* ----- colonne de droite : les deux actions ----- */
+    function big(cls, ico, title, sub) { var b = mk("button", "pb-c1big " + cls); b.type = "button"; var t = mk("span", "pb-c1bt", title); if (sub) t.append(mk("small", null, sub)); b.append(mk("span", "pb-c1bi", ico), t); return b; }
+    if (own) {
+      var pend = asgPending(r.s.id, r.remed).length;
+      var asb = big("b1", "🎯", "Insérer un exercice", pend ? pend + " en cours · " + Math.max(0, ASG_MAX - pend) + " " + plw(Math.max(0, ASG_MAX - pend), "place libre", "places libres") : "aucun en cours");
+      asb.onclick = function () { if (edSlot.firstChild) { edSlot.replaceChildren(); return; } edSlot.append(assignEditor(r, again)); try { edSlot.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} };
+      side.append(asb);
+      var goes = [];
+      if (C.pathMount && C.openStudentPath && !gs) goes.push(["📖 Parcours français", function () { C.openStudentPath(r.s.id); }]);
+      if (window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(r.s.id, "calcul") === "cp") goes.push(["➕ Parcours maths", function () { openView("parcoursmath", r.s.class_id || state.classId, r.s.id); draw(); window.scrollTo(0, 0); }]);
+      if (goes.length) {
+        var pb = big("b2", "🧭", "Changer son parcours", goes.length > 1 ? "français ou maths" : null), pick2 = mk("div", "pb-c1pick");
+        pb.onclick = function () {
+          if (goes.length === 1) { goes[0][1](); return; }
+          if (pick2.firstChild) { pick2.replaceChildren(); return; }
+          goes.forEach(function (g) { var b = mk("button", "secondary", g[0]); b.type = "button"; b.onclick = g[1]; pick2.append(b); });
+        };
+        side.append(pb, pick2);
       }
+    }
+    /* ----- À régler : seulement ce qui demande un geste ----- */
+    var reg = mk("section", "pb-c1card pb-c1reg"), items = mk("ul", "pb-now"), conf = studentConf(r);
+    reg.append(mk("h3", "pb-c1h", "⚠️ À régler"));
+    function item(txt, cls) { items.append(mk("li", cls || null, txt)); }
+    r.gifts.forEach(function (v) { items.append(giftItem(r, v, false)); });
+    pendingRecs(r.p || {}).filter(function (v) { return !v.single; }).forEach(function (v) { items.append(recItem(r, v, own)); });
+    fluItems(r, own, false).forEach(function (li) { items.append(li); });
+    if (r.legacyFlu) item("⚡ " + legacyFluLabel(r), "pb-now-warn");
+    if (r.blocked && r.cur) item("⚠️ Bloqué sur le son « " + soundName(r.cur.id) + " »", "pb-now-warn");
+    if (kc && kc.stuck && !kc.inactive) item("⚠️ Bloqué en calcul : " + kc.stuck, "pb-now-warn");
+    if (conf.length) item("🔀 Confond « " + conf[0][0].replace(" / ", " » et « ") + " »");
+    (r.asgs || []).forEach(function (a) { item("🎯 " + asgLabel(a) + " · " + asgStatusText(a, r.remed), asgState(a, r.remed).ok ? "pb-now-ok" : null); });
+    if (r.inactive) item("💤 Pas venu depuis " + (r.idle === null ? "le début" : r.idle + " jours"), "pb-now-warn");
+    if (!items.children.length) item("✅ Rien de particulier pour le moment.", "pb-now-ok");
+    reg.append(items); side.append(reg);
+    /* ----- tout le reste, sur demande ----- */
+    var dk = "det:" + r.s.id, det = mk("div", "pb-c1det"), dbtn = mk("button", "pb-c1fold", (state.folded[dk] ? "▲ Fermer le détail" : "📄 Fiche PDF · détail")); dbtn.type = "button"; dbtn.setAttribute("aria-expanded", String(!!state.folded[dk]));
+    dbtn.onclick = function () { state.folded[dk] = !state.folded[dk]; state.detGo = !!state.folded[dk]; draw(); };
+    side.append(dbtn);
+    if (state.folded[dk]) {
+      var row = mk("div", "pb-factions");
+      if (C.pdfMake) { var fi = mk("button", "secondary", "📄 Fiche de suivi (PDF)"); fi.type = "button"; fi.onclick = function () { makeFiches([r], state.cls, fi, "fiche-suivi-" + (C.pdfSlug(r.s.nickname) || "eleve")); }; row.append(fi); }
+      if (own) {
+        var al = mk("button", "secondary", r.allo ? "🌍 Ne plus marquer « apprend le français »" : "🌍 Apprend le français"); al.type = "button";
+        al.onclick = function () { var k = window.pedaAllo.indexOf(r.s.id); if (k >= 0) window.pedaAllo.splice(k, 1); else window.pedaAllo.push(r.s.id); r.allo = k < 0; if (C.queueSave) C.queueSave("pedaSave"); draw(); };
+        row.append(al);
+      }
+      det.append(row);
+      var facts = mk("ul", "pb-now");
+      facts.append(mk("li", null, "⏱️ " + Math.round(((r.secs || 0) + (kc && kc.secs ? kc.secs : 0)) / 60) + " min de travail sur 7 jours"));
+      facts.append(mk("li", null, "⚡ " + (r.flu ? Math.round(Number(r.flu.mclm)) + " " + (KN[r.flu.k] || "mots") + " lus par minute" : "Pas encore de lecture validée")));
+      if (r.blocked && r.cur) facts.append(mk("li", null, "Son « " + soundName(r.cur.id) + " » : " + (r.err !== null && r.answers >= 6 ? r.err + " % d’erreurs" : r.readTries + " lectures sans réussite")));
+      conf.forEach(function (c) { facts.append(mk("li", null, "🔀 Confond « " + c[0].replace(" / ", " » et « ") + " » (" + c[1] + " fois)")); });
+      det.append(facts);
+      var gridSec = soundGrid(r); if (gridSec) det.append(gridSec);
+      det.append(trackBox(r));
+      var all = mk("details", "pb-fold pb-fall"); all.append(mk("summary", null, "📈 Tous les résultats de français"));
+      all.open = !!state.folded["all:" + r.s.id];
+      all.addEventListener("toggle", function () { state.folded["all:" + r.s.id] = all.open; });
+      if (gs || (r.p && r.p.gs && r.p.gs.series && r.p.gs.series.length)) all.append(gsCard(r));
+      if (C.studentDetail) all.append(C.studentDetail(r.s, r.row, function (text, err, reload) {
+        if (reload) { state.flash = { id: r.s.id, text: text, err: err }; render(); return; }
+        m.textContent = text; m.classList.toggle("err", !!err);
+      }));
+      det.append(all);
+      if (kc && window.CalcTeacher.fiche) {
+        var allc = mk("details", "pb-fold pb-fall"); allc.append(mk("summary", null, "➕ Tous les résultats de maths"));
+        allc.open = !!state.folded["allc:" + r.s.id];
+        var fill = function () { if (allc.open && allc.children.length < 2) { var cf = window.CalcTeacher.fiche(r.s.id, function () { render().catch(function () {}); }); if (cf) { cf.classList.add("pb-calcfiche"); allc.append(cf); } } };
+        allc.addEventListener("toggle", function () { state.folded["allc:" + r.s.id] = allc.open; fill(); }); fill();
+        det.append(allc);
+      }
+      w.append(det);
+      if (state.detGo) { state.detGo = false; setTimeout(function () { try { det.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }, 0); }
     }
     return w;
   }

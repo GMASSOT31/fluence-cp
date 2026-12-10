@@ -198,6 +198,11 @@
   /* ===== Ma classe (calcul) : même écran que la lecture — choix de la classe, À faire aujourd’hui, Mes élèves (Tous / En difficulté / En avance / Pas venus), La classe en chiffres ===== */
   var LATE = 3, AHEAD = 3, IDLE_DAYS = 7, DAY = 864e5, view = { classId: null, filter: "all", open: {}, folded: {}, rows: [], focus: null, board: null };
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+  /* fiche élève de Ma classe (10/12/2026) : les étapes du parcours de calcul de l'élève, dans l'ordre de sa mission */
+  function calcSteps(r) {
+    var off = {}, list = r.ce1 ? stepsOf("nombres", r.ce1).map(function (id) { return { act: "nombres", id: id }; }) : E.pathSteps(r.path || null).filter(function (st) { var o = off[st.act] || (off[st.act] = stepsOf(st.act, false, r.path)); return o.indexOf(st.id) >= 0; });
+    return list.map(function (st) { var e = r.lv[st.act + ":" + st.id] || {}, li = E.levelInfo(st.act, st.id) || {}; return { icon: ALL[st.act].icon, label: li.label || ALL[st.act].title, ok: e.ok >= 1, q: e.q || 0, c: e.c || 0, h: (e.h || 0) + (e.rp || 0) }; });
+  }
   function totalSteps(ce1, path) { return Object.keys(ALL).reduce(function (n, a) { return n + stepsOf(a, ce1, path).length; }, 0); }
   /* Un élève : étapes réussies (dans les étapes proposées), étape où il bloque (3 séries ou plus sans réussite), séries des 7 derniers jours, dernière venue */
   function analyse(s) {
@@ -1250,6 +1255,7 @@
           rows.forEach(function (r) {
             var ax = r.gs ? [] : calcAxes(r, now).list.filter(function (a) { return a.step && a.v !== null && a.v !== undefined; });
             out[r.s.student_id] = { row: r, rows: rows, secs: r.secs || 0, done: r.gs ? 0 : r.done, total: r.gs ? 0 : totalSteps(r.ce1, r.path), gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
+              steps: r.gs ? [] : calcSteps(r), axes: r.gs ? [] : calcAxes(r, now).list,
               where: r.gs ? "parcours GS" : nextStep(r.lv, r.ce1, r.path),
               stuck: r.stuck ? ALL[r.stuck.act].icon + " " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || "") : null,
               avg: ax.length ? Math.round(ax.reduce(function (t, a) { return t + Math.min(150, a.v); }, 0) / ax.length) : null };
