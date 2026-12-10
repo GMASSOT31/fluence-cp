@@ -27,142 +27,141 @@ async function login(page) {
   await page.fill("#email", MAIL); await page.fill("#password", "motdepasse");
   await page.click("#signin");
 }
-const state = page => page.evaluate(() => { const b = document.getElementById("zooIntro"), v = b && b.querySelector("video"), i = b && b.querySelector("img");
-  return { box: !!b, video: !!v, src: v ? v.currentSrc : "", time: v ? v.currentTime : 0, paused: v ? v.paused : null, muted: v ? v.muted : null, img: !!i, skip: !!(b && b.querySelector(".zi-skip")),
-    space: !document.getElementById("space").classList.contains("hidden"), auth: !document.getElementById("auth").classList.contains("hidden"), store: JSON.parse(localStorage.getItem("zoo_intro") || "{}") }; });
-const day = () => { const n = new Date(); return n.getFullYear() + "-" + ("0" + (n.getMonth() + 1)).slice(-2) + "-" + ("0" + n.getDate()).slice(-2); };
-const seen = (d) => JSON.stringify({ trial: 1, acc: { [MAIL]: { first: 1, day: d } } });
+const state = page => page.evaluate(() => { const b = document.getElementById("zooIntro"), v = b && b.querySelector("video");
+  return { box: !!b, video: !!v, src: v ? v.currentSrc : "", time: v ? v.currentTime : 0, paused: v ? v.paused : null, muted: v ? v.muted : null,
+    op: b ? +getComputedStyle(b).opacity : -1, bg: b ? getComputedStyle(b).backgroundColor : "", fit: v ? getComputedStyle(v).objectFit : "",
+    vw: v ? v.getBoundingClientRect().width : 0, vh: v ? v.getBoundingClientRect().height : 0,
+    btns: b ? Array.prototype.map.call(b.querySelectorAll("button"), x => x.textContent) : [], focus: document.activeElement ? (document.activeElement.id || document.activeElement.textContent) : "",
+    space: !document.getElementById("space").classList.contains("hidden"), kids: document.querySelectorAll(".pb-kid").length,
+    store: JSON.parse(localStorage.getItem("zoo_intro") || "{}") }; });
+const seenOf = st => { const k = Object.keys(st.store.acc || {}); return k.length ? st.store.acc[k[0]].seen || "" : ""; };
+const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.(mp4|webm)/.test(r.url())) l.push(r.url()); }); return l; };
 
 (async () => {
   const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
-  let t, s;
+  let t, s, reqs;
 
-  // 1. première connexion : version longue, données chargées dessous, fin propre
-  t = await open(browser, "?teacher=1&out=1"); await login(t.page); await wait(900); s = await state(t.page);
-  ok("1re connexion : film long lancé", s.box && /intro-longue/.test(s.src) && s.time > 0 && !s.paused, s.src.split("/").pop() + " t=" + s.time.toFixed(2));
-  ok("1re connexion : bouton Passer présent", s.skip);
-  ok("1re connexion : espace chargé sous le film", s.space && !s.auth);
-  ok("1re connexion : historique noté", s.store.acc[MAIL] && s.store.acc[MAIL].first > 0 && s.store.acc[MAIL].day === day());
-  await wait(6600); s = await state(t.page);
-  ok("1re connexion : film terminé, voile retiré", !s.box && s.space);
-  ok("1re connexion : aucune erreur de script", t.errors.length === 0, t.errors.join(" | "));
-  // changement d'onglet, renouvellement de session : rien
-  await t.page.click('[data-tab="reglages"]').catch(() => {}); await wait(300);
-  await t.page.evaluate(() => window.__auth.listeners.forEach(f => f("TOKEN_REFRESHED"))); await wait(700); s = await state(t.page);
-  ok("changement d'onglet + renouvellement de session : pas de film", !s.box);
-  await t.page.evaluate(() => window.__auth.listeners.forEach(f => f("SIGNED_IN"))); await wait(700); s = await state(t.page);
-  ok("événement de session sans connexion tapée : pas de film", !s.box);
+  // 1. première connexion (ordinateur) : film V2, muet, boutons, fondu à 4,65 s, espace utilisable à la fin
+  t = await open(browser, "?out=1&teacher=1&pedago=1"); reqs = films(t.page);
+  await login(t.page); const t0 = Date.now();
+  await t.page.waitForFunction(() => { const v = document.querySelector("#zooIntro video"); return v && v.currentTime > 0.3; }, null, { timeout: 5000 });
+  s = await state(t.page);
+  ok("1re connexion : film V2 lancé", s.video && /intro-v2\.mp4/.test(s.src) && !s.paused, s.src);
+  ok("son coupé au départ", s.muted === true);
+  ok("boutons « Activer le son » et « Passer » dès le début", s.btns.length === 2 && /Activer le son/.test(s.btns[0]) && s.btns[1] === "Passer", s.btns.join(" | "));
+  ok("« Passer » a le focus clavier", s.focus === "Passer", s.focus);
+  ok("fond anthracite, film entier (contain)", s.bg === "rgb(36, 35, 33)" && s.fit === "contain", s.bg + " " + s.fit);
+  ok("espace chargé derrière le film", s.space && s.kids > 0, s.kids + " élèves");
+  ok("pas encore noté « vu » pendant le film", seenOf(s) === "");
+  const t1 = await t.page.evaluate(() => { const v = document.querySelector("#zooIntro video"), t = v.currentTime; document.querySelectorAll("#zooIntro button")[0].click(); return { t, muted: v.muted, t2: v.currentTime }; });
+  ok("« Activer le son » : son remis sans rejouer le film", t1.muted === false && t1.t2 >= t1.t, t1.t.toFixed(2) + " → " + t1.t2.toFixed(2));
+  const samples = [];
+  while (Date.now() - t0 < 8000) { const x = await state(t.page); samples.push(x); if (!x.box) break; await wait(30); }
+  const full = samples.filter(x => x.box && x.op > 0.98), fade = samples.filter(x => x.box && x.op <= 0.98);
+  ok("voile opaque jusqu’à 4,65 s", full.length && Math.max.apply(null, full.map(x => x.time)) < 4.75 && Math.max.apply(null, full.map(x => x.time)) > 4.4, "dernier instant opaque " + Math.max.apply(null, full.map(x => x.time)).toFixed(2) + " s");
+  ok("fondu commencé à 4,65 s", fade.length > 0 && fade[0].time >= 4.65 && fade[0].time < 4.85, fade.length ? "1er instant en fondu " + fade[0].time.toFixed(2) + " s" : "");
+  ok("pendant le fondu, le film n’a pas disparu (pas de coupure noire)", fade.every(x => x.video));
+  s = await state(t.page);
+  ok("voile retiré à la fin", !s.box, ((Date.now() - t0) / 1000).toFixed(1) + " s après le clic");
+  ok("focus sur le titre de la page", s.focus === "pageTitle", s.focus);
+  ok("noté « vu » (v2), sans adresse en clair", seenOf(s) === "v2" && JSON.stringify(s.store).indexOf("@") < 0, JSON.stringify(s.store));
+  await t.page.click(".teacher-nav button[data-tab='reglages']").catch(() => {});
+  await wait(300); ok("espace utilisable après le film (menu cliquable)", !(await state(t.page)).box && t.errors.length === 0, t.errors.join(" ; "));
+  ok("un seul film demandé", reqs.length >= 1 && reqs.every(u => /intro-v2\.mp4/.test(u)), reqs.length + " demande(s)");
+  // rechargement, changement de page et de classe : jamais de relance
+  const n0 = reqs.length;
+  await t.page.goto(BASE + "enseignants-test.html?teacher=1&pedago=1"); await wait(1500); s = await state(t.page);   // session déjà ouverte (le faux serveur déconnecte avec out=1)
+  ok("rechargement : pas d’introduction", !s.box && s.space);
+  for (const tab of ["pedagogie", "general", "pedagogie"]) { await t.page.click(".teacher-nav button[data-tab='" + tab + "']").catch(() => {}); await wait(250); }
+  const sel = await t.page.$("select.pb-pick, .pb-head select");
+  if (sel) { const vals = await sel.$$eval("option", o => o.map(x => x.value)); if (vals.length > 1) { await sel.selectOption(vals[1]); await wait(600); } }
+  s = await state(t.page);
+  ok("changement de page" + (sel ? " et de classe" : "") + " : pas d’introduction", !s.box);
+  // reconnexion
+  await t.page.goto(BASE + "enseignants-test.html?out=1&teacher=1&pedago=1");   // déconnecté (le faux serveur ne gère pas le bouton Déconnexion) : nouvelle connexion tapée
+  await t.page.waitForSelector(".zp-tile, #authForm:not(.hidden) #email", { timeout: 5000 });
+  if (await t.page.$(".zp-tile")) await t.page.click(".zp-btn.zp-secondary");   // « Autre profil » : même adresse que la 1re connexion
+  await login(t.page);
+  await wait(1800); s = await state(t.page);
+  ok("reconnexion : accès direct, film non retéléchargé", !s.box && s.space && reqs.length === n0, (reqs.length - n0) + " demande(s)");
   await t.ctx.close();
 
-  // 2. deuxième connexion du jour : rien
-  t = await open(browser, "?teacher=1&out=1", { store: seen(day()) }); await login(t.page); await wait(900); s = await state(t.page);
-  ok("2e connexion du jour : pas de film", !s.box && s.space);
+  // 2. Passer
+  t = await open(browser, "?out=1&teacher=1"); await login(t.page);
+  await t.page.waitForSelector("#zooIntro video"); await wait(500);
+  await t.page.keyboard.press("Enter"); await wait(80); s = await state(t.page);
+  ok("« Passer » au clavier (Entrée) : voile retiré tout de suite, noté vu, focus sur le titre", !s.box && seenOf(s) === "v2" && s.focus === "pageTitle" && s.space);
+  ok("plus aucune vidéo ni son dans la page", await t.page.evaluate(() => document.querySelectorAll("video").length === 0));
   await t.ctx.close();
-
-  // 3. un autre jour : version courte, sans bouton Passer
-  t = await open(browser, "?teacher=1&out=1", { store: seen("2026-01-01") }); await login(t.page); await wait(700); s = await state(t.page);
-  ok("autre jour : film court lancé", s.box && /intro-courte/.test(s.src) && s.time > 0, s.src.split("/").pop());
-  ok("autre jour : pas de bouton Passer", !s.skip);
-  await wait(2600); s = await state(t.page);
-  ok("autre jour : film court terminé", !s.box && s.store.acc[MAIL].day === day());
+  // 3. Échap
+  t = await open(browser, "?out=1&teacher=1"); await login(t.page);
+  await t.page.waitForSelector("#zooIntro video"); await wait(500);
+  await t.page.keyboard.press("Escape"); await wait(80); s = await state(t.page);
+  ok("Échap : voile retiré tout de suite, noté vu", !s.box && seenOf(s) === "v2" && s.space);
   await t.ctx.close();
-
-  // 4. identifiants incorrects : rien, historique intact
-  t = await open(browser, "?teacher=1&out=1&badpw=1"); await login(t.page); await wait(900); s = await state(t.page);
-  ok("mauvais mot de passe : pas de film, pas d'historique", !s.box && s.auth && !s.store.acc[MAIL]);
+  // 4. réduction des animations
+  t = await open(browser, "?out=1&teacher=1", { ctx: { reducedMotion: "reduce" } }); reqs = films(t.page);
+  await login(t.page); await wait(1500); s = await state(t.page);
+  ok("animations réduites : accès direct, film non téléchargé", !s.box && s.space && reqs.length === 0);
   await t.ctx.close();
-
-  // 5. rafraîchissement / retour sur la page (déjà connecté) : rien
-  t = await open(browser, "?teacher=1"); await wait(1200); s = await state(t.page);
-  ok("rechargement de page (session ouverte) : pas de film", !s.box && s.space && !s.store.acc[MAIL]);
+  // 5. introduction désactivée (interrupteur général fermé, pas d’essai)
+  t = await open(browser, "?out=1&teacher=1", { store: "{}" }); reqs = films(t.page);
+  await login(t.page); await wait(1500); s = await state(t.page);
+  ok("introduction désactivée : accès direct, film non téléchargé", !s.box && s.space && reqs.length === 0);
   await t.ctx.close();
-
-  // 6. interrupteur général éteint (aucun essai) : rien, rubrique cachée à l'enseignant
-  t = await open(browser, "?teacher=1&out=1", { store: "{}" }); await login(t.page); await wait(900); s = await state(t.page);
-  ok("fonction non activée : pas de film", !s.box && s.space);
-  ok("fonction non activée : rubrique cachée à l'enseignant", await t.page.evaluate(() => document.getElementById("introTile").classList.contains("hidden")));
-  await t.ctx.close();
-
-  // 7. introduction désactivée par l'enseignant
-  t = await open(browser, "?teacher=1&out=1", { store: JSON.stringify({ trial: 1, acc: { [MAIL]: { on: false } } }) }); await login(t.page); await wait(900); s = await state(t.page);
-  ok("introduction désactivée : pas de film", !s.box && s.space);
-  await t.ctx.close();
-
-  // 8. réduction des animations demandée par l'appareil
-  t = await open(browser, "?teacher=1&out=1", { ctx: { reducedMotion: "reduce" } }); await login(t.page); await wait(900); s = await state(t.page);
-  ok("animations réduites : pas de film", !s.box && s.space);
-  await t.ctx.close();
-
-  // 9. clic sur Passer
-  t = await open(browser, "?teacher=1&out=1"); await login(t.page); await wait(1100); await t.page.click("#zooIntro .zi-skip"); await wait(700); s = await state(t.page);
-  ok("Passer : film retiré tout de suite", !s.box && s.space);
-  await t.ctx.close();
-
-  // 10. déconnexion pendant le film
-  t = await open(browser, "?teacher=1&out=1"); await login(t.page); await wait(1000);
-  await t.page.evaluate(() => { window.__auth.signedIn = false; window.__auth.listeners.forEach(f => f("SIGNED_OUT")); }); await wait(700); s = await state(t.page);
-  ok("déconnexion pendant le film : film retiré, écran de connexion", !s.box && s.auth);
-  await t.ctx.close();
-
-  // 11. vidéo inaccessible : image de secours, puis entrée
-  t = await open(browser, "?teacher=1&out=1", { routes: p => p.route(/intro\/.*\.(mp4|webm)/, r => r.abort()) }); await login(t.page); await wait(1100); s = await state(t.page);
-  ok("vidéo inaccessible : image de secours affichée", s.box && s.img && !s.video);
-  await wait(3600); s = await state(t.page);
-  ok("vidéo inaccessible : entrée dans l'espace ensuite", !s.box && s.space);
-  await t.ctx.close();
-
-  // 12. rien d'accessible (ni vidéo ni image) : entrée directe
-  t = await open(browser, "?teacher=1&out=1", { routes: p => p.route(/intro\//, r => r.abort()) }); await login(t.page); await wait(2200); s = await state(t.page);
-  ok("vidéo et image inaccessibles : entrée directe", !s.box && s.space);
-  await t.ctx.close();
-
-  // 13. connexion lente : vidéo retenue 4 s -> image de secours sans attendre, jamais d'écran noir bloquant
-  t = await open(browser, "?teacher=1&out=1", { routes: p => p.route(/intro\/.*\.(mp4|webm)/, async r => { await wait(4000); r.continue().catch(() => {}); }) }); await login(t.page); await wait(2300); s = await state(t.page);
-  ok("connexion lente : image de secours après 1,6 s", s.box && s.img);
-  await wait(3000); s = await state(t.page);
-  ok("connexion lente : espace ouvert en moins de 6 s", !s.box && s.space);
-  await t.ctx.close();
-
-  // 14. données lentes (?lent) : le film se termine normalement, le chargement habituel prend la suite
-  t = await open(browser, "?teacher=1&out=1&lent=300"); await login(t.page); await wait(7800); s = await state(t.page);
-  ok("données lentes : film fini sans être prolongé", !s.box);
-  await t.ctx.close();
-
-  // 15. téléphone 375 x 667
-  t = await open(browser, "?teacher=1&out=1", { ctx: Object.assign({}, devices["iPhone SE"]) }); await login(t.page); await wait(1500); s = await state(t.page);
-  const geo = await t.page.evaluate(() => { const b = document.getElementById("zooIntro"), v = b.querySelector("video"), r = v.getBoundingClientRect(), o = b.getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, ow: o.width, oh: o.height, iw: innerWidth, ih: innerHeight, sw: document.documentElement.scrollWidth }; });
-  ok("téléphone : film lancé, voile plein écran", s.box && s.time > 0 && geo.ow === geo.iw && geo.oh === geo.ih, JSON.stringify(geo));
-  ok("téléphone : titre entier visible (71 % du film à l'écran), pas de décalage de page", geo.iw / geo.w > 0.70 && geo.sw <= geo.iw);
-  await t.page.screenshot({ path: process.env.SHOT || "/dev/null" }).catch(() => {});
-  await t.ctx.close();
-
-  // 16. admin : rubrique, boutons d'essai, Revoir ne touche pas à l'historique
-  t = await open(browser, "?out=1", { store: "{}" }); await login(t.page); await wait(900); s = await state(t.page);
-  ok("admin, fonction non activée : pas de film à la connexion", !s.box);
-  await t.page.click('[data-tab="general"]'); await t.page.click("#introTile"); await wait(200);
-  const labels = await t.page.evaluate(() => [].map.call(document.querySelectorAll("#introBox button, #introBox label"), x => x.textContent.trim()));
-  ok("admin : rubrique complète", ["Activer l’introduction", "Activer le son", "🎬 Revoir l’introduction", "▶ Version longue", "▶ Version courte", "🖼️ Image de secours", "↺ Remettre à zéro mon historique"].every(x => labels.indexOf(x) >= 0), labels.length + " commandes");
-  await t.page.click("text=▶ Version courte"); await wait(600); s = await state(t.page);
-  ok("admin : essai de la version courte", s.box && /intro-courte/.test(s.src));
-  await wait(2400);
-  await t.page.click("text=🖼️ Image de secours"); await wait(700); s = await state(t.page);
-  ok("admin : essai de l'image de secours", s.box && s.img); await wait(3400);
-  await t.page.click("text=🎬 Revoir l’introduction"); await wait(800); s = await state(t.page);
-  ok("Revoir : film long, historique inchangé", s.box && /intro-longue/.test(s.src) && !(s.store.acc && s.store.acc[MAIL] && s.store.acc[MAIL].first));
-  await t.page.keyboard.press("Escape"); await wait(600); s = await state(t.page);
-  ok("Échap : film retiré", !s.box);
-  ok("admin : aucune erreur de script", t.errors.length === 0, t.errors.join(" | "));
-  await t.ctx.close();
-  await browser.close();
-
-  // 17. son bloqué par le navigateur : le film part quand même, en muet
-  const b2 = await chromium.launch();
-  t = await open(b2, "?teacher=1&out=1", { routes: p => p.addInitScript(() => { const real = HTMLMediaElement.prototype.play;   /* comme Safari : lecture avec son refusée */
-    HTMLMediaElement.prototype.play = function () { if (!this.muted) return Promise.reject(new DOMException("son refusé", "NotAllowedError")); return real.call(this); }; }) });
+  // 6. vidéo indisponible
+  t = await open(browser, "?out=1&teacher=1", { routes: p => p.route(/intro\/.*\.mp4/, r => r.abort()) });
   await login(t.page); await wait(1200); s = await state(t.page);
-  ok("son bloqué : film lancé en muet, connexion non bloquée", s.box && s.time > 0 && s.muted === true && s.space, "muted=" + s.muted + " t=" + s.time.toFixed(2));
-  await t.ctx.close(); await b2.close();
+  ok("vidéo indisponible : espace affiché directement, pas noté vu", !s.box && s.space && seenOf(s) === "");
+  await t.ctx.close();
+  // 7. réseau lent (le film n’arrive qu’après 6 s)
+  t = await open(browser, "?out=1&teacher=1", { routes: p => p.route(/intro\/.*\.mp4/, async r => { await wait(6000); r.continue().catch(() => {}); }) });
+  await login(t.page); await wait(900); s = await state(t.page);
+  ok("réseau lent : voile d’attente anthracite, jamais noir", s.box && s.bg === "rgb(36, 35, 33)");
+  await wait(1500); s = await state(t.page);
+  ok("réseau lent : espace affiché en moins de 2,5 s, sans film", !s.box && s.space);
+  await t.ctx.close();
+  // 8. données lentes : le film se termine, l’espace montre son chargement normal
+  t = await open(browser, "?out=1&teacher=1&pedago=1&lent=300"); await login(t.page);
+  await wait(8500); s = await state(t.page);
+  ok("serveur lent : jamais coincé sur le lion", !s.box);
+  await t.ctx.close();
+  // 9. mauvais mot de passe
+  t = await open(browser, "?out=1&teacher=1&badpw"); await login(t.page); await wait(1200); s = await state(t.page);
+  ok("mauvais mot de passe : rien", !s.box && !s.space);
+  await t.ctx.close();
+  // 10. lecture refusée par le navigateur
+  t = await open(browser, "?out=1&teacher=1");
+  await t.page.addInitScript(() => { HTMLMediaElement.prototype.play = function () { return Promise.reject(new Error("NotAllowedError")); }; });
+  await t.page.reload(); await login(t.page); await wait(1200); s = await state(t.page);
+  ok("lecture refusée : espace affiché directement", !s.box && s.space);
+  await t.ctx.close();
+  // 11. ancienne mémoire (adresse en clair) : nettoyée
+  t = await open(browser, "?out=1&teacher=1", { store: JSON.stringify({ trial: 1, acc: { [MAIL]: { first: 1, day: "2026-12-09" } } }) });
+  await login(t.page); await t.page.waitForSelector("#zooIntro video"); s = await state(t.page);
+  ok("ancienne mémoire : adresse retirée, la V2 est montrée une fois", JSON.stringify(s.store).indexOf("@") < 0);
+  await t.ctx.close();
+  // 12. iPhone en portrait (émulation Chromium, pas le vrai Safari)
+  t = await open(browser, "?out=1&teacher=1&pedago=1", { ctx: Object.assign({}, devices["iPhone 13"]) });
+  await login(t.page); await t.page.waitForFunction(() => { const v = document.querySelector("#zooIntro video"); return v && v.currentTime > 2; }, null, { timeout: 6000 });
+  s = await state(t.page);
+  const vp = t.page.viewportSize();
+  const br = await t.page.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#zooIntro button"), b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, r.height]; }));
+  ok("iPhone portrait : film entier dans l’écran (non rogné)", Math.round(s.vw) <= vp.width && Math.round(s.vh) <= vp.height && s.fit === "contain", Math.round(s.vw) + "×" + Math.round(s.vh) + " dans " + vp.width + "×" + vp.height);
+  ok("iPhone portrait : boutons visibles et assez grands", br.length === 2 && br.every(r => r[0] >= 0 && r[2] <= vp.width && r[3] <= vp.height && r[4] >= 44), JSON.stringify(br.map(r => r.map(Math.round))));
+  await t.page.waitForFunction(() => { const v = document.querySelector("#zooIntro video"); return v && v.currentTime > 3.6; }, null, { timeout: 6000 });
+  const top = await t.page.evaluate(() => Array.prototype.every.call(document.querySelectorAll("#zooIntro button"), b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === b; }));
+  ok("iPhone portrait : rien ne recouvre les boutons (carte « Installer » comprise)", top && !!(await t.page.$(".zi-bar")));
+  await t.page.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + "/iphone-film.png" : "/dev/null" }).catch(() => {});
+  await t.page.waitForFunction(() => !document.getElementById("zooIntro"), null, { timeout: 6000 });
+  s = await state(t.page); ok("iPhone portrait : fin propre, espace affiché", !s.box && s.space && t.errors.length === 0, t.errors.join(" ; "));
+  await t.ctx.close();
+  // 13. pages élèves : le lecteur n’y est pas
+  const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..");
+  ok("pages élèves : aucun lecteur d’introduction", ["eleve.html", "zoo-connecte.html", "labo-calcul.html", "index.html"].every(f => fs.readFileSync(path.join(root, f), "utf8").indexOf("intro-cinematique") < 0));
+  ok("interrupteur général fermé dans le code", /var GLOBAL_ON=false;/.test(fs.readFileSync(path.join(root, "intro-cinematique.js"), "utf8")));
 
-  console.log(fails ? fails + " échec(s)" : "Tout est bon.");
+  await browser.close();
+  console.log(fails ? "\n" + fails + " échec(s)." : "\nTout est bon.");
   process.exit(fails ? 1 : 0);
 })();

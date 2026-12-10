@@ -46,3 +46,9 @@ exacts dans `sources/lion-v2-reglages.json` ; résultat `sources/lion-v2.mp4`.
 ## Essais
 
 `node tools/test_intro.js` (après `python3 tools/build_test_pages.py` et le serveur local du port 8766) : 37 vérifications.
+
+## Intégration à la connexion (10/12/2026)
+
+`intro-v2.mp4` est joué tel quel par `intro-cinematique.js` (v4) : une fois par compte et par version, muet au départ,
+fondu de 350 ms à 4,65 s de lecture, voile retiré à la fin. Aucune nouvelle fabrication ni dépense pour cette étape.
+Les fichiers `intro-longue.*`, `intro-courte.*` et `affiche.webp` ne sont plus utilisés par le lecteur (gardés pour mémoire).
