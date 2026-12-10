@@ -82,7 +82,7 @@
   }
 
   /* ===== Construction de la page ===== */
-  var nav, bProg, bReg, bEcou, content, wantPath = null, wantView = null, pBack = false, regEl = null, embedClass = null;
+  var nav, bProg, bReg, bEcou, content, wantPath = null, wantView = null, wantKid = null, pBack = false, regEl = null, embedClass = null;
   function build() {
     nav = $("nav.teacher-nav"); content = $(".teacher-content"); if (!nav || !content) return false;
     bProg = $('[data-tab="pedagogie"]', nav); bReg = $('[data-tab="reglages"]', nav); bEcou = $('[data-tab="ecouter"]', nav);
@@ -1128,7 +1128,7 @@
         window.scrollTo(0, 0);
       };
       /* demandé depuis Ma classe (« Pilotage du parcours MATH ») : ouvrir tout de suite le parcours de la classe */
-      if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = null; wantPath = null; go("parcours"); }
+      if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = wantKid; wantKid = null; wantPath = null; go("parcours"); }
       else if (wantView) { var wv = wantView; wantView = null; go(wv === "crit" ? "contenu" : wv); if (wv === "crit") setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
       function collect() {
         var levels = {}; Object.keys(orders).forEach(function (a) { levels[a] = orders[a].filter(function (id) { return boxes[a][id]; }); if (levels[a].length) levels[a] = levels[a].concat(E.marks(a)); });
@@ -1223,13 +1223,14 @@
   window.CalcTeacher = {
     /* Ma classe › onglet « Pilotage du parcours MATH » (10/12/2026, demandé par Gabriel : un onglet comme les autres, plus une page à part) :
        l'éditeur du parcours (#calcSettings, vue « parcours ») est déplacé sous les onglets de Ma classe ; il revient à sa place quand on ouvre Pédagogie du Calcul */
-    mountPath: function (classId) {
+    mountPath: function (classId, kidId) {
       var holder = el("div", "calc-path-embed");
       setTimeout(function () {
         if (!regEl || !holder.isConnected) return;
         regEl.removeAttribute("data-section"); regEl.classList.remove("hidden"); regEl.classList.add("cv-embed");
         holder.appendChild(regEl);
-        if (embedClass !== (classId || true) || !regEl.firstChild) { embedClass = classId || true; wantPath = classId || true; renderSettings(); }
+        var key = (classId || "") + "|" + (kidId || "");
+        if (embedClass !== key || !regEl.firstChild) { embedClass = key; wantPath = classId || true; wantKid = kidId || null; renderSettings(); }
       }, 0);
       return holder;
     },
