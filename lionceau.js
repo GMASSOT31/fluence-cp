@@ -56,7 +56,7 @@ function css(){
  function K(name,body){return "@-webkit-keyframes "+name+"{"+body+"}@keyframes "+name+"{"+body+"}"}
  function T(v){return "-webkit-transform:"+v+";transform:"+v}
  s.textContent=
- ".home-act-row.cub-host{position:relative}"+
+ ".cub-host{position:relative}"+
  ".home-hero.has-cub .ms-title{padding-right:84px}"+
  ".cub{position:absolute;right:1px;bottom:calc(100% - 8px);width:76px;height:68px;pointer-events:none;z-index:2;-webkit-user-select:none;user-select:none}"+
  ".cub svg{display:block;overflow:visible}"+
@@ -107,13 +107,23 @@ function animate(root,stars,card,id,from){
 function mount(card,o){
  o=o||{};
  if(!card||!card.querySelector)return "";
- var go=card.querySelector(".home-act-row .home-next");if(!go)return "";
+ var go=card.querySelector(".home-act-row .home-next"),gs=!go;if(gs)go=card.querySelector(".row > .go-next");if(!go)return "";   /* accueil CP, sinon accueil GS */
  var row=go.parentNode;
  css();
  card.className+=" has-cub";row.className+=" cub-host";
  var root=document.createElement("div");root.className="cub";root.setAttribute("aria-hidden","true");root.innerHTML=SVG;
  var stars=document.createElement("div");stars.className="cub-stars";stars.setAttribute("aria-hidden","true");stars.innerHTML="<i>"+STAR+"</i><i>"+STAR+"</i><i>"+STAR+"</i>";
  row.appendChild(root);row.appendChild(stars);
+ /* Accueil GS : le gros bouton ne va pas jusqu’au bord de la ligne, le lionceau se cale sur son bord droit */
+ function place(){try{var off=row.clientWidth-(go.offsetLeft+go.offsetWidth);root.style.right=stars.style.right="";if(gs&&off>4&&go.offsetParent===row){var sr=parseFloat(getComputedStyle(stars).right)||0;root.style.right=(off+1)+"px";stars.style.right=(off+sr)+"px";
+   /* un texte qui irait sous le lionceau passe à la ligne avant lui (place gardée dès l’affichage) */
+   var cl=root.getBoundingClientRect(),ks=card.children,k,t,rg,tr;
+   for(k=0;k<ks.length;k++){t=ks[k];if(t===row||!/^(H2|P)$/.test(t.tagName))continue;t.style.paddingRight="";
+    rg=document.createRange();rg.selectNodeContents(t);tr=rg.getBoundingClientRect();
+    if(tr.bottom>cl.top+4&&tr.right>cl.left-6)t.style.paddingRight=Math.ceil(t.getBoundingClientRect().right-cl.left+8)+"px"}
+  }}catch(e){}}
+ place();
+ if(lastPlace)window.removeEventListener("resize",lastPlace);lastPlace=place;window.addEventListener("resize",place);
  last={root:root,stars:stars,card:card};
  if(reduced()||o.wait)return "vignette";
  var id=o.sid==null?"":hash("zoo|"+o.sid),force=forced&&!forcedDone;
@@ -132,7 +142,7 @@ function mount(card,o){
  waitIv=setInterval(function(){n++;if(n>400||!document.body.contains(root)){clearInterval(waitIv);return}if(demo&&n<5)return;if(clear(root,card)){clearInterval(waitIv);begin()}},300);
  return "attente";
 }
-var waitIv=0;
+var waitIv=0,lastPlace=null;
 /* Le lionceau est-il à l’écran, sans rien par-dessus ? */
 function clear(root,card){
  try{

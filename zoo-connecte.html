@@ -1902,7 +1902,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
 <script src="aide-ecoute.js?v=2"></script>
-<script src="lionceau.js?v=2"></script>
+<script src="lionceau.js?v=3"></script>
 <script>/* Anciens iPad (iOS 12 et avant) : le navigateur ne connaît pas les événements « pointer » → les jeux au doigt (Serpent, Oiseau, Tuiles, Tour, Safari) ne réagissaient pas. On les traduit en événements tactiles (ou souris sur un vieil ordinateur). Rien ne change sur les appareils récents. */
 (function () {
   if (window.PointerEvent || !window.EventTarget) return;
@@ -6724,7 +6724,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (myNotes.length) { data.notes = data.notes.filter(function (n) { return n.sid !== sid; }); save(); }
     playPendingEvos(sid);
     /* Parcours GS choisi par l’enseignant : accueil propre au GS (gs-lecture.js), une seule grande action */
-    if (window.ZooGS && ZooGS.track(sid, "lecture") === "gs") { ZooGS.home(body, sid, st); return; }
+    if (window.ZooGS && ZooGS.track(sid, "lecture") === "gs") {
+      ZooGS.home(body, sid, st);
+      try { if (window.ZooCub && !previewMode && !/[?&]integre=1(&|$)/.test(location.search)) ZooCub.mount(body.querySelector(".home-hero"), { sid: sid, wait: data.evos.some(function (v) { return v.sid === sid; }) }); } catch (e) {}
+      return;
+    }
     /* Une seule prochaine action, bien visible, avec sa consigne lue à voix haute (🔊) pour les CP */
     var ms = mission(sid), nx = nextStep(sid), wheels = data.reward ? pendingWheels(sid).length : 0;
     var step = missionAct(sid, ms), act = step;
