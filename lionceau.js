@@ -11,7 +11,7 @@
    Syntaxe ES5. */
 (function(){
 "use strict";
-var VERSION="1",KEY="zoo_lionceau",DUR=3000,MAX=60;
+var VERSION="2",KEY="zoo_lionceau",DUR=3000,MAX=60;
 var forced=/[?&]lionceau=1(&|$)/.test(location.search),forcedDone=false;
 var mem={};          /* élèves déjà vus depuis l’ouverture de la page */
 var cur=null;        /* animation en cours : {root, card, t, iv} */
@@ -83,19 +83,25 @@ function css(){
  K("cubStars","0%,66%{opacity:0}72%{opacity:1}85%{opacity:1}95%,100%{opacity:0}");
  document.head.appendChild(s);
 }
+var run=null;        /* animation commencée : {id, t0}, pour la reprendre si l’accueil est redessiné */
+function halt(){run=null;stop()}   /* arrêt voulu (toucher, écran quitté) : pas de reprise */
 function stop(){
  if(!cur)return;
  var c=cur;cur=null;clearTimeout(c.t);clearInterval(c.iv);
  c.root.className="cub";if(c.stars)c.stars.className="cub-stars";
- try{c.card.removeEventListener("click",stop,true)}catch(e){}
+ try{c.card.removeEventListener("click",halt,true)}catch(e){}
 }
-function animate(root,stars,card){
+/* from : ms déjà jouées (l’accueil a été redessiné pendant l’animation : elle reprend au même instant) */
+function animate(root,stars,card,id,from){
  stop();
+ from=from||0;
  cur={root:root,stars:stars,card:card};
+ run={id:id||"",t0:Date.now()-from};
+ if(from){var d="-"+from+"ms",all=root.querySelectorAll("g,path"),i;for(i=0;i<all.length;i++){all[i].style.webkitAnimationDelay=d;all[i].style.animationDelay=d}stars.style.webkitAnimationDelay=d;stars.style.animationDelay=d}
  root.className="cub cub-play";stars.className="cub-stars cub-play";
- card.addEventListener("click",stop,true);            /* un toucher sur l’accueil : la mascotte se range tout de suite */
- cur.t=setTimeout(stop,DUR+60);
- cur.iv=setInterval(function(){var c=cur;if(!c)return;var gone=document.hidden||!document.body.contains(c.root)||c.root.offsetParent===null;if(gone)stop()},200);
+ card.addEventListener("click",halt,true);            /* un toucher sur l’accueil : la mascotte se range tout de suite */
+ cur.t=setTimeout(function(){run=null;stop()},DUR+60-from);
+ cur.iv=setInterval(function(){var c=cur;if(!c)return;if(!document.body.contains(c.root)){stop();return}if(document.hidden||c.root.offsetParent===null)halt()},200);
 }
 /* card : la carte « Bonjour » ; o : {sid, wait} (wait = une autre scène passe d’abord). Renvoie "anime", "vignette" ou "". */
 function mount(card,o){
@@ -111,13 +117,14 @@ function mount(card,o){
  last={root:root,stars:stars,card:card};
  if(reduced()||o.wait)return "vignette";
  var id=o.sid==null?"":hash("zoo|"+o.sid),force=forced&&!forcedDone;
+ if(run&&run.id===(id||"force")&&Date.now()-run.t0<DUR-150){animate(root,stars,card,run.id,Date.now()-run.t0);return "anime"}
  if(!force&&(!id||seen(id)))return "vignette";
  /* On attend que le lionceau soit visible (pas sous un message, une scène ou la visite guidée de la démo) */
  function begin(){
-  if(force){forcedDone=true;animate(root,stars,card);return true}
+  if(force){forcedDone=true;animate(root,stars,card,id||"force");return true}
   if(seen(id))return true;
   if(!mark(id))return true;           /* rien n’a pu être gardé : pas d’animation, elle reviendrait à chaque fois */
-  animate(root,stars,card);return true;
+  animate(root,stars,card,id);return true;
  }
  var demo=!!window.ZOO_DEMO;                 /* démo : la visite guidée s’ouvre un instant après l’accueil */
  if(!demo&&clear(root,card)){begin();return cur?"anime":"vignette"}
@@ -137,7 +144,7 @@ function clear(root,card){
  }catch(e){return true}
 }
 var last=null;
-function replay(){if(!last||!document.body.contains(last.root))return false;animate(last.root,last.stars,last.card);return true}
-document.addEventListener("visibilitychange",function(){if(document.hidden)stop()});
-window.ZooCub={mount:mount,replay:replay,stop:stop,playing:function(){return !!cur},DUR:DUR};
+function replay(){if(!last||!document.body.contains(last.root))return false;animate(last.root,last.stars,last.card,"rejoue");return true}
+document.addEventListener("visibilitychange",function(){if(document.hidden)halt()});
+window.ZooCub={mount:mount,replay:replay,stop:halt,playing:function(){return !!cur},DUR:DUR};
 })();
