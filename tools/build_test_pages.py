@@ -96,6 +96,8 @@ def main():
     for name in ["audio-lecture.js", "aide-ecoute.js", "test-syllabes.html", "reward-wheel.js", "reward-wheel.css", "bilan-projet.js", "stats-projet.json"]:
         shutil.copy(os.path.join(ROOT, name), os.path.join(OUT, name))
     shutil.copytree(os.path.join(ROOT, "guides"), os.path.join(OUT, "guides"), dirs_exist_ok=True)
+    shutil.copy(os.path.join(ROOT, "intro-cinematique.js"), os.path.join(OUT, "intro-cinematique.js"))   # introduction cinématique (espace enseignant)
+    shutil.copytree(os.path.join(ROOT, "intro"), os.path.join(OUT, "intro"), dirs_exist_ok=True)
     for name in ["fake-supabase.js", "fake-auth.js", "fake-labo.js", "fake-labo-fetch.js"]:
         shutil.copy(os.path.join(ROOT, "tools", name), os.path.join(OUT, name))
     # Laboratoire de calcul (privé) : pages branchées sur tools/fake-labo.js, plus les fichiers communs

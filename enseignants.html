@@ -995,7 +995,8 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
 .compr-default span{font-size:1.65rem}
 .compr-edit-row img{width:64px;height:64px;object-fit:contain;background:white;border-radius:8px}
 </style>
-<div class="sub-picker set-pick" data-section="general" role="group" aria-label="Choisir un réglage"><button type="button" data-sub-btn="zoo"><span class="sp-ico">🎮</span><strong>Jeux et sons</strong><small>Roue, parties de jeu, bruitages, musique</small></button><button type="button" data-sub-btn="boutique"><span class="sp-ico">🛍️</span><strong>Boutique</strong><small>Récompenses et prix</small></button><button type="button" data-sub-btn="motsdepasse"><span class="sp-ico">🔐</span><strong>Mots de passe</strong><small>Codes de classe, codes secrets, le vôtre</small></button><button type="button" data-sub-btn="messons" data-role="admin" class="hidden"><span class="sp-ico">🎙</span><strong>Mes sons</strong><small>Enregistrer la voix des sons du Zoo</small></button></div>
+<div class="sub-picker set-pick" data-section="general" role="group" aria-label="Choisir un réglage"><button type="button" data-sub-btn="zoo"><span class="sp-ico">🎮</span><strong>Jeux et sons</strong><small>Roue, parties de jeu, bruitages, musique</small></button><button type="button" data-sub-btn="boutique"><span class="sp-ico">🛍️</span><strong>Boutique</strong><small>Récompenses et prix</small></button><button type="button" data-sub-btn="motsdepasse"><span class="sp-ico">🔐</span><strong>Mots de passe</strong><small>Codes de classe, codes secrets, le vôtre</small></button><button type="button" data-sub-btn="intro" id="introTile" class="hidden"><span class="sp-ico">🎬</span><strong>Introduction</strong><small>Le film d’ouverture du Zoo des Savoirs</small></button><button type="button" data-sub-btn="messons" data-role="admin" class="hidden"><span class="sp-ico">🎙</span><strong>Mes sons</strong><small>Enregistrer la voix des sons du Zoo</small></button></div>
+<section class="panel feature-card" id="introPanel" data-section="general" data-sub="intro"><div class="section-head"><div class="section-icon">🎬</div><div><h2>Introduction cinématique</h2><p class="muted">Le court film « Le Zoo des Savoirs » qui s’ouvre quand vous vous connectez. Vos choix sont gardés sur cet appareil.</p></div></div><div id="introBox"></div></section>
 <section class="panel feature-card" id="mesSons" data-section="general" data-sub="messons" data-role="admin"><div class="section-head"><div class="section-icon">🎙</div><div><h2>Mes sons</h2><p class="muted">Réservé à l’administrateur. Enregistrez votre voix pour un son : tous les élèves l’entendront à la place de la voix du Zoo. Écoutez ▶, enregistrez 🎙, puis gardez ✅.</p></div></div><div id="mesSonsBox"></div></section>
 <div class="panel" data-section="general" data-role="admin" id="sylTestBox" style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button type="button" class="secondary" id="btnSylTest">🔊 Tester les syllabes</button><span class="muted">Réservé à l’administrateur : lit toutes les syllabes de l’écoute pour repérer celles que la voix épelle.</span></div>
 <div class="panel" data-section="general" data-role="admin" id="aideEcouteBox" style="margin-top:14px"><label><input type="checkbox" id="aideEcoute" style="display:inline;width:auto"> 🤖 Essai : fluence calculée par la tablette</label><p class="muted">Réservé à l’administrateur, pour vos classes seulement. Juste après chaque lecture enregistrée, la tablette de l’élève l’écoute elle-même (le son n’est envoyé nulle part) et calcule la fluence. Dans Ma classe, vous n’avez plus qu’à toucher « ✅ Valider » (ou corriger). Sur la tablette, « Mon maître(sse) écoute » montre le calcul pré-rempli et un bouton « 🤖 Proposer automatiquement ». Premier usage : environ 45 Mo à télécharger sur la tablette. Pas sur les iPad trop anciens.</p><p class="save-state" id="aideSave" role="status"></p></div>
@@ -1046,7 +1047,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=78"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=1"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=78"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -1215,20 +1216,20 @@ async function refreshNow(){
  try{
  const {data:{user},error}=await client.auth.getUser();currentUser=error?null:user;
  $("recovery").classList.toggle("hidden",!(recoveryMode&&currentUser));
- if(recoveryMode&&currentUser){$("auth").classList.add("hidden");$("space").classList.add("hidden");$("recoveryWho").textContent="Compte : "+(currentUser.email||"")+". Choisissez un nouveau mot de passe pour pouvoir vous reconnecter.";return;}
+ if(recoveryMode&&currentUser){introStop();$("auth").classList.add("hidden");$("space").classList.add("hidden");$("recoveryWho").textContent="Compte : "+(currentUser.email||"")+". Choisissez un nouveau mot de passe pour pouvoir vous reconnecter.";return;}
  $("auth").classList.toggle("hidden",!!currentUser);$("space").classList.toggle("hidden",!currentUser);document.body.classList.toggle("teacher-mode",!!currentUser);
- if(!currentUser){if(!profilesApplied){profilesApplied=true;showProfiles()}return}
+ if(!currentUser){introStop();if(!profilesApplied){profilesApplied=true;showProfiles()}return}
  profilesApplied=false;
  $("who").textContent=currentUser.email||"";
  const [profile,classes,students]=await Promise.all([
  client.from("teachers").select("student_limit,role,seat_request,seat_request_at,ghosted_at").eq("id",currentUser.id).single(),
  client.from("classes").select("id,name,school_year,access_code,teacher_id,ghosted_at").order("created_at"),
  client.from("students").select("id,nickname,class_id,pin_hash,teacher_id,ghosted_at").order("created_at")]);
- if(profile.error||classes.error||students.error){const reason=errorText(profile.error||classes.error||students.error);msg("spaceMsg","Impossible de charger les données : "+reason,true);$("classRoster").textContent="Erreur de chargement : "+reason;return;}
+ if(profile.error||classes.error||students.error){const reason=errorText(profile.error||classes.error||students.error);introStop();msg("spaceMsg","Impossible de charger les données : "+reason,true);$("classRoster").textContent="Erreur de chargement : "+reason;return;}
  msg("spaceMsg","");
- if(profile.data.ghosted_at){await client.auth.signOut();await refreshNow();msg("authMsg","Votre compte est suspendu. Contactez l’administrateur.",true);return;}
+ if(profile.data.ghosted_at){introStop();await client.auth.signOut();await refreshNow();msg("authMsg","Votre compte est suspendu. Contactez l’administrateur.",true);return;}
  $("teachersAdminTab").classList.toggle("hidden",profile.data.role!=="admin");$("bilanAdminTab").classList.toggle("hidden",profile.data.role!=="admin");
- currentRole=profile.data.role==="admin"?"admin":"teacher";saveMyProfile();$("adminRole").classList.toggle("hidden",currentRole!=="admin");$("btnSylTest").onclick=()=>window.open("test-syllabes.html","_blank","noopener");document.querySelectorAll("[data-sub-btn][data-role]").forEach(x=>x.classList.toggle("hidden",x.dataset.role!==currentRole));$("improveLabel").textContent=currentRole==="admin"?"Feedback":"Améliorations";$("improveLabel").closest("button").toggleAttribute("data-admin-action",currentRole==="admin");
+ currentRole=profile.data.role==="admin"?"admin":"teacher";saveMyProfile();try{if(window.ZooIntro){if(introPending){introPending=false;ZooIntro.go(currentUser.email,currentRole)}const shown=ZooIntro.mount($("introBox"),{email:currentUser.email,role:currentRole});$("introTile").classList.toggle("hidden",!shown);$("introPanel").toggleAttribute("data-off",!shown)}}catch(e){}$("adminRole").classList.toggle("hidden",currentRole!=="admin");$("btnSylTest").onclick=()=>window.open("test-syllabes.html","_blank","noopener");document.querySelectorAll("[data-sub-btn][data-role]").forEach(x=>x.classList.toggle("hidden",x.dataset.role!==currentRole));$("improveLabel").textContent=currentRole==="admin"?"Feedback":"Améliorations";$("improveLabel").closest("button").toggleAttribute("data-admin-action",currentRole==="admin");
  if(currentRole==="admin")document.querySelectorAll(".panel[data-role='admin']").forEach(panel=>{
   if(panel.querySelector(".admin-scope-label"))return;
   const badge=document.createElement("span");badge.className="admin-scope-label";badge.textContent="Administration";
@@ -2813,7 +2814,7 @@ async function showInvite(){
    if(error){msg("authMsg",errorText(error),true);return}
    if(!r||!r.ok){const why={used:"Ce lien d’invitation a déjà servi.",expired:"Ce lien d’invitation a expiré.",unknown:"Ce lien d’invitation n’est pas valable.",bad_email:"Cette adresse e-mail n’est pas valable.",bad_password:"Le mot de passe doit faire de 8 à 72 caractères.",email_taken:"Cette adresse a déjà un compte : touchez « J’ai déjà un compte : me connecter »."}[r&&r.reason]||"Le compte n’a pas pu être créé.";msg("authMsg",why,true);if(r&&r.reason==="email_taken")$("email").value=email;return}
    msg("authMsg","✅ Compte créé ! Ouverture de votre espace…");
-   const {error:se}=await client.auth.signInWithPassword({email:r.email||email,password:pw});
+   const {error:se}=await signIn(r.email||email,pw);
    if(se){msg("authMsg","Compte créé. Connectez-vous avec votre e-mail et votre mot de passe.",false);$("email").value=r.email||email;leaveInvite();return}
    inviteToken="";history.replaceState(null,"",location.pathname);$("inviteBox").classList.add("hidden");document.querySelector("#auth .demo-link").classList.remove("hidden");await refresh();
   })};
@@ -2839,25 +2840,36 @@ function showSignupSent(email,password){
  const p2=mk("p",null,"Une fois votre adresse validée, revenez sur cette page et cliquez ci-dessous : vous pourrez vous connecter avec votre e-mail et votre mot de passe.");
  const acts=mk("div","actions auth-actions");
  const ok=mk("button",null,"✅ J’ai validé mon e-mail : me connecter");ok.type="button";
- ok.onclick=()=>busy2(ok,async()=>{const {error}=await client.auth.signInWithPassword({email,password});if(error){msg("authMsg",errorText(error),true);return;}await refresh()});
+ ok.onclick=()=>busy2(ok,async()=>{const {error}=await signIn(email,password);if(error){msg("authMsg",errorText(error),true);return;}await refresh()});
  const again=mk("button","secondary","Renvoyer l’e-mail");again.type="button";
  again.onclick=()=>busy2(again,async()=>{const {error}=await client.auth.resend({type:"signup",email,options:{emailRedirectTo:location.origin+location.pathname}});msg("authMsg",error?errorText(error):"E-mail renvoyé. Regardez aussi les courriers indésirables.",!!error)});
  const back=mk("button","link-btn","Changer d’adresse e-mail");back.type="button";
  back.onclick=()=>{box.remove();$("authForm").classList.remove("hidden");setAuthMode(true);$("email").focus()};
  acts.append(ok,again,back);box.append(p1,p2,acts);$("authForm").after(box);
 }
+/* Connexion tapée par l’enseignant : seul endroit qui prépare l’introduction cinématique (intro-cinematique.js).
+   Un rechargement, un changement d’onglet ou un renouvellement de session ne passent jamais par ici. */
+let introPending=false;
+async function signIn(email,password){
+ const zi=window.ZooIntro;introPending=false;
+ try{if(zi)zi.arm(email)}catch(e){}
+ const r=await client.auth.signInWithPassword({email,password});
+ try{if(zi){if(r.error)zi.cancel();else{introPending=true;zi.cover()}}}catch(e){}
+ return r;
+}
+function introStop(){introPending=false;try{if(window.ZooIntro)ZooIntro.cancel()}catch(e){}}
 function busy2(b,fn){b.disabled=true;Promise.resolve().then(fn).catch(e=>msg("authMsg",errorText(e),true)).finally(()=>{b.disabled=false})}
 /* « Qui es-tu ? » : profils enseignants mémorisés sur cet appareil (e-mail seulement ; jamais le mot de passe), voir profils.js */
 function showAuthForm(){$("profilesBox").classList.add("hidden");$("authForm").classList.remove("hidden")}
 function showProfiles(){if(inviteToken){showInvite();return}try{if(!window.ZooProfils||!ZooProfils.list("teacher").length){showAuthForm();return}$("authForm").classList.add("hidden");$("profilesBox").classList.remove("hidden");msg("authMsg","");ZooProfils.pickerUI($("profilesBox"),{group:"teacher",title:"Qui es-tu ?",onPick:showProfileSecret,onOther:showAuthForm,onChange:showProfiles})}catch(e){showAuthForm()}}
 function showProfileSecret(p){ZooProfils.secretUI($("profilesBox"),p,{kind:"password",
- submit:async pw=>{const {error}=await client.auth.signInWithPassword({email:p.login.email,password:pw});if(!error){await refresh();return {ok:true}}
+ submit:async pw=>{const {error}=await signIn(p.login.email,pw);if(!error){await refresh();return {ok:true}}
   if(error.code==="email_not_confirmed"||/email not confirmed/i.test(error.message||""))return {ok:false,msg:"Votre adresse e-mail n’est pas encore validée. Touchez « Autre profil / Nouvelle connexion », puis « Renvoyer l’e-mail de confirmation ».",removable:false};
   if(error.code==="invalid_credentials"||/invalid login credentials/i.test(error.message||""))return {ok:false,msg:"Mot de passe refusé, ou ce compte n’existe plus.",removable:true};
   return {ok:false,msg:errorText(error),removable:false}},
  onBack:showProfiles,onRemoved:showProfiles})}
 function saveMyProfile(){try{if(!window.ZooProfils||!currentUser||!currentUser.email||profileSaved===currentUser.id+currentRole)return;profileSaved=currentUser.id+currentRole;const nm=(currentUser.email.split("@")[0]||"Moi").replace(/[._-]+/g," ");ZooProfils.save({role:currentRole,name:nm.charAt(0).toUpperCase()+nm.slice(1),login:{email:currentUser.email}})}catch(e){}}
-$("authForm").onsubmit=e=>{e.preventDefault();if(signupMode){doSignup();return;}busy("signin",async()=>{const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){msg("authMsg",errorText(error),true);showResend(error.code==="email_not_confirmed"||/email not confirmed/i.test(error.message||""))}else await refresh()})};
+$("authForm").onsubmit=e=>{e.preventDefault();if(signupMode){doSignup();return;}busy("signin",async()=>{const {error}=await signIn($("email").value.trim(),$("password").value);if(error){msg("authMsg",errorText(error),true);showResend(error.code==="email_not_confirmed"||/email not confirmed/i.test(error.message||""))}else await refresh()})};
 $("reset").onclick=()=>busy("reset",async()=>{const email=$("email").value.trim();if(!email){msg("authMsg","Écrivez d’abord votre adresse e-mail dans la case ci-dessus, puis cliquez sur « Mot de passe oublié ».",true);return;}const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:pageUrl});msg("authMsg",error?errorText(error):"C’est envoyé ! Regardez votre boîte mail (et les courriers indésirables), puis cliquez sur le lien depuis cet appareil. Vous pourrez alors choisir un nouveau mot de passe.",!!error)});
 function checkNewPassword(a,b,out){
  if(a.length<8){msg(out,"Le mot de passe doit faire au moins 8 caractères.",true);return false;}
