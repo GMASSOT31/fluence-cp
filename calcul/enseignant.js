@@ -386,7 +386,7 @@
     return sec;
   }
   function whenTxt(r) { return r.idle === null ? "jamais venu" : r.idle <= 0 ? "aujourd’hui" : r.idle === 1 ? "hier" : "il y a " + r.idle + " jours"; }
-  function assignmentEditor(r, current) {
+  function assignmentEditor(r, current, done, close) {   /* done / close : appelés par la fiche de Ma classe (pedagogie.js) après enregistrement / Annuler */
     var box = el("form", "pb-assign"), title = el("h4", "", "🎯 Exercice pour " + r.s.nickname);
     var activities = el("select"), levels = el("select"), feedback = el("p", "msg");
     activities.setAttribute("aria-label", "Activité de calcul"); levels.setAttribute("aria-label", "Étape de calcul");
@@ -409,14 +409,14 @@
     cancel.type = remove.type = "button"; give.type = "submit";
     function save(act, level) {
       give.disabled = remove.disabled = cancel.disabled = true;
-      rpc("lab_teacher_assign", { p_student: r.s.student_id, p_activity: act, p_level: level }).then(renderProgress).catch(function () {
+      rpc("lab_teacher_assign", { p_student: r.s.student_id, p_activity: act, p_level: level }).then(done || renderProgress).catch(function () {
         feedback.textContent = "Impossible d’enregistrer. Réessayez.";
         give.disabled = remove.disabled = cancel.disabled = false;
       });
     }
     box.addEventListener("submit", function (event) { event.preventDefault(); save(activities.value, levels.value); });
     remove.addEventListener("click", function () { save(null, null); });
-    cancel.addEventListener("click", function () { if (box.previousElementSibling) box.previousElementSibling.querySelector(".pb-asb").click(); });
+    cancel.addEventListener("click", function () { if (close) { close(); return; } if (box.previousElementSibling) box.previousElementSibling.querySelector(".pb-asb").click(); });
     actions.appendChild(give); if (current) actions.appendChild(remove); actions.appendChild(cancel);
     box.appendChild(title); box.appendChild(el("p", "muted", "L’élève verra cette série en tête de sa mission jusqu’à sa réussite."));
     box.appendChild(activities); box.appendChild(levels); box.appendChild(actions); box.appendChild(feedback);
@@ -1266,6 +1266,13 @@
         });
         view.sum = out; return out;
       });
+    },
+    /* exercice de calcul donné depuis la fiche de Ma classe : {cur, form()} ; null si ce n’est pas son élève */
+    assign: function (sid, done, close) {
+      var o = view.sum && view.sum[sid], C = ctx(), st = (C.allStudents || []).find(function (x) { return x.id === sid; });
+      if (!o || o.gs || o.row.ce1 || !view.assignments || !st || !C.currentUser || st.teacher_id !== C.currentUser.id) return null;
+      var cur = view.assignments[sid] || null;
+      return { cur: cur, label: cur ? ALL[cur.activity].icon + " " + ((E.levelInfo(cur.activity, cur.level) || {}).label || ALL[cur.activity].title) : null, form: function () { return assignmentEditor(o.row, cur, done, close); } };
     },
     fiche: function (sid, redraw) {
       var o = view.sum && view.sum[sid]; if (!o) return null;
