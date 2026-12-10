@@ -7,11 +7,15 @@
      l’identifiant interne, jamais de prénom ni de code). Mémoire impossible, animations réduites ou déjà vu :
      vignette immobile. Un toucher sur l’accueil ou un changement d’écran arrête l’animation.
    - Elle attend que le lionceau soit visible (pas sous un message ou la visite guidée de la démo).
+   - Réactions (v4) : joie après un exercice réussi, encouragement après un exercice raté (ZooCub.react(ok), posé
+     sur le gros bouton de l’écran de fin), coucou à l’accueil si l’élève revient après 3 jours ou plus. Moins de
+     2 s, sans son, sans rien déplacer ni bloquer ; rien si « réduire les animations ».
    - Essai : ajouter ?lionceau=1 à l’adresse (rejoue sans toucher à la mémoire) ou ZooCub.replay().
    Syntaxe ES5. */
 (function(){
 "use strict";
-var VERSION="2",KEY="zoo_lionceau",DUR=3000,MAX=60;
+var VERSION="2",KEY="zoo_lionceau",DUR=3000,MAX=60,AWAY=3;
+var KINDS={play:DUR,joy:1800,cheer:2000,hello:1800};   /* classe CSS → durée (ms) */
 var forced=/[?&]lionceau=1(&|$)/.test(location.search),forcedDone=false;
 var mem={};          /* élèves déjà vus depuis l’ouverture de la page */
 var cur=null;        /* animation en cours : {root, card, t, iv} */
@@ -22,6 +26,13 @@ function seen(id){return !!mem[id]||load().ids.indexOf(id)>=0}
 function mark(id){
  mem[id]=1;
  try{var d=load();if(d.ids.indexOf(id)<0)d.ids.unshift(id);if(d.ids.length>MAX)d.ids.length=MAX;localStorage.setItem(KEY,JSON.stringify(d));return load().ids.indexOf(id)>=0}catch(e){return false}
+}
+/* Jours depuis la dernière venue de cet élève sur ce navigateur (0 si inconnue) ; note aujourd’hui. */
+function away(id){
+ try{var d=load(),t=Math.floor(Date.now()/864e5),l=d.last&&typeof d.last==="object"?d.last:{},o={},i,k,was=l[id]||0;
+  if(d.ids.indexOf(id)<0)return 0;
+  l[id]=t;for(i=0;i<d.ids.length;i++){k=d.ids[i];if(l[k])o[k]=l[k]}d.last=o;localStorage.setItem(KEY,JSON.stringify(d));
+  return was?t-was:0}catch(e){return 0}
 }
 function reduced(){try{return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}}
 
@@ -53,6 +64,7 @@ function css(){
  if(document.getElementById("zooCubCss"))return;
  var D=(DUR/1000)+"s",s=document.createElement("style");s.id="zooCubCss";
  function A(sel,name){return ".cub-play "+sel+"{-webkit-animation:"+name+" "+D+" ease-out both;animation:"+name+" "+D+" ease-out both}"}
+ function B(cls,sel,name){var d=(KINDS[cls]/1000)+"s";return ".cub-"+cls+" "+sel+"{-webkit-animation:"+name+" "+d+" ease-in-out both;animation:"+name+" "+d+" ease-in-out both}"}
  function K(name,body){return "@-webkit-keyframes "+name+"{"+body+"}@keyframes "+name+"{"+body+"}"}
  function T(v){return "-webkit-transform:"+v+";transform:"+v}
  s.textContent=
@@ -69,6 +81,25 @@ function css(){
  A(".c-rise","cubRise")+A(".c-paws","cubPaws")+A(".c-chest","cubChest")+A(".c-brows","cubBrows")+A(".c-eye","cubEye")+A(".c-eye.c-wink","cubWink")+
  A(".c-mouth","cubMouth")+A(".c-smile","cubSmile")+A(".c-ear","cubEar")+A(".c-mip","cubMip")+A(".c-point","cubPoint")+
  ".cub-play+.cub-stars,.cub-stars.cub-play{-webkit-animation:cubStars "+D+" linear both;animation:cubStars "+D+" linear both}"+
+ /* réactions : joie (il réussit son rugissement et saute), encouragement (il hoche la tête et montre le bouton), coucou (il fait signe) */
+ B("joy",".c-rise","cubJRise")+B("joy",".c-mouth","cubJMouth")+B("joy",".c-smile","cubJSmile")+B("joy",".c-mip","cubJMip")+B("joy",".c-brows","cubJBrows")+B("joy",".c-chest","cubJChest")+
+ ".cub-stars.cub-joy{-webkit-animation:cubJStars "+(KINDS.joy/1000)+"s linear both;animation:cubJStars "+(KINDS.joy/1000)+"s linear both}"+
+ B("cheer",".c-rise","cubCRise")+B("cheer",".c-eye.c-wink","cubCWink")+B("cheer",".c-point","cubCPoint")+B("cheer",".c-brows","cubCBrows")+
+ B("hello",".c-rise","cubHRise")+B("hello",".c-point","cubHWave")+B("hello",".c-eye","cubHBlink")+
+ K("cubJRise","0%{"+T("translateY(12px)")+"}12%{"+T("translateY(0)")+"}24%{"+T("translateY(-9px)")+"}36%{"+T("translateY(0)")+"}48%{"+T("translateY(-9px)")+"}60%{"+T("translateY(0)")+"}84%{"+T("translateY(0)")+"}100%{"+T("translateY(12px)")+"}")+
+ K("cubJMouth","0%,10%{"+T("scaleY(0)")+"}16%{"+T("scaleY(1)")+"}38%{"+T("scaleY(1)")+"}44%,100%{"+T("scaleY(0)")+"}")+
+ K("cubJSmile","0%,10%{opacity:1}14%{opacity:0}40%{opacity:0}45%,100%{opacity:1}")+
+ K("cubJMip","0%,12%{opacity:0}18%{opacity:1}38%{opacity:1}46%,100%{opacity:0}")+
+ K("cubJBrows","0%,8%{opacity:1}14%{opacity:0}80%{opacity:0}90%,100%{opacity:1}")+
+ K("cubJChest","0%,8%{"+T("scale(1)")+"}16%{"+T("scale(1.12)")+"}60%{"+T("scale(1.12)")+"}72%,100%{"+T("scale(1)")+"}")+
+ K("cubJStars","0%,14%{opacity:0}22%{opacity:1}74%{opacity:1}90%,100%{opacity:0}")+
+ K("cubCRise","0%{"+T("translateY(12px)")+"}12%{"+T("translateY(0)")+"}22%{"+T("translateY(5px)")+"}32%{"+T("translateY(0)")+"}42%{"+T("translateY(5px)")+"}52%{"+T("translateY(0)")+"}86%{"+T("translateY(0)")+"}100%{"+T("translateY(12px)")+"}")+
+ K("cubCBrows","0%,10%{"+T("translateY(0)")+"}18%{"+T("translateY(-3px)")+"}80%{"+T("translateY(-3px)")+"}90%,100%{"+T("translateY(0)")+"}")+
+ K("cubCWink","0%,54%{"+T("scale(1)")+"}58%{"+T("scale(1.15,.12)")+"}68%{"+T("scale(1.15,.12)")+"}73%,100%{"+T("scale(1)")+"}")+
+ K("cubCPoint","0%,54%{"+T("translate(0,0) rotate(0deg)")+"}62%{"+T("translate(-9px,-7px) rotate(-38deg)")+"}68%{"+T("translate(-6px,-5px) rotate(-28deg)")+"}74%{"+T("translate(-10px,-7px) rotate(-40deg)")+"}82%{"+T("translate(-9px,-7px) rotate(-38deg)")+"}92%,100%{"+T("translate(0,0) rotate(0deg)")+"}")+
+ K("cubHRise","0%{"+T("translateY(12px)")+"}14%{"+T("translateY(0)")+"}84%{"+T("translateY(0)")+"}100%{"+T("translateY(12px)")+"}")+
+ K("cubHWave","0%,12%{"+T("translate(0,0) rotate(0deg)")+"}22%{"+T("translate(-6px,-17px) rotate(-28deg)")+"}32%{"+T("translate(-6px,-17px) rotate(18deg)")+"}42%{"+T("translate(-6px,-17px) rotate(-28deg)")+"}52%{"+T("translate(-6px,-17px) rotate(18deg)")+"}62%{"+T("translate(-6px,-17px) rotate(-28deg)")+"}72%{"+T("translate(-6px,-17px) rotate(0deg)")+"}84%,100%{"+T("translate(0,0) rotate(0deg)")+"}")+
+ K("cubHBlink","0%,36%{"+T("scale(1)")+"}40%{"+T("scale(1.1,.12)")+"}44%,100%{"+T("scale(1)")+"}")+
  K("cubRise","0%{"+T("translateY(64px)")+"}7%{"+T("translateY(45px)")+"}11%{"+T("translateY(45px)")+"}18%{"+T("translateY(5px)")+"}30%{"+T("translateY(2px)")+"}41%{"+T("translateY(0)")+"}44%{"+T("translateY(0)")+"}47%{"+T("translateY(3px)")+"}53%{"+T("translateY(0)")+"}85%{"+T("translateY(0)")+"}100%{"+T("translateY(12px)")+"}")+
  K("cubPaws","0%{opacity:0;"+T("translateY(-7px)")+"}8%{opacity:0;"+T("translateY(-7px)")+"}13%{opacity:1;"+T("translateY(1px)")+"}16%{opacity:1;"+T("translateY(0)")+"}100%{opacity:1;"+T("translateY(0)")+"}")+
  K("cubChest","0%,20%{"+T("scale(1)")+"}40%{"+T("scale(1.13)")+"}43%{"+T("scale(1.13)")+"}47%{"+T("scale(.95)")+"}55%,100%{"+T("scale(1)")+"}")+
@@ -92,25 +123,24 @@ function stop(){
  try{c.card.removeEventListener("click",halt,true)}catch(e){}
 }
 /* from : ms déjà jouées (l’accueil a été redessiné pendant l’animation : elle reprend au même instant) */
-function animate(root,stars,card,id,from){
+function animate(root,stars,card,id,from,kind){
  stop();
- from=from||0;
+ from=from||0;kind=KINDS[kind]?kind:"play";var dur=KINDS[kind];
  cur={root:root,stars:stars,card:card};
- run={id:id||"",t0:Date.now()-from};
+ run=kind==="play"?{id:id||"",t0:Date.now()-from}:null;
  if(from){var d="-"+from+"ms",all=root.querySelectorAll("g,path"),i;for(i=0;i<all.length;i++){all[i].style.webkitAnimationDelay=d;all[i].style.animationDelay=d}stars.style.webkitAnimationDelay=d;stars.style.animationDelay=d}
- root.className="cub cub-play";stars.className="cub-stars cub-play";
+ root.className="cub cub-"+kind;stars.className="cub-stars cub-"+kind;
  card.addEventListener("click",halt,true);            /* un toucher sur l’accueil : la mascotte se range tout de suite */
- cur.t=setTimeout(function(){run=null;stop()},DUR+60-from);
+ cur.t=setTimeout(function(){run=null;stop()},dur+60-from);
  cur.iv=setInterval(function(){var c=cur;if(!c)return;if(!document.body.contains(c.root)){stop();return}if(document.hidden||c.root.offsetParent===null)halt()},200);
 }
-/* card : la carte « Bonjour » ; o : {sid, wait} (wait = une autre scène passe d’abord). Renvoie "anime", "vignette" ou "". */
-function mount(card,o){
- o=o||{};
- if(!card||!card.querySelector)return "";
- var go=card.querySelector(".home-act-row .home-next"),gs=!go;if(gs)go=card.querySelector(".row > .go-next");if(!go)return "";   /* accueil CP, sinon accueil GS */
+/* Pose le lionceau sur le bord du gros bouton « go » de la carte. gs : le bouton ne va pas jusqu’au bord de la ligne.
+   room (écran de fin) : la ligne des boutons descend un peu pour lui laisser sa place, aucun texte n’est resserré. */
+function attach(card,go,gs,room){
  var row=go.parentNode;
  css();
- card.className+=" has-cub";row.className+=" cub-host";
+ if(!/(^| )has-cub( |$)/.test(card.className))card.className+=" has-cub";if(!/(^| )cub-host( |$)/.test(row.className))row.className+=" cub-host";
+ var olds=row.querySelectorAll(".cub,.cub-stars"),oi;for(oi=0;oi<olds.length;oi++)row.removeChild(olds[oi]);
  var root=document.createElement("div");root.className="cub";root.setAttribute("aria-hidden","true");root.innerHTML=SVG;
  var stars=document.createElement("div");stars.className="cub-stars";stars.setAttribute("aria-hidden","true");stars.innerHTML="<i>"+STAR+"</i><i>"+STAR+"</i><i>"+STAR+"</i>";
  row.appendChild(root);row.appendChild(stars);
@@ -118,22 +148,33 @@ function mount(card,o){
  function place(){try{var off=row.clientWidth-(go.offsetLeft+go.offsetWidth);root.style.right=stars.style.right="";if(gs&&off>4&&go.offsetParent===row){var sr=parseFloat(getComputedStyle(stars).right)||0;root.style.right=(off+1)+"px";stars.style.right=(off+sr)+"px";
    /* un texte qui irait sous le lionceau passe à la ligne avant lui (place gardée dès l’affichage) */
    var cl=root.getBoundingClientRect(),ks=card.children,k,t,rg,tr;
-   for(k=0;k<ks.length;k++){t=ks[k];if(t===row||!/^(H2|P)$/.test(t.tagName))continue;t.style.paddingRight="";
+   for(k=0;k<ks.length&&!room;k++){t=ks[k];if(t===row||!/^(H2|P)$/.test(t.tagName))continue;t.style.paddingRight="";
     rg=document.createRange();rg.selectNodeContents(t);tr=rg.getBoundingClientRect();
     if(tr.bottom>cl.top+4&&tr.right>cl.left-6)t.style.paddingRight=Math.ceil(t.getBoundingClientRect().right-cl.left+8)+"px"}
   }}catch(e){}}
+ if(room)try{row.style.marginTop=Math.max(parseFloat(getComputedStyle(row).marginTop)||0,root.offsetHeight-6)+"px"}catch(e){}
  place();
  if(lastPlace)window.removeEventListener("resize",lastPlace);lastPlace=place;window.addEventListener("resize",place);
+ return {root:root,stars:stars};
+}
+/* card : la carte « Bonjour » ; o : {sid, wait} (wait = une autre scène passe d’abord). Renvoie "anime", "vignette" ou "". */
+function mount(card,o){
+ o=o||{};
+ if(!card||!card.querySelector)return "";
+ var go=card.querySelector(".home-act-row .home-next"),gs=!go;if(gs)go=card.querySelector(".row > .go-next");if(!go)return "";   /* accueil CP, sinon accueil GS */
+ var a=attach(card,go,gs),root=a.root,stars=a.stars;
  last={root:root,stars:stars,card:card};
  if(reduced()||o.wait)return "vignette";
  var id=o.sid==null?"":hash("zoo|"+o.sid),force=forced&&!forcedDone;
  if(run&&run.id===(id||"force")&&Date.now()-run.t0<DUR-150){animate(root,stars,card,run.id,Date.now()-run.t0);return "anime"}
- if(!force&&(!id||seen(id)))return "vignette";
+ var hello=!force&&!!id&&seen(id)&&away(id)>=AWAY;      /* de retour après plusieurs jours : il fait coucou */
+ if(!force&&!hello&&(!id||seen(id)))return "vignette";
  /* On attend que le lionceau soit visible (pas sous un message, une scène ou la visite guidée de la démo) */
  function begin(){
+  if(hello){animate(root,stars,card,id,0,"hello");return true}
   if(force){forcedDone=true;animate(root,stars,card,id||"force");return true}
   if(seen(id))return true;
-  if(!mark(id))return true;           /* rien n’a pu être gardé : pas d’animation, elle reviendrait à chaque fois */
+  if(!mark(id))return true;away(id);  /* rien n’a pu être gardé : pas d’animation, elle reviendrait à chaque fois */
   animate(root,stars,card,id);return true;
  }
  var demo=!!window.ZOO_DEMO;                 /* démo : la visite guidée s’ouvre un instant après l’accueil */
@@ -153,8 +194,29 @@ function clear(root,card){
   return !!e&&card.contains(e);
  }catch(e){return true}
 }
-var last=null;
-function replay(){if(!last||!document.body.contains(last.root))return false;animate(last.root,last.stars,last.card,"rejoue");return true}
+var last=null,reactIv=0;
+var NAMES={joie:"joy",courage:"cheer",coucou:"hello"};
+function replay(k){if(!last||!document.body.contains(last.root))return false;animate(last.root,last.stars,last.card,"rejoue",0,NAMES[k]||k);return true}
+/* Gros bouton de l’écran de fin affiché (pas l’accueil, pas une fenêtre par-dessus) */
+function endGo(){
+ var bs=document.querySelectorAll("section[id^='v-'] .card button.go-next"),i,b,c;
+ for(i=0;i<bs.length;i++){b=bs[i];if(b.offsetParent===null)continue;c=b.parentNode;while(c&&!/(^| )card( |$)/.test(c.className||""))c=c.parentNode;
+  if(!c||/(^| )home-hero( |$)/.test(c.className)||c.querySelector(".cub"))continue;return {go:b,card:c}}
+ return null;
+}
+/* Fin d’un exercice : ok = réussi (joie) ou non (encouragement). L’écran de fin est dessiné juste après l’appel. */
+function react(ok){
+ clearInterval(reactIv);
+ if(reduced())return;
+ var kind=ok?"joy":"cheer",n=0,a=null,card=null;
+ function tick(){
+  n++;if(n>60){clearInterval(reactIv);return}
+  if(!a){if(n>12){clearInterval(reactIv);return}var e=endGo();if(!e)return;try{card=e.card;a=attach(card,e.go,true,true);last={root:a.root,stars:a.stars,card:card}}catch(x){clearInterval(reactIv);return}}
+  if(!document.body.contains(a.root)||a.root.offsetParent===null){clearInterval(reactIv);return}
+  if(clear(a.root,card)){clearInterval(reactIv);animate(a.root,a.stars,card,"reaction",0,kind)}
+ }
+ setTimeout(function(){tick();if(n<=60&&(a||n<=12))reactIv=setInterval(tick,200)},0);
+}
 document.addEventListener("visibilitychange",function(){if(document.hidden)halt()});
-window.ZooCub={mount:mount,replay:replay,stop:halt,playing:function(){return !!cur},DUR:DUR};
+window.ZooCub={mount:mount,react:react,replay:replay,stop:halt,playing:function(){return !!cur},DUR:DUR};
 })();

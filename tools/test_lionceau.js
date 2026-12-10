@@ -114,6 +114,35 @@ const st = page => page.evaluate(() => ({ cub: !!document.querySelector(".cub"),
   ok("iPhone portrait : ne couvre ni le bouton ni les textes, reste dans la carte", !ov.go && !ov.txt && ov.inCard && !ov.starsOnText, JSON.stringify(ov));
   ok("aucune erreur", t.errors.length === 0, t.errors.join(" ; "));
   await ctx.close();
+  // Réactions : joie, encouragement, coucou
+  for (const [nom, opt] of [["ordinateur", { viewport: { width: 1280, height: 800 } }], ["iPhone", devices["iPhone 13"]]]) {
+    ctx = await browser.newContext(opt); t = await open(ctx); await wait(3200);
+    for (const [k, failed, cls] of [["encouragement après un exercice raté", 5, "cub-cheer"], ["joie après un exercice réussi", 0, "cub-joy"]]) {
+      await t.page.evaluate(f => { const q = window.__t, sid = q.getData().sel.sid; q.show("phono"); q.phonoStart(sid, "voy"); q.PH.run.failed = f; q.phonoEnd(); }, failed);
+      const g = () => t.page.evaluate(r => { const f = eval(r); return [f("#v-phono .go-next"), f("#v-phono .card"), f("#v-phono .card h2")].join(" | "); }, "(" + rect.toString() + ")");
+      await wait(120); const g0 = await g(), c0 = await t.page.evaluate(() => (document.querySelector("#v-phono .cub") || {}).className || "");
+      let moved = false; const t0 = Date.now(); while (Date.now() - t0 < 1500) { if ((await g()) !== g0) moved = true; await wait(80); }
+      await wait(700);
+      const e = await t.page.evaluate(() => { const c = document.querySelector("#v-phono .cub"), cr = c.getBoundingClientRect(); const over = [].slice.call(document.querySelectorAll("#v-phono .card > *")).filter(x => !/row/.test(x.className)).filter(x => { const r = document.createRange(); r.selectNodeContents(x); const q = r.getBoundingClientRect(); return q.bottom > cr.top + 4 && q.right > cr.left + 4 && q.left < cr.right && q.top < cr.bottom; }).length; return { cls: c.className, play: ZooCub.playing(), over, pe: getComputedStyle(c).pointerEvents, ah: c.getAttribute("aria-hidden") }; });
+      ok(nom + " : " + k, c0.indexOf(cls) >= 0, c0);
+      ok(nom + " : terminée en moins de 2,3 s, rien n’a bougé, aucun texte recouvert, aucun clic pris", !e.play && e.cls === "cub" && !moved && e.over === 0 && e.pe === "none" && e.ah === "true", JSON.stringify(e) + " " + moved);
+      await t.page.evaluate(() => window.__t.show("home")); await wait(250);
+    }
+    // de retour après 4 jours : coucou, une seule fois
+    await t.page.evaluate(() => { const d = JSON.parse(localStorage.getItem("zoo_lionceau")); d.last = {}; d.last[d.ids[0]] = Math.floor(Date.now() / 864e5) - 4; localStorage.setItem("zoo_lionceau", JSON.stringify(d)); });
+    await t.page.reload(); await t.page.waitForSelector(".home-hero .home-next"); await wait(500);
+    s = await st(t.page); ok(nom + " : de retour après 4 jours, il fait coucou", /cub-hello/.test(s.cls), s.cls);
+    await wait(1700); s = await st(t.page); ok(nom + " : coucou terminé en 2 s", !s.play && s.cls === "cub");
+    await t.page.reload(); await t.page.waitForSelector(".home-hero .home-next"); await wait(500);
+    s = await st(t.page); ok(nom + " : le même jour, pas de nouveau coucou ; mémoire sans prénom", !s.play && s.cls === "cub" && s.mem.indexOf("oi") < 0, s.mem);
+    ok(nom + " : aucune erreur", t.errors.length === 0, t.errors.join(" ; "));
+    await ctx.close();
+  }
+  // animations réduites : aucune réaction
+  ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" }); t = await open(ctx);
+  await t.page.evaluate(() => { const q = window.__t, sid = q.getData().sel.sid; q.show("phono"); q.phonoStart(sid, "voy"); q.PH.run.failed = 0; q.phonoEnd(); }); await wait(500);
+  ok("animations réduites : pas de lionceau sur l’écran de fin", await t.page.evaluate(() => !document.querySelector("#v-phono .cub")));
+  await ctx.close();
   // anciens iPad : script lisible (ES5) et pas de lecteur d’introduction enseignant ici
   const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..");
   const src = fs.readFileSync(path.join(root, "lionceau.js"), "utf8");
