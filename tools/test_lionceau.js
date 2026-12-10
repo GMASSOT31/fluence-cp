@@ -60,6 +60,18 @@ const st = page => page.evaluate(() => ({ cub: !!document.querySelector(".cub"),
   ok("?lionceau=1 : rejoue sans changer la mémoire", s.play && s.mem === m0);
   await t.page.close(); await ctx.close();
 
+  // accueil redessiné pendant l’animation (réglages de l’enseignant qui arrivent après la connexion) : elle reprend, sans repartir de zéro
+  ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  t = await open(ctx); const r0 = Date.now();
+  await wait(500); await t.page.evaluate(() => window.__t.show("home"));
+  await wait(700); await t.page.evaluate(() => window.__t.show("home"));
+  s = await st(t.page); const delay = await t.page.evaluate(() => document.querySelector(".cub .c-rise").style.animationDelay);
+  ok("accueil redessiné deux fois pendant l’animation : elle continue au même instant", s.play && /^-1[0-9]{3}ms$/.test(delay), delay);
+  await wait(Math.max(0, 3250 - (Date.now() - r0))); s = await st(t.page);
+  ok("… et se termine quand même en 3 s", !s.play && s.cub);
+  await t.page.evaluate(() => window.__t.show("home")); await wait(150); s = await st(t.page);
+  ok("… puis ne repart plus", !s.play && s.cub);
+  await ctx.close();
   // 3. clic sur l’action principale à mi-animation
   ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   t = await open(ctx); await wait(1400);
