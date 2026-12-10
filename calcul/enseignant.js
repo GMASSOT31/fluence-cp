@@ -622,7 +622,10 @@
   function calcAxes(r, now) {
     var P = window.ZooPeda, wk = P.schoolWeeks(now), lv = r.lv, q = 0, c = 0, h = 0, ms = [], list = [];
     Object.keys(ALL).forEach(function (a) {
-      var ids = stepsOf(a, r.ce1, r.path), done = ids.filter(function (id) { return (lv[a + ":" + id] || {}).ok >= 1; }).length, exp = P.expected(ids.length, now);
+      var ids = stepsOf(a, r.ce1, r.path);
+      /* activité éteinte dans le parcours mais déjà pratiquée : ses résultats restent sur la toile (toutes les étapes de l’activité comptent) */
+      if (!ids.length && !r.ce1 && !XACT[a]) { var allIds = stepsOf(a, r.ce1); if (allIds.some(function (id) { return (lv[a + ":" + id] || {}).ok >= 1; })) ids = allIds; }
+      var done = ids.filter(function (id) { return (lv[a + ":" + id] || {}).ok >= 1; }).length, exp = P.expected(ids.length, now);
       if (!ids.length) { if (!r.ce1 && !XACT[a]) list.push({ name: ALL[a].title, v: null, txt: "pas dans son parcours", off: true }); return; }   /* CE1 : pas encore d'addition ni de soustraction ; activité éteinte dans le parcours de l'élève : ni mesurée ni attendue (comme a.off de pedagogie.js) */
       ids.forEach(function (id) { var e = lv[a + ":" + id]; if (!e || !e.q) return; q += e.q; c += e.c || 0; h += (e.h || 0) + (e.rp || 0); if (e.ms > 0) ms.push(e.ms); });
       list.push({ name: r.ce1 && a === "nombres" ? "Nombres jusqu’à 1 000" : ALL[a].title, v: Math.round(done * 100 / exp), txt: done + " " + pl(done, "étape", "étapes") + " · " + exp + " " + pl(exp, "attendue", "attendues"), tip: ids.length + " étapes dans l’année", step: true });
