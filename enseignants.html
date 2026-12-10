@@ -1042,7 +1042,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=77"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=78"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -1934,7 +1934,7 @@ async function loadPendingRewards(){const {data,error}=await client.from("studen
 /* ▶️ de « Fluence à mesurer » (Ma classe) : la vraie lecture d’une minute, sur l’ordinateur de l’enseignant ; le score revient par onResult */
 window.ZooReadingRun=(sound,kind,onResult)=>window.ZooExercisePreview("zoo-connecte.html",{type:"exo",sound,kind,settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}},onResult);
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
-window.ZooPedaCtx=()=>({openStudentPath,openClassPath,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+window.ZooPedaCtx=()=>({openStudentPath,pathMount,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 /* Ma classe › Grand groupe : montrer un exercice au tableau (aperçu sans compte élève, rien n’est enregistré) */
 window.ZooShowExercise=(type,sound)=>window.ZooExercisePreview("zoo-connecte.html",{type,sound,kind:"s",settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}});
@@ -2047,13 +2047,10 @@ function showTab(tab){
  document.querySelectorAll("[data-sub-btn]").forEach(b=>{const on=b.dataset.subBtn===activeSubs[b.closest("[data-section]").dataset.section];b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on))});
  const navTab=tab==="eleves"?(classTabBtn()||{dataset:{}}).dataset.tab:(NAV_OF[tab]||tab);
  document.querySelectorAll(".teacher-nav [data-tab]").forEach(el=>el.classList.toggle("active",el.dataset.tab===navTab));
- if(tab!=="reglages")pedaReturn=false;
  if(tab==="reglages"){
   /* Accueil de Pédagogie (07/12/2026) : portes « Contenu des exercices » / « Progression des sons », puis une vue à la fois avec « ← Pédagogie » */
   const sub=activeSubs.reglages,isSub=["obj","sons","eval","parcours"].includes(sub),view=isSub?"sub":sub||pedaContenu?"contenu":"home";
   document.body.dataset.peda=view;
-  if(sub!=="parcours")pedaReturn=false;
-  $("pedaHomeBtn").textContent=pedaReturn?"← Retour au pilotage de la classe":"← Pédagogie";
   if(isSub&&sub!=="parcours")$("progressionPicker").open=true;
   if(view==="contenu")$("readingActivities").open=true;
   $("pedaWhere").textContent=view==="contenu"?"📚 Modifier le contenu des exercices":sub==="sons"?"🔤 Ordonner la progression":sub==="parcours"?"🔄 Paramétrer le Parcours élève":sub==="obj"?"🎯 Objectifs de fluence":sub==="eval"?"🏅 Médailles":"";
@@ -2409,19 +2406,25 @@ function renderLevels(){
   if(ZP&&ZP.trackBox)r.append(ZP.trackBox({s:x},text=>{progMsg=text;renderLevels()}));box.append(r)});
  const f=document.createElement("p");f.className="muted";f.textContent="D’autres niveaux (CE2, CM1, CM2, collège) s’ajouteront ici. Une activité d’évaluation placera bientôt chaque élève automatiquement sur son niveau.";box.append(f);
 }
-/* Raccourci depuis la fiche de l’élève (Ma classe › ⚙️ Parcours et options) */
-/* Ma classe › « Pilotage du parcours FRANÇAIS » (09/12/2026) : ouvre Pédagogie › Parcours des élèves sur la classe affichée */
-var pedaReturn=false;
-function openClassPath(classId){
- if(document.body.classList.contains("calc-mode")&&window.CalcTeacher&&window.CalcTeacher.sw&&window.CalcTeacher.sw.l)window.CalcTeacher.sw.l.click();
- pedaReturn=true;if(classId)pathTarget=classId;pathStudent=null;pathNote="";pathView="acts";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
+/* Pilotage du parcours FRANÇAIS = un onglet de Ma classe (10/12/2026, demandé par Gabriel : même comportement que Pilotage en direct, Remédiation…).
+   Le panneau #pathPanel (éditeur du parcours) est déplacé dans Ma classe par pedagogie.js : pathMount(classe, élève) le rend et le renvoie. */
+const pathPanelEl=$("pathPanel");var pathMounted=false;
+function pathMount(classId,studentId){
+ pathPanelEl.removeAttribute("data-section");pathPanelEl.removeAttribute("data-sub");pathPanelEl.classList.remove("hidden");
+ if(classId&&classId!==pathTarget){pathTarget=classId;pathStudent=null;pathNote="";pathMounted=false}
+ if(studentId){pathTarget=(allStudents.find(x=>x.id===studentId)||{}).class_id||pathTarget;pathStudent=studentId;pathNote="";pathView="acts";pathMounted=false}
+ const holder=document.createElement("div");holder.append(pathPanelEl);
+ if(!pathMounted)setTimeout(()=>{if(holder.isConnected){pathMounted=true;renderPath()}},0);
+ return holder;
 }
+/* Raccourci depuis la fiche de l’élève (Ma classe › ⚙️ Parcours et options) : ouvre l’onglet « Pilotage du parcours FRANÇAIS » sur cet élève */
 function openStudentPath(studentId){
  const st=allStudents.find(x=>x.id===studentId);if(!st)return;
- if(document.body.classList.contains("calc-mode")&&window.CalcTeacher&&window.CalcTeacher.sw&&window.CalcTeacher.sw.l)window.CalcTeacher.sw.l.click();
- pedaReturn=true;pathTarget=st.class_id;pathStudent=st.id;pathNote="";pathView="acts";pedaContenu=false;activeSubs.reglages="parcours";showTab("reglages");window.scrollTo({top:0});
+ pathStudent=st.id;pathTarget=st.class_id;pathNote="";pathView="acts";pathMounted=false;
+ window.ZooPeda.openView("parcours",st.class_id,st.id);
+ showTab("pedagogie");window.scrollTo({top:0});
 }
-var pedaContenu=false,pedaScroll=false;   /* pedaReturn : on arrive de Ma classe (pilotage du parcours / fiche élève) → le retour y ramène */
+var pedaContenu=false,pedaScroll=false;
 $("doorContenu").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab("reglages");window.scrollTo({top:0})};
 /* Critères de réussite regroupés dans « Contenu des exercices » (n° 4, demandé par Gabriel le 08/12/2026) : les champs des anciens éditeurs par activité y sont déplacés (mêmes identifiants, mêmes enregistrements) */
 (()=>{const put=(box,...els)=>els.forEach(e=>{if(e)$(box).append(e)});
@@ -2430,7 +2433,7 @@ $("doorContenu").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab
  const dr=$("dicSylN").closest(".row");put("critWrite",dr.previousElementSibling,dr,$("dicteeSave"));
 })();
 $("doorCrit").onclick=()=>{pedaContenu=true;activeSubs.reglages="son";showTab("reglages");setTimeout(()=>$("sonCrit").scrollIntoView({behavior:"smooth",block:"start"}),60)};
-$("pedaHomeBtn").onclick=()=>{if(pedaReturn){pedaReturn=false;showTab("pedagogie");window.scrollTo({top:0});return}pedaContenu=false;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
+$("pedaHomeBtn").onclick=()=>{pedaContenu=false;activeSubs.reglages=null;showTab("reglages");window.scrollTo({top:0})};
 $("readingActivities").addEventListener("click",e=>{if(e.target.closest("[data-sub-btn]"))pedaScroll=true},true);
 $("progressionPicker").addEventListener("toggle",()=>{
  if(!$("progressionPicker").open&&["obj","sons","eval"].includes(activeSubs.reglages)){
