@@ -3,7 +3,7 @@
    Lancer   : node tools/test_intro.js */
 const { chromium, devices } = require("playwright");
 const BASE = "http://127.0.0.1:8766/";
-const MAIL = "prof@example.org";
+const MAIL = "maitresse@test.invalid";
 let fails = 0;
 function ok(name, cond, extra) { console.log((cond ? "OK   " : "ÉCHEC ") + name + (extra ? "  (" + extra + ")" : "")); if (!cond) fails++; }
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -118,8 +118,17 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   t = await open(browser, "?out=1&teacher=1", { routes: p => p.route(/intro\/.*\.mp4/, async r => { await wait(6000); r.continue().catch(() => {}); }) });
   await login(t.page); await wait(900); s = await state(t.page);
   ok("réseau lent : voile d’attente anthracite, jamais noir", s.box && s.bg === "rgb(36, 35, 33)");
-  await wait(1500); s = await state(t.page);
-  ok("réseau lent : espace affiché en moins de 2,5 s, sans film", !s.box && s.space);
+  await wait(3000); s = await state(t.page);
+  ok("réseau lent : espace affiché en moins de 4 s, sans film", !s.box && s.space);
+  await t.ctx.close();
+  // 7 bis. session gardée (aucune connexion tapée) : le film se joue une fois, puis plus
+  t = await open(browser, "?teacher=1&pedago=1", { store: JSON.stringify({ acc: {} }) }); reqs = films(t.page);
+  await wait(1200); s = await state(t.page);
+  ok("session gardée, jamais vu : le film se joue sans connexion tapée", s.box && s.video && s.time > 0, JSON.stringify({ box: s.box, time: s.time }));
+  await wait(5200); s = await state(t.page);
+  ok("session gardée : film terminé, noté vu", !s.box && s.space && seenOf(s) === "v2");
+  await t.page.reload(); await wait(1500); s = await state(t.page);
+  ok("session gardée, déjà vu : pas de relance", !s.box && s.space);
   await t.ctx.close();
   // 8. données lentes : le film se termine, l’espace montre son chargement normal
   t = await open(browser, "?out=1&teacher=1&pedago=1&lent=300"); await login(t.page);

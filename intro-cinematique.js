@@ -1,7 +1,7 @@
 /* Introduction « LE ZOO DES SAVOIRS » (espace enseignant seulement).
    - Film précalculé intro/intro-v2.mp4 (5 s), joué tel quel. Fabrication : tools/intro-production/.
    - Jouée une seule fois par compte et par version sur ce navigateur, après une connexion tapée par l’enseignant
-     (jamais au rechargement, au changement de page ou de classe, au renouvellement de session, ni pour un élève) :
+     (ou à la première ouverture de l’espace avec une session gardée ; jamais deux fois, jamais pour un élève) :
      enseignants.html appelle arm() dans le geste de connexion, cover() quand le mot de passe est accepté,
      go() quand le rôle est confirmé, cancel() sinon. L’espace se charge derrière le film.
    - À 4,65 s de lecture réelle, le voile s’efface en 350 ms sur l’espace enseignant ; à la fin il est retiré.
@@ -15,13 +15,13 @@
 /* Interrupteur général. false = personne ne voit l’introduction à la connexion, sauf l’administrateur
    qui a coché « essai sur cet appareil ». À passer à true après l’accord de Gabriel. */
 var GLOBAL_ON=true;
-var VERSION="4";          /* version des fichiers (cache) */
+var VERSION="5";          /* version des fichiers (cache) */
 var SEEN="v2";            /* version du film : la changer la fait revoir une fois à chacun */
 var SRC="intro/intro-v2.mp4?v="+VERSION;
 var KEY="zoo_intro";
 var FADE_AT=4.65;         /* secondes de lecture réelle : début du fondu */
 var FADE_MS=350;
-var START_MS=1500;        /* le film doit avoir démarré avant ce délai, sinon l’espace s’affiche */
+var START_MS=3000;        /* le film doit avoir démarré avant ce délai, sinon l’espace s’affiche */
 var COVER_MS=4000;        /* voile d’attente du rôle : jamais plus longtemps */
 var MAX_MS=9000;          /* garde-fou : jamais plus long */
 var VOLUME=0.6;
@@ -61,7 +61,7 @@ function css(){
  if(document.getElementById("zooIntroCss"))return;
  var s=document.createElement("style");s.id="zooIntroCss";
  s.textContent="#zooIntro{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483600;background:#242321;overflow:hidden;opacity:1;transition:opacity "+FADE_MS+"ms linear}"+
- "#zooIntro.zi-out{opacity:0;pointer-events:none}"+
+ "#zooIntro.zi-out,#zooIntro.zi-wait{opacity:0;pointer-events:none}#zooIntro.zi-wait{transition:none}#zooIntro.zi-cover video{opacity:0}"+
  "#zooIntro video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#242321;border:0}"+
  "#zooIntro .zo-bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}"+
  "#zooIntro .zo-btn{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid #C9A45C;background:rgba(36,35,33,.82);color:#F7F5EF;font:600 16px/1.1 Figtree,system-ui,sans-serif;cursor:pointer;box-shadow:none}"+
@@ -118,7 +118,7 @@ function start(o){
  var sk=document.createElement("button");sk.type="button";sk.className="zo-btn";sk.textContent="Passer";sk.setAttribute("aria-label","Passer l’introduction");
  sk.onclick=function(){if(S===s)close("passe")};
  bar.appendChild(snd);bar.appendChild(sk);
- box.insertBefore(v,box.firstChild);box.appendChild(bar);
+ if(v.parentNode!==box)box.insertBefore(v,box.firstChild);box.appendChild(bar);
  try{sk.focus()}catch(e){}
  function fail(){if(S===s&&!s.fading)close("rien")}
  v.onended=function(){if(S===s)close("film")};
@@ -141,24 +141,33 @@ document.addEventListener("keydown",function(e){if(S&&!S.cover&&(e.key==="Escape
 function arm(email){
  cancel();
  if(!decide(email))return;
- var v=makeVideo();armed={id:idOf(email),email:email,video:v};
+ var v=makeVideo(),box=overlay();box.className="zi-wait";box.appendChild(v);armed={id:idOf(email),email:email,video:v,box:box};
  try{var p=v.play();if(p&&p.then)p.then(function(){if(armed&&armed.video===v&&!armed.go){v.pause();try{v.currentTime=0}catch(e){}}},function(){})}catch(e){}
 }
 /* Mot de passe accepté : voile anthracite en attendant la confirmation du rôle (jamais longtemps) */
 function cover(){
  if(!armed||S)return;
- S={box:overlay(),t:[],cover:true};
+ var cb=overlay();cb.className="zi-cover";S={box:cb,t:[],cover:true};
  S.t.push(setTimeout(function(){cancel()},COVER_MS));
 }
 /* Rôle enseignant confirmé : le film part, l’espace continue de se charger dessous */
 function go(email,role){
  var a=armed;armed=null;
- if(!a||a.id!==idOf(email)||(role!=="teacher"&&role!=="admin")){if(a)drop(a.video);cancel();return}
+ if(!a||a.id!==idOf(email)||(role!=="teacher"&&role!=="admin")){if(a){drop(a.video);rm(a.box)}cancel();return}
  a.go=true;
  start({video:a.video,email:email});
 }
+function rm(b){try{if(b&&b.parentNode&&(!S||S.box!==b))b.parentNode.removeChild(b)}catch(e){}}
+/* Espace ouvert sans connexion tapée (session gardée par le navigateur) : le film se joue aussi, une fois par compte,
+   et au plus un essai par ouverture de page (demandé par Gabriel le 10/12/2026 : il reste connecté et ne le voyait jamais). */
+var autoTried=false;
+function auto(email,role){
+ if(autoTried||S||armed||(role!=="teacher"&&role!=="admin"))return;
+ autoTried=true;
+ if(decide(email))start({email:email});
+}
 function cancel(){
- if(armed){drop(armed.video);armed=null}
+ if(armed){drop(armed.video);rm(armed.box);armed=null}
  if(S){var s=S;S=null;clearTimers(s);if(s.video)drop(s.video);if(s.box&&s.box.parentNode)s.box.parentNode.removeChild(s.box)}
 }
 
@@ -193,5 +202,5 @@ function mount(box,ctx){
 /* Lecture à la demande (réglages) : ne touche pas à l’historique */
 function play(o){if(S)return;o=o||{};start({done:o.done})}
 
-window.ZooIntro={arm:arm,cover:cover,go:go,cancel:cancel,play:play,decide:decide,prefs:prefs,setPrefs:setPrefs,reset:reset,setTrial:setTrial,mount:mount,active:active,playing:function(){return !!S},GLOBAL_ON:GLOBAL_ON,SEEN:SEEN};
+window.ZooIntro={auto:auto,arm:arm,cover:cover,go:go,cancel:cancel,play:play,decide:decide,prefs:prefs,setPrefs:setPrefs,reset:reset,setTrial:setTrial,mount:mount,active:active,playing:function(){return !!S},GLOBAL_ON:GLOBAL_ON,SEEN:SEEN};
 })();

@@ -199,7 +199,7 @@ var NAMES={joie:"joy",courage:"cheer",coucou:"hello"};
 function replay(k){if(!last||!document.body.contains(last.root))return false;animate(last.root,last.stars,last.card,"rejoue",0,NAMES[k]||k);return true}
 /* Gros bouton de l’écran de fin affiché (pas l’accueil, pas une fenêtre par-dessus) */
 function endGo(){
- var bs=document.querySelectorAll("section[id^='v-'] .card button.go-next"),i,b,c;
+ var bs=document.querySelectorAll("section[id^='v-'] .card button.go-next,section#view .card button.go-next"),i,b,c;
  for(i=0;i<bs.length;i++){b=bs[i];if(b.offsetParent===null)continue;c=b.parentNode;while(c&&!/(^| )card( |$)/.test(c.className||""))c=c.parentNode;
   if(!c||/(^| )home-hero( |$)/.test(c.className)||c.querySelector(".cub"))continue;return {go:b,card:c}}
  return null;

@@ -328,6 +328,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="calcul/voice.js?v=2"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="calcul/gs-calcul.js?v=3"></script>
+<script src="lionceau.js?v=5"></script>
 <script>
 (function () {
   "use strict";
@@ -546,7 +547,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 
   /* ===== Accueil : une seule prochaine action bien visible, consigne lue à voix haute ===== */
   function home(box) {
-    if (GSC && GSC.active()) { GSC.home(box); return; }
+    if (GSC && GSC.active()) { GSC.home(box); cub(box.querySelector(".card")); return; }
     var route = mission(), step = route.next, card = el("div", "card home-hero");
     var title = step || route.blocked ? "🎯 Ma mission" : "🎉 Parcours terminé !";
     card.appendChild(el("h2", "", title));
@@ -574,7 +575,11 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       actions.appendChild(button); actions.appendChild(audio); col.appendChild(actions); row.appendChild(col); card.appendChild(row);
     }
     box.appendChild(card);
+    cub(card);
   }
+  /* Le lionceau de l’accueil (lionceau.js), comme dans le Zoo de Lecture : décoratif, jamais en aperçu */
+  function cub(card) { try { if (window.ZooCub && card && !previewMode) ZooCub.mount(card, { sid: S.sid }); } catch (e) {} }
+  function cubReact(ok) { try { if (window.ZooCub && ZooCub.react && !previewMode) ZooCub.react(!!ok); } catch (e) {} }
 
   function statusText(act, id) {
     var s = E.status(S.levels[act + ":" + id]);
@@ -1044,6 +1049,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
           b("Ma mission", "secondary big-btn", function () { goTo("home"); });
         }
         renderPanels();
+        cubReact(res.success);
       }
       var star = !S.noReward && res.success && res.inserted && Math.min(after, 2) > Math.min(before, 2);   /* chaque étoile gagnée (œuf éclos, puis animal qui grandit) : une roue à tourner (migration 20261129) */
       if (star) S.wheels++;
