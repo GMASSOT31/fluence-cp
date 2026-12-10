@@ -754,7 +754,7 @@
     var series = [0, 0, 0, 0]; rows.forEach(function (r) { for (var i = 0; i < 4; i++) series[i] += r.series[i]; });
     var practising = rows.filter(function (r) { return r.secs > 0 || r.exercises > 0 || r.series.slice(0, 3).some(Boolean); });
     var mean = practising.some(function (r) { return r.exercises > 0; }) ? Math.round(10 * practising.reduce(function (a, r) { return a + r.successes; }, 0) / practising.length) / 10 : null;
-    var tiles = mk("div", "pb-tiles");
+    var tiles = mk("div", "pb-tgroups");
     [["⏱️", avg === null ? "—" : avg.toLocaleString("fr-FR") + " min", "Temps moyen par jour et par élève actif"],
      ["🏅", mean === null ? "—" : mean.toLocaleString("fr-FR"), "Exercices réussis en moyenne par élève actif"],
      ["💻", part === null ? "—" : part.toLocaleString("fr-FR") + " %", "Part du numérique sur le temps de classe"],
@@ -2152,6 +2152,8 @@
   }
   var RT = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", vocabulaire: "🗂️ J’apprends des mots", decomp: "✂️ Je décompose", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons" };
   var RT_HELP = { phono: "trouver les images où l’on entend le son", listen: "reconnaître le son entendu parmi des écritures", write: "écrire ce que dit la voix", read: "lire à voix haute, une fois, la série choisie", compr: "lire des mots et trouver leur image", decomp: "écouter deux mots du son et les découper en syllabes, en sons, puis en lettres", infer: "écouter trois petites histoires du thème choisi et répondre à une question (réussi avec la moitié de bonnes réponses)", debut: "écouter des mots et trouver l’image qui commence par le même son, au niveau choisi", fin: "écouter des mots et trouver l’image qui finit par le même son, au niveau choisi", tiles: "toucher une écriture et éviter celle qu’il confond (20 bonnes tuiles)", vocabulaire: "écouter et répéter les mots, puis reconnaître les images par blocs de six" };
+  var RT_SHORT = { phono: "Trouver l’image du son", listen: "Reconnaître le son", write: "Écrire ce qu’on entend", debut: "Image qui commence pareil", fin: "Image qui finit pareil", read: "Lire à voix haute", compr: "Relier mots et images", vocabulaire: "Imagier à apprendre", infer: "Comprendre des histoires", decomp: "Découper un mot", tiles: "Corriger une confusion" };
+  function asgSoon(pos) { return pos === 1 ? "tout de suite en tête de sa mission" : pos === 2 ? "fait après l’exercice déjà prévu" : "fait après les " + (pos - 1) + " exercices déjà prévus"; }
   var RT_KIND = { s: "syllabes", m: "mots", t: "texte" };
   var TILE_PAIRS = [["b", "d"], ["p", "q"], ["m", "n"], ["f", "v"], ["t", "d"], ["ou", "on"], ["on", "an"], ["an", "in"], ["ch", "j"], ["é", "è"]];
   function exo() { return window.ZooExo || {}; }
@@ -2215,28 +2217,57 @@
     var box = mk("div", "pb-assign"), prop = propose(r), list = assignmentsOf(r.s.id), full = asgPending(r.s.id, r.remed).length >= ASG_MAX;
     var pick = prop ? JSON.parse(JSON.stringify(prop.a)) : { type: "listen", sons: [] };
     function saved(text) { if (C.queueSave) C.queueSave("pedaSave"); repaint(); var m = $("pedaMsg"); if (m && text) m.textContent = text; }
-    box.append(mk("h4", null, "🎯 Exercices précis pour " + r.s.nickname));
-    if (list.length) {
-      var ol = mk("ol", "pb-as-list");
-      list.forEach(function (a) {
-        var li = mk("li"), rm = mk("button", "secondary pb-as-del", "Retirer"); rm.type = "button";
-        rm.setAttribute("aria-label", "Retirer l’exercice " + asgLabel(a));
-        rm.onclick = function () { removeAssignment(r, a.ts); saved(""); };
-        li.append(mk("span", null, asgLabel(a) + " · " + asgStatusText(a, r.remed)), rm); ol.append(li);
-      });
-      box.append(mk("p", "pb-as-lbl", "Déjà insérés (" + list.length + " sur " + ASG_MAX + "), faits dans cet ordre"), ol);
+    var head = mk("div", "pb-as-head"), xb = mk("button", "secondary pb-as-x", "✕"); xb.type = "button"; xb.setAttribute("aria-label", "Fermer"); xb.onclick = function () { box.remove(); };
+    head.append(mk("h4", null, "🎯 Insérer un exercice pour " + r.s.nickname), xb); box.append(head);
+    /* ① Ce qui est déjà inséré : 3 emplacements, faits dans l’ordre */
+    var pendN = asgPending(r.s.id, r.remed).length, pos = pendN + 1;
+    box.append(mk("p", "pb-as-lbl", "Sa file d’exercices (" + pendN + " à faire sur " + ASG_MAX + ")"), mk("p", "muted pb-as-sub", "Ils passent en tête de sa mission, dans cet ordre, jusqu’à réussite."));
+    var slots = mk("ol", "pb-slots"), nq = 0;
+    for (var si = 0; si < ASG_MAX; si++) {
+      var a0 = list[si], li = mk("li", "pb-slot");
+      if (a0) {
+        var st0 = asgState(a0, r.remed), rm = mk("button", "secondary pb-as-del", "Retirer"); rm.type = "button";
+        li.classList.add(st0.ok ? "done" : st0.done || st0.tries ? "going" : "todo");
+        if (!st0.ok) nq++;
+        rm.setAttribute("aria-label", "Retirer l’exercice " + asgLabel(a0));
+        rm.onclick = (function (ts) { return function () { removeAssignment(r, ts); saved(""); }; })(a0.ts);
+        var tx = mk("div", "pb-slot-tx"); tx.append(mk("b", null, asgLabel(a0)), mk("small", null, asgStatusText(a0, r.remed)));
+        li.append(mk("span", "pb-slot-n", st0.ok ? "✓" : String(nq)), tx, rm);
+      } else { li.classList.add("free"); li.append(mk("span", "pb-slot-n", "+"), mk("div", "pb-slot-tx", "Emplacement libre")); }
+      slots.append(li);
     }
+    box.append(slots);
     if (full) {
-      box.append(mk("p", "muted", ASG_MAX + " exercices attendent déjà cet élève : retirez-en un pour en insérer un autre."));
-      var close = mk("button", "secondary", "Fermer"); close.type = "button"; close.onclick = function () { box.remove(); }; box.append(close);
+      box.append(mk("p", "pb-as-full", "Les " + ASG_MAX + " emplacements sont pris : retirez un exercice ci-dessus pour en ajouter un autre."));
       return box;
     }
+    box.append(mk("hr", "pb-as-hr"), mk("h5", "pb-as-h5", "➕ Ajouter un exercice"));
+    var types = mk("div", "pb-tgroups"), what = mk("div", "pb-as-what"), help = mk("p", "pb-as-help");
     if (prop) {
-      var tip = mk("p", "pb-as-tip"); tip.append(mk("b", null, "💡 Proposé : "), document.createTextNode(asgLabel(prop.a) + " — " + prop.why + "."));
-      box.append(tip);
+      var tip = mk("div", "pb-as-tip"), use = mk("button", "secondary", "Utiliser ce conseil"); use.type = "button";
+      var tt = mk("div", "pb-slot-tx"); tt.append(mk("b", null, "💡 Conseil : " + asgLabel(prop.a)), mk("small", null, prop.why));
+      use.onclick = function () { pick = JSON.parse(JSON.stringify(prop.a)); paint(); try { what.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} };
+      tip.append(tt, use); box.append(tip);
     }
-    var types = mk("div", "pb-chips"), what = mk("div", "pb-as-what"), help = mk("p", "muted pb-as-help");
-    box.append(mk("p", "pb-as-lbl", "1. L’activité"), types, help, what);
+    box.append(mk("p", "pb-as-step", "① Choisissez l’activité"));
+    var present = {}; list.forEach(function (x) { if (!asgState(x, r.remed).ok) present[x.type] = 1; });
+    var GROUPS = [["👂 Entendre et écrire", ["phono", "listen", "write", "debut", "fin"]], ["📖 Lire et comprendre", ["read", "compr", "vocabulaire", "infer"]], ["🔍 Travailler un point précis", ["decomp", "tiles"]]];
+    var okType = function (t) { return t === "vocabulaire" ? ZooVocabulary.catalog.length : t === "infer" ? inferThemes().length : t === "debut" || t === "fin" ? xaLevels(t).length : true; };
+    GROUPS.forEach(function (g) {
+      var ts = g[1].filter(okType); if (!ts.length) return;
+      var grp = mk("div", "pb-tgrp"); grp.append(mk("p", "pb-tgrp-t", g[0]));
+      var grid = mk("div", "pb-tgrid");
+      ts.forEach(function (t) {
+        var b = mk("button", "pb-tile"); b.type = "button"; b.dataset.t = t;
+        var sp = RT[t].indexOf(" ");
+        b.append(mk("span", "pb-tile-i", RT[t].slice(0, sp)), mk("b", null, RT[t].slice(sp + 1)), mk("small", null, RT_SHORT[t]));
+        if (present[t]) b.append(mk("em", "pb-tile-in", "déjà dans la file"));
+        b.onclick = function () { if (pick.type === t) return; pick = fresh(t); paint(); };
+        grid.append(b);
+      });
+      grp.append(grid); types.append(grp);
+    });
+    box.append(types, help, what);
     function fresh(t) {
       if (t === "vocabulaire") return { type: t, corpus: (ZooVocabulary.catalog.find(function (book) { return vocabularyStatus(r, book) === "＋ Nouveau"; }) || ZooVocabulary.catalog[0]).id };
       if (t === "tiles") return { type: t, pair: prop && prop.a.type === "tiles" ? prop.a.pair.slice() : ["b", "d"] };
@@ -2245,33 +2276,29 @@
       var kind = t === "read" ? "s" : undefined;
       return { type: t, kind: kind, sons: (pick.sons || []).filter(function (id) { return remedCan(t, id, kind); }) };
     }
-    Object.keys(RT).filter(function (t) { return t === "vocabulaire" ? ZooVocabulary.catalog.length : t === "infer" ? inferThemes().length : t === "debut" || t === "fin" ? xaLevels(t).length : true; }).forEach(function (t) {
-      var b = mk("button", "pb-chip", RT[t]); b.type = "button"; b.dataset.t = t;
-      b.onclick = function () { if (pick.type === t) return; pick = fresh(t); paint(); };
-      types.append(b);
-    });
     var msg = mk("p", "pb-as-msg"); msg.setAttribute("role", "status");
     function choice(label, on, fn) { var b = mk("button", "pb-chip" + (on ? " on" : ""), label); b.type = "button"; b.setAttribute("aria-pressed", String(!!on)); b.onclick = fn; return b; }
+    var sum = mk("p", "pb-as-sum"), ok = mk("button", null, "✅ Ajouter en position " + pos); ok.type = "button";
     function paint() {
-      Array.prototype.forEach.call(types.children, function (b) { var on = b.dataset.t === pick.type; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
-      help.textContent = "L’élève va " + RT_HELP[pick.type] + ". L’exercice passe en tête de sa mission jusqu’à ce qu’il soit réussi.";
-      what.innerHTML = ""; msg.textContent = "";
+      Array.prototype.forEach.call(types.querySelectorAll(".pb-tile"), function (b) { var on = b.dataset.t === pick.type; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+      help.textContent = "L’élève va " + RT_HELP[pick.type] + ".";
+      what.innerHTML = ""; msg.textContent = ""; what.append(mk("p", "pb-as-step", "② Précisez l’exercice"));
       var chips = mk("div", "pb-chips");
       if (pick.type === "vocabulaire") {
         var books = mk("select"); books.setAttribute("aria-label", "Imagier");
         ZooVocabulary.catalog.forEach(function (book) { var option = mk("option", null, vocabularyStatus(r, book) + " · " + book.title + " (" + book.words.length + " mots)"); option.value = book.id; books.append(option); });
         books.value = pick.corpus; books.onchange = function () { pick.corpus = books.value; };
-        what.append(mk("p", "pb-as-lbl", "2. Choisissez l’imagier"), books);
+        what.append(mk("p", "pb-as-lbl", "L’imagier"), books);
       } else if (pick.type === "infer") {
-        what.append(mk("p", "pb-as-lbl", "2. Le thème des histoires"));
+        what.append(mk("p", "pb-as-lbl", "Le thème des histoires"));
         inferThemes().forEach(function (t) { chips.append(choice(t.label, pick.theme === t.id, function () { pick.theme = t.id; paint(); })); });
         what.append(chips);
       } else if (pick.type === "debut" || pick.type === "fin") {
-        what.append(mk("p", "pb-as-lbl", "2. Le niveau"));
+        what.append(mk("p", "pb-as-lbl", "Le niveau"));
         xaLevels(pick.type).forEach(function (l, i) { chips.append(choice("Niveau " + (i + 1) + " : " + l.name, pick.lvl === l.k, function () { pick.lvl = l.k; paint(); })); });
         what.append(chips);
       } else if (pick.type === "tiles") {
-        what.append(mk("p", "pb-as-lbl", "2. Les écritures confondues"));
+        what.append(mk("p", "pb-as-lbl", "Les deux écritures confondues"));
         var pairs = [];
         Object.keys(r.conf || {}).sort(function (a, b) { return r.conf[b] - r.conf[a]; }).forEach(function (k) { var p = k.split("|"); if (p.length === 2 && p[0] && p[1] && p[0] !== "∅" && p[1] !== "∅" && p[0].length <= 4 && p[1].length <= 4 && p[0] !== p[1] && !retiredPair(p)) pairs.push(p); });
         TILE_PAIRS.forEach(function (p) { if (!retiredPair(p)) pairs.push(p); });
@@ -2290,9 +2317,9 @@
         if (pick.type === "read") {
           var kinds = mk("div", "pb-chips");
           Object.keys(RT_KIND).forEach(function (k) { kinds.append(choice(RT_KIND[k].charAt(0).toUpperCase() + RT_KIND[k].slice(1), pick.kind === k, function () { pick.kind = k; pick.sons = (pick.sons || []).filter(function (id) { return remedCan("read", id, k); }); paint(); })); });
-          what.append(mk("p", "pb-as-lbl", "2. Ce qu’il lit"), kinds);
+          what.append(mk("p", "pb-as-lbl", "Ce qu’il lit"), kinds);
         }
-        what.append(mk("p", "pb-as-lbl", (pick.type === "read" ? "3." : "2.") + " Le ou les sons (3 au plus)"));
+        what.append(mk("p", "pb-as-lbl", "Le ou les sons (3 au plus)"));
         var order = soundsOrder(), ci = r.cur ? order.findIndex(function (x) { return x.id === r.cur.id; }) : order.length - 1;
         order.forEach(function (x, i) {
           if (!remedCan(pick.type, x.id, pick.kind)) return;
@@ -2309,10 +2336,12 @@
         if (!chips.children.length) what.append(mk("p", "muted", "Aucun son n’a encore cet exercice pour cet élève."));
         else what.append(chips);
       }
+      var need = sonTypes(pick.type) && !(pick.sons || []).length;
+      sum.textContent = need ? "Choisissez au moins un son pour continuer." : "Position " + pos + " : " + asgLabel(pick) + " — " + asgSoon(pos);
+      sum.classList.toggle("warn", need); ok.disabled = need;
     }
     paint();
     var acts = mk("div", "pb-as-acts");
-    var ok = mk("button", null, "✅ Insérer l’exercice"); ok.type = "button";
     ok.onclick = function () {
       var a = pick.type === "vocabulaire" ? { type: pick.type, corpus: pick.corpus } : pick.type === "tiles" ? { type: "tiles", pair: pick.pair.slice(0, 2) }
         : pick.type === "infer" ? { type: "infer", theme: pick.theme } : pick.type === "debut" || pick.type === "fin" ? { type: pick.type, lvl: pick.lvl }
@@ -2323,10 +2352,10 @@
       var n = asgPending(r.s.id, r.remed).length;
       saved("🎯 Exercice inséré pour " + r.s.nickname + " : " + asgLabel(a) + (n > 1 ? " (" + n + " exercices à faire, dans l’ordre)" : "") + ". Il apparaîtra en tête de sa mission à sa prochaine connexion.");
     };
-    var no = mk("button", "secondary", "Fermer"); no.type = "button";
+    var no = mk("button", "secondary", "Annuler"); no.type = "button";
     no.onclick = function () { box.remove(); };
     acts.append(ok, no);
-    box.append(msg, acts);
+    box.append(sum, msg, acts);
     return box;
   }
 
