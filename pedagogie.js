@@ -369,16 +369,18 @@
     state.focus = null;
     /* vues de la classe (lots 4 et 5 du 07/12/2026) : Pilotage (par défaut), Grand groupe */
     var tabs = mk("div", "pb-views"); tabs.setAttribute("role", "tablist");
-    VIEWS.forEach(function (v) {
+    /* « Pilotage du parcours FRANÇAIS / MATH » (10/12/2026, demandé par Gabriel) : deux onglets de plus, comme les autres, qui affichent l'éditeur du parcours sous les onglets */
+    var views = VIEWS.slice();
+    if (C.pathMount) views.push(["parcours", "📖 Pilotage du parcours FRANÇAIS", "Régler les activités du parcours de lecture de la classe"]);
+    if (window.CalcTeacher && window.CalcTeacher.mountPath) views.push(["parcoursmath", "➕ Pilotage du parcours MATH", "Régler les activités du parcours de calcul de la classe"]);
+    views.forEach(function (v) {
       var b = mk("button", "pb-view" + ((state.view || "pilot") === v[0] ? " on" : ""), v[1]); b.type = "button"; b.title = v[2];
       b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String((state.view || "pilot") === v[0]));
       b.onclick = function () { state.view = v[0]; draw(); }; tabs.append(b);
     });
-    /* raccourcis vers le parcours des élèves (09/12/2026, demandé par Gabriel) : le même écran que Pédagogie › Parcours des élèves, en Lecture et en Calcul */
-    var C0 = C, cid0 = state.classId || null;
-    if (C0.openClassPath) { var bf = mk("button", "pb-view pb-vgo", "📖 Pilotage du parcours FRANÇAIS"); bf.type = "button"; bf.title = "Régler les activités du parcours de lecture de la classe"; bf.onclick = function () { C0.openClassPath(cid0); }; tabs.append(bf); }
-    if (window.CalcTeacher && window.CalcTeacher.openPath) { var bm = mk("button", "pb-view pb-vgo", "➕ Pilotage du parcours MATH"); bm.type = "button"; bm.title = "Régler les activités du parcours de calcul de la classe"; bm.onclick = function () { window.CalcTeacher.openPath(cid0); }; tabs.append(bm); }
     c.append(tabs);
+    if (state.view === "parcours" && C.pathMount) { state.paint = null; c.append(C.pathMount(state.classId)); return; }
+    if (state.view === "parcoursmath" && window.CalcTeacher && window.CalcTeacher.mountPath) { state.paint = null; c.append(window.CalcTeacher.mountPath(state.classId)); return; }
     if (state.view === "groupe") { state.paint = null; c.append(groupView(rows)); return; }
     if (state.view === "diag") { state.paint = null; c.append(diagView(rows)); return; }
     var criteria = {};
@@ -2264,6 +2266,8 @@
   }
 
   /* « Mes classes » › « Voir mes élèves » : ouvrir Ma classe sur cette classe */
+  /* ouvre un onglet de la classe (ex. « parcours » depuis la fiche d\u2019un élève) ; l\u2019appelant affiche ensuite Ma classe */
+  function openView(v, classId) { pick(classId); state.view = v; state.focus = null; }
   function pick(id) { if (id && id !== state.classId) { state.classId = id; state.open = {}; state.filter = "all"; } }
-  window.ZooPeda = { seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
+  window.ZooPeda = { openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
 })();

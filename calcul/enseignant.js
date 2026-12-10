@@ -55,6 +55,7 @@
       "@media (prefers-reduced-motion:no-preference){body.calc-mode header .zoo-owl{animation:zoo-float 4.2s ease-in-out -2s infinite}}" +
       ".calc-card .pg-chip.mastered{background:#e2f6f2;border-color:#7ddfc0;color:#075f5d}" +
       "#calcSettings[data-cv=home] .cv-back,#calcSettings[data-cv=home] .cv-body,#calcSettings:not([data-cv=home]) .cv-home,#calcSettings .cv-menu,#calcSettings[data-cv=contenu] #calcSave{display:none!important}" +
+      "#calcSettings.cv-embed .cv-back,#calcSettings.cv-embed .cv-home{display:none!important}" +
       "#calcSettings:not([data-cv=reussite]) .cv-reussite,#calcSettings:not([data-cv=prog]) .cv-prog,#calcSettings:not([data-cv=contenu]) .cv-contenu,#calcSettings:not([data-cv=parcours]) .cv-parcours{display:none!important}" +
       "body.calc-mode #calcSettings .path-tog{border-color:#0b7f7d;background:#e2f6f2}body.calc-mode #calcSettings .path-block.off .path-tog{border-color:#d9d6e6;background:#fff}body.calc-mode #calcSettings .path-kidsel{border-color:#bfe6de}body.calc-mode #calcSettings .path-kidsel.on{background:#0b7f7d;border-color:#0b7f7d;color:#fff}" +
       "#calcSettings .path-kidsel{width:auto;max-width:100%;display:inline-block;margin:0}#calcSettings[data-cv=parcours] #calcSave,#calcSettings[data-cv=prog] #calcSave{display:none}" +
@@ -81,7 +82,7 @@
   }
 
   /* ===== Construction de la page ===== */
-  var nav, bProg, bReg, bEcou, content, wantPath = null, pBack = false;
+  var nav, bProg, bReg, bEcou, content, wantPath = null, pBack = false, regEl = null, embedClass = null;
   function build() {
     nav = $("nav.teacher-nav"); content = $(".teacher-content"); if (!nav || !content) return false;
     bProg = $('[data-tab="pedagogie"]', nav); bReg = $('[data-tab="reglages"]', nav); bEcou = $('[data-tab="ecouter"]', nav);
@@ -94,7 +95,7 @@
     /* panneaux (affichés par la fonction d'affichage de la page grâce à data-section) */
     var prog = el("section", "panel feature-card calc-card hidden"); prog.setAttribute("data-section", "calc-progression"); prog.id = "calcProgress";
     var reg = el("section", "panel feature-card calc-card hidden"); reg.setAttribute("data-section", "calc-reglages"); reg.id = "calcSettings";
-    content.appendChild(prog); content.appendChild(reg);
+    content.appendChild(prog); content.appendChild(reg); regEl = reg;
     [bProg, bReg].forEach(function (b) { b.addEventListener("click", function () { if (mode === "calcul") render(b.dataset.tab); }); });
     var adminPanel = $("#adminPanel");
     if (role === "admin" && adminPanel) {
@@ -149,6 +150,7 @@
   }
 
   function render(tab) {
+    unmountPath(tab);
     if (tab === "calc-progression") renderProgress(); else if (tab === "calc-reglages") renderSettings();
   }
 
@@ -727,6 +729,12 @@
   }
 
   /* ===== Réglages péda du calcul (enregistrement automatique, comme en lecture) ===== */
+  /* l'éditeur du parcours était affiché dans Ma classe : on le remet à sa place (Pédagogie du Calcul) */
+  function unmountPath(tab) {
+    if (!regEl || !regEl.classList.contains("cv-embed")) return;
+    regEl.classList.remove("cv-embed"); regEl.setAttribute("data-section", "calc-reglages"); if (tab !== "calc-reglages") regEl.classList.add("hidden");
+    content.appendChild(regEl); embedClass = null; clear(regEl);
+  }
   function renderSettings() {
     var box = $("#calcSettings"); clear(box);
     /* Accueil à tuiles, comme la Pédagogie de la Lecture (docs/pedagogie-calcul, lot A) : une vue à la fois (data-cv = home / contenu / prog / reussite), « ← Pédagogie » */
@@ -1092,7 +1100,7 @@
         window.scrollTo(0, 0);
       };
       /* demandé depuis Ma classe (« Pilotage du parcours MATH ») : ouvrir tout de suite le parcours de la classe */
-      if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = null; wantPath = null; pBack = true; go("parcours"); }
+      if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = null; wantPath = null; go("parcours"); }
       function collect() {
         var levels = {}; Object.keys(orders).forEach(function (a) { levels[a] = orders[a].filter(function (id) { return boxes[a][id]; }); if (levels[a].length) levels[a] = levels[a].concat(E.marks(a)); });
         return { questions: +q.value, pass: +p.value, voice: v.checked, levels: levels };
@@ -1184,8 +1192,18 @@
   }
 
   window.CalcTeacher = {
-    /* Ma classe › « Pilotage du parcours MATH » (09/12/2026) : Pédagogie du Calcul › Parcours des élèves, sur la classe affichée */
-    openPath: function (classId) { wantPath = classId || true; if (mode !== "calcul") setMode("calcul"); bReg.click(); },
+    /* Ma classe › onglet « Pilotage du parcours MATH » (10/12/2026, demandé par Gabriel : un onglet comme les autres, plus une page à part) :
+       l'éditeur du parcours (#calcSettings, vue « parcours ») est déplacé sous les onglets de Ma classe ; il revient à sa place quand on ouvre Pédagogie du Calcul */
+    mountPath: function (classId) {
+      var holder = el("div", "calc-path-embed");
+      setTimeout(function () {
+        if (!regEl || !holder.isConnected) return;
+        regEl.removeAttribute("data-section"); regEl.classList.remove("hidden"); regEl.classList.add("cv-embed");
+        holder.appendChild(regEl);
+        if (embedClass !== (classId || true) || !regEl.firstChild) { embedClass = classId || true; wantPath = classId || true; renderSettings(); }
+      }, 0);
+      return holder;
+    },
     /* après une action sur la classe (⋯ Classe) : Ma classe du Calcul est rechargée si elle est affichée, avec le message */
     refreshBoard: function (notice) {
       var box = $("#calcProgress"); if (!box || !box.offsetParent) return;
