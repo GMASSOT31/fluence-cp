@@ -1894,7 +1894,7 @@
     var last3 = flu.slice(0, 3), sp = last3.length ? Math.round(last3.reduce(function (a, x) { return a + Math.min(1, Number(x.mclm) / thr[x.k]); }, 0) * 100 / last3.length) : null;
     var exp = expected(tot, now), pct = function (n) { return n === null ? null : Math.round(n * 100 / exp); };
     var sons = function (n) { return n === null ? "pas encore mesuré" : n + " " + (n > 1 ? "sons" : "son") + " · " + exp + " attendus"; };
-    /* Parcours de l’élève : une activité éteinte dans sa boucle n’est ni mesurée ni attendue */
+    /* Parcours de l’élève : une activité éteinte dans sa boucle et jamais pratiquée n’est pas mesurée ; si l’élève l’a pratiquée, ses résultats restent sur la toile */
     var loop = r.loop || [], OFF = { phono: "phono", ecoute: "listen", dictee: "write", lecture: "read", compr: "compr" };
     return { flu: flu, exp: exp, list: [
       phonoAxis(r, now, lp),
@@ -1906,7 +1906,7 @@
       vocabularyAxis(p, now)
     ].concat(inferAxis(p, now)).map(function (a) {
       var act = OFF[a.k];
-      if (loop.length && act && loop.indexOf(act) < 0) { a.v = null; a.txt = "pas dans son parcours"; a.off = true; }
+      if (loop.length && act && loop.indexOf(act) < 0 && !a.v) { a.v = null; a.txt = "pas dans son parcours"; a.off = true; }
       return a;
     }) };
   }
