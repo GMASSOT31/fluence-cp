@@ -585,6 +585,22 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
 }
 
 /* ===== Fiche élève resserrée (lot 6 du 07/12/2026) : barre qui reste en haut, deux colonnes, grille sons × activités ===== */
+/* fiche élève « le chemin de l'élève » (10/12/2026) */
+.pb-c1{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start;margin-top:10px}.pb-c1main,.pb-c1side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.pb-c1card{background:#fff;border:1.5px solid #dcd8f5;border-radius:20px;padding:16px 18px;display:flex;gap:12px;align-items:center;min-width:0}.pb-c1a{flex:1;min-width:0}.pb-c1reg{display:block}
+.pb-c1h{margin:0 0 8px;font:700 1.15rem Fredoka,Figtree,sans-serif}.pb-c1h small{font:600 .85rem Figtree,sans-serif;color:#6b7090}
+.pb-cpath{display:flex;align-items:center;overflow-x:auto;padding:8px 4px 10px;scrollbar-width:thin}.pb-cl{flex:none;width:14px;height:5px;background:#dcd8f5}
+.pb-cs{flex:none;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;border:0;font:700 .95rem Fredoka,Figtree,sans-serif;background:#eceaf8;color:#8f93ad;cursor:pointer;box-shadow:none}
+.pb-cs.ok{background:#22a06b;color:#fff}.pb-cs.cur{background:#fff;border:4px solid #e5484d;color:#e5484d;width:56px;height:56px;font-size:1.15rem}.pb-cs.exp{outline:3px dashed #1f2340;outline-offset:3px}.pb-cs.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px #7046ce}.pb-cs.exp.sel{outline:0}
+.pb-c1sel{margin:8px 0 6px;font-weight:700}.pb-c1more{display:block;margin-top:4px}
+.pb-cacts{display:flex;flex-wrap:wrap;gap:6px}.pb-cact{flex:1 1 110px;text-align:center;border-radius:12px;padding:8px 6px;font-weight:700;font-size:.8rem;background:#f3f3f7;color:#8f93ad}.pb-cact.v{background:#e7f6ef;color:#0b7d5d}.pb-cact.x{background:#fde8e8;color:#c0292e}
+.pb-cweb{flex:none;width:210px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;text-align:center;color:inherit}.pb-cweb .pb-web{max-width:none;display:block}.pb-cweb small{display:block;font-size:.7rem;font-weight:400}.pb-cweb.big{width:360px}
+.pb-c1big{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:20px;padding:16px 18px;color:#fff;font:700 1.1rem Fredoka,Figtree,sans-serif;cursor:pointer}.pb-c1big small{display:block;font:500 .8rem Figtree,sans-serif;opacity:.92}.pb-c1bi{font-size:1.9rem}
+.pb-c1big.b1{background:linear-gradient(135deg,#5b4be0,#3d2fb5)}.pb-c1big.b2{background:linear-gradient(135deg,#12a37a,#0b7d5d)}
+.pb-c1pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:-6px}.pb-c1pick:empty{display:none}.pb-c1pick button{flex:1}.pb-c1ed:empty{display:none}
+.pb-c1reg .pb-now li{font-size:.9rem}.pb-c1fold{width:100%;background:#fff;border:1.5px dashed #c9c3f0;border-radius:14px;padding:11px;font-weight:700;color:#4a3fb0;box-shadow:none}
+.pb-c1det{margin-top:14px;display:flex;flex-direction:column;gap:12px;background:#fff;border:1.5px solid #dcd8f5;border-radius:20px;padding:16px 18px}
+@media(max-width:1000px){.pb-c1{grid-template-columns:1fr}}@media(max-width:700px){.pb-c1card{flex-direction:column;align-items:stretch}.pb-cweb,.pb-cweb.big{width:100%;max-width:300px;margin:0 auto}}
 .pb-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px;border-radius:14px;background:#fff;border:1.5px solid #d9cff8;border-left:8px solid #c9cdd6}
 .pb-fbar.c-red{border-left-color:#d64545}.pb-fbar.c-yellow{border-left-color:#e3b20b}.pb-fbar.c-green{border-left-color:#2e9b6a}
 .pb-fbar .pb-fnav{flex:0 0 auto;gap:6px}.pb-fbar .pb-fnav button{min-height:40px;padding:6px 12px}.pb-fbar .pb-fnav .pb-fback{background:#6b46c8;color:#fff;border-color:#6b46c8;font-weight:800;padding:6px 16px}.pb-fbar .pb-fpn button{min-width:40px;padding:6px 0;font-size:1.2rem}
@@ -1066,7 +1082,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=6"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=79"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=6"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=80"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -3411,5 +3427,5 @@ refresh();
 <script src="share.js" defer></script>
 <script src="install.js?v=1" defer></script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=48" defer></script>
+<script src="labo-switch.js?v=49" defer></script>
 </body></html>
