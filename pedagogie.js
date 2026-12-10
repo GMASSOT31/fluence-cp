@@ -1688,8 +1688,16 @@
     if (own) {
       var pend = asgPending(r.s.id, r.remed).length;
       var asb = big("b1", "🎯", "Insérer un exercice", pend ? pend + " en cours · " + Math.max(0, ASG_MAX - pend) + " " + plw(Math.max(0, ASG_MAX - pend), "place libre", "places libres") : "aucun en cours");
-      asb.onclick = function () { if (edSlot.firstChild) { edSlot.replaceChildren(); return; } edSlot.append(assignEditor(r, again)); try { edSlot.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} };
-      side.append(asb);
+      /* exercice de maths (un seul, table du Calcul) : même bouton, choix Français / Maths */
+      var mAsg = window.CalcTeacher && window.CalcTeacher.assign ? window.CalcTeacher.assign(r.s.id, function () { render(); }, function () { edSlot.replaceChildren(); }) : null, pick1 = mk("div", "pb-c1pick");
+      if (mAsg) { var sm = asb.querySelector("small"); if (sm) sm.textContent = "français : " + sm.textContent + " · maths : " + (mAsg.cur && !mAsg.cur.done ? "1 en cours" : "aucun"); }
+      function edOpen(node) { pick1.replaceChildren(); edSlot.replaceChildren(node); try { edSlot.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }
+      asb.onclick = function () {
+        if (edSlot.firstChild || pick1.firstChild) { edSlot.replaceChildren(); pick1.replaceChildren(); return; }
+        if (!mAsg) { edOpen(assignEditor(r, again)); return; }
+        [["📖 Exercice de français", function () { edOpen(assignEditor(r, again)); }], ["➕ Exercice de maths", function () { edOpen(mAsg.form()); }]].forEach(function (g) { var b = mk("button", "secondary", g[0]); b.type = "button"; b.onclick = g[1]; pick1.append(b); });
+      };
+      side.append(asb, pick1);
       var goes = [];
       if (C.pathMount && C.openStudentPath && !gs) goes.push(["📖 Parcours français", function () { C.openStudentPath(r.s.id); }]);
       if (window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(r.s.id, "calcul") === "cp") goes.push(["➕ Parcours maths", function () { openView("parcoursmath", r.s.class_id || state.classId, r.s.id); draw(); window.scrollTo(0, 0); }]);
