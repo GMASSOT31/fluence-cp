@@ -40,7 +40,7 @@
   function css() {
     var s = el("style"); s.id = "calc-teacher-css";
     s.textContent = "body.calc-mode #guide,body.calc-mode .share-teacher{display:none!important}#teachersAdminTab{position:relative}#calcReqBadge{position:absolute;top:-7px;right:-3px;margin:0;box-shadow:0 0 0 2px #fff}#calcAccess h3{margin:16px 0 8px}" +
-      ".calc-switch{display:flex;margin:2px 0 12px;border:2px solid #0b7f7d;border-radius:999px;overflow:hidden}" +
+      ".calc-switch{display:none!important;margin:2px 0 12px;border:2px solid #0b7f7d;border-radius:999px;overflow:hidden}" +
       ".calc-switch button{flex:1;border:0;border-radius:0;background:#fff;color:#0b7f7d;font-weight:800;padding:9px 6px;font-size:.92rem;cursor:pointer;min-height:40px;box-shadow:none}" +
       ".calc-switch button.on{background:#0b7f7d;color:#fff}" +
       "body.calc-mode .teacher-nav button.active{background:#075f5d}" +
@@ -82,7 +82,7 @@
   }
 
   /* ===== Construction de la page ===== */
-  var nav, bProg, bReg, bEcou, content, wantPath = null, pBack = false, regEl = null, embedClass = null;
+  var nav, bProg, bReg, bEcou, content, wantPath = null, wantView = null, pBack = false, regEl = null, embedClass = null;
   function build() {
     nav = $("nav.teacher-nav"); content = $(".teacher-content"); if (!nav || !content) return false;
     bProg = $('[data-tab="pedagogie"]', nav); bReg = $('[data-tab="reglages"]', nav); bEcou = $('[data-tab="ecouter"]', nav);
@@ -96,7 +96,13 @@
     var prog = el("section", "panel feature-card calc-card hidden"); prog.setAttribute("data-section", "calc-progression"); prog.id = "calcProgress";
     var reg = el("section", "panel feature-card calc-card hidden"); reg.setAttribute("data-section", "calc-reglages"); reg.id = "calcSettings";
     content.appendChild(prog); content.appendChild(reg); regEl = reg;
-    [bProg, bReg].forEach(function (b) { b.addEventListener("click", function () { if (mode === "calcul") render(b.dataset.tab); }); });
+    [bProg, bReg].forEach(function (b) { b.addEventListener("click", function () {
+      if (mode !== "calcul") return;
+      /* une seule page Pédagogie (10/12/2026, demandé par Gabriel) : sans demande précise (tuile « Maths »), le menu ramène à l'accueil commun */
+      if (b === bReg && !wantView && !wantPath) { backHome(); return; }
+      render(b.dataset.tab);
+    }); });
+    mathDoors();
     var adminPanel = $("#adminPanel");
     if (role === "admin" && adminPanel) {
       var access = el("details", "admin-fold"), holder = el("div");
@@ -113,8 +119,27 @@
     var h = el("div", "section-head"), i = el("div", "section-icon", icon), d = el("div"); d.appendChild(el("h2", "", title)); if (sub) d.appendChild(el("p", "muted", sub)); h.appendChild(i); h.appendChild(d); return h;
   }
 
+  /* Une seule page Pédagogie (10/12/2026) : le bloc « ➕ Maths » de l'accueil (#pedaMath d'enseignants.html) ouvre les vues du Calcul ; « ← Pédagogie » y ramène */
+  function mathDoors() {
+    var box = $("#pedaMath"); if (!box) return;
+    var doors = $(".peda-doors", box), more = $(".peda-more", box); if (!doors || !more) return;
+    clear(doors); clear(more);
+    function open(view) { wantView = view; if (mode !== "calcul") setMode("calcul", false, true); bReg.click(); }
+    [["contenu", "📚", "Modifier le contenu des exercices", "Les nombres à reconnaître et les calculs de chaque étape, à modifier case par case."],
+     ["prog", "🔢", "Ordonner la progression", "Les étapes proposées en CP, en GS et en CE1."]].forEach(function (d) {
+      var b = el("button", "peda-door"), i = el("span", "pd-ico", d[1]); b.type = "button"; i.setAttribute("aria-hidden", "true");
+      b.appendChild(i); b.appendChild(el("strong", "", d[2])); b.appendChild(el("small", "", d[3])); b.addEventListener("click", function () { open(d[0]); }); doors.appendChild(b);
+    });
+    var c = el("button", "secondary", "🎯 Critères de réussite"); c.type = "button"; c.addEventListener("click", function () { open("crit"); }); more.appendChild(c);
+    box.hidden = false;
+  }
+  function backHome() {
+    wantView = null; if (mode === "calcul") setMode("lecture", false, true);
+    bReg.click(); var h = document.getElementById("pedaHomeBtn"); if (h) h.click();
+  }
+
   /* ===== Bascule Lecture / Calcul ===== */
-  function setMode(m, quiet) {
+  function setMode(m, quiet, still) {
     if (m === mode && !quiet) return;
     var active = $("nav.teacher-nav button.active"), cur = active ? active.dataset.tab : null, banner = $("header .zoo-hero");
     mode = m; try { localStorage.setItem("zoo_matiere", m); } catch (e) {}
@@ -125,10 +150,12 @@
       /* Lecture + Calcul réunis (lot 7 du 07/12/2026) : « Ma classe » reste l'écran commun (pedagogie.js) ; la bascule ne change que « Pédagogie » */
       bReg.dataset.tab = "calc-reglages"; if (bEcou) bEcou.classList.add("hidden");
       skin(true, banner);
+      if (still) return;
       if (cur === "pedagogie" || cur === "ecouter") bProg.click(); else if (cur === "reglages") bReg.click();
     } else {
       bProg.dataset.tab = "pedagogie"; bReg.dataset.tab = "reglages"; if (bEcou) bEcou.classList.remove("hidden");
       skin(false, banner);
+      if (still) return;
       if (cur === "calc-progression") bProg.click(); else if (cur === "calc-reglages") bReg.click();
     }
   }
@@ -137,10 +164,11 @@
     var fn = $(".teacher-footnote");
     if (fn) { if (fn.getAttribute("data-lec") === null) fn.setAttribute("data-lec", fn.textContent); fn.textContent = on ? "☁️ Les progrès de vos élèves en calcul sont sauvegardés en ligne automatiquement : vous les retrouvez dans l’onglet « Progression »." : fn.getAttribute("data-lec"); }
     if (origTitle === null) origTitle = document.title;
-    document.title = on ? "Espace enseignant · Zoo de Calcul (test)" : origTitle;
+    document.title = origTitle; /* un seul nom pour les deux matières (10/12/2026) */
   }
   /* Bandeau du haut : « Zoo de Calcul » avec les animaux de la 1re, de la 2e moitié et de la dernière étape */
   function skin(on, banner) {
+    return; /* bandeau commun « Zoo des Savoirs » (10/12/2026, demandé par Gabriel) : plus de changement de nom selon la matière */
     if (!banner) return;
     var k = $(".zoo-kicker", banner), h = $(".brand h1 span", banner), t = $(".zoo-hero-tag", banner), m = [$(".zoo-bee", banner), $(".zoo-llama", banner), $(".zoo-owl", banner)];
     if (!orig.k) orig = { k: k && k.textContent, h: h && h.textContent, t: t && t.textContent, m: m.map(function (x) { return x && x.textContent; }) };
@@ -750,7 +778,7 @@
     /* critères de réussite : n° 4 de « Contenu des exercices », comme en Lecture (demandé par Gabriel le 08/12/2026 ; avant : une vue à part) */
     var bSucc = el("button", "secondary", "🎯 Critères de réussite"); bSucc.type = "button"; bSucc.addEventListener("click", function () { go("contenu"); setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }); more.appendChild(bSucc);
     var back = el("div", "peda-back cv-back"), bBack = el("button", "secondary", pBack || wantPath ? "← Retour au pilotage de la classe" : "← Pédagogie"), where = el("strong", "", ""); bBack.type = "button"; back.appendChild(bBack); back.appendChild(where);
-    bBack.addEventListener("click", function () { if (pBack) { pBack = false; bProg.click(); window.scrollTo(0, 0); } else go("home"); });
+    bBack.addEventListener("click", function () { if (pBack) { pBack = false; bProg.click(); window.scrollTo(0, 0); } else if (box.classList.contains("cv-embed")) go("home"); else backHome(); });
     box.appendChild(back); box.appendChild(home);
     var go = function (view) { if (view !== "parcours") pBack = false; bBack.textContent = pBack ? "← Retour au pilotage de la classe" : "← Pédagogie"; box.setAttribute("data-cv", view); where.textContent = VIEWS[view] || ""; window.scrollTo(0, 0); };
     box.setAttribute("data-cv", "home");
@@ -1101,6 +1129,7 @@
       };
       /* demandé depuis Ma classe (« Pilotage du parcours MATH ») : ouvrir tout de suite le parcours de la classe */
       if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = null; wantPath = null; go("parcours"); }
+      else if (wantView) { var wv = wantView; wantView = null; go(wv === "crit" ? "contenu" : wv); if (wv === "crit") setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
       function collect() {
         var levels = {}; Object.keys(orders).forEach(function (a) { levels[a] = orders[a].filter(function (id) { return boxes[a][id]; }); if (levels[a].length) levels[a] = levels[a].concat(E.marks(a)); });
         return { questions: +q.value, pass: +p.value, voice: v.checked, levels: levels };
@@ -1248,7 +1277,7 @@
       if (document.getElementById("calc-teacher-css") || !E || !C.url) return;
       role = a && a.role === "admin" ? "admin" : "teacher"; css();
       if (!build()) return;
-      var want = "lecture"; try { want = localStorage.getItem("zoo_matiere") === "calcul" ? "calcul" : "lecture"; } catch (e) {}
+      var want = "lecture"; /* plus de matière mémorisée : la page Pédagogie montre les deux (10/12/2026) */
       mode = "lecture"; window.CalcTeacher.sw.l.classList.add("on"); if (want === "calcul") setMode("calcul");
       if (role === "admin") checkRequests();
       /* Ma classe commune déjà affichée avant le chargement de ce module : on la redessine avec le Calcul */

@@ -652,6 +652,7 @@ body.tab-classe .calc-switch{display:none}
 .peda-door{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px;border-radius:18px;border:2px solid #d9cff8;background:#fff;color:#1b2433;text-align:left;cursor:pointer;min-height:150px}
 .peda-door:hover,.peda-door:focus-visible{border-color:#5b3fd0;box-shadow:0 0 0 4px #5b3fd022}
 .peda-door .pd-ico{font-size:2rem;line-height:1}.peda-door strong{font:700 1.25rem Fredoka,Figtree,sans-serif}.peda-door small{font-size:.92rem;font-weight:500;color:#5d6778}
+.peda-subj{margin:6px 0 10px;font:700 1.15rem Fredoka,Figtree,sans-serif}.peda-math{margin-top:18px;padding:14px 16px 10px;border-radius:18px;background:#eaf7f2;border:1.5px solid #b9e3d3}
 .peda-more{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
 .peda-back{display:flex;align-items:center;gap:12px;margin:0 0 10px}.peda-back strong{font:700 1.2rem Fredoka,Figtree,sans-serif}
 body[data-peda="home"] #pedaBack,body[data-peda="home"] #progressionPicker,body[data-peda="home"] #readingActivities,body[data-peda="home"] #readingScope{display:none!important}
@@ -803,7 +804,7 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
 </style></head><body><main><header class="hero">    <div class="zoo-hero">
       <div class="zoo-hero-copy">
         <span class="zoo-kicker">✦ LE GRAND JEU DE LA LECTURE ✦</span>
-        <div class="brand"><h1>Zoo de <span>Lecture</span></h1><span class="sub">Apprendre en s’amusant</span></div>
+        <div class="brand"><h1>Zoo des <span>Savoirs</span></h1><span class="sub">Apprendre en s’amusant</span></div>
         <span class="zoo-hero-tag">⭐ Lis · 🏆 Progresse · 🎮 Joue !</span>
       </div>
       <div class="zoo-hero-art" aria-hidden="true"><span class="zoo-star zoo-star-one">✦</span><span class="zoo-mascot zoo-bee">🐝</span><span class="zoo-mascot zoo-llama">🦙</span><span class="zoo-mascot zoo-owl">🦉</span><span class="zoo-star zoo-star-two">✧</span><span class="zoo-pad">✚ <span>● ●</span></span></div>
@@ -864,12 +865,15 @@ body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
  <section class="panel feature-card progress-card" id="listenSettings" data-section="ecouter"><h2>À écouter</h2><p class="muted">Lectures enregistrées par les élèves pour leur médaille 🏅. Le son reste sur la tablette où l’élève a lu (son numéro 📱 est indiqué) : sur cette tablette, élève connecté, touchez « 🎧 Mon maître(sse) écoute » sur sa mission, tapez votre mot de passe, puis écoutez et notez.</p><div id="recordingsList"></div><h3>Lectures validées récemment</h3><div id="validatedRecordings"></div></section>
 <div id="pedaBack" class="peda-back" data-section="reglages"><button type="button" class="secondary" id="pedaHomeBtn">← Pédagogie</button><strong id="pedaWhere"></strong></div>
 <section id="pedaHome" class="peda-home" data-section="reglages">
- <h2>🎓 Pédagogie <small>Lecture · tout s’enregistre automatiquement</small></h2>
+ <h2>🎓 Pédagogie <small>tout s’enregistre automatiquement</small></h2>
+ <h3 class="peda-subj">📖 Français</h3>
  <div class="peda-doors">
   <button type="button" class="peda-door" id="doorContenu"><span class="pd-ico" aria-hidden="true">📚</span><strong>Modifier le contenu des exercices</strong><small>Ce que l’élève entend, écrit, lit et comprend pour chaque son, les critères de réussite et les autres activités.</small></button>
   <button type="button" class="peda-door" data-sub-btn="sons"><span class="pd-ico" aria-hidden="true">🔤</span><strong>Ordonner la progression</strong><small>L’ordre des sons, l’ordre des imagiers.</small></button>
  </div>
  <div class="peda-more"><button type="button" class="secondary" id="doorCrit">🎯 Critères de réussite</button><button type="button" class="secondary" data-sub-btn="eval">🏅 Médailles</button></div>
+ <!-- Une seule page pour les deux matières (10/12/2026, demandé par Gabriel) : bloc rempli par calcul/enseignant.js (mathDoors) pour les comptes qui ont le Zoo de Calcul -->
+ <div id="pedaMath" class="peda-math" hidden><h3 class="peda-subj">➕ Maths</h3><div class="peda-doors"></div><div class="peda-more"></div></div>
 </section>
 <div class="prog-tabs" id="contenuTabs" data-section="reglages" role="group" aria-label="Activités à modifier"><button type="button" class="path-chip" data-sub-btn="son">🔤 Les sons du CP</button><button type="button" class="path-chip" data-sub-btn="comprehension">🧩 Images de « Je comprends »</button><button type="button" class="path-chip" data-sub-btn="gslettres">🔠 Lettres de GS</button><button type="button" class="path-chip" data-sub-btn="tiles">🎹 Tuiles de son</button><button type="button" class="path-chip" data-sub-btn="decroches">🖼️ Corpus de mots</button><button type="button" class="path-chip" data-sub-btn="infer">🧠 J’infère</button><button type="button" class="path-chip" data-sub-btn="xact">🎯 Évaluation de janvier</button></div>
 <details id="progressionPicker" class="pedagogy-picker exercise-picker" data-section="reglages"><summary>Progression et réussite</summary><div class="sub-picker set-pick" data-section="reglages" role="group" aria-label="Progression et réussite"><button type="button" data-sub-btn="obj"><span class="sp-ico">🎯</span><strong>Critère de réussite Fluence</strong><small>Vitesse à atteindre, passage au son suivant</small></button><button type="button" data-sub-btn="sons"><span class="sp-ico">🔤</span><strong>Progression des phonèmes</strong><small>L’ordre de la progression</small></button><button type="button" data-sub-btn="eval"><span class="sp-ico">🏅</span><strong>Explication des médailles</strong><small>Lecture enregistrée par l’élève</small></button></div></details>
@@ -3375,5 +3379,5 @@ refresh();
 <script src="share.js" defer></script>
 <script src="install.js?v=1" defer></script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=46" defer></script>
+<script src="labo-switch.js?v=47" defer></script>
 </body></html>
