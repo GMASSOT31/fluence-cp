@@ -104,10 +104,10 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   await login(t.page); await wait(1500); s = await state(t.page);
   ok("animations réduites : accès direct, film non téléchargé", !s.box && s.space && reqs.length === 0);
   await t.ctx.close();
-  // 5. introduction désactivée (interrupteur général fermé, pas d’essai)
+  // 5. activée pour tous : un compte sans réglage d’essai voit l’introduction
   t = await open(browser, "?out=1&teacher=1", { store: "{}" }); reqs = films(t.page);
   await login(t.page); await wait(1500); s = await state(t.page);
-  ok("introduction désactivée : accès direct, film non téléchargé", !s.box && s.space && reqs.length === 0);
+  ok("activée pour tous : sans essai, le film est demandé et le voile affiché", !!s.box && reqs.length > 0);
   await t.ctx.close();
   // 6. vidéo indisponible
   t = await open(browser, "?out=1&teacher=1", { routes: p => p.route(/intro\/.*\.mp4/, r => r.abort()) });
@@ -159,7 +159,7 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   // 13. pages élèves : le lecteur n’y est pas
   const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..");
   ok("pages élèves : aucun lecteur d’introduction", ["eleve.html", "zoo-connecte.html", "labo-calcul.html", "index.html"].every(f => fs.readFileSync(path.join(root, f), "utf8").indexOf("intro-cinematique") < 0));
-  ok("interrupteur général fermé dans le code", /var GLOBAL_ON=false;/.test(fs.readFileSync(path.join(root, "intro-cinematique.js"), "utf8")));
+  ok("interrupteur général ouvert dans le code (activée pour tous)", /var GLOBAL_ON=true;/.test(fs.readFileSync(path.join(root, "intro-cinematique.js"), "utf8")));
 
   await browser.close();
   console.log(fails ? "\n" + fails + " échec(s)." : "\nTout est bon.");

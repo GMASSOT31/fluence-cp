@@ -14,7 +14,7 @@
 "use strict";
 /* Interrupteur général. false = personne ne voit l’introduction à la connexion, sauf l’administrateur
    qui a coché « essai sur cet appareil ». À passer à true après l’accord de Gabriel. */
-var GLOBAL_ON=false;
+var GLOBAL_ON=true;
 var VERSION="4";          /* version des fichiers (cache) */
 var SEEN="v2";            /* version du film : la changer la fait revoir une fois à chacun */
 var SRC="intro/intro-v2.mp4?v="+VERSION;
@@ -183,7 +183,7 @@ function mount(box,ctx){
   var r2=el("div","actions");r2.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
   r2.appendChild(btn("↺ Remettre à zéro mon historique",function(){reset(email);say("Historique effacé : votre prochaine connexion sur cet appareil sera une « première connexion ».")}));
   a.appendChild(r2);
-  a.appendChild(check("Essai : jouer l’introduction à mes connexions sur cet appareil",!!load().trial,function(v){setTrial(v);say(v?"Essai activé sur cet appareil. Déconnectez-vous puis reconnectez-vous pour le voir.":"Essai arrêté.")}));
+  if(!GLOBAL_ON)a.appendChild(check("Essai : jouer l’introduction à mes connexions sur cet appareil",!!load().trial,function(v){setTrial(v);say(v?"Essai activé sur cet appareil. Déconnectez-vous puis reconnectez-vous pour le voir.":"Essai arrêté.")}));
   a.appendChild(el("p","muted",GLOBAL_ON?"Pour tous les enseignants : activée.":"Pour tous les enseignants : pas encore activée (elle attend votre accord). Les autres enseignants ne voient ni l’introduction ni cette rubrique."));
   box.appendChild(a);
  }
