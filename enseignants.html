@@ -224,7 +224,7 @@ body.teacher-mode .teacher-header .teacher-nav button.active{background:#222222;
 .pb-note{margin-top:8px;font-size:.88rem}
 .pb-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .pb-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:14px;background:#f2f5fb;border:1px solid #dfe5f0}
-.pb-tile b{font-size:1.35rem;font-family:Fredoka,Figtree,sans-serif}.pb-tile small{color:#706A60;line-height:1.25}.pb-ico{font-size:1.2rem}
+.pb-tile b{font-size:1.35rem;font-family:Fredoka,Figtree,sans-serif}.pb-tile b{font-size:.98rem}.pb-tile small{font-size:.8rem;color:#706A60;line-height:1.25}.pb-ico{font-size:1.2rem}
 .pb-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .pb-filter{padding:8px 13px;border-radius:999px;background:#eef0f5;color:#33405a;font-weight:700;border:0}
 .pb-filter.active{background:#222222;color:#fff}
@@ -291,6 +291,24 @@ body.teacher-mode .teacher-header .teacher-nav button.active{background:#222222;
 .pb-chip.on{background:#2563eb;border-color:#2563eb;color:#fff}.pb-chip.cur{box-shadow:inset 0 0 0 2px #f5b82e}.pb-chip.on.cur{box-shadow:inset 0 0 0 2px #fde68a}
 .pb-as-swap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.pb-as-swap button{padding:5px 10px}
 .pb-as-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pb-as-msg{margin:6px 0 0;color:#b42318;font-weight:600;min-height:0}.pb-as-del{margin-left:auto}.pb-as-list{margin:4px 0 12px;padding:0 0 0 22px;display:grid;gap:6px}.pb-as-list li{padding-left:2px}.pb-as-list li>span{display:inline-block;margin-right:10px;font-weight:600}.pb-as-list .pb-as-del{margin:0;padding:3px 10px;min-height:32px;font-size:.85rem}
+.pb-assign{background:#fff;border:1px solid #e3d6a8;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.pb-as-head{display:flex;align-items:center;gap:8px}.pb-as-head h4{flex:1;margin:0}.pb-as-x{padding:2px 10px;min-height:32px}
+.pb-as-sub{margin:0 0 8px;font-size:.88rem}.pb-slots{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pb-slot{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid #d9dfeb;background:#f8fafc}
+.pb-slot.free{border-style:dashed;color:#7a8499;background:transparent}.pb-slot.todo{background:#fff8e1;border-color:#f1d47a}.pb-slot.going{background:#eaf2ff;border-color:#9ec0fb}.pb-slot.done{background:#eaf7ef;border-color:#a8d8b9}
+.pb-slot-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#2563eb;color:#fff;font-weight:800}.pb-slot.free .pb-slot-n{background:#e5e9f2;color:#7a8499}.pb-slot.done .pb-slot-n{background:#1d7a4a}.pb-slot.todo .pb-slot-n{background:#c98a00}
+.pb-slot-tx{flex:1;min-width:0;display:grid;gap:1px}.pb-slot-tx small{color:#5b6475}.pb-slot .pb-as-del{margin:0;padding:3px 10px;min-height:32px;font-size:.85rem}
+.pb-as-full{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:#fff1f0;border:1px solid #f3b9b3;font-weight:600}
+.pb-as-hr{border:0;border-top:1px solid #eadfb8;margin:14px 0 10px}.pb-as-h5{margin:0 0 8px;font-size:1.02rem}
+.pb-as-tip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#f3f0ff;border:1px solid #cfc4fb}
+.pb-as-step{margin:12px 0 6px;font-weight:800;color:#2b3a67}.pb-tgrp{margin-bottom:8px}.pb-tgrp-t{margin:0 0 5px;font-size:.88rem;font-weight:700;color:#5b6475}
+.pb-tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pb-tile{position:relative;display:grid;gap:2px;text-align:left;justify-items:start;padding:9px 11px;border-radius:12px;background:#fff;color:var(--ink);border:2px solid #d9dfeb;min-height:76px}
+.pb-tile b{font-size:.98rem}.pb-tile small{font-size:.8rem;color:#5b6475;font-weight:500;line-height:1.2}.pb-tile-i{font-size:1.4rem;line-height:1}.pb-tile.on{border-color:#2563eb;background:#eaf2ff;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+.pb-tile-in{position:absolute;top:6px;right:8px;font-style:normal;font-size:.7rem;font-weight:700;color:#7a5a00;background:#fde9a8;border-radius:999px;padding:1px 7px}
+.pb-as-help{margin:6px 0 0;padding:7px 10px;border-radius:10px;background:#f1f5fb;font-size:.9rem}.pb-as-what{margin-top:2px}
+.pb-as-sum{margin:12px 0 0;padding:9px 12px;border-radius:10px;background:#eaf7ef;border:1px solid #a8d8b9;font-weight:700}.pb-as-sum.warn{background:#fff8e1;border-color:#f1d47a}
+.pb-as-acts button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:600px){.pb-assign{margin-left:0}}.pb-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .pb-empty{padding:18px;border-radius:14px;background:#f2f5fb;text-align:center}
 .pb-tags{display:flex;flex-wrap:wrap;gap:5px 6px;margin-top:5px}.pb-tag{display:inline-block;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:700;background:#f2f5fb;color:#33405a;border:1px solid #dfe5f0}
@@ -506,7 +524,7 @@ body.teacher-mode .teacher-header .teacher-nav button:is([data-role="admin"],[da
 @media(max-width:600px){
  .pb-scope .pb-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .pb-scope .pb-tile{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 5px}
- .pb-scope .pb-tile small{grid-column:1/-1;font-size:.75rem}
+ .pb-scope .pb-tile b{font-size:.98rem}.pb-tile small{font-size:.8rem;grid-column:1/-1;font-size:.75rem}
  .pb-scope .pb-tile b{font-size:1.05rem}
 }
 
@@ -1082,7 +1100,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=6"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=81"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=6"></script><script src="exo-data.js?v=16"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=84"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
