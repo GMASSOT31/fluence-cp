@@ -23,16 +23,18 @@ def cles(t, pts):
     return vs[-1]
 
 # ---------- le lion ----------
-def charger():
-    cap = cv2.VideoCapture(os.path.join(ICI, "sources", "lion.mp4")); fps = cap.get(cv2.CAP_PROP_FPS); im = []
+VIDEOS = {}
+def charger(nom):
+    if nom in VIDEOS: return VIDEOS[nom]
+    cap = cv2.VideoCapture(os.path.join(ICI, "sources", nom)); fps = cap.get(cv2.CAP_PROP_FPS); im = []
     while True:
         ok, f = cap.read()
         if not ok: break
         im.append(f if f.shape[1] == W else cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA))
-    return im, fps
-SRC, SFPS = charger()                                   # 144 images, 24 par seconde, 1280 x 720
-def source(tv):
-    """Image de la vidéo au temps tv (mélange des deux images voisines)."""
+    VIDEOS[nom] = (im, fps); return im, fps
+def source(tv, nom="lion.mp4"):
+    """Image de la vidéo au temps tv (mélange des deux images voisines) ; 144 images, 24 par seconde, 1280 x 720."""
+    SRC, SFPS = charger(nom)
     x = min(max(tv * SFPS, 0), len(SRC) - 1.001); i = int(x); k = x - i
     return (SRC[i].astype(np.float32) * (1 - k) + SRC[i + 1].astype(np.float32) * k) / 255.0
 def recale(pts):
@@ -43,7 +45,7 @@ def lion(t, P):
     """Image du lion (float, BGR, W x H) au temps t, selon les courbes P."""
     z = P["zoom"](t); cx, cy = P["centre"](t)
     M = np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]])
-    return cv2.warpAffine(source(P["temps"](t)), M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), (z, cx, cy)
+    return cv2.warpAffine(source(P["temps"](t), P.get("source", "lion.mp4")), M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), (z, cx, cy)
 
 OR = np.array([0.40, 0.76, 1.0], np.float32)       # doré (BGR)
 UU, VV = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
@@ -159,7 +161,21 @@ def film_court():
         titre=lambda t: float(ss(0.28, 0.72, t)),
         reflet=lambda t: (150 + (t - 0.7) / 0.6 * (W - 100)) if 0.7 < t < 1.3 else None,
         fondu=lambda t: 1.0)
-FILMS = {"long": film_long, "court": film_court}
+def film_v2():
+    """V2 à l'essai (10/12/2026) : caméra fixe, aucun zoom, vidéo jouée à vitesse réelle (gueule grande ouverte à 2,03 s)."""
+    return dict(duree=5.0, source="lion-v2.mp4",
+        temps=lambda t: 0.3 + t,
+        zoom=lambda t: 1.0,
+        centre=lambda t: (W / 2, H / 2),
+        lumiere=lambda t: cles(t, [(0, 0), (0.15, 0.0), (0.9, 0.7), (1.6, 0.9), (3.0, 0.86), (3.9, 0.42), (5, 0.36)]),
+        contour=lambda t: cles(t, [(0, 0), (0.6, 0.4), (1.6, 0.15), (3.0, 0.12), (3.9, 0.07), (5, 0.06)]),
+        balayage=lambda t: None,
+        bas=lambda t: 0.94 * ss(3.1, 3.8, t),
+        poussiere=lambda t: 0.6 * ss(0.1, 0.8, t),
+        titre=lambda t: float(ss(3.25, 3.85, t)),
+        reflet=lambda t: (150 + (t - 3.9) / 0.8 * (W - 100)) if 3.9 < t < 4.7 else None,
+        fondu=lambda t: 1.0)
+FILMS = {"long": film_long, "court": film_court, "v2": film_v2}
 
 def image(t, P, grain=True):
     L, cam = lion(t, P); I = eclairer(L, t, P)

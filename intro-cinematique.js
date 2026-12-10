@@ -13,10 +13,11 @@
 /* Interrupteur général. false = personne ne voit l’introduction à la connexion, sauf l’administrateur
    qui a coché « essai sur cet appareil ». À passer à true après la validation artistique de Gabriel. */
 var GLOBAL_ON=false;
-var VERSION="2";
+var VERSION="3";
 var DIR="intro/";
 var FILMS={long:{mp4:"intro-longue.mp4",webm:"intro-longue.webm",max:9000,poster:2400},
-           short:{mp4:"intro-courte.mp4",webm:"intro-courte.webm",max:4000,poster:1300}};
+           short:{mp4:"intro-courte.mp4",webm:"intro-courte.webm",max:4000,poster:1300},
+           v2:{mp4:"intro-v2.mp4",max:8000,poster:2400}};   /* v2 : essai de l’admin seulement, jamais joué à la connexion */
 var POSTER=DIR+"affiche.webp?v="+VERSION;
 var KEY="zoo_intro";
 var START_MS=1600;   /* le film doit avoir démarré avant ce délai, sinon image de secours */
@@ -68,8 +69,8 @@ function makeVideo(kind){
  v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.playsInline=true;
  v.preload="auto";v.controls=false;v.disablePictureInPicture=true;v.setAttribute("aria-hidden","true");
  var a=document.createElement("source");a.src=DIR+f.mp4+"?v="+VERSION;a.type="video/mp4";
- var b=document.createElement("source");b.src=DIR+f.webm+"?v="+VERSION;b.type="video/webm";
- v.appendChild(a);v.appendChild(b);
+ v.appendChild(a);
+ if(f.webm){var b=document.createElement("source");b.src=DIR+f.webm+"?v="+VERSION;b.type="video/webm";v.appendChild(b)}
  return v;
 }
 function overlay(){
@@ -108,7 +109,7 @@ function start(kind,o){
  var box=overlay(),v=o.video||makeVideo(kind);
  S={box:box,video:v,kind:kind,t:[],done:o.done,result:"film",cover:false};
  var s=S;
- if(kind==="long"){var sk=document.createElement("button");sk.type="button";sk.className="zi-skip";sk.textContent="Passer ›";sk.setAttribute("aria-label","Passer l’introduction");sk.onclick=function(){s.result="passe";finish(true)};box.appendChild(sk);later(function(){sk.className="zi-skip zi-on"},700)}
+ if(kind!=="short"){var sk=document.createElement("button");sk.type="button";sk.className="zi-skip";sk.textContent="Passer ›";sk.setAttribute("aria-label","Passer l’introduction");sk.onclick=function(){s.result="passe";finish(true)};box.appendChild(sk);later(function(){sk.className="zi-skip zi-on"},700)}
  box.onkeydown=null;
  if(o.fallback){s.video=null;fallback();return}
  if(!v.parentNode)box.insertBefore(v,box.firstChild);
@@ -129,7 +130,7 @@ function start(kind,o){
  later(function(){finish()},FILMS[kind].max);   /* garde-fou : jamais plus long que prévu */
 }
 /* Écoute Échap pour « Passer » */
-document.addEventListener("keydown",function(e){if(S&&!S.cover&&S.kind==="long"&&(e.key==="Escape"||e.keyCode===27)){S.result="passe";finish(true)}});
+document.addEventListener("keydown",function(e){if(S&&!S.cover&&S.kind!=="short"&&(e.key==="Escape"||e.keyCode===27)){S.result="passe";finish(true)}});
 
 /* ---------- déroulé de la connexion ---------- */
 /* Dans le geste de connexion (clic ou Entrée) : on choisit la version et on réveille la vidéo
@@ -184,6 +185,7 @@ function mount(box,ctx){
   var r2=el("div","actions");r2.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
   r2.appendChild(btn("▶ Version longue",function(){show("long",{sound:snd})}));
   r2.appendChild(btn("▶ Version courte",function(){show("short",{sound:snd})}));
+  r2.appendChild(btn("▶ V2 à l’essai",function(){show("v2",{sound:snd})}));
   r2.appendChild(btn("🖼️ Image de secours",function(){show("long",{fallback:true})}));
   r2.appendChild(btn("↺ Remettre à zéro mon historique",function(){reset(email);say("Historique effacé : votre prochaine connexion sur cet appareil sera une « première connexion ».")}));
   a.appendChild(r2);
@@ -195,7 +197,7 @@ function mount(box,ctx){
  return true;
 }
 /* Lecture à la demande (réglages, essais) : ne touche pas à l’historique */
-function play(kind,o){if(S)return;start(kind==="short"?"short":"long",o||{})}
+function play(kind,o){if(S)return;start(FILMS[kind]?kind:"long",o||{})}
 
 window.ZooIntro={arm:arm,cover:cover,go:go,cancel:cancel,play:play,decide:decide,prefs:prefs,setPrefs:setPrefs,reset:reset,setTrial:setTrial,mount:mount,active:active,playing:function(){return !!S},GLOBAL_ON:GLOBAL_ON};
 })();

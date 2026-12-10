@@ -126,6 +126,15 @@ def long():
     place(mix, choc(), 2.62, 0.75)
     signature(mix, 4.05)                                                            # scène 4 : la révélation
     return finir(mix)
+def v2():
+    """V2 à l'essai : 5 s ; le plus fort du rugissement (1,33 s après son début) tombe sur la gueule grande ouverte (2,03 s)."""
+    mix = np.zeros((2, int(5.0 * SR)))
+    g = grondement(3.4); place(mix, g * env(len(g), 1.0, 1.4, 1.6), 0.0, 0.2)
+    place(mix, montee(1.2), 0.0, 0.4)
+    r = rugissement(); place(mix, r, 0.70, 1.0, -0.05)
+    place(mix, choc(), 1.95, 0.6)
+    signature(mix, 3.0)
+    return finir(mix)
 def court():
     mix = np.zeros((2, int(1.5 * SR)))
     r = rugissement(); r = r[int(0.55 * SR):int(1.45 * SR)]; place(mix, r * env(len(r), 0.05, 0.5), 0.0, 0.5)

@@ -1,0 +1,10 @@
+{
+ "prompt": "Locked-off static camera on a tripod, no zoom, no push-in, no camera movement at all. Photorealistic frontal close-up portrait of an adult male lion on a pure black background with warm golden rim light on the mane; framing, lighting and background stay exactly as in the first frame for the whole shot. The lion's shoulders, chest and neck base stay perfectly still and anchored in place. One single roar: the lion takes a short breath in, then opens its mouth mainly by dropping its lower jaw, while the head tilts back only slightly, pivoting at the neck; the eyes and the top of the skull stay at the same height in frame. Lips curl naturally, fangs stay solid and sharp. Then the jaw closes smoothly and the head settles gently back to the exact starting pose, calm, looking into the lens. Natural living-animal motion with real weight, subtle muscle movement, very subtle mane movement. A little fine golden dust drifts in the air.",
+ "negative_prompt": "camera movement, zoom, push-in, dolly, pan, shake, whole head sliding upward, head translating vertically, body moving up, bouncing, bobbing, second roar, warping eyes, morphing face, deformed teeth, melting fangs, text, letters, logo, watermark, cartoon, CGI look, bright background, smoke clouds",
+ "image": "https://api.replicate.com/v1/files/MGIzNjJlNTMtNTkyNy00MWVlLTk3NDItYmUyYjcwN2Y3MDFh.jpg",
+ "last_frame": "https://api.replicate.com/v1/files/MGIzNjJlNTMtNTkyNy00MWVlLTk3NDItYmUyYjcwN2Y3MDFh.jpg",
+ "duration": 6,
+ "resolution": "1080p",
+ "aspect_ratio": "16:9",
+ "generate_audio": false
+}

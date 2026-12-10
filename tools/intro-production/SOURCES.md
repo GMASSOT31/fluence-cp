@@ -30,6 +30,19 @@ Puis augmenter `VERSION` dans `intro-cinematique.js` et `?v=` dans `enseignants.
 - Son : `long()` et `court()` de `son.py` (le rugissement part à 2,3 s, la signature à 4,05 s).
 - Le titre doit rester dans les 70 % du milieu de l’image : sur un téléphone tenu droit, les bords sont coupés.
 
+## V2 à l’essai (10/12/2026, admin seulement, jamais jouée à la connexion)
+
+Demande de Gabriel : dans la version en ligne, vers 2,5 s le museau et les yeux montent ensemble, vers 4 s la tête
+redescend d’un bloc. Un seul essai de plus (0,60 $ ; total 1,55 $) : même modèle `google/veo-3.1-fast`, 6 s, 1080p, sans son,
+avec la première image du lion (`sources/lion-v2-depart.jpg`) comme image de départ **et** d’arrivée ; demande et réglages
+exacts dans `sources/lion-v2-reglages.json` ; résultat `sources/lion-v2.mp4`.
+
+- `film_v2()` de `montage.py` : caméra fixe, aucun zoom, vidéo à vitesse réelle, 5 s, titre posé à 3,85 s.
+- `v2()` de `son.py` : le plus fort du rugissement tombe sur la gueule grande ouverte (2,03 s).
+- Fabrication : `python3 -I montage.py v2 v2.mkv`, son par `son.v2()`, encodage comme dans `fabriquer.sh` (crf 27) → `intro/intro-v2.mp4`.
+- Mesure (points suivis d’image en image, en % de la hauteur) : épaules 0,9 % (9,5 % avant), retour exact à la pose de départ,
+  mais les yeux montent encore de 30 % au plus fort (28 % avant) : la tête bascule trop en arrière. `comparaison-v1-v2.png`.
+
 ## Essais
 
 `node tools/test_intro.js` (après `python3 tools/build_test_pages.py` et le serveur local du port 8766) : 37 vérifications.
