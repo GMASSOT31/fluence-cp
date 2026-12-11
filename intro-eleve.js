@@ -50,11 +50,13 @@
         document.removeEventListener("click", outside, true);
         document.removeEventListener("visibilitychange", visibility);
         window.removeEventListener("pagehide", close);
-        video.pause();
-        video.removeAttribute("src");
-        if (box.parentNode) box.parentNode.removeChild(box);
-        video.load();
+        /* Rendre les commandes au Zoo avant le nettoyage vidéo : un lecteur
+           en erreur sur iPad ne doit jamais laisser tout l'écran inerte. */
         blocked.forEach(function (node) { node.inert = false; });
+        if (box.parentNode) box.parentNode.removeChild(box);
+        try { video.pause(); } catch (_) {}
+        video.removeAttribute("src");
+        try { video.load(); } catch (_) {}
         if (manual) {
           manual.disabled = false;
           manual.textContent = failed === true ? "🎬 Réessayer l’intro" : "🎬 Voir l’intro";
