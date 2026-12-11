@@ -3,6 +3,14 @@
    (Copie volontaire d'une quinzaine de lignes pour ne pas toucher à la page de lecture ; à mutualiser plus tard.) */
 (function (root) {
   "use strict";
+  /* En plein écran sur iPad iOS 12, Je place reste utilisable sans appeler
+     la synthèse vocale native : la consigne et le retour sont déjà affichés.
+     Les autres exercices et la consigne à la demande sur l'accueil gardent la voix. */
+  function oldStandalonePlace() {
+    var n = root.navigator, body = root.document && root.document.body;
+    return !!(n && n.standalone && /iPad;[^)]*OS 12[_\.]/.test(n.userAgent || "") &&
+      body && body.getAttribute("data-path") === "place" && body.classList.contains("listen-focus"));
+  }
   function ok() { return !!(root.speechSynthesis && root.SpeechSynthesisUtterance); }
   function pickVoice() {
     var voices = root.speechSynthesis.getVoices ? root.speechSynthesis.getVoices() : [];
@@ -16,10 +24,10 @@
      (comme listenSpeak du Zoo de Lecture) ; seule la dernière demande est dite. */
   var seq = 0;
   function busy() { try { return !!(root.speechSynthesis.speaking || root.speechSynthesis.pending); } catch (e) { return false; } }
-  function stop() { seq++; try { if (ok() && busy()) root.speechSynthesis.cancel(); } catch (e) {} }
+  function stop() { seq++; try { if (!oldStandalonePlace() && ok() && busy()) root.speechSynthesis.cancel(); } catch (e) {} }
   function speak(text, onend) {
     try {
-      if (!ok()) return false;
+      if (oldStandalonePlace() || !ok()) return false;
       var mine = ++seq, u = new root.SpeechSynthesisUtterance(text);
       u.lang = "fr-FR"; u.rate = 0.8; u.pitch = 1; u.volume = 1;
       var v = pickVoice(); if (v) u.voice = v;
