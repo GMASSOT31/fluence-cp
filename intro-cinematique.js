@@ -42,8 +42,8 @@ function acc(d,email){var k=idOf(email);if(!k)return {};if(!d.acc[k]||typeof d.a
 function reduced(){try{return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}}
 function demo(){return !!window.ZOO_DEMO||/[?&]demo(=|&|$)/.test(location.search)}
 function active(){return GLOBAL_ON||!!load().trial}
-function prefs(email){var a=acc(load(),email);return {on:a.on!==false,seen:a.seen===SEEN}}
-function setPrefs(email,p){var d=load(),a=acc(d,email);if("on" in p)a.on=!!p.on;store(d)}
+function prefs(email){var a=acc(load(),email);return {on:a.on!==false,seen:a.seen===SEEN,replay:a.replay===true}}
+function setPrefs(email,p){var d=load(),a=acc(d,email);if("on" in p)a.on=!!p.on;if("replay" in p)a.replay=!!p.replay;store(d)}
 function reset(email){var d=load(),a=acc(d,email);delete a.seen;store(d)}
 function setTrial(on){var d=load();if(on)d.trial=1;else delete d.trial;store(d)}
 function mark(email){var d=load(),a=acc(d,email);a.seen=SEEN;store(d)}
@@ -51,7 +51,7 @@ function mark(email){var d=load(),a=acc(d,email);a.seen=SEEN;store(d)}
 function decide(email){
  if(!idOf(email)||demo()||!active()||reduced())return "";
  var p=prefs(email);
- return p.on&&!p.seen?"v2":"";
+ return p.on&&(!p.seen||p.replay)?"v2":"";
 }
 
 /* ---------- lecteur ---------- */
@@ -152,6 +152,7 @@ function cover(){
 }
 /* Rôle enseignant confirmé : le film part, l’espace continue de se charger dessous */
 function go(email,role){
+ if(role==="teacher"||role==="admin")autoTried=true;
  var a=armed;armed=null;
  if(!a||a.id!==idOf(email)||(role!=="teacher"&&role!=="admin")){if(a){drop(a.video);rm(a.box)}cancel();return}
  a.go=true;
@@ -184,8 +185,9 @@ function mount(box,ctx){
  var p=prefs(email),msg=el("p","muted");msg.setAttribute("role","status");
  function say(t){msg.textContent=t}
  box.appendChild(check("Activer l’introduction",p.on,function(v){setPrefs(email,{on:v})}));
+ box.appendChild(check("Jouer à chaque ouverture sur cet appareil",p.replay,function(v){setPrefs(email,{replay:v});say(v?"Si l’introduction est activée, elle se lancera à la prochaine ouverture.":"Le film reste accessible à la demande.")}));
  var row=el("div","actions");row.appendChild(btn("🎬 Revoir l’introduction",function(){say("");play({done:function(r){say(r==="rien"?"Le film n’a pas pu démarrer : l’espace s’ouvre directement.":"")}})},""));box.appendChild(row);
- box.appendChild(el("p","muted",reduced()?"Votre appareil demande de réduire les animations : l’introduction ne se lance pas à la connexion.":"Elle se joue une seule fois, à votre première connexion sur cet appareil. Le son est coupé au départ."));
+ box.appendChild(el("p","muted",reduced()?"Votre appareil demande de réduire les animations : l’introduction ne se lance pas à la connexion.":"Par défaut, le film se joue une fois. Vous pouvez le revoir à tout moment. Le son est coupé au départ."));
  if(admin){
   var a=el("div","zi-admin");a.style.cssText="margin-top:18px;padding-top:14px;border-top:1px dashed var(--line,#ccc)";
   a.appendChild(el("h3",null,"Essais de l’administrateur"));
