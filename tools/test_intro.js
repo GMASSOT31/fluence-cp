@@ -68,10 +68,12 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   await t.page.click(".teacher-nav button[data-tab='reglages']").catch(() => {});
   await wait(300); ok("espace utilisable après le film (menu cliquable)", !(await state(t.page)).box && t.errors.length === 0, t.errors.join(" ; "));
   ok("un seul film demandé", reqs.length >= 1 && reqs.every(u => /intro-v2\.mp4/.test(u)), reqs.length + " demande(s)");
-  // rechargement, changement de page et de classe : jamais de relance
+  // Une nouvelle ouverture relance le film ; pas la navigation interne
   const n0 = reqs.length;
-  await t.page.goto(BASE + "enseignants-test.html?teacher=1&pedago=1"); await wait(1500); s = await state(t.page);   // session déjà ouverte (le faux serveur déconnecte avec out=1)
-  ok("rechargement : pas d’introduction", !s.box && s.space);
+  await t.page.goto(BASE + "enseignants-test.html?teacher=1&pedago=1");
+  await t.page.getByRole("button",{name:"Passer l’introduction",exact:true}).click();
+  s = await state(t.page);
+  ok("nouvelle ouverture avec session gardée : intro et Passer", !s.box && s.space);
   for (const tab of ["pedagogie", "general", "pedagogie"]) { await t.page.click(".teacher-nav button[data-tab='" + tab + "']").catch(() => {}); await wait(250); }
   const sel = await t.page.$("select.pb-pick, .pb-head select");
   if (sel) { const vals = await sel.$$eval("option", o => o.map(x => x.value)); if (vals.length > 1) { await sel.selectOption(vals[1]); await wait(600); } }
@@ -82,8 +84,9 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   await t.page.waitForSelector(".zp-tile, #authForm:not(.hidden) #email", { timeout: 5000 });
   if (await t.page.$(".zp-tile")) await t.page.click(".zp-btn.zp-secondary");   // « Autre profil » : même adresse que la 1re connexion
   await login(t.page);
-  await wait(1800); s = await state(t.page);
-  ok("reconnexion : accès direct, film non retéléchargé", !s.box && s.space && reqs.length === n0, (reqs.length - n0) + " demande(s)");
+  await t.page.getByRole("button",{name:"Passer l’introduction",exact:true}).click();
+  s = await state(t.page);
+  ok("reconnexion : le film démarre à nouveau", !s.box && s.space && reqs.length > n0, (reqs.length - n0) + " demande(s)");
   await t.ctx.close();
 
   // 2. Passer
@@ -121,24 +124,20 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   await wait(3000); s = await state(t.page);
   ok("réseau lent : espace affiché en moins de 4 s, sans film", !s.box && s.space);
   await t.ctx.close();
-  // 7 bis. session gardée (aucune connexion tapée) : le film se joue une fois, puis plus
+  // 7 bis. Une session enregistrée relance l’intro ; aucun raccourci permanent.
   t = await open(browser, "?teacher=1&pedago=1", { store: JSON.stringify({ acc: {} }) }); reqs = films(t.page);
-  await wait(1200); s = await state(t.page);
-  ok("session gardée, jamais vu : le film se joue sans connexion tapée", s.box && s.video && s.time > 0, JSON.stringify({ box: s.box, time: s.time }));
-  await wait(5200); s = await state(t.page);
-  ok("session gardée : film terminé, noté vu", !s.box && s.space && seenOf(s) === "v2");
-  await t.page.reload(); await wait(1500); s = await state(t.page);
-  ok("session gardée, déjà vu : pas de relance", !s.box && s.space);
-  await t.page.locator("#introReplay").click();
-  await t.page.locator("#zooIntro").getByRole("button",{name:"Passer l’introduction",exact:true}).click();
-  ok("raccourci du bandeau : rejoue sans se reconnecter", !(await state(t.page)).box);
+  const skip = t.page.getByRole("button",{name:"Passer l’introduction",exact:true});
+  await skip.click();
+  await t.page.reload();
+  await skip.click();
+  ok("session gardée : l’intro revient même après l’avoir passée", !(await state(t.page)).box);
+  ok("aucun bouton Revoir dans le bandeau", await t.page.locator("#introReplay").count() === 0);
   await t.page.locator(".teacher-nav button[data-tab='general']").click();
   await t.page.locator("#introTile").click();
-  await t.page.getByRole("checkbox",{name:"Jouer à chaque ouverture sur cet appareil"}).check();
+  await t.page.getByRole("checkbox",{name:"Activer l’introduction",exact:true}).uncheck();
   await t.page.reload();
-  await t.page.locator("#zooIntro").getByRole("button",{name:"Passer l’introduction",exact:true}).click();
-  await t.page.locator(".teacher-nav button[data-tab='pedagogie']").click();
-  ok("rejeu activé : film au rechargement, pas au changement d’onglet", !(await state(t.page)).box);
+  await t.page.waitForSelector("#space:not(.hidden)");
+  ok("désactivation explicite : pas de film", !(await state(t.page)).box);
   await t.ctx.close();
   // 8. données lentes : le film se termine, l’espace montre son chargement normal
   t = await open(browser, "?out=1&teacher=1&pedago=1&lent=300"); await login(t.page);
@@ -158,12 +157,13 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   // 11. ancienne mémoire (adresse en clair) : nettoyée
   t = await open(browser, "?out=1&teacher=1", { store: JSON.stringify({ trial: 1, acc: { [MAIL]: { first: 1, day: "2026-12-09" } } }) });
   await login(t.page); await t.page.waitForSelector("#zooIntro video"); s = await state(t.page);
-  ok("ancienne mémoire : adresse retirée, la V2 est montrée une fois", JSON.stringify(s.store).indexOf("@") < 0);
+  ok("ancienne mémoire : adresse retirée, la V2 démarre", JSON.stringify(s.store).indexOf("@") < 0);
   await t.ctx.close();
   // 12. iPhone en portrait (émulation Chromium, pas le vrai Safari)
   t = await open(browser, "?out=1&teacher=1&pedago=1", { ctx: Object.assign({}, devices["iPhone 13"]) });
   await login(t.page); await t.page.waitForFunction(() => { const v = document.querySelector("#zooIntro video"); return v && v.currentTime > 2; }, null, { timeout: 6000 });
   s = await state(t.page);
+  ok("iPhone : le MP4 H.264 Baseline allégé est utilisé", /intro-v2-tablette\.mp4/.test(s.src), s.src);
   const vp = t.page.viewportSize();
   const br = await t.page.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#zooIntro button"), b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, r.height]; }));
   ok("iPhone portrait : film entier dans l’écran (non rogné)", Math.round(s.vw) <= vp.width && Math.round(s.vh) <= vp.height && s.fit === "contain", Math.round(s.vw) + "×" + Math.round(s.vh) + " dans " + vp.width + "×" + vp.height);
@@ -174,6 +174,14 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   await t.page.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + "/iphone-film.png" : "/dev/null" }).catch(() => {});
   await t.page.waitForFunction(() => !document.getElementById("zooIntro"), null, { timeout: 6000 });
   s = await state(t.page); ok("iPhone portrait : fin propre, espace affiché", !s.box && s.space && t.errors.length === 0, t.errors.join(" ; "));
+  await t.ctx.close();
+  // iPadOS en mode site de bureau, où l’UA seule ne suffit pas.
+  t = await open(browser, "?teacher=1", {ctx:{userAgent:"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15",hasTouch:true,viewport:{width:1024,height:768}}});
+  await t.page.addInitScript(() => {Object.defineProperty(navigator,"platform",{get:()=> "MacIntel"});Object.defineProperty(navigator,"maxTouchPoints",{get:()=>5});});
+  await t.page.reload();
+  await t.page.waitForFunction(() => {const v=document.querySelector("#zooIntro video");return v && v.currentTime>0.2;});
+  ok("iPadOS en mode bureau : le MP4 compatible est choisi", /intro-v2-tablette\.mp4/.test((await state(t.page)).src));
+  await t.page.getByRole("button",{name:"Passer l’introduction",exact:true}).click();
   await t.ctx.close();
   // 13. pages élèves : le lecteur n’y est pas
   const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..");
