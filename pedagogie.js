@@ -284,12 +284,16 @@
     /* En-tête : classe + actions */
     var head = mk("div", "pb-head"); box.classList.add("pb-scope");
     var left = mk("div", "pb-class");
-    if (classes.length > 1) {
-      var sel = mk("select", "pb-select"); sel.setAttribute("aria-label", "Classe");
-      classes.forEach(function (c) { var o = mk("option", null, c.name + (c.teacher_id !== C.currentUser.id ? " (autre enseignant)" : "")); o.value = c.id; sel.append(o); });
-      sel.value = cls.id; sel.onchange = function () { state.classId = sel.value; state.open = {}; render(); };
-      left.append(mk("span", "pb-lbl", "Classe"), sel);
-    } else left.append(mk("span", "pb-lbl", "Classe"), mk("strong", "pb-cname", "📚 " + cls.name));
+    /* Sélecteur toujours affiché : « ＋ Créer une classe… » en dernier choix ; annuler ne change pas la classe active */
+    var sel = mk("select", "pb-select"); sel.setAttribute("aria-label", "Classe");
+    classes.forEach(function (c) { var o = mk("option", null, c.name + (c.teacher_id !== C.currentUser.id ? " (autre enseignant)" : "")); o.value = c.id; sel.append(o); });
+    if (C.openClassForm) { var oc = mk("option", null, "＋ Créer une classe…"); oc.value = "__create"; sel.append(oc); }
+    sel.value = cls.id;
+    sel.onchange = function () {
+      if (sel.value === "__create") { sel.value = cls.id; C.openClassForm("classes"); return; }
+      state.classId = sel.value; state.open = {}; render();
+    };
+    left.append(mk("span", "pb-lbl", "Classe"), sel);
     head.append(left);
     var acts = mk("div", "pb-acts");
     var pr = null;
@@ -305,14 +309,12 @@
     var tools = mk("div", "pb-class-tools");
     tools.append(rl);
     /* QR codes et Araignées rangés dans « ⋯ » (plein écran du 07/12/2026) ; sans menu, ils restent dans l'en-tête */
-    var menu = C.classMenu ? C.classMenu(cls) : null, pop = menu && menu.querySelector(".more-pop");
-    var addAct = function (b) {
-      if (!pop) { acts.append(b); return; }
-      b.setAttribute("role", "menuitem"); b.addEventListener("click", function () { pop.classList.add("hidden"); });
-      pop.insertBefore(b, pop.firstChild);
+    var menu = C.classMenu ? C.classMenu(cls) : null;
+    var addAct = function (kind, subject, b) {
+      if (menu && menu.setAction) menu.setAction(kind, subject, b); else acts.append(b);
     };
     if (menu) tools.append(menu);
-    if (pr) addAct(pr);
+    if (pr) addAct("qr", "fr", pr);
     left.append(tools);
     head.append(when);
     head.append(acts);
@@ -342,7 +344,7 @@
     classify(rows);
     state.calc = reads[4] || null;
     rows.forEach(function (r) { var k = state.calc && state.calc[r.s.id]; r.calc = k && k.started ? k : null; });
-    if (state.calc && window.CalcTeacher.classActions) window.CalcTeacher.classActions(cls).reverse().forEach(addAct);
+    if (state.calc && window.CalcTeacher.classActions) window.CalcTeacher.classActions(cls).forEach(function (b) { addAct(b.dataset.act, "math", b); });
     state.rows = rows; state.cls = cls;
     /* décisions déjà prises en compte par le Zoo de l'élève (la lecture n'est plus en attente) : on les retire */
     Object.keys(window.pedaRecDec).forEach(function (id) {
@@ -354,7 +356,7 @@
     if (C.pdfMake) {
       var fa = mk("button", "secondary"); fa.append(webIcon(), document.createTextNode(" Araignées de suivi")); fa.type = "button"; fa.title = "Une fiche par élève, avec sa toile des 7 compétences";
       fa.onclick = function () { makeFiches(rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls, fa, "fiches-suivi-" + (C.pdfSlug(cls.name) || "classe")); };
-      addAct(fa);
+      addAct("spider", "fr", fa);
     }
     state.content = mk("div", "pb-content"); box.append(state.content);
     draw();
@@ -855,6 +857,12 @@
   function matrix(rows, criteria) {
     var sec = section("🧒 Les élèves · " + rows.length, null);
     sec.classList.add("pb-students");
+    /* « Ajouter un élève » près du titre de la liste (avant : dans le menu ⋯ de la classe) */
+    if (C.openClassForm && state.cls) {
+      var addKid = mk("button", "secondary pb-addkid", "🧒 Ajouter un élève"); addKid.type = "button";
+      addKid.onclick = function () { C.openClassForm("ajout", state.cls); };
+      sec.firstChild.append(addKid);
+    }
     rows.forEach(function (r) { r.alerts = kidAlerts(r); });
     function matches(r, f) { return f === "help" ? needsHelp(r) : f === "live" ? online(r) : keep(r, f) || (criteria[f] && criteria[f].has(r)); }
     var bar = mk("div", "pb-quick"), chips = mk("div", "pb-chips"), more = mk("select", "pb-more"), sort = mk("button", "pb-sort"); sort.type = "button";
