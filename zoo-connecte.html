@@ -1897,7 +1897,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="exo-data.js?v=16"></script>
 <script src="inferences.js?v=2"></script>
 <script src="gs-data.js?v=8"></script>
-<script src="gs-lecture.js?v=10"></script>
+<script src="gs-lecture.js?v=11"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
@@ -5745,7 +5745,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       card.appendChild(el("p", "", run.correct + " bonnes réponses sur 6."));
       if (res && res.gained) {
         listenCoinBox(card, res.gained);
-        card.appendChild(button("🎡 Tourner ma roue", "primary big-btn go-next", function () { openWheel(sid, "Bravo pour ton imagier !"); }));
+        if (showEarnedWheel(sid, true, "Bravo pour ton imagier ! " + run.correct + " bonnes réponses sur 6.")) return;
       } else if (!res) {
         card.appendChild(el("p", "", "Il faut " + VOCAB_PASS + " bonnes réponses. Revois les mots et réessaie."));
         card.appendChild(button("Revoir les mots", "primary big-btn go-next", vocabStart));
@@ -6106,6 +6106,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!pass) row.appendChild(dcBtn("secondary big-btn", "🎯 Ma mission", function () { listenFocus(false); goTo("home"); }));
     card.appendChild(row); body.appendChild(card);
     if (xrmd) remedShow(card, xrmd, sid);
+    showEarnedWheel(sid, wheel && !test, "Bravo ! " + (cmp ? "Tu as trouvé " + R.ok + " fois le plus grand." : R.ok + " bonnes réponses sur " + n + "."));
   }
   function renderInfer() {
     listenFocus(false);
@@ -6211,6 +6212,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     else row.appendChild(dcBtn("primary big-btn go-next", "Continuer", function () { listenFocus(false); goTo("home"); }));
     card.appendChild(row); body.appendChild(card);
     if (irmd) remedShow(card, irmd, sid);
+    showEarnedWheel(sid, wheel && !R.test, "Bravo pour tes histoires ! " + R.ok + " bonnes réponses sur " + n + ".");
   }
   /* ===== « Je décompose » (08/12/2026, demandé par Gabriel) : l’élève entend un mot transparent et le découpe pour l’écrire sans oublier de son.
      Pour chacun des deux mots du son : 1) combien de syllabes ? 2) combien de sons dans chaque syllabe ? 3) une lettre pour chaque son (des lettres pièges sont proposées).
@@ -6385,12 +6387,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (data.sfx) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, k * 0.1, 0.26, "triangle", 0.15); });
     var row = el("div", "row"), follow = missionAct(sid, mission(sid));
     if (follow && follow.kind === "decomp" && follow.pet === id) follow = null;
-    if (wheel) follow = null;   /* « Continuer » ramène à l’accueil, où la roue attend */
+    if (wheel) follow = null;   /* la roue du tour gagné s’ouvre après le bilan */
     if (follow) row.appendChild(dcBtn("primary big-btn go-next " + actCls(follow), follow.btn, function () { listenStopVoice(); listenFocus(false); follow.go(); }));
     else row.appendChild(dcBtn("primary big-btn go-next", "Continuer", function () { listenFocus(false); goTo("home"); }));
     row.appendChild(dcBtn("secondary big-btn", "Arrêter", function () { listenStopVoice(); listenFocus(false); goTo("home"); }));
     card.appendChild(row); body.appendChild(card);
     if (drmd) remedShow(card, drmd, sid);
+    showEarnedWheel(sid, wheel, "Bravo ! Tu as décomposé et écrit : " + R.words.map(function (w) { return w.w; }).join(", ") + ".");
   }
   function dicteeClear() { DS.timers.forEach(clearTimeout); DS.timers = []; }
   function dicteeStop() { dicteeClear(); if (DS.run) { listenStopVoice(); DS.run = null; } }
@@ -7328,6 +7331,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (W.animation) { W.animation.cancel(); W.animation = null; }
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     $("confetti").innerHTML = "";
+  }
+  /* Fin d’activité : ouvrir seulement un tour gagné, jamais un aperçu ou le mode Maison.
+     Les raccourcis vers des tours déjà en attente restent disponibles. */
+  function showEarnedWheel(sid, earned, intro) {
+    if (!earned || previewMode || HOME || !data.reward || ses.role !== "student" || ses.sid !== sid || !pendingWheels(sid).length) return false;
+    openWheel(sid, intro);
+    return true;
   }
   function openWheel(sid, intro, pet) {
     if (!pendingWheels(sid).length) { show("jeux"); return; }
@@ -9739,7 +9749,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   window.ZooGSCtx = function () {
     return { get data() { return data; }, el: el, $: $, save: save, renderPanels: renderPanels, listenSpeak: listenSpeak, listenStopVoice: listenStopVoice,
       diagnosticPop: function () { tone(245, 0, .07, "sine", .15); tone(760, .035, .10, "sine", .07); },
-      get home() { return !!HOME; }, homeCheer: homeCheer, sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
+      get home() { return !!HOME; }, homeCheer: homeCheer, sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, showEarnedWheel: showEarnedWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
       listenFocus: listenFocus, studentById: studentById, statDay: statDay, statExercise: statExercise };
   };
   async function bootCloud(){

@@ -350,9 +350,12 @@
     }
     var voice = res.validated ? ["c:valide", "Bravo ! Tu as gagné toutes les étoiles."] : ok ? ["c:bravo", "Bravo !"] : st.aid ? ["c:aideok", "Ce n’est pas grave. Je vais t’aider."] : ["c:presque", "Presque ! On recommence ?"];
     if (res.validated && window.ZooFx && ZooFx.confetti) ZooFx.confetti(60, false);
-    var row = el("div", "row"), wheel = ok && X.wheels() > 0;
-    if (wheel) row.appendChild(btn("primary big-btn go-next wheel-go", "🎡 Lance ta roue !", function () { X.goTo("roue"); }));
-    else row.appendChild(btn("primary big-btn go-next", ok ? "Continuer ➜" : "🔁 Je réessaie", function () { start(); }));
+    if (ok && X.wheels() > 0) {
+      X.goTo("roue", "Bravo ! Tu as trouvé " + run.good + " fois sur " + run.qs.length + ".");
+      return;
+    }
+    var row = el("div", "row");
+    row.appendChild(btn("primary big-btn go-next", ok ? "Continuer ➜" : "🔁 Je réessaie", function () { start(); }));
     card.appendChild(row);
     var small = el("div", "gc-small"); small.appendChild(btn("secondary", "🏠 Ma mission", function () { X.goTo("home"); })); card.appendChild(small);
     box.appendChild(card); X.renderPanels();
