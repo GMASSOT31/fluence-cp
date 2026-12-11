@@ -1894,7 +1894,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=16"></script>
+<script src="exo-data.js?v=17"></script>
 <script src="inferences.js?v=2"></script>
 <script src="gs-data.js?v=8"></script>
 <script src="gs-lecture.js?v=11"></script>
@@ -6079,6 +6079,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!R.test) {
       var M = xaMine(sid)[R.act], first = pass && !M.lv[L.k];
       M.tries++; if (R.sound) M.loop[R.sound] = true;
+      if (!HOME && (R.act === "debut" || R.act === "fin") && ZooExo.xaRecent) {
+        M.hist = ZooExo.xaRecent((M.hist || []).concat({ id: ZooExo.xaSeriesId(R.list), k: L.k, t: Date.now(), ok: pass }));
+      }
       if (pass) M.lv[L.k] = 1;
       statDay(sid, 1); statExercise(sid, pass);
       if (first && data.reward) {   /* niveau réussi pour la première fois : 2 pièces et un tour de roue, comme les autres activités */

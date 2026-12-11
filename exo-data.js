@@ -474,6 +474,23 @@
     var A = XACTS[act], L = A.levels[lvl] || {}, c = (cfg && cfg[act]) || {};
     return { n: c.n || L.n || A.n, err: c.err >= 0 ? c.err : (L.err != null ? L.err : A.err) };
   }
+  /* Empreinte du contenu, indépendante de l'ordre des questions et des réponses. */
+  function xaSeriesId(list) {
+    var text = JSON.stringify(list.map(function (q) {
+      return JSON.stringify([q.say, q.choices.map(function (c) { return Array.isArray(c) ? c[1] : c; }).sort()]);
+    }).sort()), h = 2166136261;
+    for (var i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(16);
+  }
+  function xaRecent(hist) {
+    var seen = Object.create(null);
+    return (Array.isArray(hist) ? hist.slice(-20) : []).filter(function (h) {
+      return h && typeof h.id === "string" && /^[a-f0-9]{1,8}$/.test(h.id) && typeof h.k === "string" &&
+        typeof h.t === "number" && Number.isFinite(h.t) && h.t > 0 && typeof h.ok === "boolean";
+    }).sort(function (a, b) { return b.t - a.t; }).filter(function (h) {
+      var key = h.k + ":" + h.id; if (seen[key]) return false; seen[key] = 1; return true;
+    }).slice(0, 3).reverse().map(function (h) { return { id: h.id, k: h.k, t: h.t, ok: h.ok }; });
+  }
   function xaProgClean(p) {
     var out = {};
     Object.keys(XACTS).forEach(function (act) {
@@ -481,6 +498,10 @@
       Object.keys(x.lv && typeof x.lv === "object" ? x.lv : {}).slice(0, 20).forEach(function (k) { if (x.lv[k]) lv[k] = 1; });
       Object.keys(x.loop && typeof x.loop === "object" ? x.loop : {}).slice(0, 200).forEach(function (k) { if (x.loop[k]) loop[k] = true; });
       out[act] = { lv: lv, loop: loop, tries: xaNum(x.tries, 0, 0, 100000) };
+      if (act === "debut" || act === "fin") {
+        var recent = xaRecent(x.hist);
+        if (recent.length) out[act].hist = recent;
+      }
     });
     return out;
   }
@@ -671,7 +692,7 @@
     return out;
   }
   window.ZooExo = {
-    XACTS: XACTS, xaCfgClean: xaCfgClean, xaRule: xaRule, xaProgClean: xaProgClean, xaLevel: xaLevel, xaBuild: xaBuild,
+    XACTS: XACTS, xaCfgClean: xaCfgClean, xaRule: xaRule, xaProgClean: xaProgClean, xaRecent: xaRecent, xaSeriesId: xaSeriesId, xaLevel: xaLevel, xaBuild: xaBuild,
     decompGuess: decompGuess, decompSyl: decompSyl, decompTraps: decompTraps, decompCut: decompCut, decompCutText: decompCutText, decompItem: decompItem, decompCfgClean: decompCfgClean, decompAuto: decompAuto, decompFor: decompFor, decompSay: decompSay,
     PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, vocabOrderOf: vocabOrderOf, pathClean: pathClean, pathFor: pathFor, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
     workedSounds: workedSounds, LISTEN_ITEMS: LISTEN_ITEMS, LISTEN_SKIP: LISTEN_SKIP, SYL_VOWELS: SYL_VOWELS, SYL_E_WORDS: SYL_E_WORDS, LISTEN_SYL_CONS: LISTEN_SYL_CONS,

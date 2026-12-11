@@ -767,6 +767,54 @@
   }
 
   /* une barre de la tuile : remplissage = fait / total de l'année, petit trait = attendu à cette date ; vert = au niveau, orange = un peu en dessous, rouge = loin */
+  /* Entraînement à cinq formats de janvier, pas une prédiction de l'évaluation. */
+  var JAN = [["debut", "J’entends le début"], ["fin", "J’entends la fin"], ["resous", "Je résous"], ["compare", "Je compare"], ["place", "Je place"]];
+  function janStatus(entry, mathHistory) {
+    return JAN.map(function (item, i) {
+      var act = item[0], row = entry && entry[act], defs = window.ZooExo && ZooExo.XACTS[act];
+      var allowed = defs ? defs.levels.map(function (l) { return l.k; }) : [];
+      var attempts = i < 2 ? (row && Array.isArray(row.hist) ? row.hist : []) : (Array.isArray(mathHistory) ? mathHistory : []);
+      var seen = Object.create(null), ready = attempts.filter(function (h) {
+        if (!h || typeof h.ok !== "boolean") return false;
+        if (i < 2) return allowed.indexOf(h.k) >= 0 && typeof h.id === "string" && typeof h.t === "number";
+        return typeof h.k === "string" && h.k.split(":")[0] === act && allowed.indexOf(h.k.split(":")[1]) >= 0 && typeof h.t === "string";
+      }).slice().sort(function (a, b) {
+        function ts(h) { return i < 2 ? h.t : (Date.parse(h.t.replace(/([+-]\d{2})$/, "$1:00")) || 0); }
+        return ts(b) - ts(a);
+      }).filter(function (h) {
+        var id = h.k + ":" + (i < 2 ? h.id : h.t); if (seen[id]) return false; seen[id] = 1; return true;
+      }).slice(0, 3);
+      var ok = ready.filter(function (h) { return h.ok; }).length, color = ready.length < 2 ? "gray" : ok >= 2 ? "green" : "orange";
+      var status = color === "green" ? "Réussite régulière" : color === "orange" ? "À consolider" :
+        i >= 2 && mathHistory === null ? "Résultats maths non disponibles" : "Pas assez d’essais";
+      return { label: item[1], color: color, status: status, n: ready.length, ok: ok };
+    });
+  }
+  function janFor(r) {
+    var m = state.calc && state.calc[r.s.id];
+    return janStatus((r.p || {}).xact, state.calc ? (m && m.row && m.row.p && m.row.p.hist) || [] : null);
+  }
+  function janLine(r) {
+    var line = mk("span", "pb-jan"), scores = janFor(r);
+    line.append(mk("span", "pb-jan-name", "Éval. janv."));
+    [[0, 2, "FR", "Français"], [2, 5, "Maths", "Maths"]].forEach(function (g) {
+      var wrap = mk("span", "pb-jan-group"), marks = mk("span", "pb-jan-segs");
+      marks.setAttribute("role", "img");
+      var info = scores.slice(g[0], g[1]); marks.setAttribute("aria-label", g[3] + " : " + info.map(function (v) { return v.label + " : " + v.status; }).join(" ; "));
+      info.forEach(function (v) { var s = mk("span", "pb-jan-seg " + v.color); s.title = v.label + " : " + v.status; marks.append(s); });
+      wrap.append(mk("span", null, g[2]), marks); line.append(wrap);
+    });
+    return line;
+  }
+  function janDetail(r, expanded) {
+    var d = mk("details", "pb-jan-detail"), ls = mk("ul");
+    d.open = !!expanded;
+    janFor(r).forEach(function (v) {
+      ls.append(mk("li", null, v.label + " : " + v.status + (v.n ? " (" + v.ok + " réussie" + (v.ok > 1 ? "s" : "") + " sur " + v.n + ")" : "")));
+    });
+    d.append(mk("summary", null, "Éval. janv. · détail de l’entraînement"), ls);
+    return d;
+  }
   function kbar(ico, label, done, total, exp, tip, unit) {
     var row = mk("span", "pb-kbar"), tr = mk("span", "pb-ktrack"), f = mk("span", "pb-kfill " + (!exp || done >= exp ? "ok" : done >= exp * 0.6 ? "mid" : "low"));
     f.style.width = (total ? Math.min(100, Math.round(done * 100 / total)) : 0) + "%"; tr.append(f);
@@ -913,6 +961,7 @@
         if (vc.total) kb.append(kbar("🗂️", "Vocabulaire", vc.done, vc.total, expected(vc.total, nowB), "", "mots appris"));
         var isc = window.ZooInfer ? ZooInfer.score((r.p || {}).infer) : null;
         if (isc && isc.done) kb.append(kbar("🧠", "Inférences", isc.ok, isc.total, inferTarget(nowB), isc.done + " histoires écoutées", "histoires réussies"));
+        if (trackOf(r.s.id) === "cp") kb.append(janLine(r));
         b.append(kb);
         if (r.alerts.length) {
           var al = mk("span", "pb-kalert k-" + r.alerts[0][0], r.alerts[0][1]);
@@ -922,7 +971,7 @@
         }
         r.liveShown = online(r);
         if (r.liveShown) { b.classList.add("is-live"); b.append(liveChip(r, true)); }
-        b.onclick = function () { openDetail(r.s.id); };
+        b.onclick = function (e) { state.janOpen = e.target.closest(".pb-jan") ? r.s.id : null; openDetail(r.s.id); };
         list.append(b);
       });
     }
@@ -1671,6 +1720,10 @@
       fr.body.append(mk("p", "pb-c1sel", "Son « " + soundName(sid) + " »" + (sid === curId ? " · en cours" : r.valid[sid] ? " · validé" : "")));
       if (acts.children.length) fr.body.append(acts);
       if (fsteps.some(function (s) { return s.exp; })) fr.body.append(mk("small", "muted pb-c1more", "Rond en pointillés : où il devrait être à cette date."));
+    }
+    if (trackOf(r.s.id) === "cp") {
+      var jd = janDetail(r, state.janOpen === r.s.id);
+      if (jd.open) main.append(jd); else fr.body.append(jd);
     }
     if (wl.length >= 3) fr.append(miniWeb(wl, "wfr:" + r.s.id));
     main.append(fr);
