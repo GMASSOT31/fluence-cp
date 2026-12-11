@@ -7,7 +7,7 @@ const base = "http://127.0.0.1:8765/";
 (async function () {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined});
   const newPage = async (options) => {
-    const ctx = await browser.newContext({...devices["iPad Mini"], ...options});
+    const ctx = await browser.newContext({viewport:{width:1024,height:768}, ...options});
     await ctx.route("**/*", async r => {
       const url = new URL(r.request().url());
       if (url.origin !== new URL(base).origin) return r.abort();
@@ -67,7 +67,7 @@ const base = "http://127.0.0.1:8765/";
   for (const kind of ["slow","error","reduced","wrongPin","demo"]) {
     ({ctx,page} = await newPage(kind==="reduced" ? {reducedMotion:"reduce"} : {}));
     let videoRequests=0;
-    await page.route("**/portail-eleve-v1.mp4",async r => {
+    await page.route(/portail-eleve-(?:v1|tablette)\.mp4/,async r => {
       videoRequests++;
       if(kind==="slow") await new Promise(resolve=>setTimeout(resolve,2000));
       await (kind==="error" ? r.abort() : r.fallback()).catch(()=>{});
@@ -76,9 +76,10 @@ const base = "http://127.0.0.1:8765/";
     else await entry(page,false,kind==="wrongPin"?"1111":"4321");
     if (["slow","error","reduced"].includes(kind)) await waitHome(page);
     if (kind==="wrongPin") await page.locator("#error").getByText(/Code incorrect/).waitFor();
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(1100);
     assert.equal(await page.locator("#zoo-portail").count(),0);
     assert.equal(videoRequests,["slow","error"].includes(kind)?1:0);
+    if (kind==="slow" || kind==="error") await page.getByRole("button",{name:"Voir l’intro"}).waitFor({timeout:1500});
     if(kind==="slow") {
       await page.waitForTimeout(1250);
       assert.equal(await page.locator("#zoo-portail").count(),0);
@@ -86,5 +87,32 @@ const base = "http://127.0.0.1:8765/";
     await ctx.close();
     console.log("OK",kind);
   }
+  ({ctx,page} = await newPage(devices["iPad Mini"]));
+  await entry(page);
+  await visible(page).waitFor({timeout:3000});
+  assert.equal(await page.locator("#zoo-portail video").evaluate(v=>v.muted),true);
+  assert.match(await page.locator("#zoo-portail video").getAttribute("src"),/tablette/);
+  await visible(page).click();
+  assert.equal(await page.locator(".zoo-portail-replay").count(),0);
+  await ctx.close();
+  console.log("OK iPad : fichier léger et démarrage muet");
+
+  ({ctx,page} = await newPage(devices["iPad Mini"]));
+  await page.addInitScript(() => {
+    const raw = HTMLMediaElement.prototype.play;
+    let attempts = 0;
+    HTMLMediaElement.prototype.play = function() {
+      if (this.getAttribute("src")?.includes("portail-eleve") && ++attempts === 1) return Promise.reject(new Error("autoplay blocked"));
+      return raw.call(this);
+    };
+  });
+  await entry(page);
+  await waitHome(page);
+  const retry = page.getByRole("button",{name:"Voir l’intro"});
+  await retry.click();
+  await visible(page).waitFor({timeout:3000});
+  await visible(page).click();
+  await ctx.close();
+  console.log("OK iPad : lecture manuelle si Safari bloque l’automatique");
   await browser.close();
 })().catch(err => { console.error(err); process.exit(1); });
