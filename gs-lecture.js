@@ -179,11 +179,12 @@
       C.save(); C.renderPanels(); C.listenFocus(false);
       var done = C.el("div","card listen-card");
       done.appendChild(C.el("h2","","Bravo, tu as fait le défi des lettres !"));
-      var next = C.el("button","primary big-btn go-next",wheel ? "🎡 Lance ta roue !" : "Continuer");
+      if (C.showEarnedWheel(sid, wheel, "Bravo pour ton défi des lettres !")) return;
+      var next = C.el("button","primary big-btn go-next","Continuer");
       next.type = "button";
-      next.onclick = function () { if (wheel) C.openWheel(sid,"Bravo pour ton effort !"); else C.goTo("home"); };
+      next.onclick = function () { C.goTo("home"); };
       done.appendChild(next); body.appendChild(done);
-      C.listenSpeak(wheel ? "Bravo pour ton effort ! Tu as gagné un tour de roue." : "Bravo pour ton effort !");
+      C.listenSpeak("Bravo pour ton effort !");
       return;
     }
     var card = C.el("div","card listen-card"), top = C.el("div","listen-top"), L = run.letters[Math.floor(Math.random()*run.letters.length)];
@@ -471,9 +472,13 @@
     }
     var voice = res.validated ? ["c:valide", "Bravo ! Tu as gagné toutes les étoiles."] : res.ok ? ["c:bravo", "Bravo !"] : (G.lecture[comp].aid ? ["c:aideok", "Ce n’est pas grave. Je vais t’aider."] : ["c:presque", "Presque ! On recommence ?"]);
     if (res.validated && C.confetti) C.confetti(60, false);
+    var intro = res.validated ? "Bravo, tu connais ces lettres !" : "Bravo, série réussie !";
+    if (wheel) {
+      R = null;
+      if (C.showEarnedWheel(sid, true, intro + " " + card.children[1].textContent)) return;
+    }
     var row = C.el("div", "row"), main;
-    if (wheel) { main = C.el("button", "primary big-btn go-next wheel-go", "🎡 Lance ta roue !"); main.addEventListener("click", function () { C.openWheel(sid, res.validated ? "Bravo, tu connais ces lettres !" : "Bravo, série réussie !"); }); }
-    else if (res.ok) { main = C.el("button", "primary big-btn go-next", "Continuer ➜"); main.addEventListener("click", function () { start(sid); }); }
+    if (res.ok) { main = C.el("button", "primary big-btn go-next", "Continuer ➜"); main.addEventListener("click", function () { start(sid); }); }
     else { main = C.el("button", "primary big-btn go-next", "🔁 Je réessaie"); main.addEventListener("click", function () { start(sid); }); }
     main.type = "button"; row.appendChild(main); card.appendChild(row);
     var small = C.el("div", "gs-small"), hb = C.el("button", "secondary", "🏠 Accueil"); hb.type = "button";

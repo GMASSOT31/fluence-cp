@@ -90,7 +90,7 @@ function ok15(ok) { return ok ? 1050 : 1650; }
     await calcSerie(q, 10);
     var s1 = await q.evaluate(function () { return { st: __lab.me.gs["chiffres-r1-2"], w: __lab.me.gsw, view: document.getElementById("view").textContent }; });
     rec("T07", s1.st && !s1.st.val && s1.st.ok === 1, "une série réussie seule ne valide pas l’étape (1 étoile sur 2)");
-    rec("T10a", s1.w === 1 && /Lance ta roue/.test(s1.view), "série réussie = une roue proposée");
+    rec("T10a", s1.w === 1 && await q.locator(".reward-wheel-stage > button.reward-wheel-hub").isVisible() && await q.locator(".reward-wheel-hub").isEnabled(), "GS Calcul : la roue et son bouton central sont là avant tout toucher");
     await q.evaluate(function () { ZooGSCalc.start(); }); await sleep(400);
     await calcSerie(q, 9);
     var s2 = await q.evaluate(function () { return { st: __lab.me.gs["chiffres-r1-2"], cur: ZooGSData.calcCurrent(ZooGSCalc._M.st, ZooGSData.calcPath(ZooGSCalc._M.cfg)) }; });
@@ -111,7 +111,7 @@ function ok15(ok) { return ok ? 1050 : 1650; }
     await clickText(q, "button", "Je joue avec les nombres"); await sleep(400); await calcSerie(q, 10);
     var lost = await txt(q); await clickText(q, "button", "Réessayer"); await sleep(800);
     var l2 = await q.evaluate(function () { return { w: __lab.me.gsw, rounds: Object.keys(__lab.rounds).length, view: document.getElementById("view").textContent, wheels: ZooGSCalc._M && 1 }; });
-    rec("T11", /pas encore rangé/.test(lost) && l2.w === 1 && l2.rounds === 1 && /Lance ta roue|Bravo/.test(l2.view), "réponse du serveur perdue puis « Réessayer » : la série n’est comptée qu’une fois, une seule roue");
+    rec("T11", /pas encore rangé/.test(lost) && l2.w === 1 && l2.rounds === 1 && await q.locator(".reward-wheel-stage > button.reward-wheel-hub").isVisible(), "réponse du serveur perdue puis « Réessayer » : la série n’est comptée qu’une fois, une seule roue");
     q = await page(b, "labo-calcul-test.html?gs=1&gsrit=1");
     await clickText(q, "button", "Je joue avec les nombres"); await sleep(400);
     if (await q.$("text=À moi de jouer")) { await clickText(q, "button", "À moi de jouer"); await sleep(300); }
@@ -134,7 +134,7 @@ function ok15(ok) { return ok ? 1050 : 1650; }
       return { done: d.done, hits: Object.values(d.answers).filter(Boolean).length,
         wheels: __t.pendingWheels(sid).filter(function (w) { return w.id === "gs:diagnostic:" + sid; }).length };
     });
-    rec("Diagnostic GS", trial.done && !trial.hits && trial.wheels === 1, "un tour de roue même sans bonne réponse");
+    rec("Diagnostic GS", trial.done && !trial.hits && trial.wheels === 1 && await p.locator("#v-roue .reward-wheel-stage > button.reward-wheel-hub").isVisible(), "un tour de roue visible directement, même sans bonne réponse");
     await p.evaluate(function () {
       var sid = __t.ses.sid;
       __t.data.wheels = __t.data.wheels.filter(function (w) { return w.id !== "gs:diagnostic:" + sid; });
@@ -143,8 +143,11 @@ function ok15(ok) { return ok ? 1050 : 1650; }
     await clickText(p, "button", "Plus tard"); await sleep(500); await clickText(p, "button", "Je joue avec les lettres"); await sleep(600);
     if (await p.$("text=À moi de jouer")) { await clickText(p, "button", "À moi de jouer"); await sleep(300); }
     await lecSerie(p, 10);
-    var lw = await p.evaluate(function () { var g = window.__srv.me.progress.gs, rw = g && g[Object.keys(g)[0]] && g[Object.keys(g)[0]].rw; return { view: document.getElementById("gs-body").textContent, w: (window.__srv.me.progress.wheels || []).filter(function (x) { return /^gs:/.test(x.id); }).length }; });
-    rec("T10c", /Lance ta roue/.test(lw.view), "GS Lecture : série réussie = une roue");
+    var turns = await p.evaluate(function () { return __t.pendingWheels(__t.ses.sid).length; });
+    var hub = p.locator("#v-roue .reward-wheel-stage > button.reward-wheel-hub");
+    rec("T10c", turns === 1 && await hub.isVisible() && await hub.isEnabled(), "GS Lecture : la roue s’affiche sans lancer ou consommer le tour");
+    await hub.click();
+    rec("T10d", await p.evaluate(function () { return __t.pendingWheels(__t.ses.sid).length === 0; }), "le toucher au centre consomme exactement le tour gagné");
     /* T03, T04, T12, T13, T14 : espace enseignant */
     var e = await page(b, "enseignants-test.html?teacher=1&pedago=1&gs=1", { ctx: { viewport: { width: 1200, height: 900 } }, wait: 2500 });
     var before = await e.evaluate(function () { return JSON.stringify(window.pedaTracks); });

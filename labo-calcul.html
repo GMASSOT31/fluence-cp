@@ -327,7 +327,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=2"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
-<script src="calcul/gs-calcul.js?v=3"></script>
+<script src="calcul/gs-calcul.js?v=4"></script>
 <script src="lionceau.js?v=5"></script>
 <script>
 (function () {
@@ -495,7 +495,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   /* Parcours en cours : ÉCOUTER (violet), Addition (orange) ou Soustraction (rose) ; il change dès que l'élève entre dans une activité */
   function setPath(a) { document.body.setAttribute("data-path", a); }
-  function goTo(v) {
+  function goTo(v, wheelIntro) {
     if (previewExercise) { V.stop(); if (previewExercise.act !== "gs") { startRound(previewExercise.act,previewExercise.id); return; } if (v !== "gs") { GSC.start(previewExercise.id); return; } }
     if (GSC && v !== "gs") GSC.stop();
     if (v === "cartes") setPath("nombres");
@@ -504,7 +504,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var box = $("view"); clear(box);
     ({ home: home,
        gs: function (b) { GSC.render(b); },
-       boutique: function (b) { zooFrame(b, "boutique"); }, jeux: function (b) { zooFrame(b, "jeux"); }, cartes: numsView, reconnues: calcsView, progres: progressView, roue: function () { wheelScreen(function () { goTo("home"); }); } })[v](box);
+       boutique: function (b) { zooFrame(b, "boutique"); }, jeux: function (b) { zooFrame(b, "jeux"); }, cartes: numsView, reconnues: calcsView, progres: progressView, roue: function () { wheelScreen(function () { goTo("home"); }, wheelIntro); } })[v](box);
     addNextBar(v); renderPanels(); window.scrollTo(0, 0); claimGifts();
     if (v === "home") refreshAssignment().then(function (changed) {
       if (changed && view === "home" && !R) { clear(box); home(box); }
@@ -1214,10 +1214,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     });
     return out + '<circle r="9" style="fill:#1b2433"/></svg>';
   }
-  function wheelScreen(onDone) {
+  function wheelScreen(onDone, intro) {
     V.stop(); var box = $("view"); clear(box);
     var card = el("div", "card calc-card stage");
-    card.appendChild(el("h2", "", "🎡 La roue des récompenses")); var msg = el("p", "msg", "Tu as gagné une roue ! Touche le centre pour la faire tourner."); msg.setAttribute("role", "status"); card.appendChild(msg);
+    card.appendChild(el("h2", "", "🎡 La roue des récompenses")); var msg = el("p", "msg", (intro || "Tu as gagné une roue !") + " Touche le centre pour faire tourner la roue !"); msg.setAttribute("role", "status"); card.appendChild(msg);
     var wrap = el("div", "reward-wheel-stage"), wheel = el("div", "reward-wheel-disc"); wheel.innerHTML = wheelSvg(); var pointer = el("div", "reward-wheel-pointer", "▼"); pointer.setAttribute("aria-hidden", "true"); wrap.appendChild(pointer); wrap.appendChild(wheel); card.appendChild(wrap);
     var win = el("div", "cwheel-win"); card.appendChild(win);
     var row = el("div", "crow"), spin = el("button", "reward-wheel-hub", "Tourner"), done = el("button", "primary big-btn", "Continuer"); spin.type = done.type = "button"; done.hidden = true;
