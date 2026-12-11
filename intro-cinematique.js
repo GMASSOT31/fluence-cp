@@ -1,12 +1,12 @@
 /* Introduction « LE ZOO DES SAVOIRS » (espace enseignant seulement).
    - Film précalculé intro/intro-v2.mp4 (5 s), joué tel quel. Fabrication : tools/intro-production/.
-   - Jouée une seule fois par compte et par version sur ce navigateur, après une connexion tapée par l’enseignant
-     (ou à la première ouverture de l’espace avec une session gardée ; jamais deux fois, jamais pour un élève) :
+   - Jouée à chaque ouverture de l’espace enseignant, avec connexion ou session enregistrée.
+     Jamais lors d’un changement d’onglet/de classe, ni pour un élève :
      enseignants.html appelle arm() dans le geste de connexion, cover() quand le mot de passe est accepté,
      go() quand le rôle est confirmé, cancel() sinon. L’espace se charge derrière le film.
    - À 4,65 s de lecture réelle, le voile s’efface en 350 ms sur l’espace enseignant ; à la fin il est retiré.
    - Jamais bloquante : film pas démarré à temps, lecture refusée ou erreur = l’espace s’affiche directement.
-     Le film n’est pas téléchargé si l’introduction est désactivée ou déjà vue.
+     Le film n’est pas téléchargé si l’introduction est désactivée ou si les animations sont réduites.
    - Mémoire sur l’appareil (localStorage « zoo_intro ») : la clé d’un compte est une empreinte de son adresse,
      l’adresse elle-même n’est pas gardée. Aucune table en base.
    Syntaxe ES5. */
@@ -15,9 +15,14 @@
 /* Interrupteur général. false = personne ne voit l’introduction à la connexion, sauf l’administrateur
    qui a coché « essai sur cet appareil ». À passer à true après l’accord de Gabriel. */
 var GLOBAL_ON=true;
-var VERSION="5";          /* version des fichiers (cache) */
-var SEEN="v2";            /* version du film : la changer la fait revoir une fois à chacun */
+var VERSION="6";          /* version des fichiers (cache) */
+var SEEN="v2";            /* historique ancien, ne bloque plus la lecture */
 var SRC="intro/intro-v2.mp4?v="+VERSION;
+var TABLET_SRC="intro/intro-v2-tablette.mp4?v="+VERSION;
+function onIOS(){
+ var n=window.navigator||{};
+ return /iPad|iPhone|iPod/i.test(n.userAgent||"") || (/Mac/i.test(n.platform||"") && (n.maxTouchPoints||0)>1);
+}
 var KEY="zoo_intro";
 var FADE_AT=4.65;         /* secondes de lecture réelle : début du fondu */
 var FADE_MS=350;
@@ -51,7 +56,7 @@ function mark(email){var d=load(),a=acc(d,email);a.seen=SEEN;store(d)}
 function decide(email){
  if(!idOf(email)||demo()||!active()||reduced())return "";
  var p=prefs(email);
- return p.on&&(!p.seen||p.replay)?"v2":"";
+ return p.on?"v2":"";
 }
 
 /* ---------- lecteur ---------- */
@@ -73,7 +78,8 @@ function makeVideo(){
  var v=document.createElement("video");
  v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.playsInline=true;
  v.preload="auto";v.controls=false;v.disablePictureInPicture=true;v.setAttribute("aria-hidden","true");
- v.muted=true;v.setAttribute("muted","");v.src=SRC;
+ v.defaultMuted=true;v.muted=true;v.setAttribute("muted","");
+ v.src=onIOS()?TABLET_SRC:SRC;
  return v;
 }
 function drop(v){try{v.pause();v.removeAttribute("src");v.load()}catch(e){}}
@@ -152,15 +158,14 @@ function cover(){
 }
 /* Rôle enseignant confirmé : le film part, l’espace continue de se charger dessous */
 function go(email,role){
- if(role==="teacher"||role==="admin")autoTried=true;
  var a=armed;armed=null;
- if(!a||a.id!==idOf(email)||(role!=="teacher"&&role!=="admin")){if(a){drop(a.video);rm(a.box)}cancel();return}
- a.go=true;
+ if(role!=="teacher"&&role!=="admin"){if(a){drop(a.video);rm(a.box)}cancel();return}
+ if(!a||a.id!==idOf(email)){if(a){drop(a.video);rm(a.box)}cancel();auto(email,role);return}
+ autoTried=true;a.go=true;
  start({video:a.video,email:email});
 }
 function rm(b){try{if(b&&b.parentNode&&(!S||S.box!==b))b.parentNode.removeChild(b)}catch(e){}}
-/* Espace ouvert sans connexion tapée (session gardée par le navigateur) : le film se joue aussi, une fois par compte,
-   et au plus un essai par ouverture de page (demandé par Gabriel le 10/12/2026 : il reste connecté et ne le voyait jamais). */
+/* Session gardée : un essai par ouverture de page, y compris si le film a déjà été vu. */
 var autoTried=false;
 function auto(email,role){
  if(autoTried||S||armed||(role!=="teacher"&&role!=="admin"))return;
@@ -185,15 +190,11 @@ function mount(box,ctx){
  var p=prefs(email),msg=el("p","muted");msg.setAttribute("role","status");
  function say(t){msg.textContent=t}
  box.appendChild(check("Activer l’introduction",p.on,function(v){setPrefs(email,{on:v})}));
- box.appendChild(check("Jouer à chaque ouverture sur cet appareil",p.replay,function(v){setPrefs(email,{replay:v});say(v?"Si l’introduction est activée, elle se lancera à la prochaine ouverture.":"Le film reste accessible à la demande.")}));
  var row=el("div","actions");row.appendChild(btn("🎬 Revoir l’introduction",function(){say("");play({done:function(r){say(r==="rien"?"Le film n’a pas pu démarrer : l’espace s’ouvre directement.":"")}})},""));box.appendChild(row);
- box.appendChild(el("p","muted",reduced()?"Votre appareil demande de réduire les animations : l’introduction ne se lance pas à la connexion.":"Par défaut, le film se joue une fois. Vous pouvez le revoir à tout moment. Le son est coupé au départ."));
+ box.appendChild(el("p","muted",reduced()?"Votre appareil demande de réduire les animations : l’introduction ne se lance pas à la connexion.":"Le film se lance à chaque ouverture, même si vous êtes déjà connecté. Vous pouvez le passer. Le son est coupé au départ."));
  if(admin){
   var a=el("div","zi-admin");a.style.cssText="margin-top:18px;padding-top:14px;border-top:1px dashed var(--line,#ccc)";
   a.appendChild(el("h3",null,"Essais de l’administrateur"));
-  var r2=el("div","actions");r2.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
-  r2.appendChild(btn("↺ Remettre à zéro mon historique",function(){reset(email);say("Historique effacé : votre prochaine connexion sur cet appareil sera une « première connexion ».")}));
-  a.appendChild(r2);
   if(!GLOBAL_ON)a.appendChild(check("Essai : jouer l’introduction à mes connexions sur cet appareil",!!load().trial,function(v){setTrial(v);say(v?"Essai activé sur cet appareil. Déconnectez-vous puis reconnectez-vous pour le voir.":"Essai arrêté.")}));
   a.appendChild(el("p","muted",GLOBAL_ON?"Pour tous les enseignants : activée.":"Pour tous les enseignants : pas encore activée (elle attend votre accord). Les autres enseignants ne voient ni l’introduction ni cette rubrique."));
   box.appendChild(a);
