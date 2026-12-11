@@ -924,6 +924,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
   <p id="quota" class="tag quota-tag"></p>
  </aside>
  <div class="teacher-content">
+  <button id="introReplay" class="secondary hidden" type="button" aria-label="Revoir l’introduction" style="min-height:44px;margin:0 0 8px;max-width:100%">🎬 Revoir l’intro</button>
   <p id="spaceMsg" class="msg" role="status"></p>
   <section class="panel guide hidden" id="guide" aria-live="polite"></section>
 <div class="class-back" data-section="eleves"><button type="button" class="secondary" id="backToClass">← Retour à Ma classe</button></div>
@@ -1140,7 +1141,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=6"></script><script src="exo-data.js?v=17"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=88"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=7"></script><script src="exo-data.js?v=17"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=7"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=88"></script><script src="mes-sons.js?v=1"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -1311,7 +1312,7 @@ async function refreshNow(){
  $("recovery").classList.toggle("hidden",!(recoveryMode&&currentUser));
  if(recoveryMode&&currentUser){introStop();$("auth").classList.add("hidden");$("space").classList.add("hidden");$("recoveryWho").textContent="Compte : "+(currentUser.email||"")+". Choisissez un nouveau mot de passe pour pouvoir vous reconnecter.";return;}
  $("auth").classList.toggle("hidden",!!currentUser);$("space").classList.toggle("hidden",!currentUser);document.body.classList.toggle("teacher-mode",!!currentUser);
- if(!currentUser){introStop();if(!profilesApplied){profilesApplied=true;showProfiles()}return}
+ if(!currentUser){$("introReplay").classList.add("hidden");introStop();if(!profilesApplied){profilesApplied=true;showProfiles()}return}
  profilesApplied=false;
  $("who").textContent=currentUser.email||"";
  const [profile,classes,students]=await Promise.all([
@@ -1322,7 +1323,7 @@ async function refreshNow(){
  msg("spaceMsg","");
  if(profile.data.ghosted_at){introStop();await client.auth.signOut();await refreshNow();msg("authMsg","Votre compte est suspendu. Contactez l’administrateur.",true);return;}
  $("teachersAdminTab").classList.toggle("hidden",profile.data.role!=="admin");$("bilanAdminTab").classList.toggle("hidden",profile.data.role!=="admin");
- currentRole=profile.data.role==="admin"?"admin":"teacher";saveMyProfile();try{if(window.ZooIntro){if(introPending){introPending=false;ZooIntro.go(currentUser.email,currentRole)}else if(ZooIntro.auto)ZooIntro.auto(currentUser.email,currentRole);const shown=ZooIntro.mount($("introBox"),{email:currentUser.email,role:currentRole});$("introTile").classList.toggle("hidden",!shown);$("introPanel").toggleAttribute("data-off",!shown)}}catch(e){}$("adminRole").classList.toggle("hidden",currentRole!=="admin");$("btnSylTest").onclick=()=>window.open("test-syllabes.html","_blank","noopener");document.querySelectorAll("[data-sub-btn][data-role]").forEach(x=>x.classList.toggle("hidden",x.dataset.role!==currentRole));$("improveLabel").textContent=currentRole==="admin"?"Feedback":"Améliorations";$("improveLabel").closest("button").toggleAttribute("data-admin-action",currentRole==="admin");
+ currentRole=profile.data.role==="admin"?"admin":"teacher";saveMyProfile();try{if(window.ZooIntro){if(introPending){introPending=false;ZooIntro.go(currentUser.email,currentRole)}else if(ZooIntro.auto)ZooIntro.auto(currentUser.email,currentRole);const shown=ZooIntro.mount($("introBox"),{email:currentUser.email,role:currentRole});$("introTile").classList.toggle("hidden",!shown);$("introReplay").classList.toggle("hidden",!shown);$("introReplay").onclick=()=>ZooIntro.play({done:r=>{if(r==="rien")msg("spaceMsg","Le film n’a pas pu démarrer.",true);$("introReplay").focus()}});$("introPanel").toggleAttribute("data-off",!shown)}}catch(e){}$("adminRole").classList.toggle("hidden",currentRole!=="admin");$("btnSylTest").onclick=()=>window.open("test-syllabes.html","_blank","noopener");document.querySelectorAll("[data-sub-btn][data-role]").forEach(x=>x.classList.toggle("hidden",x.dataset.role!==currentRole));$("improveLabel").textContent=currentRole==="admin"?"Feedback":"Améliorations";$("improveLabel").closest("button").toggleAttribute("data-admin-action",currentRole==="admin");
  if(currentRole==="admin")document.querySelectorAll(".panel[data-role='admin']").forEach(panel=>{
   if(panel.querySelector(".admin-scope-label"))return;
   const badge=document.createElement("span");badge.className="admin-scope-label";badge.textContent="Administration";

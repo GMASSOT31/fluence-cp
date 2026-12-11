@@ -38,7 +38,7 @@ const seenOf = st => { const k = Object.keys(st.store.acc || {}); return k.lengt
 const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.(mp4|webm)/.test(r.url())) l.push(r.url()); }); return l; };
 
 (async () => {
-  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--autoplay-policy=no-user-gesture-required"] });
   let t, s, reqs;
 
   // 1. première connexion (ordinateur) : film V2, muet, boutons, fondu à 4,65 s, espace utilisable à la fin
@@ -129,6 +129,16 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   ok("session gardée : film terminé, noté vu", !s.box && s.space && seenOf(s) === "v2");
   await t.page.reload(); await wait(1500); s = await state(t.page);
   ok("session gardée, déjà vu : pas de relance", !s.box && s.space);
+  await t.page.locator("#introReplay").click();
+  await t.page.locator("#zooIntro").getByRole("button",{name:"Passer l’introduction",exact:true}).click();
+  ok("raccourci du bandeau : rejoue sans se reconnecter", !(await state(t.page)).box);
+  await t.page.locator(".teacher-nav button[data-tab='general']").click();
+  await t.page.locator("#introTile").click();
+  await t.page.getByRole("checkbox",{name:"Jouer à chaque ouverture sur cet appareil"}).check();
+  await t.page.reload();
+  await t.page.locator("#zooIntro").getByRole("button",{name:"Passer l’introduction",exact:true}).click();
+  await t.page.locator(".teacher-nav button[data-tab='pedagogie']").click();
+  ok("rejeu activé : film au rechargement, pas au changement d’onglet", !(await state(t.page)).box);
   await t.ctx.close();
   // 8. données lentes : le film se termine, l’espace montre son chargement normal
   t = await open(browser, "?out=1&teacher=1&pedago=1&lent=300"); await login(t.page);
