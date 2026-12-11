@@ -11,16 +11,23 @@
     /* Voix de France d'abord (Thomas sur Mac et iPad, puis toute voix fr-FR) ; une voix canadienne seulement à défaut */
     return frFR.filter(function (v) { return /thomas|audrey|aurélie|marie|google/i.test(v.name); })[0] || frFR[0] || frs[0] || null;
   }
-  function stop() { try { if (ok()) root.speechSynthesis.cancel(); } catch (e) {} }
+  /* Anciens iPad (Safari 12, constaté le 11/12/2026 dans « Je place » : écran figé) : couper la voix plusieurs fois de suite, ou parler
+     juste après une coupure, bloque le navigateur. On ne coupe donc que si la voix parle vraiment, et on attend 90 ms avant de reparler
+     (comme listenSpeak du Zoo de Lecture) ; seule la dernière demande est dite. */
+  var seq = 0;
+  function busy() { try { return !!(root.speechSynthesis.speaking || root.speechSynthesis.pending); } catch (e) { return false; } }
+  function stop() { seq++; try { if (ok() && busy()) root.speechSynthesis.cancel(); } catch (e) {} }
   function speak(text, onend) {
     try {
       if (!ok()) return false;
-      var u = new root.SpeechSynthesisUtterance(text);
+      var mine = ++seq, u = new root.SpeechSynthesisUtterance(text);
       u.lang = "fr-FR"; u.rate = 0.8; u.pitch = 1; u.volume = 1;
       var v = pickVoice(); if (v) u.voice = v;
       if (onend) { u.onend = onend; u.onerror = onend; }
-      root.speechSynthesis.cancel();
-      root.speechSynthesis.speak(u);
+      if (busy()) {
+        root.speechSynthesis.cancel();
+        root.setTimeout(function () { if (mine !== seq) return; try { root.speechSynthesis.speak(u); } catch (e) {} }, 90);
+      } else root.speechSynthesis.speak(u);
       return true;
     } catch (e) { return false; }
   }
