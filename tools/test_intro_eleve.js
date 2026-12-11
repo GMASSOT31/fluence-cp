@@ -114,5 +114,25 @@ const base = "http://127.0.0.1:8765/";
   await visible(page).click();
   await ctx.close();
   console.log("OK iPad : lecture manuelle si Safari bloque l’automatique");
+  for (const method of ["pause", "load"]) {
+    ({ctx,page} = await newPage(devices["iPad Mini"]));
+    await page.addInitScript((name) => {
+      const original = HTMLMediaElement.prototype[name];
+      HTMLMediaElement.prototype[name] = function () {
+        if (this.hasAttribute("playsinline")) throw new Error("Échec du nettoyage vidéo simulé");
+        return original.call(this);
+      };
+    }, method);
+    await entry(page, true);
+    await visible(page).click();
+    await page.locator("#zoo-portail").waitFor({state:"detached"});
+    assert.equal(await page.locator("#view").evaluate(e => e.closest("[inert]") !== null), false);
+    const next = page.locator(".home-next");
+    assert.equal(await next.evaluate(e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), true);
+    await next.tap({ force: true });
+    await page.locator("#view .exo").waitFor();
+    await ctx.close();
+    console.log("OK Calcul : les activités restent interactives après une erreur de vidéo (" + method + ")");
+  }
   await browser.close();
 })().catch(err => { console.error(err); process.exit(1); });
