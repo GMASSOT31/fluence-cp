@@ -273,13 +273,13 @@
     var acts = el("div", "pb-acts"), rl = el("button", "secondary pb-refresh", "↻"); rl.type = "button"; rl.title = "Actualiser les résultats"; rl.setAttribute("aria-label", rl.title); rl.addEventListener("click", renderProgress); var tools = el("div", "pb-class-tools"); tools.appendChild(rl); left.appendChild(tools);
     /* ⋯ Classe (ancien onglet « Mes classes ») : même menu que Ma classe de la Lecture */
     var fullCls = (ctx().allClasses || []).filter(function (x) { return x.id === cls.id; })[0];
-    var menu = fullCls && ctx().classMenu ? ctx().classMenu(fullCls) : null, pop = menu && menu.querySelector(".more-pop");
+    var menu = fullCls && ctx().classMenu ? ctx().classMenu(fullCls) : null;
     if (menu) tools.appendChild(menu);
     /* QR codes et Araignées rangés dans « ⋯ » (plein écran du 07/12/2026) */
-    var addAct = function (b) { if (!pop) { acts.appendChild(b); return; } b.setAttribute("role", "menuitem"); b.addEventListener("click", function () { pop.classList.add("hidden"); }); pop.insertBefore(b, pop.firstChild); };
+    var addAct = function (kind, b) { if (menu && menu.setAction) menu.setAction(kind, "math", b); else acts.appendChild(b); };
     var pc = ctx().allClasses && ctx().printLoginCards ? ctx().allClasses.filter(function (x) { return x.id === cls.id; })[0] : null;
-    if (pc) { var cm = el("button", "secondary", "🖨️ QR codes"); cm.type = "button"; cm.title = "Fiches de connexion au Zoo de Calcul (adresse zoodelecture.fr/calcul et QR code), à donner aux familles"; cm.addEventListener("click", function () { ctx().printLoginCards(pc, "calcMsg", cm, true); }); addAct(cm); }
-    if (ficheOK()) { var fa = el("button", "secondary"); fa.appendChild(window.ZooPeda.webIcon()); fa.appendChild(document.createTextNode(" Araignées de suivi")); fa.type = "button"; fa.title = "Une fiche par élève, avec sa toile des 6 compétences"; fa.addEventListener("click", function () { makeFiches(view.rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls.name, fa, "fiches-calcul-" + (ctx().pdfSlug(cls.name) || "classe")); }); addAct(fa); }
+    if (pc) { var cm = el("button", "secondary", "🖨️ QR codes"); cm.type = "button"; cm.title = "Fiches de connexion au Zoo de Calcul (adresse zoodelecture.fr/calcul et QR code), à donner aux familles"; cm.addEventListener("click", function () { ctx().printLoginCards(pc, "calcMsg", cm, true); }); addAct("qr", cm); }
+    if (ficheOK()) { var fa = el("button", "secondary"); fa.appendChild(window.ZooPeda.webIcon()); fa.appendChild(document.createTextNode(" Araignées de suivi")); fa.type = "button"; fa.title = "Une fiche par élève, avec sa toile des 6 compétences"; fa.addEventListener("click", function () { makeFiches(view.rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls.name, fa, "fiches-calcul-" + (ctx().pdfSlug(cls.name) || "classe")); }); addAct("spider", fa); }
     hd.appendChild(left);
     if (view.loadedAt) {
       var tm = el("span", "pb-updated", "À jour à " + view.loadedAt.getHours() + " h " + ("0" + view.loadedAt.getMinutes()).slice(-2));
@@ -1285,8 +1285,8 @@
     classActions: function (cls) {
       var out = [], rows = Object.keys(view.sum || {}).map(function (id) { return view.sum[id].row; }).filter(function (r) { return r.s.class_id === cls.id; });
       if (!rows.length) return out;
-      if (ctx().printLoginCards) { var cm = el("button", "secondary", "🖨️ QR codes du Calcul"); cm.type = "button"; cm.title = "Fiches de connexion au Zoo de Calcul (adresse zoodelecture.fr/calcul et QR code), à donner aux familles"; cm.addEventListener("click", function () { ctx().printLoginCards(cls, "pedaMsg", cm, true); }); out.push(cm); }
-      if (ficheOK()) { var fa = el("button", "secondary", "🕸️ Araignées du Calcul"); fa.type = "button"; fa.title = "Une fiche de calcul par élève, avec sa toile des 6 compétences"; fa.addEventListener("click", function () { makeFiches(rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls.name, fa, "fiches-calcul-" + (ctx().pdfSlug(cls.name) || "classe")); }); out.push(fa); }
+      if (ctx().printLoginCards) { var cm = el("button", "secondary", "🖨️ QR codes du Calcul"); cm.type = "button"; cm.title = "Fiches de connexion au Zoo de Calcul (adresse zoodelecture.fr/calcul et QR code), à donner aux familles"; cm.addEventListener("click", function () { ctx().printLoginCards(cls, "pedaMsg", cm, true); }); cm.dataset.act = "qr"; out.push(cm); }
+      if (ficheOK()) { var fa = el("button", "secondary", "🕸️ Araignées du Calcul"); fa.type = "button"; fa.dataset.act = "spider"; fa.title = "Une fiche de calcul par élève, avec sa toile des 6 compétences"; fa.addEventListener("click", function () { makeFiches(rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), cls.name, fa, "fiches-calcul-" + (ctx().pdfSlug(cls.name) || "classe")); }); out.push(fa); }
       return out;
     },
     pickClass: function (id) {
