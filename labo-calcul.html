@@ -325,7 +325,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="exo-data.js?v=16"></script>
 <script src="calcul/engine.js?v=13"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
-<script src="calcul/voice.js?v=2"></script>
+<script src="calcul/voice.js?v=3"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="calcul/gs-calcul.js?v=4"></script>
 <script src="lionceau.js?v=5"></script>
@@ -857,7 +857,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     clear(box); R.q = it; xTop(card); card.appendChild(st);
     var msg = el("div", "msg"); msg.setAttribute("role", "status");
     function tell(first) {
-      var mine = ++seq; V.stop();
+      var mine = ++seq;
       if (!prob) { if (first) xSpeak("Regarde la ligne. Touche le nombre qui va à la place de la flèche."); return; }
       xSpeak((first ? "Écoute bien le problème. " : "") + it.text, function () { xLater(run, function () { if (R.q === it && !answered && seq === mine) xSpeak(it.text); }, 700); });
     }
@@ -873,17 +873,18 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       var b = el("button", "choice", String(c)); b.type = "button";
       b.addEventListener("click", function () {
         if (answered || R !== run) return;
-        answered = true; seq++; V.stop();
+        answered = true; seq++;
         var good = c === it.ans;
         btns.forEach(function (t) { t.disabled = true; if (Number(t.textContent) === it.ans) t.classList.add("good"); });
         if (!good) b.classList.add("bad");
         R.res[R.i] = good ? 1 : 0; R.times.push(Math.min(120000, Date.now() - t0));
         if (good) { R.good++; if (window.ZooFx) { ZooFx.tone(784, 0, 0.09, "triangle", 0.07); ZooFx.tone(1175, 0.08, 0.14, "triangle", 0.07); } }
         msg.className = "msg " + (good ? "good" : "bad"); msg.textContent = good ? "Bravo !" : "La bonne réponse est en vert : " + it.ans + ".";
-        if (!good) xSpeak("La bonne réponse était " + it.ans + ".");
         var nx = el("button", "primary big-btn go-next", R.i + 1 < R.list.length ? (prob ? "Problème suivant ▶" : "Ligne suivante ▶") : "Continuer"); nx.type = "button";
         nx.addEventListener("click", function () { if (R !== run) return; V.stop(); R.i++; if (R.i < R.list.length) xQuestion(); else xEnd(); });
         card.appendChild(nx);
+        /* la voix seulement une fois l’écran à jour (anciens iPad : une coupure de voix ne doit jamais retenir la réponse) */
+        setTimeout(function () { if (R !== run || R.q !== it) return; if (good) V.stop(); else xSpeak("La bonne réponse était " + it.ans + "."); }, 0);
       });
       btns.push(b); cs.appendChild(b);
     });
