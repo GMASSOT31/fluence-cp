@@ -329,6 +329,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="calcul/gs-calcul.js?v=4"></script>
 <script src="lionceau.js?v=5"></script>
+<script src="intro-eleve.js?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -411,6 +412,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var tr = S.teacher.tracks && S.sid && S.teacher.tracks[S.sid];
         S.ce1 = !!(tr && tr.calcul === "ce1" && !(GSC && GSC.active())); document.body.classList.toggle("ce1-track", S.ce1);
         start();
+        if (window.ZooPortail) ZooPortail.show(S.teacher.sfx !== false);
       });
     }).catch(function () { gate("Un petit souci de connexion. Réessaie dans un instant.", { href: "labo-calcul.html", label: "Réessayer" }); });
   }
