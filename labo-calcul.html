@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zoo de Lecture"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>/* Pas de zoom accidentel sur les tablettes (11/12/2026 : écran agrandi et bloqué sur un ancien iPad) : le pincement est ignoré. */
+(function(){function no(e){if(e&&e.preventDefault)e.preventDefault();}try{document.addEventListener("gesturestart",no,false);document.addEventListener("gesturechange",no,false);}catch(e){}})();</script>
+<style>html { touch-action: manipulation; }</style>
 <title>Zoo de Calcul · version de test</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Figtree:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
