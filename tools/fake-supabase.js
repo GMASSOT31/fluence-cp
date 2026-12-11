@@ -69,7 +69,8 @@
     },
     /* ?imagiers=3 : trois imagiers de 6 mots dans le catalogue (images absentes) ; ?vocabordre=3,1 : progression du vocabulaire de l'enseignant */
     get_vocabulary_corpora: function () { var n = Number((/[?&]imagiers=(\d+)/.exec(location.search) || [])[1]) || 0, out = []; for (var i = 1; i <= n; i++) out.push({ id: FAKE_CORPUS(i), title: "Imagier " + i, revision: 0, words: ["chat", "chien", "vache", "lapin", "poule", "cheval"].map(function (w) { return w + " " + i; }) }); return out; },
-    student_vocabulary_queue: function () { return []; },
+    /* ?fileclasse=1 : un imagier donné à toute la classe (ancienne file collective), avec ?imagiers=N */
+    student_vocabulary_queue: function () { return /[?&]fileclasse=1/.test(location.search) ? [{ type: "vocabulaire", corpus: FAKE_CORPUS(1), ts: 1765000000000, collective: true }] : []; },
     student_session_profile: function () { return { student_id: srv.me.id, nickname: srv.me.nickname, class_id: srv.me.class_id || "c1" }; },
     student_change_pin: function (a) {
       srv.pinCalls = (srv.pinCalls || []).concat([{ old: a.p_old_pin, neu: a.p_new_pin }]);
