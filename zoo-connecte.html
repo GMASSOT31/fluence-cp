@@ -1903,6 +1903,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="audio-lecture.js?v=3"></script>
 <script src="aide-ecoute.js?v=2"></script>
 <script src="lionceau.js?v=5"></script>
+<script src="intro-eleve.js?v=1"></script>
 <script>/* Anciens iPad (iOS 12 et avant) : le navigateur ne connaît pas les événements « pointer » → les jeux au doigt (Serpent, Oiseau, Tuiles, Tour, Safari) ne réagissaient pas. On les traduit en événements tactiles (ou souris sur un vieil ordinateur). Rien ne change sur les appareils récents. */
 (function () {
   if (window.PointerEvent || !window.EventTarget) return;
@@ -9850,6 +9851,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       /* ?vue=boutique|jeux : ouvre directement la boutique ou la salle d’arcade (liens du Zoo de Calcul vers ces espaces partagés) */
       var wantView=(/[?&]vue=(boutique|jeux)(&|$)/.exec(location.search)||[])[1];
       setMode();show(wantView||"home");document.documentElement.classList.remove("booting");
+      if(!wantView&&!window.ZOO_DEMO&&window.ZooPortail)ZooPortail.show(data.sfx!==false);
       if(HOME){homeGameMsg();if(!wantView)homeWelcome(st.student_id);}
       if(wantView==="boutique"&&/[?&]avatar=1(&|$)/.test(location.search))openAvatarPicker();
       var bar=document.createElement("div");

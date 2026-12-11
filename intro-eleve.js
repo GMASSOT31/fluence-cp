@@ -1,0 +1,120 @@
+/* Le portail du Zoo, partagé par Lecture et Calcul. Jamais requis pour entrer. */
+(function () {
+  "use strict";
+  var KEY = "zoo_portail_a_jouer";
+  var URL = "intro/portail-eleve-v1.mp4";
+  function mark() {
+    try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+  }
+  function show(allowSound) {
+    var stamp;
+    try {
+      stamp = Number(sessionStorage.getItem(KEY));
+      if (!stamp) return;
+      sessionStorage.removeItem(KEY);
+    } catch (e) { return; }
+    if (Date.now() - stamp > 20000 || window.top !== window.self || document.hidden ||
+        (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    var box = document.createElement("div"), video = document.createElement("video");
+    var skip = document.createElement("button"), sound = document.createElement("button");
+    var focusBefore = document.activeElement, closed = false, started = false, timer, full, blocked = [];
+    function close() {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      clearTimeout(full);
+      document.removeEventListener("keydown", keys, true);
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("click", outside, true);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", close);
+      video.pause();
+      video.removeAttribute("src");
+      if (box.parentNode) box.parentNode.removeChild(box);
+      video.load();
+      blocked.forEach(function (node) { node.inert = false; });
+      if (started && focusBefore && focusBefore !== document.body && document.contains(focusBefore)) focusBefore.focus();
+    }
+    function outside(e) { if (!started && !box.contains(e.target)) close(); }
+    function visibility() { if (document.hidden) close(); }
+    function keys(e) {
+      if (!started && e.key !== "Escape") { close(); return; }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+      if (started && e.key === "Tab") {
+        e.preventDefault();
+        if (document.activeElement === skip && !sound.hidden) sound.focus(); else skip.focus();
+      }
+    }
+    function monitor() {
+      clearTimeout(timer);
+      timer = setTimeout(close, 700);
+    }
+    function reveal() {
+      if (closed) return;
+      if (!started) {
+        started = true;
+        box.removeAttribute("aria-hidden");
+        box.setAttribute("role", "dialog");
+        box.setAttribute("aria-modal", "true");
+        box.setAttribute("aria-label", "Ouverture du Zoo des savoirs");
+        box.style.opacity = "1";
+        box.style.pointerEvents = "auto";
+        skip.hidden = false;
+        sound.hidden = !allowSound || !video.muted;
+        Array.prototype.forEach.call(document.body.children, function (node) {
+          if (node !== box && "inert" in node && !node.inert) { node.inert = true; blocked.push(node); }
+        });
+        skip.focus();
+        full = setTimeout(close, 7300);
+      }
+      monitor();
+    }
+    function play(muted) {
+      if (closed) return;
+      video.muted = muted;
+      try {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {
+          if (!muted && !closed) play(true); else close();
+        });
+      } catch (e) { if (!muted) play(true); else close(); }
+    }
+    box.id = "zoo-portail";
+    box.setAttribute("aria-hidden", "true");
+    box.style.cssText = "position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:#17100d;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 140ms";
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    video.setAttribute("aria-hidden", "true");
+    video.preload = "auto";
+    video.style.cssText = "display:block;width:100%;height:100%;object-fit:contain;pointer-events:none";
+    video.addEventListener("playing", reveal);
+    video.addEventListener("timeupdate", function () { if (started) monitor(); });
+    video.addEventListener("ended", function () {
+      if (!started) { close(); return; }
+      box.style.opacity = "0";
+      clearTimeout(timer);
+      timer = setTimeout(close, 150);
+    });
+    video.addEventListener("error", close);
+    var btn = "position:absolute;z-index:1;right:12px;right:max(12px,env(safe-area-inset-right));padding:10px 16px;min-height:44px;background:#23180f;color:#fff4d6;border:1px solid #e9c987;border-radius:22px;font:700 16px system-ui;cursor:pointer;";
+    skip.type = sound.type = "button";
+    skip.hidden = sound.hidden = true;
+    skip.style.cssText = btn + "top:12px;top:max(12px,env(safe-area-inset-top));";
+    sound.style.cssText = btn + "bottom:12px;bottom:max(12px,env(safe-area-inset-bottom));";
+    skip.textContent = "Passer";
+    sound.textContent = "🔊 Activer le son";
+    skip.addEventListener("click", close);
+    sound.addEventListener("click", function () { play(false); sound.hidden = true; skip.focus(); });
+    box.appendChild(video); box.appendChild(skip); box.appendChild(sound);
+    document.body.appendChild(box);
+    document.addEventListener("keydown", keys, true);
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("click", outside, true);
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", close);
+    timer = setTimeout(close, 800);
+    video.src = URL;
+    play(!allowSound);
+  }
+  window.ZooPortail = { mark: mark, show: show };
+})();
