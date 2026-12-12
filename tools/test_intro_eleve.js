@@ -134,5 +134,33 @@ const base = "http://127.0.0.1:8765/";
     await ctx.close();
     console.log("OK Calcul : les activités restent interactives après une erreur de vidéo (" + method + ")");
   }
+  for (const calc of [false,true]) {
+    ({ctx,page} = await newPage({
+      ...devices["iPad Mini"],
+      userAgent:"Mozilla/5.0 (iPad; CPU OS 12_5_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.1.2 Mobile/15E148 Safari/604.1"
+    }));
+    await entry(page,calc);
+    await visible(page).waitFor({timeout:3000});
+    await page.waitForFunction(() => document.querySelector("#zoo-portail video")?.currentTime > 0.35);
+    await page.locator("#zoo-portail video").evaluate(v=>v.pause());
+    await page.locator("#zoo-portail").waitFor({state:"detached",timeout:3000});
+    const retry=page.getByRole("button",{name:"Voir l’intro"});
+    await retry.waitFor();
+    if(calc){
+      const nav = page.locator("[data-go='progres']").first();
+      await nav.evaluate(b=>b.click());
+      assert.equal(await retry.count(),0);
+      await page.locator("[data-go='home']").first().evaluate(b=>b.click());
+      await retry.waitFor();
+    }
+    await retry.click();
+    await visible(page).waitFor({timeout:3000});
+    const startHash = await page.evaluate(() => location.hash);
+    await page.evaluate(() => { history.pushState({test:true},"","#retour"); history.back(); });
+    await page.waitForFunction(original=>location.hash===original && !document.getElementById("zoo-portail"),startHash,{timeout:3500});
+    assert.equal(await page.locator(calc?"#view":"#v-home").evaluate(e=>e.closest("[inert]")!==null),false);
+    await ctx.close();
+    console.log("OK Safari 12 simulé, "+(calc?"Calcul":"Lecture")+" : film figé, lecture de secours, Retour");
+  }
   await browser.close();
 })().catch(err => { console.error(err); process.exit(1); });

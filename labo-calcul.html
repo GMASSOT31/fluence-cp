@@ -332,7 +332,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="calcul/gs-calcul.js?v=4"></script>
 <script src="lionceau.js?v=5"></script>
-<script src="intro-eleve.js?v=2"></script>
+<script src="intro-eleve.js?v=3"></script>
 <script>
 (function () {
   "use strict";
@@ -506,14 +506,18 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (v === "cartes") setPath("nombres");
     V.stop(); R = null; view = v; document.body.classList.remove("listen-focus", "zoo-playing", "zoo-view");
     var me = $("me-menu"); me.hidden = true; $("bn-me").setAttribute("aria-expanded", "false");
+    if (v !== "home" && window.ZooPortail) ZooPortail.cancel();
     var box = $("view"); clear(box);
     ({ home: home,
        gs: function (b) { GSC.render(b); },
        boutique: function (b) { zooFrame(b, "boutique"); }, jeux: function (b) { zooFrame(b, "jeux"); }, cartes: numsView, reconnues: calcsView, progres: progressView, roue: function () { wheelScreen(function () { goTo("home"); }, wheelIntro); } })[v](box);
     addNextBar(v); renderPanels(); window.scrollTo(0, 0); claimGifts();
-    if (v === "home") refreshAssignment().then(function (changed) {
-      if (changed && view === "home" && !R) { clear(box); home(box); }
-    });
+    if (v === "home") {
+      if (window.ZooPortail) ZooPortail.home();
+      refreshAssignment().then(function (changed) {
+        if (changed && view === "home" && !R) { clear(box); home(box); if (window.ZooPortail) ZooPortail.home(); }
+      });
+    }
   }
   /* Sur les écrans « à côté » (nombres, calculs, progression, boutique, jeux), un gros bouton vert ramène toujours à l'étape suivante (l'accueil) */
   function addNextBar(v) {

@@ -28,6 +28,7 @@ var FADE_AT=4.65;         /* secondes de lecture réelle : début du fondu */
 var FADE_MS=350;
 var START_MS=3000;        /* le film doit avoir démarré avant ce délai, sinon l’espace s’affiche */
 var COVER_MS=4000;        /* voile d’attente du rôle : jamais plus longtemps */
+var STALL_MS=1400;        /* plus d’image qui avance : ne pas masquer l’espace */
 var MAX_MS=9000;          /* garde-fou : jamais plus long */
 var VOLUME=0.6;
 
@@ -101,7 +102,7 @@ function close(result){
  if(s.box.parentNode)s.box.parentNode.removeChild(s.box);
  if(!s.cover){
   if(s.email&&(result==="film"||result==="passe"))mark(s.email);
-  focusTitle();
+  if(s.started)focusTitle();
   if(s.done)try{s.done(result)}catch(e){}
  }
 }
@@ -116,20 +117,33 @@ function start(o){
  if(S&&!S.cover)return;
  if(S)close();
  var box=overlay(),v=o.video||makeVideo();
- S={box:box,video:v,t:[],done:o.done,email:o.email||"",cover:false};
+ box.className="zi-wait";box.setAttribute("aria-hidden","true");
+ S={box:box,video:v,t:[],done:o.done,email:o.email||"",cover:false,started:false};
  var s=S;
  var bar=document.createElement("div");bar.className="zo-bar";
  var snd=document.createElement("button");snd.type="button";snd.className="zo-btn";snd.textContent="🔊 Activer le son";
- snd.onclick=function(){try{var m=!v.muted;v.muted=m;if(!m)v.volume=VOLUME;snd.textContent=m?"🔊 Activer le son":"🔇 Couper le son"}catch(e){}};
+ snd.onclick=function(){try{var m=!v.muted;v.muted=m;if(!m){v.volume=VOLUME;var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;snd.textContent="🔊 Activer le son"})}snd.textContent=m?"🔊 Activer le son":"🔇 Couper le son"}catch(e){v.muted=true;snd.textContent="🔊 Activer le son"}};
  var sk=document.createElement("button");sk.type="button";sk.className="zo-btn";sk.textContent="Passer";sk.setAttribute("aria-label","Passer l’introduction");
  sk.onclick=function(){if(S===s)close("passe")};
  bar.appendChild(snd);bar.appendChild(sk);
  if(v.parentNode!==box)box.insertBefore(v,box.firstChild);box.appendChild(bar);
- try{sk.focus()}catch(e){}
+ snd.disabled=sk.disabled=true;
+ var lastTime=0,lastProgress=Date.now();
  function fail(){if(S===s&&!s.fading)close("rien")}
  v.onended=function(){if(S===s)close("film")};
  v.onerror=fail;
- function watch(){if(S===s&&!s.fading&&v.currentTime>=FADE_AT)fade()}
+ function watch(){
+  if(S!==s||s.fading)return;
+  var t=v.currentTime,now=Date.now();
+  if(t>lastTime){
+   lastTime=t;lastProgress=now;
+   if(!s.started){
+    s.started=true;box.className="";box.removeAttribute("aria-hidden");box.setAttribute("aria-modal","true");
+    snd.disabled=sk.disabled=false;try{sk.focus()}catch(e){}
+   }
+   if(t>=FADE_AT)fade();
+  }else if(s.started&&now-lastProgress>=STALL_MS)fail();
+ }
  v.ontimeupdate=watch;
  s.t.push(setInterval(watch,40));
  try{v.currentTime=0}catch(e){}
@@ -139,7 +153,19 @@ function start(o){
  s.t.push(setTimeout(function(){if(!(v.currentTime>0))fail()},START_MS));
  s.t.push(setTimeout(function(){if(S===s)close(v.currentTime>=FADE_AT?"film":"rien")},MAX_MS));
 }
-document.addEventListener("keydown",function(e){if(S&&!S.cover&&(e.key==="Escape"||e.keyCode===27)){e.preventDefault();close("passe")}});
+document.addEventListener("keydown",function(e){
+ if(!S||S.cover)return;
+ if(e.key==="Escape"||e.keyCode===27){if(S.started)e.preventDefault();close(S.started?"passe":"rien");return}
+ if(!S.started&&!S.box.contains(e.target)){close("rien");return}
+ if(e.key==="Tab"||e.keyCode===9){
+  var controls=S.box.querySelectorAll("button");if(controls.length===2){e.preventDefault();controls[document.activeElement===controls[0]?1:0].focus()}
+ }
+});
+/* Le chargement n'intercepte jamais une action dans l’espace sous-jacent. */
+document.addEventListener("click",function(e){if(S&&!S.started&&!S.box.contains(e.target))cancel()},true);
+window.addEventListener("pagehide",cancel);
+window.addEventListener("popstate",cancel);
+document.addEventListener("visibilitychange",function(){if(document.hidden)cancel()});
 
 /* ---------- déroulé de la connexion ---------- */
 /* Dans le geste de connexion : le film n’est demandé que s’il doit être joué. Lecture muette aussitôt mise en pause
@@ -147,13 +173,13 @@ document.addEventListener("keydown",function(e){if(S&&!S.cover&&(e.key==="Escape
 function arm(email){
  cancel();
  if(!decide(email))return;
- var v=makeVideo(),box=overlay();box.className="zi-wait";box.appendChild(v);armed={id:idOf(email),email:email,video:v,box:box};
+ var v=makeVideo(),box=overlay();box.className="zi-wait";box.setAttribute("aria-hidden","true");box.appendChild(v);armed={id:idOf(email),email:email,video:v,box:box};
  try{var p=v.play();if(p&&p.then)p.then(function(){if(armed&&armed.video===v&&!armed.go){v.pause();try{v.currentTime=0}catch(e){}}},function(){})}catch(e){}
 }
-/* Mot de passe accepté : voile anthracite en attendant la confirmation du rôle (jamais longtemps) */
+/* Mot de passe accepté : attente transparente du rôle, sans bloquer l’espace. */
 function cover(){
  if(!armed||S)return;
- var cb=overlay();cb.className="zi-cover";S={box:cb,t:[],cover:true};
+ var cb=overlay();cb.className="zi-wait";cb.setAttribute("aria-hidden","true");S={box:cb,t:[],cover:true};
  S.t.push(setTimeout(function(){cancel()},COVER_MS));
 }
 /* Rôle enseignant confirmé : le film part, l’espace continue de se charger dessous */

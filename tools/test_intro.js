@@ -57,7 +57,7 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   ok("« Activer le son » : son remis sans rejouer le film", t1.muted === false && t1.t2 >= t1.t, t1.t.toFixed(2) + " → " + t1.t2.toFixed(2));
   const samples = [];
   while (Date.now() - t0 < 8000) { const x = await state(t.page); samples.push(x); if (!x.box) break; await wait(30); }
-  const full = samples.filter(x => x.box && x.op > 0.98), fade = samples.filter(x => x.box && x.op <= 0.98);
+  const full = samples.filter(x => x.box && x.op > 0.98), fade = samples.filter(x => x.box && x.time >= 4.65 && x.op <= 0.98);
   ok("voile opaque jusqu’à 4,65 s", full.length && Math.max.apply(null, full.map(x => x.time)) < 4.75 && Math.max.apply(null, full.map(x => x.time)) > 4.4, "dernier instant opaque " + Math.max.apply(null, full.map(x => x.time)).toFixed(2) + " s");
   ok("fondu commencé à 4,65 s", fade.length > 0 && fade[0].time >= 4.65 && fade[0].time < 4.85, fade.length ? "1er instant en fondu " + fade[0].time.toFixed(2) + " s" : "");
   ok("pendant le fondu, le film n’a pas disparu (pas de coupure noire)", fade.every(x => x.video));
@@ -120,9 +120,21 @@ const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.
   // 7. réseau lent (le film n’arrive qu’après 6 s)
   t = await open(browser, "?out=1&teacher=1", { routes: p => p.route(/intro\/.*\.mp4/, async r => { await wait(6000); r.continue().catch(() => {}); }) });
   await login(t.page); await wait(900); s = await state(t.page);
-  ok("réseau lent : voile d’attente anthracite, jamais noir", s.box && s.bg === "rgb(36, 35, 33)");
+  ok("réseau lent : l’espace reste visible sous le lecteur", s.box && s.op === 0 && s.space);
   await wait(3000); s = await state(t.page);
   ok("réseau lent : espace affiché en moins de 4 s, sans film", !s.box && s.space);
+  await t.ctx.close();
+  // L’image s'arrête pendant la lecture : ne jamais garder le voile ni avaler Retour.
+  t = await open(browser, "?teacher=1");
+  await t.page.waitForFunction(() => document.querySelector("#zooIntro video")?.currentTime > 0.3);
+  await t.page.locator("#zooIntro video").evaluate(v => v.pause());
+  await t.page.locator("#zooIntro").waitFor({state:"detached",timeout:2800});
+  ok("film figé : espace utilisable en moins de 3 s", (await state(t.page)).space);
+  await t.page.reload();
+  await t.page.getByRole("button",{name:"Passer l’introduction",exact:true}).waitFor();
+  await t.page.evaluate(() => { history.pushState({test:true},"","#retour"); history.back(); });
+  await t.page.waitForFunction(() => !document.getElementById("zooIntro") && !location.hash);
+  ok("Retour navigateur : navigation conservée, voile retiré", (await state(t.page)).space);
   await t.ctx.close();
   // 7 bis. Une session enregistrée relance l’intro ; aucun raccourci permanent.
   t = await open(browser, "?teacher=1&pedago=1", { store: JSON.stringify({ acc: {} }) }); reqs = films(t.page);
