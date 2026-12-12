@@ -108,6 +108,7 @@ def main():
         if name == "labo-calcul.html":
             page = page.replace("var ADVANCE_MS = 1100;", "var ADVANCE_MS = 40;")   # tests rapides : passage à la question suivante presque immédiat
             page = page.replace("R = { act: act, lv: id,", "R = window.__R = { act: act, lv: id,")   # tests : la série en cours (bonne réponse de chaque question)
+            page = page.replace('R = { x: true, act: "echecs"', 'R = window.__R = { x: true, act: "echecs"')
             page = page.replace("zoo-connecte.html", "zoo-test.html")   # le cadre « boutique / arcade » montre le Zoo branché sur le faux serveur
         write(name.replace(".html", "-test.html"), page)
     for name in ["labo-config.js", "labo-switch.js"]:
