@@ -3105,6 +3105,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function setPath(p) { PATH = p; pathChosen = true; document.body.classList.toggle("path-read", p === "read"); document.body.classList.toggle("path-write", p === "write"); }
   function resetPath() { PATH = "listen"; pathChosen = false; document.body.classList.remove("path-read", "path-write"); }
   function show(v) {
+    G.viewVersion++;
     LIVE_VIEW = v;
     if (STUDENT_VIEWS.indexOf(v) >= 0 && ses.role !== "student") v = "login";
     if (TEACHER_VIEWS.indexOf(v) >= 0 && ses.role !== "teacher" && !(v === "ecoute" && ses.role === "student")) v = "login";
@@ -4234,6 +4235,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     showScoreResult(sid, area, id, value, { record: res.record, first: res.first, prev: res.prev, abs: abs, gain: gain, prevAbs: prevAbs, obj: obj }, extra);
   }
   async function finishScoreCloud(sid, area, id, value, obj, extra) {
+    var viewVersion = G.viewVersion;
     var wait = el("p", "score-line", "Enregistrement du score…");
     area.appendChild(wait);
     var shown;
@@ -4251,7 +4253,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     wait.remove();
     renderPanels();
-    showScoreResult(sid, area, id, value, shown, extra);
+    /* Le score reste sauvegardé, mais une réponse tardive ne rouvre pas une partie quittée. */
+    if (G.viewVersion === viewVersion && ses.sid === sid && !$("v-jeu").hidden) showScoreResult(sid, area, id, value, shown, extra);
   }
   function closeGameResult() { var o = document.querySelector(".game-result"); if (o) o.parentNode.removeChild(o); }
   /* Fenêtre de fin de partie, au milieu de l’écran : message (gagné ou pas), record, Rejouer / Retour aux jeux */
@@ -7418,7 +7421,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   $("btn-wheel-done").addEventListener("click", function () { show(ses.role === "student" ? "home" : "jeux"); });   /* l'étape suivante (gros bouton) attend à l'accueil */
 
   /* Jeux de récompense */
-  var G = { timers: [] };
+  var G = { timers: [], viewVersion: 0 };
   function stopGame() {
     G.timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
     G.timers = [];
