@@ -1905,7 +1905,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="audio-lecture.js?v=3"></script>
 <script src="aide-ecoute.js?v=2"></script>
 <script src="lionceau.js?v=5"></script>
-<script src="intro-eleve.js?v=2"></script>
+<script src="intro-eleve.js?v=3"></script>
 <script>/* Anciens iPad (iOS 12 et avant) : le navigateur ne connaît pas les événements « pointer » → les jeux au doigt (Serpent, Oiseau, Tuiles, Tour, Safari) ne réagissaient pas. On les traduit en événements tactiles (ou souris sur un vieil ordinateur). Rien ne change sur les appareils récents. */
 (function () {
   if (window.PointerEvent || !window.EventTarget) return;
@@ -3137,6 +3137,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (v === "login") { resetPath(); renderLogin(); }
     if (v === "lecture" || v === "cartes" || v === "compr" || v === "infer") setPath("read"); else if (v === "audition" || v === "reconnues" || v === "phono" || v === "gs") setPath("listen"); else if (v === "dictee" || v === "ecrites" || v === "decomp") setPath("write");
     if (v === "home") renderHome();
+    else if (window.ZooPortail) ZooPortail.cancel();
     if (v === "lecture") { lireReset(); renderSetup(); }
     if (v === "cartes") renderCartes();
     if (v === "reconnues") renderReconnues();
