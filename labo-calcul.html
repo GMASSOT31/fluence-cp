@@ -326,7 +326,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
-<script src="calcul/engine.js?v=13"></script>
+<link rel="stylesheet" href="calcul/echecs.css?v=1">
+<script src="calcul/engine.js?v=14"></script>
+<script src="calcul/echecs.js?v=1"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=3"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -341,6 +343,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   var token = null, client = null, R = null, view = "home", toastTimer = null;
   var S = { name: "", avatar: "🧑", levels: {}, nums: {}, calcs: {}, coins: 0, credits: 0, settings: {}, wheels: 0 };
   var ACT = {
+    echecs: { icon: "♟️", title: "J’apprends les échecs", sub: "Je découvre l’échiquier et ses pièces", say: "J’apprends les échecs." },
     nombres: { icon: "👂", title: "Écouter", sub: "J’écoute un nombre et je trouve comment il s’écrit", say: "J’écoute le nombre et je trouve comment il s’écrit." },
     addition: { icon: "➕", title: "Addition", sub: "Je calcule des additions", say: "Je calcule des additions." },
     soustraction: { icon: "➖", title: "Soustraction", sub: "Je calcule des soustractions", say: "Je calcule des soustractions." },
@@ -349,7 +352,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     compare: { icon: "⚖️", title: "Je compare", sub: "Je touche le plus grand des deux nombres", say: "Je touche le plus grand des deux nombres, le plus vite possible." },
     place: { icon: "📏", title: "Je place", sub: "Je trouve le nombre sur la ligne", say: "Je trouve le nombre montré par la flèche sur la ligne." }
   };
-  var XACTS = ["resous", "compare", "place"], X = window.ZooExo;
+  var XACTS = ["resous", "compare", "place", "echecs"], X = window.ZooExo;
   function xCfgRaw() { return previewExercise ? previewExercise.xact : S.teacher && S.teacher.xact; }
   var GSC = window.ZooGSCalc && window.ZooGSData ? window.ZooGSCalc : null;
   var ANIMALS = ["🐥", "🦁", "🐸", "🐘", "🦒", "🐼", "🐢", "🦊"];
@@ -594,6 +597,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function startRound(act, id) {
     if (!previewMode && !canPlay(mission(), act, id)) { goTo("home"); return; }
     setPath(act);
+    if (act === "echecs") { chessStart(id); return; }
     if (E.XLEVELS[act]) { xStart(act, id); return; }
     var n = Math.max(5, Math.min(20, parseInt(S.settings.questions, 10) || 10));
     R = { act: act, lv: id, qs: E.makeRound(act, id, n, null, previewExercise ? previewExercise.items : S.teacher && S.teacher.calcItems && S.teacher.calcItems[act + ":" + id]), i: 0, good: 0, replays: 0, helps: 0, times: [], id: uuid(), res: [], q: null, nums: [], calcs: [] };
@@ -817,8 +821,41 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* ===== Activités ajoutées au parcours (10/12/2026, demandé par Gabriel) : 🧩 Je résous, ⚖️ Je compare, 📏 Je place =====
      Mêmes exercices qu’à leur création dans le Zoo de Lecture (09/12/2026) : questions ZooExo.xaBuild, règle ZooExo.xaRule (settings.xact de l’enseignant).
      Une seule réponse par question ; la série est rangée par lab_student_submit_round comme une étape (étoile, animal, roue). */
+  function chessStart(id) {
+    var chess = window.ZooChess, board = $("view"), intro = el("div", "card calc-card stage");
+    if (!chess || !E.levelInfo("echecs", id)) return goTo("home");
+    R = null; clear(board); document.body.classList.add("listen-focus");
+    intro.appendChild(el("h2", "", E.levelInfo("echecs", id).label));
+    intro.appendChild(el("p", "", chess.lessons[id]));
+    function button(parent, text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.onclick = fn; parent.appendChild(b); return b; }
+    var guided = el("div", "chess-guided");
+    button(intro, "← Ma mission", "secondary", function () { goTo("home"); });
+    button(intro, "Voir un exemple", "secondary", function () {
+      clear(guided);
+      chess.render(guided, chess.make(id, 0), true, function () { button(guided, "Un autre exemple", "secondary", function () { intro.querySelector(".chess-example").click(); }); });
+    }).classList.add("chess-example");
+    button(intro, "Commencer la série", "primary", function () {
+      var list = [], i; for (i = 0; i < 5; i++) list.push(chess.make(id, i));
+      R = { x: true, act: "echecs", lv: id, list: list, qs: list, i: 0, good: 0, bad: 0, err: 1, replays: 0, helps: 0, times: [], id: uuid(), res: [], nums: [], calcs: [] };
+      render();
+    });
+    intro.appendChild(guided); board.appendChild(intro);
+    function render() {
+      var run = R, card = el("div", "card calc-card stage");
+      clear(board); xTop(card); board.appendChild(card);
+      chess.render(card, run.list[run.i], false, function (ok, ms, msg) {
+        if (R !== run) return;
+        run.times.push(ms); run.res.push(ok ? 1 : 0); if (ok) run.good++; else run.bad++;
+        button(card, run.i === 4 ? "Voir mon résultat" : "Question suivante", "primary", function () {
+          if (R !== run) return;
+          run.i++; if (run.i === 5) xEnd(); else render();
+        });
+      });
+    }
+  }
   function xIdx(act, id) { var L = X.XACTS[act].levels; for (var i = 0; i < L.length; i++) if (L[i].k === id) return i; return -1; }
   function xScore(r) {
+    if (r.act === "echecs") return "Tu as réussi " + r.good + " sur " + r.list.length + " du premier coup.";
     if (r.act === "compare") return "Tu as trouvé " + r.good + " fois le plus grand en une minute" + (r.bad ? ", avec " + nb(r.bad, "erreur", "erreurs") + "." : r.good ? ", sans erreur !" : ".");
     return "Tu as trouvé " + r.good + " " + (r.act === "resous" ? (r.good > 1 ? "problèmes" : "problème") : (r.good > 1 ? "nombres" : "nombre")) + " sur " + r.list.length + ".";
   }
@@ -1186,6 +1223,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     card.appendChild(el("h2", "", "Ma progression"));
     var hid = levelsHidden();
     card.appendChild(el("p", "muted", "✓ " + nb(levelsDone(), "niveau réussi", "niveaux réussis") + (hid ? " (" + (levelsDone() + hid) + " au total, dont " + nb(hid, "masqué", "masqués") + " par ton enseignant)" : "") + " · ⭐ " + nb(levelsMastered(), "niveau maîtrisé", "niveaux maîtrisés") + " · 👂 " + numsCount() + " nombres sur 101 · 🧮 " + nb(calcsCount(), "calcul gagné", "calculs gagnés")));
+    if (enabledLevels("echecs").length) card.appendChild(el("p", "muted", "♟️ Aux échecs : 4 bonnes réponses sur 5 pour une étoile. Deux séries réussies pour maîtriser une étape."));
     card.appendChild(el("p", "muted", "✓ Réussi : une série avec au moins " + Math.min(Math.max(parseInt(S.settings.pass, 10) || 80, 50), 100) + " % de bonnes réponses du premier coup. ⭐ Maîtrisé : deux séries réussies. Une aide ou une erreur ne compte pas comme « du premier coup »."));
     var route = mission();
     ["nombres", "addition", "soustraction"].concat(XACTS).forEach(function (act) {

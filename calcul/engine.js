@@ -259,8 +259,20 @@
      🧩 Je résous, ⚖️ Je compare, 📏 Je place. Les questions et les règles (questions par série, erreurs permises) sont dans exo-data.js (ZooExo.XACTS, xaBuild, xaRule,
      réglage settings.xact) ; ici : un animal par niveau et le plus grand nombre utilisé (cap), qui range le niveau dans le premier palier dont les nombres vont jusque-là.
      Résultats rangés par le serveur comme les autres étapes : progress.levels["resous:ajout"] (migration 20261219). */
-  var PATH_EXTRA = ["resous", "compare", "place"];
+  var PATH_EXTRA = ["resous", "compare", "place", "echecs"];
+  var CHESS = [
+    ["reperage", "Se repérer sur l’échiquier", "🦉", "la chouette"], ["placement", "Placer les pièces", "🐿️", "l’écureuil"],
+    ["tour", "La tour", "🦫", "le castor"], ["fou", "Le fou", "🦜", "le perroquet"],
+    ["dame", "La dame", "🦁", "le lion"], ["roi", "Le roi", "🐻", "l’ours"],
+    ["pion", "Le pion", "🐧", "le manchot"], ["cavalier", "Le cavalier", "🦓", "le zèbre"]
+  ].map(function (v) { return { id: v[0], label: v[1], animal: { e: v[2], nom: v[3] } }; });
+  function chessClean(list) {
+    var ids = CHESS.map(function (v) { return v.id; }), keep = [];
+    if (Array.isArray(list)) list.forEach(function (id) { if (ids.indexOf(id) >= 0 && keep.indexOf(id) < 0) keep.push(id); });
+    return keep.length ? keep : ids;
+  }
   var XLEVELS = {
+    echecs: CHESS,
     resous: [
       { id: "ajout", label: "Problèmes : on ajoute, jusqu’à 10", cap: 10, animal: { e: "🐒", nom: "le singe" } },
       { id: "retrait", label: "Problèmes : on enlève, jusqu’à 10", cap: 10, animal: { e: "🦝", nom: "le raton laveur" } },
@@ -307,6 +319,7 @@
     paths = paths && typeof paths === "object" ? paths : {};
     var e = (studentId && paths.students && paths.students[studentId]) || (classId && paths.classes && paths.classes[classId]) || null;
     var steps = e && pathClean(e.steps || e);
+    if (steps && steps.indexOf("echecs") >= 0) steps.chess = chessClean(e.chess);
     return steps && steps.join() !== PATH_ACTS.join() ? steps : null;
   }
   /* étapes de la mission dans l'ordre d'un parcours : palier après palier, activité après activité */
@@ -315,14 +328,15 @@
     var out = [];
     paliers().forEach(function (pal, pi) {
       path.forEach(function (a) {
-        if (XLEVELS[a]) XLEVELS[a].forEach(function (lv) { if (xPalier(lv.cap) === pi) out.push({ act: a, id: lv.id }); });
+        if (a === "echecs") { if (pi === 0) chessClean(path.chess).forEach(function (id) { out.push({ act: a, id: id }); }); }
+        else if (XLEVELS[a]) XLEVELS[a].forEach(function (lv) { if (xPalier(lv.cap) === pi) out.push({ act: a, id: lv.id }); });
         else pal.steps.forEach(function (st) { if (st.act === a) out.push(st); });
       });
     });
     return out;
   }
   function missionLevels(activity, enabled, path, xcfg) {
-    if (XLEVELS[activity]) return path && path.indexOf(activity) >= 0 ? xLevels(activity, xcfg) : [];
+    if (XLEVELS[activity]) return path && path.indexOf(activity) >= 0 ? (activity === "echecs" ? chessClean(path.chess) : xLevels(activity, xcfg)) : [];
     if (path && path.indexOf(activity) < 0) return [];
     var configured = Array.isArray(enabled) && enabled.length > 0;
     var selected = configured ? levelsOf(activity, enabled) : null;
@@ -536,7 +550,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
+    mission: mission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     LEVELS: LEVELS, DEFAULT_LEVELS: DEFAULT_LEVELS, levelInfo: levelInfo, levelsOf: levelsOf, marks: marks, animalOf: animalOf, visibleLevels: visibleLevels, topAnimal: topAnimal, makeRound: makeRound, suggestLevel: suggestLevel, status: status
   };

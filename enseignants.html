@@ -2197,13 +2197,17 @@ function pathsClean(x){
 /* Parcours des élèves du Calcul (docs/pedagogie-calcul, lot C) : settings.calcPaths = {classes:{id:{steps, all}}, students:{…}}, réglé dans calcul/enseignant.js (window.pedaCalcPaths) */
 window.pedaCalcPaths={classes:{},students:{}};
 function calcPathsClean(x){
- const A=["nombres","addition","soustraction"],XA=["resous","compare","place"],OK=A.concat(XA),o={classes:{},students:{}};   /* XA : activités ajoutées au parcours (CalcEngine.PATH_EXTRA) */
+ const A=["nombres","addition","soustraction"],XA=["resous","compare","place","echecs"],OK=A.concat(XA),o={classes:{},students:{}};   /* XA : activités ajoutées au parcours (CalcEngine.PATH_EXTRA) */
  ["classes","students"].forEach(g=>{const src=x&&x[g]&&typeof x[g]==="object"&&!Array.isArray(x[g])?x[g]:{};Object.keys(src).slice(0,400).forEach(id=>{
   const e=src[id]||{};let st=[...new Set((Array.isArray(e.steps)?e.steps:[]).filter(a=>OK.includes(a)))];if(!st.length)return;
   if(st.includes("nombres"))st=["nombres",...st.filter(a=>a!=="nombres")];
   if(g==="classes"&&st.join()===A.join())return;
   const all=Array.isArray(e.all)&&new Set(e.all).size===e.all.length&&e.all.every(a=>OK.includes(a))&&A.every(a=>e.all.includes(a))&&e.all.filter(a=>st.includes(a)).join()===st.join()?e.all.slice():st.concat(A.filter(a=>!st.includes(a)));
-  o[g][id]={steps:st,all}})});
+  o[g][id]={steps:st,all};
+  if(st.includes("echecs")&&Array.isArray(e.chess)){
+    const ce=[...new Set(e.chess.filter(a=>["reperage","placement","tour","fou","dame","roi","pion","cavalier"].includes(a)))];
+    if(ce.length)o[g][id].chess=ce;
+  }})});
  return o;
 }
 /* Contenu des exercices du Calcul (lot D) : settings.calcItems["activité:étape"] = {nums:[…]} ou {calcs:["3+2"…]}, réglé dans calcul/enseignant.js (window.pedaCalcItems) */
@@ -3558,5 +3562,5 @@ refresh();
 <script src="share.js" defer></script>
 <script src="install.js?v=1" defer></script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=52" defer></script>
+<script src="labo-switch.js?v=53" defer></script>
 </body></html>

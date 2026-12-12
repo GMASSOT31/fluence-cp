@@ -113,7 +113,7 @@
     },
     student_session_profile: function () { needStudent(); return { student_id: "s1", class_id: "c1", nickname: /[?&]name=(\w+)/.test(q) ? RegExp.$1 : "Léa" }; },
     student_get_progress_v2: function () { needStudent(); return { progress: { avatar: "🦊", coins: lab.realWallet.coins, credits: lab.realWallet.credits }, version: lab.version }; },
-    student_get_teacher_settings: function () { needStudent(); var o = opt("nopin", "0") === "1" ? { sfx: true, pinChange: false } : { sfx: true }; if (opt("parcours", "") || opt("parcourseleve", "")) { o.calcPaths = { classes: {}, students: {} }; if (opt("parcours", "")) o.calcPaths.classes.c1 = { steps: opt("parcours", "").split("_") }; if (opt("parcourseleve", "")) o.calcPaths.students.s1 = { steps: opt("parcourseleve", "").split("_") }; }   /* ?parcours=nombres_addition (classe), &parcourseleve=nombres (élève) */
+    student_get_teacher_settings: function () { needStudent(); var o = opt("nopin", "0") === "1" ? { sfx: true, pinChange: false } : { sfx: true }; if (opt("parcours", "") || opt("parcourseleve", "")) { o.calcPaths = { classes: {}, students: {} }; if (opt("parcours", "")) o.calcPaths.classes.c1 = { steps: opt("parcours", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; if (opt("parcourseleve", "")) o.calcPaths.students.s1 = { steps: opt("parcourseleve", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; }   /* ?parcours=nombres_addition (classe), &parcourseleve=nombres (élève) */
       if (opt("contenu", "0") === "1") o.calcItems = { "nombres:n0": { nums: [4, 5] }, "addition:a0": { calcs: ["2+2", "1+3"] } };   /* ?contenu=1 : contenu modifié par l'enseignant */
       if (lab.gsMode) o.tracks = { s1: { calcul: "gs" } }; if (lab.ce1Mode) o.tracks = { s1: { calcul: "ce1" } }; if (lab.gsCfg) o.gs = lab.gsCfg; if (opt("sansrecompense", "0") === "1") o.reward = false; return o; },
     student_change_pin: function (a) { needStudent(); return a.p_old_pin === "1234" ? { ok: true } : { ok: false, code: "bad_pin" }; },
@@ -141,9 +141,16 @@
       }
       /* activités ajoutées au parcours (migration 20261219) : resous, compare, place ; série jusqu'à 60 réponses, réussite dite par p_stats.pass */
       var xact = ["resous", "compare", "place"].indexOf(a.p_activity) >= 0 && !lab.noXact;
-      if ((["nombres", "addition", "soustraction"].indexOf(a.p_activity) < 0 && !xact) || !/^[a-z0-9_-]{1,20}$/.test(a.p_level) || a.p_total < 1 || a.p_total > (xact ? 60 : 20) || a.p_correct < 0 || a.p_correct > a.p_total) throw { message: "Données invalides" };
+      var chess = a.p_activity === "echecs";
+      if (chess) {
+        var cfg = api.student_get_teacher_settings().calcPaths || {}, path = (cfg.students || {}).s1 || (cfg.classes || {}).c1;
+        if (!path || path.steps.indexOf("echecs") < 0 || lab.gsMode || lab.ce1Mode || a.p_total !== 5 ||
+            !/^(reperage|placement|tour|fou|dame|roi|pion|cavalier)$/.test(a.p_level) || (path.chess.length && path.chess.indexOf(a.p_level) < 0))
+          throw { message: "Étape d’échecs indisponible" };
+      }
+      if ((["nombres", "addition", "soustraction"].indexOf(a.p_activity) < 0 && !xact && !chess) || !/^[a-z0-9_-]{1,20}$/.test(a.p_level) || a.p_total < 1 || a.p_total > (xact ? 60 : 20) || a.p_correct < 0 || a.p_correct > a.p_total) throw { message: "Données invalides" };
       if (lab.rounds[a.p_round]) return mix({ inserted: false, coins: 0 });
-      var pass = Math.min(Math.max(lab.settings.pass || 80, 50), 100), ok = xact ? !!(a.p_stats && a.p_stats.pass === true) && a.p_correct >= 1 : a.p_correct * 100 >= pass * a.p_total, coins = 0;
+      var pass = Math.min(Math.max(lab.settings.pass || 80, 50), 100), ok = chess ? a.p_correct >= 4 : xact ? !!(a.p_stats && a.p_stats.pass === true) && a.p_correct >= 1 : a.p_correct * 100 >= pass * a.p_total, coins = 0;
       if (ok && (a.p_total >= 5 || xact) && lab.rewardedToday < 10) { coins = a.p_correct === a.p_total ? 2 : 1; lab.rewardedToday++; }
       lab.rounds[a.p_round] = coins;
       var assigned = lab.assignments.s1;

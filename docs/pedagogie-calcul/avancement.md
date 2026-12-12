@@ -1,6 +1,10 @@
 # Pédagogie du Zoo de Calcul — avancement et passation
 
 Audit et découpage : [`audit.md`](audit.md). Modèle : la Pédagogie de la Lecture (`docs/pedagogie/`).
+## J’apprends les échecs (12/12/2026, à valider avant publication)
+- Activité facultative de CP dans Pédagogie → Parcours des élèves. Le bloc joue une seule fois, à sa place dans le premier palier. On choisit ses étapes séparément pour la classe et pour un élève ; réinitialiser l’exception rétablit les choix de sa classe.
+- Huit étapes : cases, placement, tour, fou, dame, roi, pion, cavalier. Les exemples guidés ne font aucun enregistrement. Quatre réponses sur cinq réussissent une série, une réussite ouvre la suite, deux donnent la maîtrise. Récompenses ordinaires ; à la maison, entraînement seulement. Pas de partie complète.
+- Migration 20261221 à tester localement et à appliquer seulement après accord, avant la publication du site. Tests : outils unitaires et navigateur `tools/test_echecs*.js` ; contrôle SQL `tools/sql/test_echecs.sql`. Aucun accès aux données élèves réelles.
 
 ## Choix de Gabriel (08/12/2026)
 - **Parcours des élèves = boucle par palier de nombres** : à chaque palier, l’élève enchaîne les blocs allumés (Écouter, Addition, Soustraction) dans l’ordre choisi ; classe + exceptions par élève ; modèles Complet / Nombres seuls / Sans soustraction.

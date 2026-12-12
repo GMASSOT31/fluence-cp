@@ -1,0 +1,12 @@
+.chess-board { display:grid; grid-template-columns: 1.15rem repeat(8, minmax(0, 1fr)); align-items:center; width:100%; max-width:32rem; margin:.6rem auto; color:#192e3d; font-weight:700; font-size:.8rem; }
+.chess-square { position:relative; isolation:isolate; display:block; width:100%; padding:0; border:0; border-radius:0; background:#fff0d3; color:#172f51; font: bold 1.45rem/1 "Apple Symbols","DejaVu Sans",serif; box-shadow:none; text-align:center; }
+.chess-square::before { content:""; display:block; padding-top:100%; }
+.chess-square { display:grid; grid-template-areas:"square"; align-items:center; justify-items:center; }
+.chess-square::before { grid-area:square; width:100%; }
+.chess-square.dark { background:#7ab39e; }
+.chess-square:focus { z-index:1; outline:3px solid #222b72; outline-offset:-3px; }
+.chess-square.chess-ally { color:#303b54; }
+.chess-square.chess-target { color:#92243f; }
+.chess-square.chess-hint { box-shadow:inset 0 0 0 3px #174bb0; }
+@media(min-width:650px){ .chess-square { font-size:2.1rem; } }
+.chess-square > span { grid-area:square; pointer-events:none; }
