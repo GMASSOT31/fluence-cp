@@ -63,27 +63,73 @@
     target = pick(opts); q.goal = target; q.hints = [target];
     q.text = "Déplace " + names[level] + " jusqu’à la case au drapeau."; return q;
   }
-  function render(host, q, guided, answer) {
-    var board = document.createElement("div"), msg = document.createElement("p"), at = q.from, closed = false, started = Date.now(), hints = q.hints, buttons = [];
-    var title = document.createElement("h3"); title.textContent = q.text + (q.sample ? " " + glyph[q.sample] : ""); host.appendChild(title);
-    board.className = "chess-board"; board.setAttribute("role", "group"); board.setAttribute("aria-label", "Échiquier, côté blanc");
-    msg.setAttribute("role", "status"); host.appendChild(board); host.appendChild(msg);
+  var numbers = ["un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit"];
+  function coordinate(s) { return { file: files[s % 8], rank: numbers[Math.floor(s / 8)] }; }
+  function drawCub(square) {
+    var cub = document.createElement("i");
+    cub.className = "chess-cub"; cub.setAttribute("aria-hidden", "true");
+    if (root.ZooCub && root.ZooCub.previewOutfit) root.ZooCub.previewOutfit(cub, "none");
+    else cub.textContent = "🦁";
+    square.appendChild(cub);
+    square.classList.add("chess-found");
+  }
+  function render(host, q, guided, answer, opts) {
+    opts = opts || {};
+    var board = document.createElement("div"), msg = document.createElement("p"), at = q.from, closed = false, started = Date.now(), hints = q.hints, buttons = [], filesLabels = [], ranksLabels = [], missed = false;
+    var doc = opts.locate && coordinate(q.goal);
+    var prompt = doc ? "Où se cache le lionceau ? Trouve la case " + doc.file + ", " + doc.rank + "." : q.text;
+    function repeat() { if (opts.speak) opts.speak(missed ? "Suis la colonne " + doc.file + ". Touche la case sur la ligne " + doc.rank + "." : prompt); }
+    var title = document.createElement("h3");
+    title.textContent = doc ? label(q.goal) : q.text + (q.sample ? " " + glyph[q.sample] : "");
+    title.className = doc ? "chess-coordinate" : "";
+    if (!opts.demo) {
+      host.appendChild(title);
+      if (doc) {
+        var replay = document.createElement("button"); replay.type = "button"; replay.className = "chess-audio secondary";
+        replay.textContent = "🔊"; replay.setAttribute("aria-label", "Réécouter la consigne");
+        replay.addEventListener("click", repeat);
+        title.appendChild(replay);
+      }
+    }
+    board.className = "chess-board"; board.setAttribute("role", opts.demo ? "img" : "group"); board.setAttribute("aria-label", "Échiquier, côté blanc");
+    msg.setAttribute("role", "status"); msg.className = "chess-feedback"; host.appendChild(board); host.appendChild(msg);
     function paint() {
       buttons.forEach(function (b, s) {
         b.firstChild.textContent = s === at ? glyph[q.piece] : q.occupied[s] ? "♟" : s === q.goal && q.from >= 0 ? "⚑" : "";
-        b.setAttribute("aria-label", label(s) + (s === q.goal && q.from >= 0 && !q.occupied[s] && s !== at ? ", drapeau" : "") + (s === at ? ", " + names[q.piece] : q.occupied[s] === "ami" ? ", pièce amie" : q.occupied[s] === "cible" ? ", pièce à prendre" : ""));
+        if (!opts.demo) b.setAttribute("aria-label", label(s) + (s === q.goal && q.from >= 0 && !q.occupied[s] && s !== at ? ", drapeau" : "") + (s === at ? ", " + names[q.piece] : q.occupied[s] === "ami" ? ", pièce amie" : q.occupied[s] === "cible" ? ", pièce à prendre" : ""));
         b.classList.toggle("chess-ally", q.occupied[s] === "ami");
         b.classList.toggle("chess-target", q.occupied[s] === "cible");
-        b.classList.toggle("chess-hint", guided && hints.indexOf(s) >= 0);
+        b.classList.toggle("chess-hint", guided && !doc && hints.indexOf(s) >= 0);
       });
     }
+    function highlight(axis) {
+      var col = q.goal % 8, row = Math.floor(q.goal / 8);
+      if (axis === "column" || axis === "clear") {
+        filesLabels[col].classList.toggle("chess-axis-on", axis !== "clear");
+        buttons.forEach(function (b, s) { if (s % 8 === col) b.classList.toggle("chess-column", axis !== "clear"); });
+      }
+      if (axis === "rank" || axis === "clear") {
+        ranksLabels[row].classList.toggle("chess-axis-on", axis !== "clear");
+        buttons.forEach(function (b, s) { if (Math.floor(s / 8) === row) b.classList.toggle("chess-rank", axis !== "clear"); });
+      }
+    }
     for (var y = 7; y >= 0; y--) {
-      var rank = document.createElement("span"); rank.textContent = y + 1; board.appendChild(rank);
+      var rank = document.createElement("span"); rank.textContent = y + 1; rank.className = "chess-axis"; ranksLabels[y] = rank; board.appendChild(rank);
       for (var x = 0; x < 8; x++) (function (s, dark) {
-        var b = document.createElement("button"); b.type = "button"; b.className = "chess-square" + (dark ? " dark" : ""); b.appendChild(document.createElement("span")); buttons[s] = b;
-        b.addEventListener("click", function () {
+        var b = document.createElement(opts.demo ? "span" : "button"); if (!opts.demo) b.type = "button";
+        b.className = "chess-square" + (dark ? " dark" : ""); b.appendChild(document.createElement("span")); buttons[s] = b;
+        if (!opts.demo) b.addEventListener("click", function () {
           if (closed || s === at) return;
           var valid = hints.indexOf(s) >= 0;
+          if (doc) {
+            if (!valid) {
+              missed = true; msg.textContent = "Suis la colonne " + doc.file + ", puis cherche la ligne " + label(q.goal).slice(1) + ".";
+              highlight("column"); repeat(); return;
+            }
+            closed = true; highlight("clear"); drawCub(b); msg.textContent = "Tu as trouvé le lionceau !";
+            if (opts.speak) opts.speak(msg.textContent);
+            answer(!missed, Date.now() - started, msg); return;
+          }
           if (valid && q.steps === 2 && at === q.from) { at = s; hints = [q.goal]; msg.textContent = "Encore un saut !"; paint(); return; }
           if (guided && !valid) { msg.textContent = "Essaie une case entourée."; return; }
           closed = true; if (valid && q.piece) { at = s; paint(); }
@@ -95,8 +141,12 @@
       }(y * 8 + x, (x + y) % 2 === 0));
     }
     board.appendChild(document.createElement("span"));
-    for (var f = 0; f < 8; f++) { var tag = document.createElement("span"); tag.textContent = files[f]; board.appendChild(tag); }
+    for (var f = 0; f < 8; f++) {
+      var tag = document.createElement("span"); tag.textContent = files[f]; tag.className = "chess-axis"; filesLabels[f] = tag; board.appendChild(tag);
+    }
     paint();
+    if (doc && !opts.demo) repeat();
+    return { show: highlight, reveal: function () { if (!closed) { closed = true; drawCub(buttons[q.goal]); } } };
   }
   var lessons = {
     reperage: "La lettre indique la colonne. Le chiffre indique la ligne. Par exemple, A1 est tout en bas à gauche.",

@@ -326,9 +326,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
-<link rel="stylesheet" href="calcul/echecs.css?v=1">
+<link rel="stylesheet" href="calcul/echecs.css?v=2">
 <script src="calcul/engine.js?v=15"></script>
-<script src="calcul/echecs.js?v=1"></script>
+<script src="calcul/echecs.js?v=2"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=3"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -834,6 +834,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var chess = window.ZooChess, board = $("view"), intro = el("div", "card calc-card stage");
     if (!chess || !E.levelInfo("echecs", id)) return goTo("home");
     R = null; clear(board); document.body.classList.add("listen-focus");
+    if (id === "reperage") { chessHideAndSeek(chess, board, intro); return; }
     intro.appendChild(el("h2", "", E.levelInfo("echecs", id).label));
     intro.appendChild(el("p", "", chess.lessons[id]));
     function button(parent, text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.onclick = fn; parent.appendChild(b); return b; }
@@ -861,6 +862,75 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         });
       });
     }
+  }
+  /* Repérage : un exemple oral animé (sans score), puis cinq cachettes. Une aide
+     ne bloque jamais l’enfant, mais la réussite continue de compter au premier coup. */
+  function chessHideAndSeek(chess, board, intro) {
+    var demoVersion = 0, demoFinished = false, audio = function (t, done) { return V.speak(t, done); };
+    intro.classList.add("chess-seek");
+    var top = el("div", "exo-top"), quit = el("button", "exo-quit", "← Ma mission"), again = el("button", "secondary chess-audio", "🔊");
+    var heading = el("h2", "", "Où se cache le lionceau ?"), hint = el("p", "chess-caption", ""), surface = el("div", "chess-model");
+    var launch = el("button", "primary chess-launch", "▶ C’est parti !");
+    quit.type = again.type = launch.type = "button"; launch.hidden = true;
+    again.setAttribute("aria-label", "Rejouer l’exemple avec le son");
+    quit.onclick = function () { demoVersion++; goTo("home"); };
+    again.onclick = function () { demo(); };
+    launch.onclick = function () { if (demoFinished) startSeries(); };
+    top.appendChild(quit); top.appendChild(again); intro.appendChild(top); intro.appendChild(heading); intro.appendChild(hint);
+    intro.appendChild(surface); intro.appendChild(launch); board.appendChild(intro);
+
+    function demo() {
+      var version = ++demoVersion; demoFinished = false; launch.hidden = true;
+      clear(surface);
+      var model = chess.render(surface, chess.make("reperage", 0, function () { return 18.5 / 64; }), false, null, { locate: true, demo: true });
+      var frames = [
+        ["Le lionceau se cache dans les cases. Tu vas apprendre à le trouver avec une lettre et un chiffre.", "", 6200],
+        ["Cherchons C trois. C, c’est la lettre de la colonne. Suis-la du bas vers le haut.", "column", 5600],
+        ["Trois, c’est le numéro de la ligne. Suis la ligne trois.", "rank", 4450],
+        ["Là où la colonne et la ligne se croisent, c’est C trois. Coucou, lionceau ! À toi de jouer.", "cub", 6000]
+      ];
+      function frame(i) {
+        if (demoVersion !== version || !board.contains(intro)) return;
+        if (i === frames.length) {
+          demoFinished = true; launch.hidden = false;
+          setTimeout(function () { if (version === demoVersion && board.contains(intro)) startSeries(); }, 1200);
+          return;
+        }
+        var f = frames[i], ended = false, fallback;
+        hint.textContent = f[0];
+        if (f[1] === "cub") model.reveal(); else if (f[1]) model.show(f[1]);
+        function advance() { if (ended) return; ended = true; clearTimeout(fallback); setTimeout(function () { frame(i + 1); }, 250); }
+        fallback = setTimeout(advance, f[2] + 3500); audio(f[0], advance);
+      }
+      frame(0);
+    }
+    function startSeries() {
+      if (!board.contains(intro)) return;
+      demoVersion++;
+      var list = [], available = Array.apply(null, Array(64)).map(function (_, k) { return k; });
+      available.splice(18, 1); /* ne pas poser la case montrée dans la démonstration */
+      for (var i = 0; i < 5; i++) {
+        var idx = Math.floor(Math.random() * available.length), goal = available.splice(idx, 1)[0];
+        list.push(chess.make("reperage", i, function () { return (goal + 0.5) / 64; }));
+      }
+      var run = R = { x: true, act: "echecs", lv: "reperage", list: list, qs: list, i: 0, good: 0, bad: 0, err: 1, replays: 0, helps: 0, times: [], id: uuid(), res: [], nums: [], calcs: [] };
+      function render() {
+        var card = el("div", "card calc-card stage chess-seek"), last = run.i;
+        clear(board); xTop(card); board.appendChild(card);
+        chess.render(card, list[last], false, function (ok, ms) {
+          if (R !== run || last !== run.i) return;
+          run.times.push(ms); run.res.push(ok ? 1 : 0); if (ok) run.good++; else run.bad++;
+          function next() {
+            if (R !== run || !board.contains(card)) return;
+            if (document.querySelector(".buy-confirm")) { xLater(run, next, 200); return; }
+            run.i++; if (run.i === 5) xEnd(); else render();
+          }
+          xLater(run, next, 1250);
+        }, { locate: true, speak: audio });
+      }
+      render();
+    }
+    demo();
   }
   function xIdx(act, id) { var L = X.XACTS[act].levels; for (var i = 0; i < L.length; i++) if (L[i].k === id) return i; return -1; }
   function xScore(r) {
