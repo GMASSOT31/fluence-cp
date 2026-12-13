@@ -63,6 +63,67 @@
     target = pick(opts); q.goal = target; q.hints = [target];
     q.text = "Déplace " + names[level] + " jusqu’à la case au drapeau."; return q;
   }
+  function squareIndex(raw) {
+    var s = String(raw).toUpperCase();
+    return /^[A-H][1-8]$/.test(s) ? files.indexOf(s[0]) + (Number(s[1]) - 1) * 8 : -1;
+  }
+  /* Valeurs saisies par l'enseignant ; le même moteur contrôle la légalité au réglage et au jeu. */
+  function custom(level, raw) {
+    if (typeof raw !== "string" || raw.length > 100) return null;
+    var str = raw.trim().toLowerCase(), q = { from: -1, occupied: {}, goal: -1, steps: 1, hints: [] }, m;
+    if (level === "reperage") {
+      q.goal = squareIndex(str); if (q.goal < 0 || q.goal === 18) return null;
+      q.hints = [q.goal]; q.text = "Touche la case " + label(q.goal) + ".";
+      return { value: label(q.goal), question: q };
+    }
+    if (level === "placement") {
+      if (!glyph[str] || !Object.prototype.hasOwnProperty.call(glyph, str)) return null;
+      q.hints = str === "pion" ? [8, 9, 10, 11, 12, 13, 14, 15] : back.map(function (p, i) { return p === str ? i : -1; }).filter(function (i) { return i >= 0; });
+      q.goal = q.hints[0]; q.sample = str; q.text = "Montre une case de départ pour cette pièce blanche : " + names[str] + ".";
+      return { value: str, question: q };
+    }
+    if (!Object.prototype.hasOwnProperty.call(glyph, level)) return null;
+    m = /^([a-h][1-8])\s*(->|x|>>|→)\s*([a-h][1-8])(?:\s*;\s*([a-h][1-8]))?$/.exec(str);
+    if (!m) return null;
+    q.piece = level; q.from = squareIndex(m[1]); q.goal = squareIndex(m[3]);
+    if (q.from === q.goal || (level === "pion" && (q.from < 8 || q.from > 55))) return null;
+    var block = m[4] && squareIndex(m[4]), mode = m[2] === "→" ? "->" : m[2];
+    if (m[4]) { if (block === q.from || block === q.goal) return null; q.occupied[block] = "ami"; }
+    if (mode === "x") q.occupied[q.goal] = "cible";
+    var legal = moves(level, q.from, q.occupied);
+    if (mode === ">>") {
+      if (level !== "cavalier" || legal.indexOf(q.goal) >= 0) return null;
+      q.hints = paths(q.from, q.goal, q.occupied); q.steps = 2;
+      if (!q.hints.length) return null;
+      q.text = "Rejoins le drapeau en deux sauts de cavalier.";
+    } else {
+      if (legal.indexOf(q.goal) < 0) return null;
+      q.hints = [q.goal]; q.text = mode === "x" ? "Déplace " + names[level] + " pour prendre la pièce rouge." : "Déplace " + names[level] + " jusqu’à la case au drapeau.";
+    }
+    return { value: label(q.from) + " " + mode + " " + label(q.goal) + (m[4] ? " ; " + label(block) : ""), question: q };
+  }
+  function cleanItems(level, raw) {
+    if (!raw || !Array.isArray(raw.chess) || raw.chess.length > 60) return null;
+    var values = [], invalid = false;
+    raw.chess.forEach(function (line) {
+      var parsed = custom(level, line);
+      if (!parsed) invalid = true; else if (values.indexOf(parsed.value) < 0) values.push(parsed.value);
+    });
+    return !invalid && values.length >= (level === "reperage" ? 5 : 1) ? { chess: values } : null;
+  }
+  function round(level, raw, rng) {
+    rng = rng || Math.random;
+    var own = cleanItems(level, raw), queue = [], out = [];
+    if (!own && level === "reperage") {
+      own = { chess: Array.apply(null, Array(64)).map(function (_, k) { return label(k); }).filter(function (_, k) { return k !== 18; }) };
+    }
+    for (var i = 0; i < 5; i++) {
+      if (!own) { out.push(make(level, i, rng)); continue; }
+      if (!queue.length) queue = own.chess.slice();
+      out.push(custom(level, queue.splice(Math.floor(rng() * queue.length), 1)[0]).question);
+    }
+    return out;
+  }
   var numbers = ["un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit"];
   function coordinate(s) { return { file: files[s % 8], rank: numbers[Math.floor(s / 8)] }; }
   function drawCub(square) {
@@ -158,6 +219,6 @@
     pion: "Le pion avance tout droit vers les grands chiffres. Il peut avancer de deux cases depuis sa case de départ si la voie est libre. Il prend en diagonale, une case devant lui.",
     cavalier: "Le cavalier fait un L : deux cases dans un sens, puis une sur le côté. Lui seul peut sauter par-dessus les autres pièces."
   };
-  var api = { lessons: lessons, moves: moves, make: make, label: label, render: render };
+  var api = { lessons: lessons, moves: moves, make: make, label: label, render: render, custom: custom, cleanItems: cleanItems, round: round };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ZooChess = api;
 }(this));

@@ -936,6 +936,47 @@
         if (!list.length || list.join() === ref.join()) delete itemsAll()[k]; else itemsAll()[k] = act === "nombres" ? { nums: list.slice() } : { calcs: list.slice() };
         if (ctx().queueSave) ctx().queueSave("pedaSave"); paintItems();
       }
+      function paintChessItems(c2, c3) {
+        var id = dSel.id, C = window.ZooChess, title = E.levelInfo("echecs", id).label, mid = el("div", "cvd-mid"), prev = el("div", "son-prev");
+        if (!C) return;
+        var own = C.cleanItems(id, itemsAll()[dKey()]), area = el("textarea", "son-text"), feedback = el("p", "path-note"), form = el("form", "chess-content-form");
+        var examples = {reperage:"A1\nH8\nB4\nD5\nF2",placement:"tour\nfou\npion",tour:"A1 -> A4\nB1 x B5",fou:"C1 -> F4\nF1 x C4",dame:"D1 -> D5\nD4 x H8",roi:"E1 -> E2\nD4 x C5",pion:"E2 -> E4\nE4 x D5",cavalier:"B1 -> C3\nB1 x A3\nB1 >> D5"};
+        var hint = id === "reperage" ? "Ajoutez au moins 5 cases différentes, une par ligne (de A1 à H8). C3 reste réservée à l’exemple guidé." : id === "placement" ? "Écrivez un nom de pièce par ligne : tour, fou, dame, roi, pion, cavalier." : "Écrivez une situation par ligne : « A1 -> A4 » pour aller, « A1 x A4 » pour prendre. Ajoutez « ; B2 » à la fin pour placer une pièce alliée qui bloque le passage." + (id === "cavalier" ? " Pour un défi en deux sauts, utilisez « B1 >> D5 »." : "");
+        mid.appendChild(el("h3", "", "♟️ " + title));
+        mid.appendChild(el("p", "muted", own ? "Votre liste est utilisée pour les élèves qui font cette étape." : "Le Zoo génère les situations par défaut. Créez votre liste pour les remplacer."));
+        mid.appendChild(el("p", "muted", hint));
+        area.rows = 7; area.maxLength = 4000; area.placeholder = examples[id]; area.value = own ? own.chess.join("\n") : ""; area.setAttribute("aria-label", "Situations d’échecs");
+        feedback.setAttribute("role", "status"); feedback.textContent = dMsg;
+        var save = el("button", "primary", "Enregistrer les situations"), reset = el("button", "secondary", "↩ Revenir au contenu du Zoo");
+        save.type = "submit"; reset.type = "button";
+        form.appendChild(area); form.appendChild(save); form.appendChild(feedback);
+        form.onsubmit = function (e) {
+          e.preventDefault();
+          var lines = area.value.split(/\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+          if (!lines.length) { feedback.textContent = "Ajoutez des situations ou utilisez « Revenir au contenu du Zoo »."; return; }
+          var bad = lines.findIndex(function (line) { return !C.custom(id, line); });
+          if (bad >= 0) { feedback.textContent = "Ligne " + (bad + 1) + " : case, pièce ou déplacement invalide. Vérifiez l’exemple."; return; }
+          var cleaned = C.cleanItems(id, { chess: lines });
+          if (!cleaned) { feedback.textContent = lines.length > 60 ? "60 situations au maximum." : "Ajoutez au moins 5 cases différentes."; return; }
+          itemsAll()[dKey()] = cleaned;
+          if (ctx().queueSave) ctx().queueSave("pedaSave"); dMsg = "Liste enregistrée dans vos réglages."; paintItems();
+        };
+        reset.onclick = function () { delete itemsAll()[dKey()]; if (ctx().queueSave) ctx().queueSave("pedaSave"); dMsg = "Le contenu par défaut du Zoo est rétabli."; paintItems(); };
+        if (own) form.appendChild(reset);
+        mid.appendChild(form); c2.appendChild(mid);
+        prev.appendChild(el("h3", "", "Ce que voit l’élève"));
+        var sample = el("div", "chess-content-preview"), other = el("button", "secondary", "🎲 Autre exemple"), tryB = el("button", "", "▶ Essayer l’exercice");
+        other.type = tryB.type = "button";
+        function redraw() {
+          clear(sample);
+          C.render(sample, C.round(id, own)[0], false, null, { locate: id === "reperage" });
+          /* L’aperçu interactif complet se fait avec Essayer, sans compte élève. */
+          sample.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+        }
+        other.onclick = redraw;
+        tryB.onclick = function () { window.ZooExercisePreview("labo-calcul.html", { act: "echecs", id: id, settings: collect(), items: own }); };
+        prev.appendChild(sample); prev.appendChild(other); prev.appendChild(tryB); c3.appendChild(prev); redraw();
+      }
       function paintItems() {
         clear(itemPane);
         var c1 = el("div", "son-col"), c2 = el("div", "son-col"), c3 = el("div", "son-col"), s1 = el("p", "son-step"), s2 = el("p", "son-step"), s3 = el("p", "son-step");
@@ -955,7 +996,15 @@
             lst.appendChild(b);
           });
         });
+        lst.appendChild(el("h4", "", "♟️ J’apprends les échecs"));
+        E.XLEVELS.echecs.forEach(function (lv) {
+          var b = el("button", "cvd-item", lv.label); b.type = "button"; b.setAttribute("role", "option");
+          b.setAttribute("aria-selected", String(dSel.act === "echecs" && dSel.id === lv.id));
+          if (itemsAll()["echecs:" + lv.id]) { var pen = el("i", "", "✏️"); pen.title = "Contenu modifié"; b.appendChild(pen); }
+          b.onclick = function () { dSel = { act: "echecs", id: lv.id }; dMsg = ""; paintItems(); }; lst.appendChild(b);
+        });
         c1.appendChild(lst);
+        if (dSel.act === "echecs") { paintChessItems(c2, c3); return; }
         var act = dSel.act, lv0 = E.levelInfo(act, dSel.id), d = dList(act, dSel.id), list = d.list, mid = el("div", "cvd-mid");
         mid.appendChild(el("h3", "", ACT[act].icon + " " + lv0.label));
         mid.appendChild(el("p", "muted", act === "nombres" ? "Les nombres que l’élève doit reconnaître à l’oreille." : lv0.hole ? "Les calculs à trou : « 3 + 7 » est montré « 3 + ? = 10 »." : "Les calculs proposés à l’élève."));

@@ -328,7 +328,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=3">
 <script src="calcul/engine.js?v=15"></script>
-<script src="calcul/echecs.js?v=2"></script>
+<script src="calcul/echecs.js?v=3"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=3"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -830,6 +830,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* ===== Activités ajoutées au parcours (10/12/2026, demandé par Gabriel) : 🧩 Je résous, ⚖️ Je compare, 📏 Je place =====
      Mêmes exercices qu’à leur création dans le Zoo de Lecture (09/12/2026) : questions ZooExo.xaBuild, règle ZooExo.xaRule (settings.xact de l’enseignant).
      Une seule réponse par question ; la série est rangée par lab_student_submit_round comme une étape (étoile, animal, roue). */
+  function chessItems(id) { return previewExercise ? previewExercise.items : S.teacher && S.teacher.calcItems && S.teacher.calcItems["echecs:" + id]; }
   function chessStart(id) {
     var chess = window.ZooChess, board = $("view"), intro = el("div", "card calc-card stage");
     if (!chess || !E.levelInfo("echecs", id)) return goTo("home");
@@ -842,10 +843,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     button(intro, "← Ma mission", "secondary", function () { goTo("home"); });
     button(intro, "Voir un exemple", "secondary", function () {
       clear(guided);
-      chess.render(guided, chess.make(id, 0), true, function () { button(guided, "Un autre exemple", "secondary", function () { intro.querySelector(".chess-example").click(); }); });
+      chess.render(guided, chess.round(id, chessItems(id))[0], true, function () { button(guided, "Un autre exemple", "secondary", function () { intro.querySelector(".chess-example").click(); }); });
     }).classList.add("chess-example");
     button(intro, "Commencer la série", "primary", function () {
-      var list = [], i; for (i = 0; i < 5; i++) list.push(chess.make(id, i));
+      var list = chess.round(id, chessItems(id));
       R = { x: true, act: "echecs", lv: id, list: list, qs: list, i: 0, good: 0, bad: 0, err: 1, replays: 0, helps: 0, times: [], id: uuid(), res: [], nums: [], calcs: [] };
       render();
     });
@@ -907,12 +908,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     function startSeries() {
       if (!board.contains(intro)) return;
       demoVersion++;
-      var list = [], available = Array.apply(null, Array(64)).map(function (_, k) { return k; });
-      available.splice(18, 1); /* ne pas poser la case montrée dans la démonstration */
-      for (var i = 0; i < 5; i++) {
-        var idx = Math.floor(Math.random() * available.length), goal = available.splice(idx, 1)[0];
-        list.push(chess.make("reperage", i, function () { return (goal + 0.5) / 64; }));
-      }
+      var list = chess.round("reperage", chessItems("reperage"));
       var run = R = { x: true, act: "echecs", lv: "reperage", list: list, qs: list, i: 0, good: 0, bad: 0, err: 1, replays: 0, helps: 0, times: [], id: uuid(), res: [], nums: [], calcs: [] };
       function render() {
         var card = el("div", "card calc-card stage chess-seek"), last = run.i;
