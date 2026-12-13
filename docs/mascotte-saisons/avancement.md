@@ -1,0 +1,6 @@
+# Accessoires du lionceau
+- Prévu pour **Réglages généraux → Mascotte du Zoo** (administration), avec aperçu instantané puis un bouton d’enregistrement explicite.
+- Automatique par défaut : décembre bonnet de Noël ; janvier écharpe ; février–10 mars carnaval ; printemps fleurs ; juin–août chapeau de paille ; septembre casquette ; 20 octobre–3 novembre fantôme ; sinon pas d’accessoire. Sans accessoire ou chaque tenue peut être choisie manuellement jusqu’au prochain changement.
+- Une seule valeur globale dans `app_settings.cub_outfit`, écrite comme les autres réglages admin. La nouvelle RPC `student_get_cub_outfit` vérifie le jeton élève comme les RPC existantes et ne rend que l’identifiant d’une tenue. Lecture et Calcul la chargent au démarrage sans attendre qu’elle réponde ; aucun nouvel accès direct à une table.
+- Le décor SVG suit le lionceau, reste silencieux et n’intercepte aucun clic. Il s’agit du lionceau de l’interface, pas d’une modification des vidéos pré-rendues.
+- Migration `20261222_mascotte_saisons.sql` à appliquer avant fusion (sur accord explicite seulement). Sans le serveur, Lecture et Calcul gardent le mode automatique. Tests sur serveur factice : `tools/test_mascotte_saisons.js` ; garde SQL : `tools/sql/test_mascotte_saisons.sql`.
