@@ -327,12 +327,12 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=1">
-<script src="calcul/engine.js?v=14"></script>
+<script src="calcul/engine.js?v=15"></script>
 <script src="calcul/echecs.js?v=1"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=3"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
-<script src="calcul/gs-calcul.js?v=4"></script>
+<script src="calcul/gs-calcul.js?v=5"></script>
 <script src="lionceau.js?v=6"></script>
 <script src="intro-eleve.js?v=3"></script>
 <script>
@@ -407,17 +407,17 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         /* parcours GS du calcul (settings.tracks[élève].calcul = "gs", choisi par l'enseignant) : l'accueil et les séries sont ceux de calcul/gs-calcul.js */
         S.teacher = r[3] || {}; S.sid = r[1] && r[1].student_id;
         /* parcours choisi par l'enseignant (Pédagogie du Calcul › Parcours des élèves : settings.calcPaths, l'élève gagne sur sa classe) ; null = mission habituelle */
-        S.path = E.pathFor(S.teacher.calcPaths, S.sid, r[1] && r[1].class_id);
+        S.path = E.pathFor(S.teacher.calcPaths, S.sid, r[1] && r[1].class_id, !!(S.teacher.tracks && S.teacher.tracks[S.sid] && /^(gs|ce1)$/.test(S.teacher.tracks[S.sid].calcul)));
         /* « Activer la roue et les récompenses » décoché par l’enseignant (03/12/2026) : comme en Lecture, ni roue, ni pièces, ni jeux, ni boutique */
         /* Mode Maison (09/12/2026, décidé par le serveur) : entraînement seulement, ni pièce ni roue ni boutique ; les jeux restent ouverts (sans pièce) si l’enseignant les autorise */
         S.home = !!(r[0] && r[0].mode === "home");
         S.noReward = S.teacher.reward === false || S.home; document.body.classList.toggle("no-reward", S.noReward);
         document.body.classList.toggle("mode-home", S.home); document.body.classList.toggle("home-games", S.home && S.teacher.reward !== false);
         $("home-badge").hidden = !S.home; if (S.home) homeWelcome(S.sid);
-        if (GSC) { GSC.load(r[0].progress, S.teacher, S.sid); document.body.classList.toggle("gs-track", GSC.active()); }
+        if (GSC) { GSC.load(r[0].progress, S.teacher, S.sid); document.body.classList.toggle("gs-track", GSC.active() && !S.path); }
         /* parcours CE1 du calcul (settings.tracks[élève].calcul = "ce1") : mêmes écrans, étapes CE1 (nombres jusqu'à 1 000) ; docs/parcours-ce1 */
         var tr = S.teacher.tracks && S.sid && S.teacher.tracks[S.sid];
-        S.ce1 = !!(tr && tr.calcul === "ce1" && !(GSC && GSC.active())); document.body.classList.toggle("ce1-track", S.ce1);
+        S.ce1 = !!(tr && tr.calcul === "ce1" && !(GSC && GSC.active())); document.body.classList.toggle("ce1-track", S.ce1 && !S.path);
         start();
         if (window.ZooPortail) ZooPortail.show(S.teacher.sfx !== false);
       });
@@ -429,8 +429,15 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     S.settings = st.settings || {}; S.wheels = Math.max(0, Math.floor(Number(st.wheels) || 0));
   }
   function ce1Cfg() { var c = S.teacher && S.teacher.ce1 && S.teacher.ce1.calcul; return c && Array.isArray(c.nombres) ? c.nombres : null; }
+  function grade() { return S.ce1 ? "ce1" : GSC && GSC.active() ? "gs" : "cp"; }
+  function nativeSteps() {
+    if (S.ce1) return E.ce1Levels(ce1Cfg()).map(function (id) { return { act: "nombres", id: id }; });
+    if (grade() === "gs") return GSC.items().map(function (it) { return { act: "gs", id: it.step.key, label: window.ZooGSData.calcStepLabel(it.step), band: it.step.range - 1 }; });
+    return [];
+  }
   function enabledLevels(act) {
-    if (S.ce1) return act === "nombres" ? E.ce1Levels(ce1Cfg()) : [];
+    if (grade() !== "cp") return E.gradeSteps(grade(), S.settings.levels, S.path, xCfgRaw(), nativeSteps())
+      .filter(function (step) { return step.act === act; }).map(function (step) { return step.id; });
     return E.missionLevels(act, S.settings.levels && S.settings.levels[act], S.path, xCfgRaw());
   }
 
@@ -444,7 +451,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function numsCount() { return Object.keys(S.nums).length; }
   function calcsCount() { return Object.keys(S.calcs).length; }
   function mission() {
-    var route = S.ce1 ? E.ce1Mission(ce1Cfg(), S.levels) : E.mission(S.settings.levels, S.levels, S.path, xCfgRaw()), a = S.assignment;
+    var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress()), a = S.assignment;
     if (a && !a.done && E.levelInfo(a.activity, a.level)) {
       route.next = { act: a.activity, id: a.level, assigned: true };
     }
@@ -556,11 +563,12 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 
   /* ===== Accueil : une seule prochaine action bien visible, consigne lue à voix haute ===== */
   function home(box) {
-    if (GSC && GSC.active()) { GSC.home(box); cub(box.querySelector(".card")); return; }
-    var route = mission(), step = route.next, card = el("div", "card home-hero");
+    if (GSC && GSC.active() && !S.path) { GSC.home(box); cub(box.querySelector(".card")); return; }
+    var route = mission(), step = route.next, card = el("div", "card home-hero"), gsStep = step && step.act === "gs";
+    if (gsStep && !GSC.hasRitual() && !S.wheels) { GSC.home(box); cub(box.querySelector(".card")); return; }
     var title = step || route.blocked ? "🎯 Ma mission" : "🎉 Parcours terminé !";
     card.appendChild(el("h2", "", title));
-    if (step) setPath(step.act);
+    if (step) setPath(gsStep ? "nombres" : step.act);
     if (step && step.assigned) card.appendChild(el("p", "muted", "Exercice donné par ton enseignant"));
     if (!step && (S.noReward || !S.wheels)) {
       card.appendChild(el("p", "muted", route.blocked ? "Montre cet écran à ton enseignant pour ouvrir les nombres qu’il te reste à travailler." : "Tu peux retrouver tes animaux et refaire tes activités."));
@@ -569,18 +577,18 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     } else {
       var wheel = !S.noReward && S.wheels > 0 && !(step && step.assigned);
       var row = el("div", "home-step"), col = el("div", "home-col"), actions = el("div", "home-act-row");
-      var label = wheel ? "🎡 Lance ta roue !" : ACT[step.act].icon + " " + ACT[step.act].title;
-      var lv = step && E.levelInfo(step.act, step.id);
+      var label = wheel ? "🎡 Lance ta roue !" : gsStep ? "🔢 Je joue avec les nombres" : ACT[step.act].icon + " " + ACT[step.act].title;
+      var lv = step && (gsStep ? { label: step.label } : E.levelInfo(step.act, step.id));
       var button = el("button", "primary big-btn home-next go-next " + (wheel ? "wheel-go" : "go-" + step.act), label);
       var audio = el("button", "secondary home-say", "🔊");
       button.type = audio.type = "button";
       audio.setAttribute("aria-label", "Écouter la consigne");
       if (!wheel) {
-        row.appendChild(pet(step.act, step.id, false));
+        if (!gsStep) row.appendChild(pet(step.act, step.id, false));
         button.appendChild(el("small", "home-sub", lv.label));
       }
-      button.addEventListener("click", function () { if (wheel) goTo("roue"); else startRound(step.act, step.id); });
-      audio.addEventListener("click", function () { say(wheel ? "Une roue t’attend. Touche le gros bouton." : ACT[step.act].say + " " + lv.label); });
+      button.addEventListener("click", function () { if (wheel) goTo("roue"); else if (gsStep) GSC.start(null, step.id); else startRound(step.act, step.id); });
+      audio.addEventListener("click", function () { say(wheel ? "Une roue t’attend. Touche le gros bouton." : (gsStep ? "Ta mission : " : ACT[step.act].say + " ") + lv.label); });
       actions.appendChild(button); actions.appendChild(audio); col.appendChild(actions); row.appendChild(col); card.appendChild(row);
     }
     box.appendChild(card);
@@ -1223,10 +1231,19 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var card = el("div", "card calc-card");
     card.appendChild(el("h2", "", "Ma progression"));
     var hid = levelsHidden();
-    card.appendChild(el("p", "muted", "✓ " + nb(levelsDone(), "niveau réussi", "niveaux réussis") + (hid ? " (" + (levelsDone() + hid) + " au total, dont " + nb(hid, "masqué", "masqués") + " par ton enseignant)" : "") + " · ⭐ " + nb(levelsMastered(), "niveau maîtrisé", "niveaux maîtrisés") + " · 👂 " + numsCount() + " nombres sur 101 · 🧮 " + nb(calcsCount(), "calcul gagné", "calculs gagnés")));
+    card.appendChild(el("p", "muted", "✓ " + nb(levelsDone(), "niveau réussi", "niveaux réussis") + (hid ? " (" + (levelsDone() + hid) + " au total, dont " + nb(hid, "masqué", "masqués") + " par ton enseignant)" : "") + " · ⭐ " + nb(levelsMastered(), "niveau maîtrisé", "niveaux maîtrisés") + " · 👂 " + numsCount() + (grade() === "cp" ? " nombres sur 101" : " nombres") + " · 🧮 " + nb(calcsCount(), "calcul gagné", "calculs gagnés")));
     if (enabledLevels("echecs").length) card.appendChild(el("p", "muted", "♟️ Aux échecs : 4 bonnes réponses sur 5 pour une étoile. Deux séries réussies pour maîtriser une étape."));
     card.appendChild(el("p", "muted", "✓ Réussi : une série avec au moins " + Math.min(Math.max(parseInt(S.settings.pass, 10) || 80, 50), 100) + " % de bonnes réponses du premier coup. ⭐ Maîtrisé : deux séries réussies. Une aide ou une erreur ne compte pas comme « du premier coup »."));
     var route = mission();
+    if (grade() === "gs" && S.path && S.path.indexOf("nombres") >= 0) {
+      card.appendChild(el("h2", "", "🔢 Les nombres en GS"));
+      nativeSteps().filter(function (st) { return canPlay(route, "gs", st.id); }).forEach(function (st) {
+        var row = el("div", "prog-row"), e = GSC.progress()[st.id], play = el("button", "secondary", e && e.val ? "Rejouer" : "Démarrer");
+        row.appendChild(el("span", "nm", st.label)); play.type = "button";
+        play.setAttribute("aria-label", play.textContent + " : " + st.label);
+        play.addEventListener("click", function () { GSC.start(null, st.id); }); row.appendChild(play); card.appendChild(row);
+      });
+    }
     ["nombres", "addition", "soustraction"].concat(XACTS).forEach(function (act) {
       if (!enabledLevels(act).length) return;   /* parcours CE1 : seulement les nombres pour l'instant */
       card.appendChild(el("h2", "", ACT[act].icon + " " + ACT[act].title));

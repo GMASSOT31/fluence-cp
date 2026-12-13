@@ -28,3 +28,14 @@ select pg_temp.expect(public.lab_student_submit_round(repeat('2',64),gen_random_
 select pg_temp.expect((public.lab_student_state(repeat('2',64))->>'wheels')::int=0, 'échecs : pas de roue à la maison');
 reset role;
 select pg_temp.expect((select not coalesce(progress->'levels' ? 'echecs:cavalier',false) and practice->'levels'->'echecs:cavalier'->>'ok'='1' from public.lab_calc_progress where student_id='52000000-0000-0000-0000-000000000002'), 'échecs : progrès officiel inchangé à la maison');
+-- Même affectation et mêmes contrôles pour les niveaux GS et CE1.
+\ir ../../supabase/migrations/20261223_echecs_tous_niveaux.sql
+update public.echecs_test_fixture set cfg=jsonb_set(cfg,'{calcPaths,students}','{}');
+update public.echecs_test_fixture set cfg=jsonb_set(cfg,'{tracks}','{"54000000-0000-0000-0000-000000000004":{"calcul":"ce1"},"52000000-0000-0000-0000-000000000002":{"calcul":"gs"}}');
+update public.lab_calc_progress set progress=jsonb_set(progress,'{levels,nombres:c5}','{"ok":2}') where student_id='54000000-0000-0000-0000-000000000004';
+set role anon;
+select pg_temp.expect(public.lab_student_submit_round(repeat('4',64),gen_random_uuid(),'echecs','tour',5,5) @> '{"success":true,"level":{"ok":3}}', 'CE1 : série d’échecs réussie, historique conservé');
+select pg_temp.expect((public.lab_student_state(repeat('4',64))->'progress'->'levels'->'nombres:c5'->>'ok')::int=2, 'CE1 : réussites de nombres intactes');
+select pg_temp.expect(public.lab_student_submit_round(repeat('2',64),gen_random_uuid(),'echecs','cavalier',5,5) @> '{"success":true,"home":true,"coins":0}', 'GS : échecs possibles en mode Maison sans pièce');
+select pg_temp.expect_fail($$select public.lab_student_submit_round(repeat('2',64),gen_random_uuid(),'echecs','tour',5,5)$$, 'GS : étape non attribuée toujours refusée');
+reset role;
