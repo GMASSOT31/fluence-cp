@@ -82,7 +82,9 @@
        une activité rallumée ne compte qu’à partir du son noté par le Zoo de l’élève (progress.pathPlan.from). */
     var loop = pathOf(s, p), plan = p.pathPlan && typeof p.pathPlan === "object" ? p.pathPlan : null;
     var allIds = (C.cfgSounds || []).filter(function (x) { return x && x.id && !x.retired; }).map(function (x) { return x.id; });
-    function need(id, act) { return X.pathNeeds ? X.pathNeeds(loop, plan, allIds, id, act) : true; }
+    var classOwn = !C.currentUser || !(C.allClasses || []).some(function (c) { return c.id === s.class_id && c.teacher_id !== C.currentUser.id; });
+    var moduleSteps = classOwn && X.defaultPathBySound ? X.defaultPathBySound(window.pedaPaths, s.id, s.class_id) : {};
+    function need(id, act) { return moduleSteps[id] ? moduleSteps[id].indexOf(act) >= 0 : X.pathNeeds ? X.pathNeeds(loop, plan, allIds, id, act) : true; }
     var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C", vocab: "V", decomp: "D", infer: "I", debut: "B", fin: "F", resous: "X1", compare: "X2", place: "X3" };
     /* « J’infère » dans la boucle : trois histoires à chaque son (progress.infer.loop[son]), tant qu’il reste des histoires à écouter */
     var ifz = window.ZooInfer, ifp = ifz ? ifz.progressClean(p.infer) : { res: {}, loop: {} }, ifLeft = !!ifz && ifz.next(ifp.res, 1).length > 0;
@@ -92,7 +94,7 @@
     var dcDone = p.decomp && p.decomp.done && typeof p.decomp.done === "object" ? p.decomp.done : {};
     /* « Mes mots » dans la boucle : un imagier de la progression du vocabulaire par son (progress.loopx.vocab), tant qu’il en reste à faire */
     var lxv = p.loopx && p.loopx.vocab && typeof p.loopx.vocab === "object" ? p.loopx.vocab : {}, vDone = p.remed && p.remed.vocabCompleted && typeof p.remed.vocabCompleted === "object" ? p.remed.vocabCompleted : {};
-    var vLeft = loop.indexOf("vocab") >= 0 && window.ZooVocabulary && X.vocabOrderOf ? X.vocabOrderOf(window.ZooVocabulary.catalog.map(function (b) { return b.id; }), window.pedaVocabOrder, window.pedaVocabSkip).some(function (id) { return !vDone[id]; }) : false;
+    var vLeft = (loop.indexOf("vocab") >= 0 || Object.keys(moduleSteps).some(function (id) { return moduleSteps[id].indexOf("vocab") >= 0; })) && window.ZooVocabulary && X.vocabOrderOf ? X.vocabOrderOf(window.ZooVocabulary.catalog.map(function (b) { return b.id; }), window.pedaVocabOrder, window.pedaVocabSkip).some(function (id) { return !vDone[id]; }) : false;
     var valid = {}, readDone = {}, next = null, grid = {};
     /* Une activité allumée que le Zoo de l’élève n’a pas encore vue (il ne s’est pas reconnecté) : comme le fera le Zoo (applyPath),
        elle ne compte qu’à partir de son son en cours → premier passage avec l’ancienne boucle, puis le vrai passage. */
@@ -110,7 +112,8 @@
       var hasL = inL && need(id, "listen"), hasW = inL && need(id, "write");
       var L = !hasL || c || heard, W = !hasW || c || hit(p.dictee, id, dp);
       var hasP = !!(inL && need(id, "phono") && X.phonoOffered && X.phonoOffered(id, order));
-      var P = !hasP || hit(p.phono, id, 1) || (phFirst && (c || heard));
+      var soundLoop = moduleSteps[id] || loop, soundPhFirst = soundLoop.indexOf("listen") < 0 || soundLoop.indexOf("phono") < soundLoop.indexOf("listen");
+      var P = !hasP || hit(p.phono, id, 1) || (soundPhFirst && (c || heard));
       var kinds = ["s", "m", "t"].filter(function (k) { return C.hasReading(id, k); });
       var single = kinds.some(function (k) { return completed[id + ":" + k]; });
       var read = kinds.every(function (k) { return passed(id, k); }), hasR = kinds.length > 0 && need(id, "read"), R = !hasR || read;
@@ -127,7 +130,7 @@
       var mOK = {}, mAll = true; XM.forEach(function (a) { var dn = !!(xap[a] || { loop: {} }).loop[id], has = need(id, a) && (dn || xaLeft(a)); mOK[a] = !has || dn; grid[id].push(has ? dn : null); if (!mOK[a]) mAll = false; });
       if (L && W && P && R && Cd && V && D && I && B && F && mAll) valid[id] = true;
       /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de sa boucle */
-      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V, decomp: !D, infer: !I, debut: !B, fin: !F, resous: !mOK.resous, compare: !mOK.compare, place: !mOK.place }; next = { id: id, act: CODE[loop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
+      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V, decomp: !D, infer: !I, debut: !B, fin: !F, resous: !mOK.resous, compare: !mOK.compare, place: !mOK.place }; next = { id: id, act: CODE[soundLoop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
     }
     var nValid = ids.filter(function (id) { return valid[id]; }).length, nRead = Object.keys(readDone).length;
     var curIdx = order.findIndex(function (x) {

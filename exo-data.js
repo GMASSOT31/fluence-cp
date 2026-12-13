@@ -671,6 +671,21 @@
     var P = paths && typeof paths === "object" ? paths : {}, S = P.students && typeof P.students === "object" ? P.students : {}, K = P.classes && typeof P.classes === "object" ? P.classes : {};
     return pathClean(studentId && S[studentId], catalog) || pathClean(classId && K[classId], catalog) || (defaults === null ? null : (defaults || PATH_ACTS).slice());
   }
+  // Réglage facultatif du module Lecture CP ; une boucle personnalisée dans Ma classe garde la priorité.
+  function pathBySoundClean(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    Object.keys(raw).slice(0, 100).forEach(function (id) {
+      if (!/^[a-z0-9éèêëàçîôùûï_-]{1,20}$/i.test(id)) return;
+      var steps = pathClean(raw[id]);
+      if (steps && steps.join() !== PATH_ACTS.join()) out[id] = steps;
+    });
+    return out;
+  }
+  function defaultPathBySound(paths, studentId, classId) {
+    if (!paths || (paths.students && paths.students[studentId]) || (paths.classes && paths.classes[classId])) return {};
+    return pathBySoundClean(paths.moduleBySound);
+  }
   /* Une activité rallumée ne fait pas revenir en arrière : plan.from[activité] = premier son où elle compte (« * » = aucun) */
   function pathNeeds(steps, plan, ids, id, act) {
     if (steps.indexOf(act) < 0) return false;
@@ -694,7 +709,7 @@
   window.ZooExo = {
     XACTS: XACTS, xaCfgClean: xaCfgClean, xaRule: xaRule, xaProgClean: xaProgClean, xaRecent: xaRecent, xaSeriesId: xaSeriesId, xaLevel: xaLevel, xaBuild: xaBuild,
     decompGuess: decompGuess, decompSyl: decompSyl, decompTraps: decompTraps, decompCut: decompCut, decompCutText: decompCutText, decompItem: decompItem, decompCfgClean: decompCfgClean, decompAuto: decompAuto, decompFor: decompFor, decompSay: decompSay,
-    PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, vocabOrderOf: vocabOrderOf, pathClean: pathClean, pathFor: pathFor, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
+    PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, vocabOrderOf: vocabOrderOf, pathClean: pathClean, pathFor: pathFor, pathBySoundClean:pathBySoundClean, defaultPathBySound:defaultPathBySound, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
     workedSounds: workedSounds, LISTEN_ITEMS: LISTEN_ITEMS, LISTEN_SKIP: LISTEN_SKIP, SYL_VOWELS: SYL_VOWELS, SYL_E_WORDS: SYL_E_WORDS, LISTEN_SYL_CONS: LISTEN_SYL_CONS,
     LISTEN_SYL_VOW: LISTEN_SYL_VOW, SYL_NO_INVERSE: SYL_NO_INVERSE, SYL_SAY_FIX: SYL_SAY_FIX, LISTEN_WORDS: LISTEN_WORDS,
     wordsFor: wordsFor, sylConsAll: sylConsAll, sylConsByG: sylConsByG, sylOK: sylOK, sylVowSay: sylVowSay, sylSay: sylSay, exoAuto: exoAuto,

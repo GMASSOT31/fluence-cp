@@ -1896,9 +1896,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=18"></script>
+<script src="exo-data.js?v=19"></script>
 <script src="inferences.js?v=2"></script>
-<script src="gs-data.js?v=9"></script>
+<script src="gs-data.js?v=10"></script>
 <script src="gs-lecture.js?v=12"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -2791,7 +2791,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Parcours « boucle par son » (07/12/2026) : la boucle de l’élève (la sienne, sinon celle de sa classe, sinon les cinq activités).
      Quand la boucle change, on note pour chaque activité qui vient d’être allumée le son en cours de l’élève :
      elle compte à partir de ce son, sans rattrapage des sons déjà passés (progress.pathPlan, aucune migration). */
-  var noClassVocab = {}, gsActivities = {};
+  var noClassVocab = {}, gsActivities = {}, moduleBySound = {};
   function applyReadingLevel(settings, sid) {
     var old = data.tracks[sid] && data.tracks[sid].lecture === "gs", next = !!(settings.tracks && settings.tracks[sid] && settings.tracks[sid].lecture === "gs");
     var gsCfg = settings.gs && typeof settings.gs === "object" ? settings.gs : null;
@@ -2814,7 +2814,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var ids = function (x) { return Array.isArray(x) ? x.filter(function (v) { return typeof v === "string"; }).slice(0, 300) : []; };
     data.vocabOrder = ids(settings && settings.vocabOrder); data.vocabSkip = ids(settings && settings.vocabSkip);
     var seen = plan ? plan.steps : ZooExo.PATH_ACTS;
-    var changed = JSON.stringify(pathSteps(sid)) !== JSON.stringify(steps);
+    var oldModules = moduleBySound[sid] || {}, nextModules = ZooExo.defaultPathBySound(ps, sid, cloudClassId);
+    var changed = JSON.stringify(pathSteps(sid)) !== JSON.stringify(steps) || JSON.stringify(oldModules) !== JSON.stringify(nextModules);
     if (JSON.stringify(seen) !== JSON.stringify(steps)) {
       data.path[sid] = seen;
       var cur = missionBase(sid).sound;
@@ -2823,9 +2824,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       save();
     }
     data.path[sid] = steps;
+    moduleBySound[sid] = nextModules;
     return changed;
   }
-  function pathSteps(sid) { return data.path[sid] || ZooExo.PATH_ACTS; }
+  function pathSteps(sid, id) { return (id && moduleBySound[sid] && moduleBySound[sid][id]) || data.path[sid] || ZooExo.PATH_ACTS; }
   /* « Mes mots » dans la boucle (08/12/2026) : à chaque son, le prochain imagier de la progression du vocabulaire que l’élève n’a pas encore réussi.
      progress.loopx = { vocab: { son: imagier fait pour ce son }, cur: [son, imagier en cours] } (aucune migration). L’exercice lui-même
      est celui des imagiers donnés (remedNow / remedMark) : la mission le présente comme un imagier de la classe. */
@@ -2838,6 +2840,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function loopTs(soundId, corpus) { var h = 7, t = soundId + "|" + corpus; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 900000007; return 1000000 + h; }
   /* l’activité fait-elle partie de la boucle de l’élève pour ce son ? */
   function pathNeeds(sid, id, act) {
+    var override = moduleBySound[sid] && moduleBySound[sid][id];
+    if (override) return override.indexOf(act) >= 0;
     if (!data.path[sid] && !data.pathPlan[sid]) return true;
     return ZooExo.pathNeeds(pathSteps(sid), data.pathPlan[sid], data.sounds.map(function (x) { return x.id; }), id, act);
   }
@@ -5842,10 +5846,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Les étapes suivent la boucle de l’élève (pathSteps) : activités allumées, dans l’ordre choisi par l’enseignant.
      Sans réglage, ce sont les cinq activités dans l’ordre habituel et rien ne change. */
   function missionBase(sid) {
-    var out = { sound: null, kind: null, level: null, steps: [], medal: null, capped: false }, loop = pathSteps(sid);
-    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen");
+    var out = { sound: null, kind: null, level: null, steps: [], medal: null, capped: false };
     for (var i = 0; i < data.sounds.length; i++) {
-      var s = data.sounds[i], inL = !LISTEN_SKIP[s.id];
+      var s = data.sounds[i], inL = !LISTEN_SKIP[s.id], loop = pathSteps(sid, s.id);
+      var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen");
       if (phonemeSkipped(sid, s.id)) continue;
       var cert = soundCertified(sid, s.id);   /* son déjà médaillé 🏅 en lecture : écoute et dictée comptées comme faites (pas de rattrapage imposé) */
       var hasL = inL && pathNeeds(sid, s.id, "listen"), hasW = inL && pathNeeds(sid, s.id, "write");

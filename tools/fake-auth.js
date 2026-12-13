@@ -128,7 +128,7 @@
           }
           else if (table === "students" && op === "insert") { var srow = Object.assign({ id: "n" + (st.students.length + 1), pin_hash: null }, payload); st.students.push(srow); out = { data: single ? { id: srow.id } : [srow], error: null }; }
           else if (table === "students") out = { data: (st.teachers[0].role === "admin" ? st.students : st.students.filter(function (x) { return x.teacher_id === st.user.id; })).map(function (x) { return Object.assign({ ghosted_at: null }, x); }), error: null };
-          else if (table === "student_progress") out = { data: Object.keys(st.progress).map(function (k) { return st.progress[k]; }), error: null };
+          else if (table === "student_progress") out = { data: window.__moduleFreshFixture ? [] : Object.keys(st.progress).map(function (k) { return st.progress[k]; }), error: null };
           else if (table !== "classes") out = { data: single ? null : [], error: null };
           else if (op === "insert") { var row = Object.assign({ id: "c" + (st.classes.length + 1), school_year: null }, payload); row.access_code = fixCode(payload.access_code, false); st.classes.push(row); out = { data: single ? row : [row], error: null }; }
           else if (op === "update" && payload.name !== undefined) { var kn = st.classes.filter(function (x) { return x[filt[0]] === filt[1]; })[0]; kn.name = payload.name; out = { data: single ? { id: kn.id } : [kn], error: null }; }
