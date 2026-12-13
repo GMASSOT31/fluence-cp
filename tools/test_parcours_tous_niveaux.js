@@ -36,12 +36,13 @@ const port = 8794, url = "http://127.0.0.1:" + port;
     for (const level of ["gs=1", "ce1=c6"]) {
       await page.goto(url + "/labo-calcul-test.html?parcourseleve=echecs&echecs=tour&" + level);
       await page.locator(".home-next").click();
-      await page.getByRole("button", { name: "Commencer la série", exact: true }).click();
+      await page.locator(".chess-model .chess-square").first().waitFor();
+      await page.waitForFunction(() => window.__R?.list?.length === 5);
       for (let i = 0; i < 5; i++) {
         const q = await page.evaluate(i => window.__R.list[i], i);
         const label = "ABCDEFGH"[q.hints[0] % 8] + (1 + Math.floor(q.hints[0] / 8));
         await page.locator(".chess-square[aria-label^='" + label + "']").click();
-        await page.getByRole("button", { name: i === 4 ? "Voir mon résultat" : "Question suivante", exact: true }).click();
+        if (i < 4) await page.waitForFunction(j => window.__R.i === j, i + 1);
       }
       await page.waitForFunction(() => window.__lab.me.levels["echecs:tour"]?.ok === 1);
       if (level.startsWith("ce1")) assert.equal(await page.evaluate(() => window.__lab.me.levels["nombres:c5"].ok), 2);
