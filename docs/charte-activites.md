@@ -13,12 +13,15 @@ S’applique à toute activité pédagogique nouvelle ou refondue, en français 
 
 5. **Deux façons de donner la même activité.** L’enseignant peut l’attribuer comme exercice ponctuel **et** l’insérer, la déplacer ou la retirer dans un parcours de classe ou d’élève. Tester le chemin jusqu’à « Ma mission » et à l’enregistrement de la réussite dans les deux cas. Appliquer les règles communes de priorité, et conserver les réussites même si le parcours change. Ne pas faire une branche de fonctionnement différente par niveau.
 
+6. **Modifier le contenu d’une activité.** Le menu « Contenu des exercices » permet à l’enseignant de voir, modifier et essayer les questions ou situations, puis de rétablir les exemples du Zoo. Ce réglage est distinct du choix des étapes à attribuer : les règles pédagogiques, la correction et les critères de réussite continuent de s’appliquer.
+
 ## Checklist avant publication
 
 - [ ] Sur tablette, sans lire l’écran, on comprend le but et le geste ; la consigne se réécoute. Vérifier la lecture audio à partir du geste de lancement sur Safari iPad ; distinguer essai réel et simulation.
 - [ ] Une réponse juste déclenche un retour visible puis une seule transition, sans bouton intermédiaire. Une erreur permet de réessayer. Retour et double appui ne relancent rien.
 - [ ] Une série réussie passe par la célébration et la roue communes si autorisées ; aucun gain en Maison ou si récompenses gelées, aucune roue sur série non réussie.
 - [ ] L’activité se lance et enregistre une réussite via une attribution ponctuelle **et** via un parcours ; modifier le parcours n’efface rien. Vérifier les niveaux pris en charge.
+- [ ] Modifier une question ou situation en tant qu’enseignant ; vérifier qu’elle arrive dans le jeu élève, puis rétablir le contenu par défaut.
 - [ ] Mettre les résultats de cette recette dans la demande de fusion. Signaler les points non vérifiés au lieu de les cocher. Utiliser uniquement des comptes fictifs pour les essais.
 
 Exemple : dans « Où se cache le lionceau ? », la voix présente l’objectif, le plateau anime la recherche d’une case, la bonne réponse révèle le lionceau et la case suivante arrive sans nouveau geste.
