@@ -53,3 +53,7 @@ Depuis « Ma classe → Pilotage du parcours MATH » (le doublon dans Pédagogie
 ### Contenu des échecs modifiable (13/12/2026)
 
 « Pédagogie → Maths → Contenu des exercices » liste les huit étapes d’échecs. Pour chaque étape : saisie et validation d’une banque personnalisée, aperçu et essai sans compte, rétablissement du générateur du Zoo. Le repérage choisit cinq cases distinctes hors C3 (réservée à la démonstration). Le placement choisit les pièces à proposer. Pour les déplacements, une ligne fixe le départ, l’arrivée et éventuellement une pièce alliée : le moteur valide les mouvements et les prises, y compris les défis en deux sauts du cavalier. Le réglage est indépendant de l’attribution des étapes, conservé dans `settings.calcItems["echecs:étape"].chess`; aucune migration, aucun résultat modifié. Recette : `tools/test_contenu_echecs.js` (faux serveur uniquement).
+
+### Démonstrations guidées automatiques des échecs (13/12/2026)
+
+Après « Ma mission », chacune des sept étapes après le repérage présente une règle orale et une démonstration fixe animée sur l’échiquier, sans appui supplémentaire. Le haut-parleur de l’introduction rejoue l’exemple ; la série suivante commence automatiquement, avec une consigne réécoutable à chaque question. Une erreur montre une aide sur le même plateau ; la correction permet de continuer sans compter comme bonne du premier coup. Un retour annule la voix et empêche la transition ; seuil, parcours, contenu personnalisé, roue et Mode Maison inchangés. Tests navigateur avec profils fictifs ; aucune migration.

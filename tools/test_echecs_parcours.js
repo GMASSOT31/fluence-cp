@@ -27,22 +27,27 @@ const btn = (p, name) => p.getByRole("button", { name, exact:true });
     }
     const p = await open("?parcours=echecs_addition&echecs=tour,cavalier");
     await p.locator(".home-next").click();
-    await btn(p,"Voir un exemple").click();
+    await p.locator(".chess-model .chess-hint").first().waitFor();
     assert.equal(await p.locator(".chess-square").count(),64);
     assert(await p.locator(".chess-hint").count() > 0);
     assert.equal(await p.evaluate(() => Object.keys(__lab.me.levels).length), 0);
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= 375));
     async function series(p, misses) {
-      await btn(p,"Commencer la série").click();
+      await p.waitForFunction(() => window.__R?.list?.length === 5);
       for (let i=0; i<5; i++) {
         const q = await p.evaluate(i => { const r = window.__R; return r.list[i]; }, i);
         const touch = async s => {
           const label = "ABCDEFGH"[s%8] + (1+Math.floor(s/8));
           await p.locator(".chess-square[aria-label^='" + label + "']").click();
         };
-        if(i < misses) await touch(Array.from({length:64},(_,k)=>k).find(s=>s!==q.from && !q.hints.includes(s)));
-        else { await touch(q.hints[0]); if(q.steps===2) await touch(q.goal); }
-        await btn(p,i===4?"Voir mon résultat":"Question suivante").click();
+        if(i < misses) {
+          await touch(Array.from({length:64},(_,k)=>k).find(s=>s!==q.from && !q.hints.includes(s)));
+          await p.locator(".chess-board .chess-hint").first().waitFor();
+          assert.equal(await p.evaluate(()=>window.__R.i),i);
+        }
+        await touch(q.hints[0]); if(q.steps===2) await touch(q.goal);
+        await p.locator(".chess-correct").waitFor();
+        if (i<4) await p.waitForFunction(j=>window.__R.i===j,i+1);
       }
     }
     await series(p,2);
@@ -60,7 +65,7 @@ const btn = (p, name) => p.getByRole("button", { name, exact:true });
     const h = await open("?parcours=echecs&echecs=cavalier&maison=1");
     await h.locator(".home-welcome .go-next").click();
     await h.locator(".home-next").click();
-    await btn(h,"Commencer la série").click();
+    await h.waitForFunction(() => window.__R?.list?.length === 5);
     await h.locator(".exo-quit").click();
     await h.locator(".home-next").click();
     await series(h,0);
