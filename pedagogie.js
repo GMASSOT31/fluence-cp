@@ -1113,12 +1113,18 @@
     });
     return box;
   }
+  function gsReadingRoute(r, g) {
+    var D = window.ZooGSData, cfg = D.config(window.pedaGsCfg), diagnostic = D.diagnosticState(g.diagnostic), st = D.lecState(g.lecture);
+    var paths = window.pedaPaths && window.pedaPaths.gs;
+    var chosen = exo().pathFor(paths, r.s.id, r.s.class_id, D.LECTURE_ACTS, null);
+    var plan = D.lecturePlan(cfg, r.s.nickname, diagnostic, st, D.lecturePlanClean(g.pathPlan), chosen), from = plan && plan.from;
+    return { cfg: cfg, diagnostic: diagnostic, st: st, chosen: chosen, from: from, items: D.lecturePlanItems(D.path(cfg, r.s.nickname, diagnostic, chosen), from) };
+  }
   /* Suivi GS « Les lettres » : paliers validés, palier en cours, aide, dernières séries */
   function gsCard(r) {
     var D = window.ZooGSData, card = mk("div", "pb-gscard"), g = (r.p && r.p.gs) || {};
     if (!D) return card;
-    var diagnostic = D.diagnosticState(g.diagnostic);
-    var cfg = D.config(window.pedaGsCfg), items = D.path(cfg, r.s.nickname, diagnostic), st = D.lecState(g.lecture);
+    var route = gsReadingRoute(r, g), diagnostic = route.diagnostic, items = route.items, st = route.st;
     var series = Array.isArray(g.series) ? g.series.filter(function (x) { return x && D.COMP[x.c || "cap"]; }) : [], sm = D.pathSummary(st, items, series), cur = sm.item;
     var label = { nouveau: "pas encore commencé", en_cours: "en cours", maitrise: "toutes les lettres sont validées", difficulte: "en difficulté" }[sm.status];
     card.append(mk("h4", null, "🔤 Les lettres (parcours GS)"));
@@ -1128,7 +1134,7 @@
     }
     card.append(mk("p", null, sm.done + " étape" + (sm.done > 1 ? "s" : "") + " validée" + (sm.done > 1 ? "s" : "") + " sur " + sm.total + " · " + label));
     var bar = mk("div", "pb-bar"), fill = mk("i"); fill.style.width = sm.pct + "%"; bar.append(fill); card.append(bar);
-    if (cur) { var cs = st[cur.comp]; card.append(mk("p", "muted", "En cours : " + D.stepLabel(cur.step, cur.comp) + " (" + cur.step.targets.join(" ") + ")" + (cs.ok ? " · " + cs.ok + " série réussie sur " + cfg[cur.comp].series : "") + (cs.aid ? " · 🤝 aide activée" : ""))); }
+    if (cur) { var cs = st[cur.comp]; card.append(mk("p", "muted", "En cours : " + D.stepLabel(cur.step, cur.comp) + " (" + cur.step.targets.join(" ") + ")" + (cs.ok ? " · " + cs.ok + " série réussie sur " + route.cfg[cur.comp].series : "") + (cs.aid ? " · 🤝 aide activée" : ""))); }
     /* une ligne par activité : étapes validées / total */
     var acts = mk("ul", "pb-gsacts");
     D.COMPS.lecture.forEach(function (k) {
@@ -1148,7 +1154,7 @@
   }
   function gsSum(r) {
     var D = window.ZooGSData; if (!D) return null;
-    var g = (r.p && r.p.gs) || {}, items = D.path(D.config(window.pedaGsCfg), r.s.nickname, D.diagnosticState(g.diagnostic)), st = D.lecState(g.lecture), series = Array.isArray(g.series) ? g.series : [];
+    var g = (r.p && r.p.gs) || {}, route = gsReadingRoute(r, g), items = route.items, st = route.st, series = Array.isArray(g.series) ? g.series : [];
     return { D: D, st: st, series: series, sm: D.pathSummary(st, items, series) };
   }
   /* ===== Changement de parcours de plusieurs élèves à la fois (cahier 3.2, étape D) : cases à cocher, parcours visé, confirmation.
@@ -1449,6 +1455,7 @@
         acts.append(card);
       });
       host.append(acts);
+      host.append(mk("p", "muted", "Les activités cochées ici servent de parcours par défaut. Pour changer le choix ou l’ordre d’une classe ou d’un élève, ouvrez Ma classe → Pilotage du parcours FRANÇAIS → GS · Lettres."));
       var its = D.path(cfg, ""), ns = its.reduce(function (a, x) { return a + cfg[x.comp].series; }, 0);
       host.append(mk("p", "pb-gssum", "Avec ces réglages : " + its.length + " étapes" + (cfg.prenom ? " (plus celles des lettres du prénom)" : "") + ", soit au moins " + ns + " séries réussies pour finir le parcours."));
       /* 4. aperçu + valeurs recommandées */
@@ -1699,7 +1706,7 @@
     /* ----- Français ----- */
     var fr, wl = webAxes(r, nowT).list;
     if (gs && window.ZooGSData) {
-      var D = window.ZooGSData, g = (r.p && r.p.gs) || {}, gl = D.path(D.config(window.pedaGsCfg), r.s.nickname, D.diagnosticState(g.diagnostic)), gst = D.lecState(g.lecture), sm = D.pathSummary(gst, gl, g.series || []), gc = sm.item;
+      var D = window.ZooGSData, g = (r.p && r.p.gs) || {}, route = gsReadingRoute(r, g), gl = route.items, gst = route.st, sm = D.pathSummary(gst, gl, g.series || []), gc = sm.item;
       fr = card("📖 Français", "parcours GS · " + sm.done + " étapes sur " + sm.total);
       fr.body.append(mk("p", "pb-c1sel", gc ? "En cours : " + D.COMP[gc.comp].court + " · " + gc.step.targets.join(" ") + (gst[gc.comp].aid ? " (avec aide)" : "") : "🎉 Toutes les lettres sont faites"));
     } else {
@@ -1760,7 +1767,7 @@
       };
       side.append(asb, pick1);
       var goes = [];
-      if (C.pathMount && C.openStudentPath && !gs) goes.push(["📖 Parcours français", function () { C.openStudentPath(r.s.id); }]);
+      if (C.pathMount && C.openStudentPath) goes.push(["📖 Parcours français", function () { C.openStudentPath(r.s.id); }]);
       if (window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(r.s.id, "calcul") === "cp") goes.push(["➕ Parcours maths", function () { openView("parcoursmath", r.s.class_id || state.classId, r.s.id); draw(); window.scrollTo(0, 0); }]);
       if (goes.length) {
         var pb = big("b2", "🧭", "Changer son parcours", goes.length > 1 ? "français ou maths" : null), pick2 = mk("div", "pb-c1pick");
@@ -1980,7 +1987,7 @@
   function gsAxes(r, now) {
     var D = window.ZooGSData, g = (r.p && r.p.gs) || {};
     if (!D) return { flu: [], exp: 0, list: [], gs: true };
-    var cfg = D.config(window.pedaGsCfg), list = D.radar(cfg, r.s.nickname, D.lecState(g.lecture), Array.isArray(g.series) ? g.series : [], schoolWeeks(now) / YEAR_WEEKS, D.diagnosticState(g.diagnostic));
+    var route = gsReadingRoute(r, g), list = D.radar(route.cfg, r.s.nickname, route.st, Array.isArray(g.series) ? g.series : [], schoolWeeks(now) / YEAR_WEEKS, route.diagnostic, route.chosen, route.from);
     return { flu: [], exp: 0, gs: true, list: list.map(function (a) {
       return { k: a.k, name: a.name, v: a.v, txt: a.done + "/" + a.total + " étapes · attendu " + a.exp + " · " + GS_ST[a.status], tip: GS_TIP[a.k] || "" };
     }).concat(vocabularyAxis(r.p || {}, now)).concat(inferAxis(r.p || {}, now)) };

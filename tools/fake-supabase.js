@@ -41,7 +41,13 @@
     var c = window.__pathLive || (/[?&]parcours=([\w,]+)/.exec(location.search) || [])[1], e = (/[?&]parcourseleve=([\w,]+)/.exec(location.search) || [])[1], o = { classes: {}, students: {} };
     if (c) o.classes[srv.me.class_id || "c1"] = { steps: c.split(",") };
     if (e) o.students[srv.me.id] = { steps: e.split(",") };
-    return c || e ? o : undefined;
+    if (window.__gsPathFixture) {
+      var gs = window.__gsPathFixture, g = { classes: {}, students: {} };
+      if (gs.classe) g.classes[srv.me.class_id || "c1"] = gs.classe;
+      if (gs.eleve) g.students[srv.me.id] = gs.eleve;
+      o.gs = g;
+    }
+    return c || e || o.gs ? o : undefined;
   }
   function FAKE_CORPUS(i) { return "00000000-0000-4000-8000-00000000000" + i; }
   function recDecOpt() { var RECDEC = window.__recDecLive || (/[?&]recdec=(\w+)/.exec(location.search) || [])[1]; if (!RECDEC || RECDEC === "attente") return undefined; var o = {}; o.rvT = RECDEC === "non" ? { sid: srv.me.id, ok: false, ts: 1 } : RECDEC === "ok" ? { sid: srv.me.id, ok: true, ts: 1 } : { sid: srv.me.id, ok: true, c: Number(RECDEC), ts: 1 }; return o; }

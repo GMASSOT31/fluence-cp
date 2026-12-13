@@ -1896,10 +1896,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=17"></script>
+<script src="exo-data.js?v=18"></script>
 <script src="inferences.js?v=2"></script>
-<script src="gs-data.js?v=8"></script>
-<script src="gs-lecture.js?v=11"></script>
+<script src="gs-data.js?v=9"></script>
+<script src="gs-lecture.js?v=12"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
@@ -2783,13 +2783,28 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     if (JSON.stringify(next) !== JSON.stringify(plan)) { data.phonemePlan[sid] = next; save(); }
     if (!soundById(data.sel.sound)) applySuggestion();
+    if (applyReadingLevel(settings, sid)) changed = true;
     if (applyPath(settings, sid)) changed = true;
+    if (window.ZooGS && studentById(sid) && ZooGS.track(sid, "lecture") === "gs" && ZooGS.applyPath(sid)) changed = true;
     return changed;
   }
   /* Parcours « boucle par son » (07/12/2026) : la boucle de l’élève (la sienne, sinon celle de sa classe, sinon les cinq activités).
      Quand la boucle change, on note pour chaque activité qui vient d’être allumée le son en cours de l’élève :
      elle compte à partir de ce son, sans rattrapage des sons déjà passés (progress.pathPlan, aucune migration). */
-  var noClassVocab = {};
+  var noClassVocab = {}, gsActivities = {};
+  function applyReadingLevel(settings, sid) {
+    var old = data.tracks[sid] && data.tracks[sid].lecture === "gs", next = !!(settings.tracks && settings.tracks[sid] && settings.tracks[sid].lecture === "gs");
+    var gsCfg = settings.gs && typeof settings.gs === "object" ? settings.gs : null;
+    var changed = old !== next || JSON.stringify(data.gsCfg) !== JSON.stringify(gsCfg);
+    if (next) data.tracks[sid] = { lecture: "gs" }; else delete data.tracks[sid];
+    data.gsCfg = gsCfg;
+    if (window.ZooGSData) {
+      var chosen = ZooExo.pathFor(settings.paths && settings.paths.gs, sid, cloudClassId, ZooGSData.LECTURE_ACTS, null);
+      if (JSON.stringify(gsActivities[sid] || null) !== JSON.stringify(chosen)) changed = true;
+      gsActivities[sid] = chosen;
+    }
+    return changed;
+  }
   function applyPath(settings, sid) {
     var steps = ZooExo.pathFor(settings && settings.paths, sid, cloudClassId), plan = data.pathPlan[sid] || null;
     /* parcours réglé par l’enseignant (pour l’élève ou sa classe) sans « J’apprends des mots » : les anciens imagiers donnés à toute la classe ne sont plus proposés (11/12/2026) */
@@ -6740,6 +6755,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     playPendingEvos(sid);
     /* Parcours GS choisi par l’enseignant : accueil propre au GS (gs-lecture.js), une seule grande action */
     if (window.ZooGS && ZooGS.track(sid, "lecture") === "gs") {
+      ZooGS.applyPath(sid);
       ZooGS.home(body, sid, st);
       try { if (window.ZooCub && !previewMode && !/[?&]integre=1(&|$)/.test(location.search)) ZooCub.mount(body.querySelector(".home-hero"), { sid: sid, wait: data.evos.some(function (v) { return v.sid === sid; }) }); } catch (e) {}
       return;
@@ -9760,7 +9776,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return { get data() { return data; }, el: el, $: $, save: save, renderPanels: renderPanels, listenSpeak: listenSpeak, listenStopVoice: listenStopVoice,
       diagnosticPop: function () { tone(245, 0, .07, "sine", .15); tone(760, .035, .10, "sine", .07); },
       get home() { return !!HOME; }, homeCheer: homeCheer, sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, showEarnedWheel: showEarnedWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
-      listenFocus: listenFocus, studentById: studentById, statDay: statDay, statExercise: statExercise };
+      listenFocus: listenFocus, studentById: studentById, gsActivities: function (sid) { return gsActivities[sid] || null; }, statDay: statDay, statExercise: statExercise };
   };
   async function bootCloud(){
     if(!cloudToken){location.replace("eleve.html?m=session");return;}

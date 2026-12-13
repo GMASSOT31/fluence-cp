@@ -69,3 +69,22 @@ Palier = groupe de lettres × nombre de propositions (2, 3, 4 ; un petit groupe 
 - 23/11/2026 — Claude : étape B faite (comptine + 61 sons enregistrés). Entre-temps, à la demande de Gabriel : « Ma classe » refaite en liste épurée + fiche élève (PR 369 Lecture, PR 370 Calcul), onglet « À écouter » intégré.
 - 23/11/2026 — Claude : prototype « Capitales » terminé et testé (moteur 11 tests, élève 4 séries : étoile, validation, échec, aide ; enseignant : GS → CP → GS sans perte ; CP inchangé).
 - 23/11/2026 — Claude : cahier des charges enregistré, audit fait, plan ci-dessus.
+
+## Pilotage du parcours Lecture (13/12/2026)
+
+- Dans **Ma classe → Pilotage du parcours FRANÇAIS**, le même éditeur gère CP (sons)
+  et GS (groupes de lettres). Pour un élève, le catalogue de son niveau s’affiche
+  automatiquement. Comme au CP : classe puis exception individuelle, activités à
+  allumer/éteindre ou déplacer, retour au parcours de la classe, aperçu.
+- Les activités GS gardent leurs propres contenus et validations. Les réglages
+  globaux Lettres de GS restent le défaut. Une sélection personnalisée est appliquée
+  dès « Ma mission » ; le rituel reste disponible sans bloquer cette sélection. Le
+  parcours par défaut conserve le défi et la comptine. Des groupes passés ne sont
+  pas imposés lorsqu’une activité est rallumée ; les réussites et l’historique
+  restent acquis. L’enseignant voit le parcours effectif dans le suivi.
+- Stockage : `settings.paths.gs.{classes,students}`, même format que le CP ;
+  `progress.gs.pathPlan` note le groupe de réactivation, jamais les résultats.
+  Aucun changement de base. Le CE1 Lecture reste à venir : il ne doit pas être
+  activé sans contenu et devra utiliser ce même pilotage.
+- Recette : `python3 tools/build_test_pages.py` puis
+  `CHROMIUM=/chemin/vers/chromium node tools/test_parcours_lecture_niveaux.js`.

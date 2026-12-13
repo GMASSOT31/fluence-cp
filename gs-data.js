@@ -144,10 +144,12 @@
   }
   /* Parcours complet de l'élève : pour chaque groupe, les paliers de chaque activité active dans l'ordre de COMPS (4.8).
      Chaque élément = { comp, step } ; le palier en cours est le premier non validé (validations rangées par activité). */
-  function path(cfg, prenom, diagnostic) {
-    var lists = {}, out = [], ng = groupsFor(cfg, prenom).length;
-    COMPS.lecture.forEach(function (k) { if (cfg[k.id].on) lists[k.id] = steps(k.id, cfg, prenom); });
-    for (var g = 1; g <= ng; g++) COMPS.lecture.forEach(function (k) { (lists[k.id] || []).forEach(function (s) { if (s.group === g) out.push({ comp: k.id, step: s }); }); });
+  var LECTURE_ACTS = COMPS.lecture.map(function (k) { return k.id; });
+  function lectureDefaults(cfg) { return LECTURE_ACTS.filter(function (id) { return cfg[id].on; }); }
+  function path(cfg, prenom, diagnostic, chosen) {
+    var lists = {}, out = [], ng = groupsFor(cfg, prenom).length, order = Array.isArray(chosen) ? chosen : lectureDefaults(cfg);
+    order.forEach(function (id) { if (COMP[id]) lists[id] = steps(id, cfg, prenom); });
+    for (var g = 1; g <= ng; g++) order.forEach(function (id) { (lists[id] || []).forEach(function (s) { if (s.group === g) out.push({ comp: id, step: s }); }); });
     if (!diagnostic || !diagnostic.done) return out;
     return out.filter(function (item) {
       if (item.comp !== "cap") return true;
@@ -157,6 +159,34 @@
       }
       return targets.length > 0;
     });
+  }
+  /* Comme la boucle CP, une activité rallumée ne rouvre pas les groupes déjà passés. */
+  function lecturePlanClean(raw) {
+    var order = [], from = {}, i;
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.steps)) return null;
+    raw.steps.forEach(function (id) { if (LECTURE_ACTS.indexOf(id) >= 0 && order.indexOf(id) < 0) order.push(id); });
+    if (!order.length) return null;
+    for (i = 0; i < order.length; i++) {
+      var key = raw.from && raw.from[order[i]];
+      if (key === "*" || key === "prenom" || key === "fin" || /^g[1-9][0-9]?$/.test(key || "")) from[order[i]] = key;
+    }
+    return { steps: order, from: from };
+  }
+  function lecturePlanItems(items, from) {
+    if (!from) return items;
+    function rank(id) { return id === "prenom" ? 0 : id === "fin" ? 10000 : (Number(String(id).slice(1)) || 0); }
+    return items.filter(function (x) {
+      var f = from[x.comp];
+      return f !== "*" && (!f || rank(x.step.groupId) >= rank(f));
+    });
+  }
+  function lecturePlan(cfg, prenom, diagnostic, st, old, selected) {
+    var order = selected || lectureDefaults(cfg), prev = old ? old.steps : lectureDefaults(cfg);
+    if (JSON.stringify(prev) === JSON.stringify(order)) return old;
+    var items = lecturePlanItems(path(cfg, prenom, diagnostic, prev), old && old.from), i = pathCurrent(st, items), from = {};
+    var first = i < 0 ? (items.length ? "*" : null) : items[i].step.groupId;
+    order.forEach(function (id) { if (prev.indexOf(id) < 0 && first) from[id] = first; else if (old && old.from[id]) from[id] = old.from[id]; });
+    return { steps: order.slice(), from: from };
   }
   function diagnosticState(raw) {
     raw = raw && typeof raw === "object" ? raw : {};
@@ -224,9 +254,9 @@
      v = étapes validées ÷ étapes attendues à cette date (frac = semaines d'école écoulées / 36 ; au moins 1 attendue) × 100 ; une série seule ne valide jamais une étape.
      status : nouveau (rien fait), en_cours, maitrise (toutes validées), difficulte (aide activée sur l'étape en cours de l'activité). */
   var WEB = [["cap", "Capitales"], ["ordre", "Alphabet"], ["capscript", "Capitales/script"], ["script", "Script"], ["scriptcurs", "Script/cursive"], ["curs", "Cursive"]];
-  function radar(cfg, prenom, st, series, frac, diagnostic) {
-    var items = path(cfg, prenom, diagnostic), f = Math.max(0, Math.min(1, Number(frac) || 0)), ser = Array.isArray(series) ? series : [];
-    return WEB.filter(function (w) { return cfg[w[0]] && cfg[w[0]].on; }).map(function (w) {
+  function radar(cfg, prenom, st, series, frac, diagnostic, chosen, from) {
+    var items = lecturePlanItems(path(cfg, prenom, diagnostic, chosen), from), f = Math.max(0, Math.min(1, Number(frac) || 0)), ser = Array.isArray(series) ? series : [];
+    return WEB.filter(function (w) { return (chosen || lectureDefaults(cfg)).indexOf(w[0]) >= 0; }).map(function (w) {
       var id = w[0], its = items.filter(function (x) { return x.comp === id; }), s = st[id] || compState(null);
       var done = its.filter(function (x) { return s.val[x.step.key]; }).length, total = its.length, exp = total ? Math.max(1, Math.min(total, Math.round(total * f))) : 0;
       var tried = ser.some(function (x) { return x && (x.c || "cap") === id; });
@@ -418,6 +448,6 @@
   }
   var api = { LETTER_SAY: LETTER_SAY, NUM_SAY: NUM_SAY, RANGES: RANGES, CCOMP: CCOMP, WEB_CALC: WEB_CALC, calcConfig: calcConfig, calcSteps: calcSteps, calcPath: calcPath, calcState: calcState, calcItem: calcItem,
     calcCurrent: calcCurrent, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
-    COMP: COMP, WEB: WEB, diagnosticState: diagnosticState, diagnosticQuestion: diagnosticQuestion, radar: radar, config: config, groupsFor: groupsFor, steps: steps, path: path, lecState: lecState, pathCurrent: pathCurrent, pathSummary: pathSummary, glyph: glyph, buildSeries: buildSeries, compState: compState, current: current, record: record, summary: summary, stepLabel: stepLabel, letters: letters };
+    COMP: COMP, WEB: WEB, LECTURE_ACTS: LECTURE_ACTS, lectureDefaults: lectureDefaults, lecturePlan: lecturePlan, lecturePlanClean: lecturePlanClean, lecturePlanItems: lecturePlanItems, diagnosticState: diagnosticState, diagnosticQuestion: diagnosticQuestion, radar: radar, config: config, groupsFor: groupsFor, steps: steps, path: path, lecState: lecState, pathCurrent: pathCurrent, pathSummary: pathSummary, glyph: glyph, buildSeries: buildSeries, compState: compState, current: current, record: record, summary: summary, stepLabel: stepLabel, letters: letters };
   root.ZooGSData = api;
 })(typeof window === "undefined" ? module.exports : window);

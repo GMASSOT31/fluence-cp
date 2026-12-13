@@ -657,19 +657,19 @@
     (Array.isArray(order) ? order : []).concat(catalogIds || []).forEach(function (id) { if ((catalogIds || []).indexOf(id) >= 0 && out.indexOf(id) < 0 && off.indexOf(id) < 0) out.push(id); });
     return out;
   }
-  function pathClean(x) {
+  function pathClean(x, catalog) {
     var list = Array.isArray(x) ? x : (x && Array.isArray(x.steps) ? x.steps : null), out = [];
     if (!list) return null;
-    list.forEach(function (a) { if ((PATH_ACTS.indexOf(a) >= 0 || PATH_EXTRA.indexOf(a) >= 0) && out.indexOf(a) < 0) out.push(a); });
+    list.forEach(function (a) { if ((catalog ? catalog.indexOf(a) >= 0 : (PATH_ACTS.indexOf(a) >= 0 || PATH_EXTRA.indexOf(a) >= 0)) && out.indexOf(a) < 0) out.push(a); });
     if (!out.length) return null;
     var r = out.indexOf("read"), c = out.indexOf("compr");
     if (r >= 0 && c >= 0 && c < r) { out.splice(c, 1); out.splice(out.indexOf("read") + 1, 0, "compr"); }
     return out;
   }
   /* boucle d’un élève : la sienne, sinon celle de sa classe, sinon l’ordre habituel */
-  function pathFor(paths, studentId, classId) {
+  function pathFor(paths, studentId, classId, catalog, defaults) {
     var P = paths && typeof paths === "object" ? paths : {}, S = P.students && typeof P.students === "object" ? P.students : {}, K = P.classes && typeof P.classes === "object" ? P.classes : {};
-    return pathClean(studentId && S[studentId]) || pathClean(classId && K[classId]) || PATH_ACTS.slice();
+    return pathClean(studentId && S[studentId], catalog) || pathClean(classId && K[classId], catalog) || (defaults === null ? null : (defaults || PATH_ACTS).slice());
   }
   /* Une activité rallumée ne fait pas revenir en arrière : plan.from[activité] = premier son où elle compte (« * » = aucun) */
   function pathNeeds(steps, plan, ids, id, act) {
