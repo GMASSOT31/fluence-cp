@@ -104,12 +104,23 @@
     var series = Array.isArray(p.series) ? p.series.filter(function (x) { return x && typeof x.id === "string"; }).slice(-60) : [];
     var rw = Array.isArray(p.rw) ? p.rw.filter(function (x) { return typeof x === "string"; }).slice(-100) : [];
     var rit = {}; if (p.rituel && typeof p.rituel.lecture === "number") rit.lecture = p.rituel.lecture;
-    return { lecture: D.lecState(lec), series: series, rw: rw, rituel: rit, diagnostic: D.diagnosticState(p.diagnostic) };
+    return { lecture: D.lecState(lec), series: series, rw: rw, rituel: rit, diagnostic: D.diagnosticState(p.diagnostic), pathPlan: D.lecturePlanClean(p.pathPlan) };
   }
   function mine(sid) { var d = ctx().data; d.gs = d.gs || {}; if (!d.gs[sid]) d.gs[sid] = clean(null); return d.gs[sid]; }
   function track(sid, dom) { var t = ctx().data.tracks && ctx().data.tracks[sid]; return t && t[dom] === "gs" ? "gs" : "cp"; }
   function cfg() { return D.config(ctx().data.gsCfg); }
-  function pathOf(sid, preview) { var st = ctx().studentById(sid); return D.path(cfg(), st ? st.name : "", preview ? null : mine(sid).diagnostic); }
+  function selected(sid) { return ctx().gsActivities(sid); }
+  function applyPath(sid) {
+    var C = ctx(), G = mine(sid), st = C.studentById(sid), old = G.pathPlan;
+    var plan = D.lecturePlan(cfg(), st ? st.name : "", G.diagnostic, G.lecture, old, selected(sid));
+    if (JSON.stringify(plan) === JSON.stringify(old)) return false;
+    G.pathPlan = plan; C.save(); return true;
+  }
+  function pathOf(sid, preview) {
+    var st = ctx().studentById(sid), G = mine(sid);
+    var items = D.path(cfg(), st ? st.name : "", preview ? null : G.diagnostic, preview ? null : selected(sid));
+    return preview ? items : D.lecturePlanItems(items, G.pathPlan && G.pathPlan.from);
+  }
   function diagnosticNeeded(G) {
     return !G.diagnostic.done && (Object.keys(G.diagnostic.answers).length || !G.series.length && !G.rituel.lecture);
   }
@@ -236,7 +247,7 @@
   }
   /* ---------- accueil GS : une seule grande action ---------- */
   function home(body, sid, st) {
-    var C = ctx(), G = mine(sid), items = pathOf(sid), i = D.pathCurrent(G.lecture, items), wheels = C.data.reward ? C.pendingWheels(sid).length : 0, first = !G.rituel.lecture, testing = diagnosticNeeded(G);
+    var C = ctx(), G = mine(sid), items = pathOf(sid), i = D.pathCurrent(G.lecture, items), wheels = C.data.reward ? C.pendingWheels(sid).length : 0, custom = !!selected(sid), first = !custom && !G.rituel.lecture, testing = !custom && diagnosticNeeded(G);
     css(); audioLoad();
     var card = C.el("div", "card home-hero");
     card.appendChild(C.el("h2", "", "Bonjour " + st.name + " !"));
@@ -245,7 +256,7 @@
     else if (wheels) { btn = "🎡 Lance ta roue !"; key = "c:roue"; text = "Une roue t’attend. Touche le gros bouton pour la lancer."; go = function () { C.openWheel(sid); }; }
     else if (first) { btn = "🎵 La comptine des lettres"; key = "c:rituel"; text = "D’abord, écoute la comptine des lettres. Touche le gros bouton."; go = function () { rituel(sid); }; }
     else if (i < 0) { btn = "🔤 Je m’entraîne avec les lettres"; key = "c:fini"; text = "Bravo, tu connais toutes les lettres ! Tu peux t’entraîner encore."; go = function () { start(sid); }; }
-    else { btn = "🔤 Je joue avec les lettres"; key = "c:mission"; text = "Ta mission : reconnaître les lettres. Touche le gros bouton."; go = function () { start(sid); }; }
+    else { btn = "🔤 Je joue avec les lettres"; key = "c:mission"; text = "Ta mission : " + D.COMP[items[i].comp].mission + ". Touche le gros bouton."; go = function () { start(sid); }; }
     card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
     var b = C.el("button", "primary big-btn go-next", btn); b.type = "button";
     b.addEventListener("click", function () { C.listenStopVoice(); audioStop(); go(); });
@@ -297,10 +308,10 @@
   /* ---------- une série ---------- */
   function start(sid) {
     var C = ctx(), G = mine(sid);
-    if (diagnosticNeeded(G)) { diagnostic(sid, false, true); return; }
-    if (G.diagnostic.check && diagnostic(sid, true, true)) return;
+    if (!selected(sid) && diagnosticNeeded(G)) { diagnostic(sid, false, true); return; }
+    if (!selected(sid) && G.diagnostic.check && diagnostic(sid, true, true)) return;
     var items = pathOf(sid), i = D.pathCurrent(G.lecture, items), free = i < 0;
-    if (!items.length) items = pathOf(sid,true);
+    if (!items.length) { var st = C.studentById(sid); items = D.path(cfg(), st ? st.name : "", null, selected(sid)); }
     if (!items.length) return;
     var it = free ? items[Math.floor(Math.random() * items.length)] : items[i], comp = it.comp, step = it.step, aid = !free && G.lecture[comp].aid;   /* tout validé : entraînement libre sur une étape au hasard */
     var s = D.buildSeries(step, cfg(), comp, aid);
@@ -457,7 +468,7 @@
       G.rw.push(R.id); G.rw = G.rw.slice(-100);
       C.data.wheels.push({ id: "gs:" + R.id, sid: sid, ts: now }); wheel = true;
     }
-    if (G.diagnostic.done) G.diagnostic.check = true;
+    if (G.diagnostic.done && !selected(sid)) G.diagnostic.check = true;
     C.statDay(sid, 1); C.statExercise(sid, res.ok);
     C.save(); C.renderPanels();
     C.listenFocus(false);
@@ -488,5 +499,5 @@
     R = null;
   }
   function stop() { clear(); sayAll.tok = null; audioStop(); R = null; if (X) { X.listenStopVoice(); X.listenFocus(false); } }
-  window.ZooGS = { clean: clean, track: track, home: home, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _audio: A };
+  window.ZooGS = { applyPath: applyPath, clean: clean, track: track, home: home, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _audio: A };
 })();
