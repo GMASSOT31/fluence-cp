@@ -26,10 +26,23 @@ const port = 8796, url = "http://127.0.0.1:" + port;
       const q = page.locator(".chess-coordinate"), model = page.locator(".chess-model");
       const square = label => page.getByRole("button", { name: label, exact: true });
       const axes = async () => assert.deepEqual(await page.locator(".chess-board .chess-axis").allTextContents(), ["8","7","6","5","4","3","2","1","A","B","C","D","E","F","G","H"]);
+      const contrast = () => page.locator(".chess-axis").evaluateAll(axes => {
+        const lum = c => {
+          const values = c.match(/[\d.]+/g).map(Number);
+          if (values.length > 3 && values[3] < 1) return NaN; // fond opaque requis
+          const rgb = values.slice(0, 3).map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+        };
+        return axes.every(n => {
+          const css = getComputedStyle(n), a = lum(css.color), b = lum(css.backgroundColor);
+          return (Math.max(a,b) + 0.05) / (Math.min(a,b) + 0.05) >= 7;
+        });
+      });
       await page.goto(url + "/labo-calcul-test.html?parcourseleve=echecs&echecs=reperage");
       await page.locator(".home-next").click();
       await page.getByRole("heading", { name:"Où se cache le lionceau ?" }).waitFor();
       await axes();
+      assert(await contrast(), "Coordonnées opaques et lisibles sur fond sombre (contraste ≥ 7:1)");
       assert.equal(await model.locator(".chess-square").count(), 64);
       assert.equal(await model.locator("button").count(), 0);
       await model.locator(".chess-column").first().waitFor();
@@ -39,11 +52,13 @@ const port = 8796, url = "http://127.0.0.1:" + port;
       assert(await page.evaluate(() => Object.keys(__lab.me.levels).length === 0));
       await q.waitFor(); // La démo lance la partie sans appui.
       await axes();
+      assert(await contrast(), "Coordonnées opaques et lisibles sur fond sombre (contraste ≥ 7:1)");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       const first = (await q.innerText()).trim().slice(0,2);
       const wrong = first === "A1" ? "B1" : "A1";
       await square(wrong).click();
       assert.equal(await page.locator(".chess-column").count(), 8);
+      assert(await contrast(), "Le repère surligné conserve le contraste");
       assert.equal(await page.locator(".chess-rank,.chess-found").count(), 0);
       if (process.env.ZOO_CAPTURE && width === 375) await page.screenshot({path:"/tmp/zoo-lionceau-aide.png"});
       assert((await q.innerText()).trim().startsWith(first));
