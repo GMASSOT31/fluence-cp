@@ -53,12 +53,62 @@ var SVG='<svg viewBox="0 0 100 90" width="100%" height="100%" focusable="false" 
   '<path class="c-smile" d="M43 62 Q50 69.5 57 62" fill="none" stroke="#7A4A21" stroke-width="2.2" stroke-linecap="round"/>'+
   '<g transform="translate(50 60.5)"><g class="c-mouth"><ellipse cx="0" cy="4.5" rx="4.6" ry="5" fill="#7A3B2E"/><ellipse cx="0" cy="7" rx="2.8" ry="2.2" fill="#F08A8A"/></g></g>'+
   '<g class="c-mip" fill="none" stroke="#C98A2B" stroke-width="2" stroke-linecap="round"><path d="M80 52 L86 49"/><path d="M81 59 L88 59"/><path d="M80 66 L86 69"/></g>'+
- '</g></g>'+
+ '<g class="c-outfit"></g></g></g>'+
  '<g class="c-paws">'+
   '<g transform="translate(30 80)"><g class="c-point"><ellipse cx="0" cy="0" rx="10.5" ry="6.8" fill="#F3C465"/><path d="M-4 -1 V4 M0 -1.5 V4.5 M4 -1 V4" stroke="#C98A2B" stroke-width="1.6" stroke-linecap="round"/></g></g>'+
   '<g transform="translate(70 80)"><ellipse cx="0" cy="0" rx="10.5" ry="6.8" fill="#F3C465"/><path d="M-4 -1 V4 M0 -1.5 V4.5 M4 -1 V4" stroke="#C98A2B" stroke-width="1.6" stroke-linecap="round"/></g>'+
  '</g></svg>';
 var STAR='<svg viewBox="0 0 20 20" width="100%" height="100%" aria-hidden="true" focusable="false"><path d="M10 1 L12.2 7.8 L19 10 L12.2 12.2 L10 19 L7.8 12.2 L1 10 L7.8 7.8Z" fill="#FFD54A" stroke="#E0A500" stroke-width="1"/></svg>';
+
+/* Décors SVG fixes, à la taille du vrai lionceau, hors des yeux et du bouton. */
+var OUTFITS=[
+ ["auto","Automatique (calendrier du Zoo)"],["none","Sans accessoire"],
+ ["noel","Noël · bonnet rouge"],["hiver","Hiver · écharpe bleue"],
+ ["carnaval","Carnaval · chapeau à confettis"],["printemps","Printemps · couronne de fleurs"],
+ ["ete","Fin d’année et été · chapeau de paille"],["rentree","Rentrée · casquette d’écolier"],
+ ["halloween","Halloween · costume de fantôme"]
+];
+var COSTUMES={
+ noel:'<path d="M31 25 Q32 8 50 6 Q67 4 75 13 L80 23 L71 24 Q67 15 61 19 L66 24Z" fill="#CB3948" stroke="#94293D" stroke-width="1.5"/><path d="M32 23 Q49 18 67 22 Q71 24 68 29 Q49 25 32 30 Q27 28 32 23Z" fill="#FFF6E9" stroke="#E7CCAF" stroke-width="1.2"/><circle cx="79" cy="23" r="6" fill="#FFF6E9" stroke="#E7CCAF" stroke-width="1.2"/>',
+ hiver:'<path d="M54 72 Q64 70 71 69 Q73 76 77 80 L72 82 Q69 80 66 76 L65 82 L59 82 L60 75Z" fill="#326EAC"/><path d="M30 71 Q49 77 70 69 L71 75 Q50 83 32 77Z" fill="#60A3DC" stroke="#326EAC" stroke-width="1.1"/><path d="M40 77 L39 75 M49 78 L48 76 M58 77 L57 75" stroke="#C1E5F8" fill="none" stroke-width="1.4"/>',
+ carnaval:'<path d="M37 24 L46 5 Q48 2 50 5 L65 22 Q51 30 37 24Z" fill="#8A5ECA" stroke="#604681" stroke-width="1.3"/><path d="M41 16 L57 13 L61 17 L39 21Z" fill="#F7AF52"/><circle cx="48" cy="5" r="4" fill="#F6C049"/><circle cx="55" cy="22" r="2" fill="#FCE4F3"/><circle cx="47" cy="22" r="2" fill="#93E0C1"/>',
+ printemps:'<path d="M30 26 Q50 13 70 26 Q50 20 30 29Z" fill="#408C57"/><path d="M36 23 Q30 17 26 19 Q29 24 36 25 M63 23 Q69 17 74 19 Q71 24 63 25" fill="#6BA95B"/><path d="M35 21 Q31 17 35 15 Q39 14 40 18 Q43 17 44 21 Q44 24 40 24 Q39 28 36 25Z M59 21 Q56 18 59 16 Q63 14 65 18 Q69 17 69 21 Q69 24 65 24 Q64 27 61 26Z" fill="#FA8DA9"/><circle cx="39" cy="21" r="2.1" fill="#FFF2AB"/><circle cx="64" cy="21" r="2.1" fill="#FFF2AB"/><circle cx="51" cy="18" r="5" fill="#FFF6E9"/><circle cx="51" cy="18" r="2" fill="#EDAE47"/>',
+ ete:'<path d="M37 24 Q39 8 50 8 Q63 8 66 24Z" fill="#F0CA76" stroke="#B48A43" stroke-width="1.2"/><path d="M37 20 Q51 24 65 20 L66 24 Q51 29 36 24Z" fill="#36957C"/><path d="M24 24 Q48 29 72 22 Q79 22 78 26 Q62 34 29 29 Q24 28 24 24Z" fill="#F3D28B" stroke="#B48A43" stroke-width="1.2"/>',
+ rentree:'<path d="M31 25 Q38 10 54 12 Q64 13 68 23 Q51 27 31 25Z" fill="#589991" stroke="#356B67" stroke-width="1.4"/><path d="M58 23 Q73 20 76 25 Q70 31 50 29 L43 26Z" fill="#356B67"/><path d="M50 14 Q46 16 45 21" fill="none" stroke="#A8D4C1" stroke-width="1.2"/><circle cx="55" cy="20" r="2.4" fill="#FFDA76"/>',
+ halloween:'<path d="M23 45 Q24 16 50 12 Q76 15 77 45 L83 78 Q76 82 71 76 Q64 85 58 79 Q49 86 43 79 Q34 82 29 76 Q22 82 18 76Z M31 50 Q32 31 50 31 Q68 31 70 50 Q70 71 50 73 Q30 71 31 50Z" fill="#FAF5FF" stroke="#BBABDA" stroke-width="1.6" fill-rule="evenodd"/><path d="M26 52 L23 70 M75 51 L78 70" fill="none" stroke="#D8CEEB" stroke-width="2" stroke-linecap="round"/>'
+};
+var outfit="auto";
+function cleanOutfit(v){return typeof v==="string"&&(v==="auto"||v==="none"||Object.prototype.hasOwnProperty.call(COSTUMES,v))?v:"auto"}
+function season(d){
+ var m=d.getMonth()+1, day=d.getDate();
+ if(m===12)return "noel";
+ if(m===1)return "hiver";
+ if(m===2||(m===3&&day<=10))return "carnaval";
+ if(m===3||m===4||m===5)return "printemps";
+ if(m>=6&&m<=8)return "ete";
+ if(m===9)return "rentree";
+ if((m===10&&day>=20)||(m===11&&day<=3))return "halloween";
+ return "none";
+}
+function paintOutfit(node,value){
+ if(!node)return;
+ var style=cleanOutfit(value);if(style==="auto")style=season(new Date());
+ node.setAttribute("data-cub-outfit",style);
+ node.innerHTML=COSTUMES[style]||"";
+}
+function setOutfit(v){
+ outfit=cleanOutfit(v);
+ var nodes=document.querySelectorAll(".cub .c-outfit"),i;
+ for(i=0;i<nodes.length;i++)paintOutfit(nodes[i],outfit);
+}
+function loadOutfit(client,token){
+ if(!client||!token)return;
+ try{Promise.resolve(client.rpc("student_get_cub_outfit",{p_token:token})).then(function(r){if(r&&!r.error)setOutfit(r.data)},function(){})}catch(e){}
+}
+function previewOutfit(box,value){
+ box.innerHTML=SVG.replace(/<defs>[\s\S]*?<\/defs>/,"").replace('clip-path="url(#cubClip)"',"");
+ paintOutfit(box.querySelector(".c-outfit"),value);
+}
 
 function css(){
  if(document.getElementById("zooCubCss"))return;
@@ -141,7 +191,7 @@ function attach(card,go,gs,room){
  css();
  if(!/(^| )has-cub( |$)/.test(card.className))card.className+=" has-cub";if(!/(^| )cub-host( |$)/.test(row.className))row.className+=" cub-host";
  var olds=row.querySelectorAll(".cub,.cub-stars"),oi;for(oi=0;oi<olds.length;oi++)row.removeChild(olds[oi]);
- var root=document.createElement("div");root.className="cub";root.setAttribute("aria-hidden","true");root.innerHTML=SVG;
+ var root=document.createElement("div");root.className="cub";root.setAttribute("aria-hidden","true");root.innerHTML=SVG;paintOutfit(root.querySelector(".c-outfit"),outfit);
  var stars=document.createElement("div");stars.className="cub-stars";stars.setAttribute("aria-hidden","true");stars.innerHTML="<i>"+STAR+"</i><i>"+STAR+"</i><i>"+STAR+"</i>";
  row.appendChild(root);row.appendChild(stars);
  /* Accueil GS : le gros bouton ne va pas jusqu’au bord de la ligne, le lionceau se cale sur son bord droit */
@@ -218,5 +268,5 @@ function react(ok){
  setTimeout(function(){tick();if(n<=60&&(a||n<=12))reactIv=setInterval(tick,200)},0);
 }
 document.addEventListener("visibilitychange",function(){if(document.hidden)halt()});
-window.ZooCub={mount:mount,react:react,replay:replay,stop:halt,playing:function(){return !!cur},DUR:DUR};
+window.ZooCub={outfits:OUTFITS,loadOutfit:loadOutfit,previewOutfit:previewOutfit,season:season,mount:mount,react:react,replay:replay,stop:halt,playing:function(){return !!cur},DUR:DUR};
 })();

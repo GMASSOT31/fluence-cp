@@ -333,7 +333,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="calcul/voice.js?v=3"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="calcul/gs-calcul.js?v=4"></script>
-<script src="lionceau.js?v=5"></script>
+<script src="lionceau.js?v=6"></script>
 <script src="intro-eleve.js?v=3"></script>
 <script>
 (function () {
@@ -391,6 +391,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     client = window.supabase.createClient(CFG.url, CFG.key);
     rpc("lab_my_access", { p_token: token }).then(function (a) {
       if (!a || !a.allowed) { gate("Cette page n’est pas disponible."); return; }
+      if(window.ZooCub&&!previewMode)ZooCub.loadOutfit(client,token);
       /* lecture seule du profil et de l'avatar du Zoo de Lecture (rien n'est écrit côté lecture) */
       return Promise.all([rpc("lab_student_state", { p_token: token }), rpc("student_session_profile", { p_token: token }).catch(function () { return null; }),
                           rpc("student_get_progress_v2", { p_token: token }).catch(function () { return null; }),

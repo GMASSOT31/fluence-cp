@@ -1904,7 +1904,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
 <script src="aide-ecoute.js?v=2"></script>
-<script src="lionceau.js?v=5"></script>
+<script src="lionceau.js?v=6"></script>
 <script src="intro-eleve.js?v=3"></script>
 <script>/* Anciens iPad (iOS 12 et avant) : le navigateur ne connaît pas les événements « pointer » → les jeux au doigt (Serpent, Oiseau, Tuiles, Tour, Safari) ne réagissaient pas. On les traduit en événements tactiles (ou souris sur un vieil ordinateur). Rien ne change sur les appareils récents. */
 (function () {
@@ -9776,6 +9776,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var homePra=cloudLoadedMode==="home"?(result.data.practice&&typeof result.data.practice==="object"?result.data.practice:{}):null;
       if(homePra)p=homeMerge(p,homePra);
       cloudVersion=Number(result.data.version)||0;
+      if(window.ZooCub&&!window.ZOO_DEMO&&!/[?&]integre=1(&|$)/.test(location.search))ZooCub.loadOutfit(cloudClient,cloudToken);
       var requests=await Promise.all([
         cloudClient.rpc("student_get_teacher_settings",{p_token:cloudToken}),
         /[?&]integre=1(&|$)/.test(location.search) || window.ZOO_DEMO ? null :

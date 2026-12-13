@@ -111,9 +111,15 @@
             else out = { data: st.teachers.map(function (x) { return Object.assign({}, x); }), error: null };
           }
           else if (table === "app_settings") {
-            st.appSettings = st.appSettings || { auto_seats: { enabled: true, max: 25 } };
-            if (op === "upsert" || op === "update") { var pl = Array.isArray(payload) ? payload[0] : payload; st.appSettings[pl.key || "auto_seats"] = pl.value; out = { data: null, error: null }; }
-            else out = { data: single ? { key: "auto_seats", value: st.appSettings.auto_seats } : [{ key: "auto_seats", value: st.appSettings.auto_seats }], error: null };
+            if ((filt && filt[1] === "cub_outfit") || (payload && payload.key === "cub_outfit")) {
+              if (st.teachers[0].role !== "admin") out = { data: null, error: { message: "Accès refusé" } };
+              else if (op === "upsert") { localStorage.setItem("fake-cub-outfit", payload.value); out = { data: null, error: null }; }
+              else { var v = localStorage.getItem("fake-cub-outfit"); out = { data: v ? { value: v } : null, error: null }; }
+            } else {
+              st.appSettings = st.appSettings || { auto_seats: { enabled: true, max: 25 } };
+              if (op === "upsert" || op === "update") { var pl = Array.isArray(payload) ? payload[0] : payload; st.appSettings[pl.key || "auto_seats"] = pl.value; out = { data: null, error: null }; }
+              else out = { data: single ? { key: "auto_seats", value: st.appSettings.auto_seats } : [{ key: "auto_seats", value: st.appSettings.auto_seats }], error: null };
+            }
           }
           else if (table === "teacher_zoo_settings") {   // réglages de l'enseignant : l'upsert est gardé dans window.__auth.zooSettings (relu au rechargement de la page dans le même test)
             if (op === "upsert") { st.zooSettings = payload; out = { data: null, error: null }; }
