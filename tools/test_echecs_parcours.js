@@ -33,6 +33,7 @@ const btn = (p, name) => p.getByRole("button", { name, exact:true });
     assert.equal(await p.evaluate(() => Object.keys(__lab.me.levels).length), 0);
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= 375));
     async function series(p, misses) {
+      await p.locator("button.chess-square").first().waitFor();
       await p.waitForFunction(() => window.__R?.list?.length === 5);
       for (let i=0; i<5; i++) {
         const q = await p.evaluate(i => { const r = window.__R; return r.list[i]; }, i);
