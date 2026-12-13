@@ -34,7 +34,7 @@ const levels = ["placement", "tour", "fou", "dame", "roi", "pion", "cavalier"];
           } });
           Object.defineProperty(window, "SpeechSynthesisUtterance", { value: function (text) { this.text = text; } });
         });
-        await page.goto(base + "/labo-calcul-test.html?parcourseleve=echecs&echecs=" + (assigned ? "fou" : level));
+        await page.goto(base + "/labo-calcul-test.html?parcourseleve=echecs&echecs=" + (assigned ? "fou,tour" : level));
         await page.locator(".home-next").click();
         const model = page.locator(".chess-model"), axes = () => page.locator(".chess-board .chess-axis").allTextContents();
         const labels = "8 7 6 5 4 3 2 1 A B C D E F G H".split(" ");
