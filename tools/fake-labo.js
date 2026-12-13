@@ -16,7 +16,7 @@
     students: [{ id: "s1", label: "lea", class_name: "CP-A" }, { id: "s2", label: "leo", class_name: "CP-A" }],
     requests: /[?&]req=1/.test(q) ? [{ teacher_id: "t2", label: "Autre enseignant", requested_at: "2026-10-23T09:00:00Z" }] : [], myRequested: /[?&]asked=1/.test(q)
   };
-  lab.assignments = /[?&]assignment=1/.test(q) ? { s1: { activity: "soustraction", level: "s0", assigned_at: "2026-11-21T07:00:00Z", done: false } } : {};
+  lab.assignments = /[?&]traverseeDonnee=1/.test(q) ? { s1: { activity: "echecs", level: "traversee", assigned_at: "2026-11-21T07:00:00Z", done: false } } : /[?&]assignment=1/.test(q) ? { s1: { activity: "soustraction", level: "s0", assigned_at: "2026-11-21T07:00:00Z", done: false } } : {};
   if (/[?&]seed=gap/.test(q)) {   /* trou dans l'ordre + réussite hors périmètre (étape désactivée) */
     lab.me.levels = { "nombres:n1": { r: 2, ok: 2, q: 20, c: 19 }, "nombres:n2": { r: 1, ok: 1, q: 10, c: 9 }, "nombres:n4": { r: 1, ok: 1, q: 10, c: 9 }, "addition:a7": { r: 1, ok: 1, q: 10, c: 9 } };
     lab.settings = { levels: { nombres: ["n1", "n2", "n3", "n4"], addition: ["a1", "a2"], soustraction: ["s1"] } };
@@ -146,8 +146,12 @@
       var chess = a.p_activity === "echecs";
       if (chess) {
         var cfg = api.student_get_teacher_settings().calcPaths || {}, path = (cfg.students || {}).s1 || (cfg.classes || {}).c1;
-        if (!path || path.steps.indexOf("echecs") < 0 || a.p_total !== 5 ||
-            !/^(reperage|placement|tour|fou|dame|roi|pion|cavalier)$/.test(a.p_level) || (path.chess.length && path.chess.indexOf(a.p_level) < 0))
+        var onPath = path && path.steps.indexOf("echecs") >= 0;
+        var direct = lab.assignments.s1 && lab.assignments.s1.activity === "echecs" && lab.assignments.s1.level === "traversee";
+        if (a.p_total !== 5 || !/^(reperage|traversee|placement|tour|fou|dame|roi|pion|cavalier)$/.test(a.p_level)
+            || (a.p_level === "traversee" ? !(onPath && (!path.chess.length || path.chess.includes("traversee") ||
+              path.chessV !== 2 && path.chess.join() === "reperage,placement,tour,fou,dame,roi,pion,cavalier") || direct)
+              : !onPath || path.chess.length && path.chess.indexOf(a.p_level) < 0))
           throw { message: "Étape d’échecs indisponible" };
       }
       if ((["nombres", "addition", "soustraction"].indexOf(a.p_activity) < 0 && !xact && !chess) || !/^[a-z0-9_-]{1,20}$/.test(a.p_level) || a.p_total < 1 || a.p_total > (xact ? 60 : 20) || a.p_correct < 0 || a.p_correct > a.p_total) throw { message: "Données invalides" };

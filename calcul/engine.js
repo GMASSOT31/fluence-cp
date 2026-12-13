@@ -261,15 +261,19 @@
      Résultats rangés par le serveur comme les autres étapes : progress.levels["resous:ajout"] (migration 20261219). */
   var PATH_EXTRA = ["resous", "compare", "place", "echecs"];
   var CHESS = [
-    ["reperage", "Se repérer sur l’échiquier", "🦉", "la chouette"], ["placement", "Placer les pièces", "🐿️", "l’écureuil"],
+    ["reperage", "Se repérer sur l’échiquier", "🦉", "la chouette"],
+    ["traversee", "Fais traverser ton pion !", "🦦", "la loutre"], ["placement", "Placer les pièces", "🐿️", "l’écureuil"],
     ["tour", "La tour", "🦫", "le castor"], ["fou", "Le fou", "🦜", "le perroquet"],
     ["dame", "La dame", "🦁", "le lion"], ["roi", "Le roi", "🐻", "l’ours"],
     ["pion", "Le pion", "🐧", "le manchot"], ["cavalier", "Le cavalier", "🦓", "le zèbre"]
   ].map(function (v) { return { id: v[0], label: v[1], animal: { e: v[2], nom: v[3] } }; });
-  function chessClean(list) {
+  function chessClean(list, explicit) {
     var ids = CHESS.map(function (v) { return v.id; }), keep = [];
     if (Array.isArray(list)) list.forEach(function (id) { if (ids.indexOf(id) >= 0 && keep.indexOf(id) < 0) keep.push(id); });
-    return keep.length ? keep : ids;
+    if (!keep.length) return ids;
+    // Le parcours complet enregistré avant la traversée reste un parcours complet.
+    if (!explicit && keep.join() === ids.filter(function (id) { return id !== "traversee"; }).join()) return ids;
+    return keep;
   }
   var XLEVELS = {
     echecs: CHESS,
@@ -319,7 +323,7 @@
     paths = paths && typeof paths === "object" ? paths : {};
     var e = (studentId && paths.students && paths.students[studentId]) || (classId && paths.classes && paths.classes[classId]) || null;
     var steps = e && pathClean(e.steps || e);
-    if (steps && steps.indexOf("echecs") >= 0) steps.chess = chessClean(e.chess);
+    if (steps && steps.indexOf("echecs") >= 0) steps.chess = chessClean(e.chess, e.chessV === 2);
     return steps && (keepExplicitDefault || steps.join() !== PATH_ACTS.join()) ? steps : null;
   }
   /* étapes de la mission dans l'ordre d'un parcours : palier après palier, activité après activité */
@@ -328,7 +332,7 @@
     var out = [];
     paliers().forEach(function (pal, pi) {
       path.forEach(function (a) {
-        if (a === "echecs") { if (pi === 0) chessClean(path.chess).forEach(function (id) { out.push({ act: a, id: id }); }); }
+        if (a === "echecs") { if (pi === 0) chessClean(path.chess, true).forEach(function (id) { out.push({ act: a, id: id }); }); }
         else if (XLEVELS[a]) XLEVELS[a].forEach(function (lv) { if (xPalier(lv.cap) === pi) out.push({ act: a, id: lv.id }); });
         else pal.steps.forEach(function (st) { if (st.act === a) out.push(st); });
       });
@@ -336,7 +340,7 @@
     return out;
   }
   function missionLevels(activity, enabled, path, xcfg) {
-    if (XLEVELS[activity]) return path && path.indexOf(activity) >= 0 ? (activity === "echecs" ? chessClean(path.chess) : xLevels(activity, xcfg)) : [];
+    if (XLEVELS[activity]) return path && path.indexOf(activity) >= 0 ? (activity === "echecs" ? chessClean(path.chess, true) : xLevels(activity, xcfg)) : [];
     if (path && path.indexOf(activity) < 0) return [];
     var configured = Array.isArray(enabled) && enabled.length > 0;
     var selected = configured ? levelsOf(activity, enabled) : null;
