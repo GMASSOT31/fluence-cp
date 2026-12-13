@@ -45,7 +45,7 @@
   }
   /* Parcours CE1 du calcul (docs/parcours-ce1) : ?ce1=1 (élève en CE1) ; ?ce1=rev (révision « jusqu'à 99 » déjà réussie au CP) ; ?ce1=c3 (révision + centaines + 100–199 + 200–299 réussies) */
   lab.ce1Mode = opt("ce1", "");
-  if (lab.ce1Mode && lab.ce1Mode !== "1") ["n10"].concat(lab.ce1Mode === "c3" ? ["c100", "c1", "c2"] : []).forEach(function (id) { lab.me.levels["nombres:" + id] = { r: 2, q: 20, c: 18, ok: 2 }; });
+  if (lab.ce1Mode && lab.ce1Mode !== "1") ["n10"].concat(lab.ce1Mode === "c6" ? ["c100", "c1", "c2", "c3", "c4", "c5"] : lab.ce1Mode === "c3" ? ["c100", "c1", "c2"] : []).forEach(function (id) { lab.me.levels["nombres:" + id] = { r: 2, q: 20, c: 18, ok: 2 }; });
   function myProg() { return { levels: lab.me.levels, hist: lab.me.hist, nums: lab.me.nums, calcs: lab.me.calcs, gs: lab.me.gs, gsh: lab.me.gsh, gsw: lab.me.gsw, gsr: lab.me.gsr }; }
   lab.mode = opt("maison", "") === "1" ? "home" : opt("maison", "") === "0" ? "class" : "legacy"; lab.practice = null;
   function homeProg() { var p = lab.practice; return { levels: p.levels, hist: p.hist, nums: p.nums, calcs: p.calcs, gs: p.gs, gsh: p.gsh, gsw: lab.me.gsw, gsr: p.gsr }; }
@@ -145,7 +145,7 @@
       var chess = a.p_activity === "echecs";
       if (chess) {
         var cfg = api.student_get_teacher_settings().calcPaths || {}, path = (cfg.students || {}).s1 || (cfg.classes || {}).c1;
-        if (!path || path.steps.indexOf("echecs") < 0 || lab.gsMode || lab.ce1Mode || a.p_total !== 5 ||
+        if (!path || path.steps.indexOf("echecs") < 0 || a.p_total !== 5 ||
             !/^(reperage|placement|tour|fou|dame|roi|pion|cavalier)$/.test(a.p_level) || (path.chess.length && path.chess.indexOf(a.p_level) < 0))
           throw { message: "Étape d’échecs indisponible" };
       }

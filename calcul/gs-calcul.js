@@ -138,13 +138,13 @@
     main.onclick = function () { main.hidden = true; say("c:comptine", "Écoute la comptine des nombres !", function () { later(next, 300); }); };
   }
   /* ---------- une série ---------- */
-  function start(only) {
-    var its = items(); if (only) its = its.filter(function (x) { return x.comp === only; });
+  function start(only, key) {
+    var its = items(); if (only || key) its = its.filter(function (x) { return key ? x.step.key === key : x.comp === only; });
     if (!its.length) { X.goTo("home"); return; }
-    var i = only ? 0 : D.calcCurrent(M.st, its), free = i < 0 || !!X.preview, it = i < 0 ? its[Math.floor(Math.random() * its.length)] : its[i], step = it.step;
+    var i = only ? 0 : D.calcCurrent(M.st, its), free = i < 0 || !!X.preview || !!(key && D.calcItem(M.st, key).val), it = i < 0 ? its[Math.floor(Math.random() * its.length)] : its[i], step = it.step;
     var aid = !free && D.calcItem(M.st, step.key).aid, s = D.buildCalcSeries(step, M.cfg, aid);
     var seenComp = M.gsh.some(function (x) { return String(x.k).split("-")[0] === step.comp; }), seenZero = M.gsh.some(function (x) { return String(x.k).indexOf(step.comp + "-r3") === 0; });
-    R = { step: step, comp: step.comp, act: D.CCOMP[step.comp].act, free: free, aid: aid, qs: s.qs, n: 0, good: 0, helps: 0, id: X.uuid(), answers: 0,
+    R = { key: key, step: step, comp: step.comp, act: D.CCOMP[step.comp].act, free: free, aid: aid, qs: s.qs, n: 0, good: 0, helps: 0, id: X.uuid(), answers: 0,
       demo: aid || !seenComp || (step.lo === 0 && !seenZero) };   /* exemple guidé : activité nouvelle, arrivée du zéro, ou aide */
     audioLoad(); X.goTo("gs");
   }
@@ -355,7 +355,7 @@
       return;
     }
     var row = el("div", "row");
-    row.appendChild(btn("primary big-btn go-next", ok ? "Continuer ➜" : "🔁 Je réessaie", function () { start(); }));
+    row.appendChild(btn("primary big-btn go-next", ok ? "Continuer ➜" : "🔁 Je réessaie", function () { if (run.key && ok) X.goTo("home"); else start(null, run.key); }));
     card.appendChild(row);
     var small = el("div", "gc-small"); small.appendChild(btn("secondary", "🏠 Ma mission", function () { X.goTo("home"); })); card.appendChild(small);
     box.appendChild(card); X.renderPanels();
@@ -365,5 +365,5 @@
   /* aperçu enseignant (Pédagogie › Visualiser) : une série de la 1re étape de l'activité, rien n'est envoyé */
   function preview(comp, settings) { M.cfg = D.calcConfig(settings && settings.gs); M.gsr = "x"; css(); start(comp); }
   function init(ctx) { X = ctx; }
-  window.ZooGSCalc = { init: init, load: load, active: function () { return M.track === "gs"; }, home: home, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _M: M };
+  window.ZooGSCalc = { init: init, load: load, active: function () { return M.track === "gs"; }, home: home, items: items, progress: function () { return M.st; }, hasRitual: function () { return !!M.gsr; }, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _M: M };
 })();
