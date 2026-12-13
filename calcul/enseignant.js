@@ -66,7 +66,7 @@
       "@media (prefers-reduced-motion:no-preference){body.calc-mode header .zoo-owl{animation:zoo-float 4.2s ease-in-out -2s infinite}}" +
       ".calc-card .pg-chip.mastered{background:#e2f6f2;border-color:#7ddfc0;color:#075f5d}" +
       "#calcSettings[data-cv=home] .cv-back,#calcSettings[data-cv=home] .cv-body,#calcSettings:not([data-cv=home]) .cv-home,#calcSettings .cv-menu,#calcSettings[data-cv=contenu] #calcSave{display:none!important}" +
-      "#calcSettings.cv-embed .cv-back,#calcSettings.cv-embed .cv-home{display:none!important}" +
+      "#calcSettings.cv-embed:not(.calc-flow-editing) .cv-back,#calcSettings.cv-embed .cv-home{display:none!important}" +
       "#calcSettings:not([data-cv=reussite]) .cv-reussite,#calcSettings:not([data-cv=prog]) .cv-prog,#calcSettings:not([data-cv=contenu]) .cv-contenu,#calcSettings:not([data-cv=parcours]) .cv-parcours{display:none!important}" +
       "body.calc-mode #calcSettings .path-tog{border-color:#0b7f7d;background:#e2f6f2}body.calc-mode #calcSettings .path-block.off .path-tog{border-color:#d9d6e6;background:#fff}body.calc-mode #calcSettings .path-kidsel{border-color:#bfe6de}body.calc-mode #calcSettings .path-kidsel.on{background:#0b7f7d;border-color:#0b7f7d;color:#fff}" +
       "#calcSettings .path-kidsel{width:auto;max-width:100%;display:inline-block;margin:0}#calcSettings[data-cv=parcours] #calcSave,#calcSettings[data-cv=prog] #calcSave{display:none}" +
@@ -89,6 +89,7 @@
       ".calc-levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:6px}.calc-levels label{display:flex;gap:8px;align-items:center;font-weight:600;margin:0;min-height:38px}" +
       ".calc-levels input{width:20px;height:20px}.calc-legend{margin-top:14px}.calc-legend dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0 0}.calc-legend dt{font-weight:800}.calc-legend dd{margin:0}" +
       "@media (max-width:600px){.calc-legend dl{grid-template-columns:1fr}.calc-legend dd{margin-bottom:6px}}";
+    s.textContent += ".calc-flow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px}\n.calc-flow .path-box{margin:0;min-width:0}.calc-flow-progression,.calc-flow-detail,.calc-flow-more,.calc-flow-detour{grid-column:1/-1}\n.calc-flow-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.calc-flow-controls button,.calc-flow select{min-height:44px}\n.calc-flow-preview{background:#e2f6f2}.calc-flow .path-kid{max-width:none}.calc-flow .pk-step.go{background:#086a67}\n.calc-flow-rail{display:grid;gap:8px;position:relative;padding-left:34px}.calc-flow-rail:before{content:\"\";position:absolute;left:15px;top:21px;bottom:21px;width:3px;background:#a5d9cd}\n.calc-flow-card{display:flex;flex-direction:row;align-items:center;position:relative;background:#effaf7;border:1px solid #cce8df;border-radius:14px;padding:4px;min-width:0}\n.calc-flow-card:before{content:\"\";position:absolute;left:-25px;top:calc(50% - 6px);width:10px;height:10px;border:2px solid #0b7f7d;border-radius:50%;background:#fff}\n.calc-flow-card.calc-flow-now{outline:2px solid #0b7f7d;background:#e2f6f2}\n#calcSettings .calc-flow-card .path-tog{white-space:normal;flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:8px;min-height:44px;overflow-wrap:anywhere;cursor:pointer}\n.calc-flow-card .path-mv button{min-width:32px;min-height:44px;padding:2px 6px}.calc-flow-cub{position:absolute;display:grid;place-items:center;left:-40px;top:calc(50% - 18px);width:36px;height:36px;background:#fff2c9;border:1px solid #a87b31;border-radius:50%;pointer-events:none;z-index:1}\n.calc-flow-cub svg{width:31px;height:29px;display:block}.calc-flow-next{margin:8px 0 0 34px;color:#35605a;font-weight:650}.calc-flow .path-kid .muted{font:400 .9rem Figtree,sans-serif}\n.calc-flow-checks{display:flex;flex-wrap:wrap;gap:8px}.calc-flow-checks label{display:flex;align-items:center;min-height:44px}.calc-flow-detour{background:#fffae9;border-style:dashed}\n@media(max-width:720px){.calc-flow{grid-template-columns:minmax(0,1fr)}}\n";
     document.head.appendChild(s);
   }
 
@@ -805,8 +806,9 @@
     /* critères de réussite : n° 4 de « Contenu des exercices », comme en Lecture (demandé par Gabriel le 08/12/2026 ; avant : une vue à part) */
     var bSucc = el("button", "secondary", "🎯 Critères de réussite"); bSucc.type = "button"; bSucc.addEventListener("click", function () { go("contenu"); setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }); more.appendChild(bSucc);
     var back = el("div", "peda-back cv-back"), bBack = el("button", "secondary", pBack || wantPath ? "← Retour au pilotage de la classe" : "← Pédagogie"), where = el("strong", "", ""); bBack.type = "button"; back.appendChild(bBack); back.appendChild(where);
-    bBack.addEventListener("click", function () { if (pBack) { pBack = false; bProg.click(); window.scrollTo(0, 0); } else if (box.classList.contains("cv-embed")) go("home"); else backHome(); });
+    bBack.addEventListener("click", function () { if (fromFlow) { fromFlow = false; go("parcours"); } else if (pBack) { pBack = false; bProg.click(); window.scrollTo(0, 0); } else if (box.classList.contains("cv-embed")) go("home"); else backHome(); });
     box.appendChild(back); box.appendChild(home);
+    var fromFlow = false;
     var go = function (view) { if (view !== "parcours") pBack = false; bBack.textContent = pBack ? "← Retour au pilotage de la classe" : "← Pédagogie"; box.setAttribute("data-cv", view); where.textContent = VIEWS[view] || ""; window.scrollTo(0, 0); };
     box.setAttribute("data-cv", "home");
     var content = el("div", "panel cv-body"), menu = el("div", "actions cv-menu");
@@ -1018,7 +1020,7 @@
          steps = activités allumées dans l'ordre, all = ordre d'affichage des trois blocs (les éteints gardent leur place). Enregistré avec les réglages de lecture (queueSave). ===== */
       var PA = E.PATH_ACTS, PX = E.PATH_EXTRA, PNAME = { echecs: "♟️ J’apprends les échecs", nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place" }, PPLAIN = { echecs: "J’apprends les échecs", nombres: "Écouter", addition: "Addition", soustraction: "Soustraction", resous: "Je résous", compare: "Je compare", place: "Je place" };
       var PMODELS = [["Complet", PA.slice()], ["Nombres seuls", ["nombres"]], ["Sans soustraction", ["nombres", "addition"]]];
-      var pathPane = el("div", "cv-parcours"), pClass = null, pKid = null, pNote = "", pDrag = null, pView = "acts"; content.appendChild(pathPane);
+      var pathPane = el("div", "cv-parcours"), pClass = null, pKid = null, pNote = "", pView = "acts", pPreviewGrade = "cp", pFlowKey = "", pFlowBand = null, pFlowAct = ""; content.appendChild(pathPane);
       function pTabs() {
         var t = el("div", "prog-tabs"); t.setAttribute("role", "group"); t.setAttribute("aria-label", "Parcours des élèves");
         [["acts", "🧭 Activités du parcours"], ["niveau", "🎚️ Niveau du parcours"]].forEach(function (x) { var b = el("button", "path-chip", x[1]); b.type = "button"; b.setAttribute("aria-pressed", String(pView === x[0])); b.addEventListener("click", function () { pView = x[0]; pNote = ""; pvMsg = ""; paintPath(); }); t.appendChild(b); });
@@ -1056,7 +1058,7 @@
         clear(pathPane); pathPane.appendChild(pTabs());
         if (pView === "niveau") { var lvl = el("div", "cv-pane"); pathPane.appendChild(lvl); paintLevels(lvl, paintPath); return; }
         var C = ctx(), me = C.currentUser, mine = (C.allClasses || []).filter(function (c) { return !c.ghosted_at && me && c.teacher_id === me.id; });
-        pathPane.appendChild(el("p", "muted", "À chaque palier de nombres (jusqu’à 5, jusqu’à 10, de 11 à 16…), l’élève enchaîne les activités allumées, dans l’ordre choisi, puis passe au palier suivant."));
+        pathPane.appendChild(el("p", "muted", "Réglez la boucle d’activités, puis suivez le lionceau à travers les paliers du niveau choisi."));
         if (!mine.length) { pathPane.appendChild(el("p", "muted", "Créez d’abord une classe.")); return; }
         if (!mine.some(function (c) { return c.id === pClass; })) { pClass = mine[0].id; pKid = null; }
         var kids = (C.allStudents || []).filter(function (x) { return x.class_id === pClass && !x.ghosted_at; }).sort(function (a, b) { return String(a.nickname).localeCompare(b.nickname, "fr"); });
@@ -1079,81 +1081,143 @@
         var models = el("div", "path-top"); models.appendChild(el("span", "path-lab", "Modèles :"));
         PMODELS.forEach(function (m) { var b = el("button", "path-chip", m[0]); b.type = "button"; b.setAttribute("aria-pressed", String(m[1].join() === on.join())); b.addEventListener("click", function () { pStore(group, id, m[1].concat(PA.filter(function (a) { return m[1].indexOf(a) < 0; })), m[1].slice()); }); models.appendChild(b); });
         pathPane.appendChild(models);
-        var loopBox = el("div", "path-box"), loop = el("div", "path-loop"); loopBox.appendChild(el("h3", "", "Les activités dans l’ordre du parcours")); loop.setAttribute("role", "list");
-        function move(a, to) { var i = all.indexOf(a); if (to < 0 || to >= all.length || to === i) return; all.splice(i, 1); all.splice(to, 0, a); pStore(group, id, all, on); }
-        all.forEach(function (a, i) {
-          var isOn = on.indexOf(a) >= 0, blk = el("div", "path-block " + (isOn ? "on" : "off")), tog = el("button", "path-tog", PNAME[a]), mv = el("span", "path-mv");
-          blk.setAttribute("role", "listitem"); blk.setAttribute("data-act", a); tog.type = "button"; tog.setAttribute("aria-pressed", String(isOn));
-          tog.title = isOn ? "Toucher pour éteindre « " + PPLAIN[a] + " »" : "Toucher pour rallumer « " + PPLAIN[a] + " »";
-          tog.addEventListener("click", function () {
-            if (isOn && on.length === 1) { pNote = "Gardez au moins une activité allumée."; paintPath(); return; }
-            pStore(group, id, all, isOn ? on.filter(function (x) { return x !== a; }) : on.concat([a]));
-          });
-          blk.draggable = true;
-          blk.addEventListener("dragstart", function (e) { pDrag = a; blk.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", a); } catch (err) {} });
-          blk.addEventListener("dragend", function () { pDrag = null; blk.classList.remove("dragging"); });
-          blk.addEventListener("dragover", function (e) { if (pDrag && pDrag !== a) { e.preventDefault(); blk.classList.add("drop"); } });
-          blk.addEventListener("dragleave", function () { blk.classList.remove("drop"); });
-          blk.addEventListener("drop", function (e) { e.preventDefault(); blk.classList.remove("drop"); if (pDrag && pDrag !== a) move(pDrag, i); });
-          [["◀", i - 1, "Avancer"], ["▶", i + 1, "Reculer"]].forEach(function (d) { var b = el("button", "", d[0]); b.type = "button"; b.disabled = d[1] < 0 || d[1] >= all.length; b.setAttribute("aria-label", d[2] + " « " + PPLAIN[a] + " » dans le parcours"); b.title = b.getAttribute("aria-label"); b.addEventListener("click", function () { move(a, d[1]); }); mv.appendChild(b); });
-          blk.appendChild(tog); blk.appendChild(mv); loop.appendChild(blk);
-          if (i < all.length - 1) { var sep = el("span", "path-sep", "›"); sep.setAttribute("aria-hidden", "true"); loop.appendChild(sep); }
-        });
-        loop.appendChild(el("span", "path-again", "↻ palier suivant")); loopBox.appendChild(loop);
-        /* activités à ajouter dans la boucle (comme dans la Lecture) : Je résous, Je compare, Je place */
-        var more = PX.filter(function (a) { return all.indexOf(a) < 0; });
-        if (more.length) {
-          var addRow = el("p", "path-add"); addRow.appendChild(document.createTextNode("Ajouter dans la boucle : "));
-          more.forEach(function (a) { var b = el("button", "path-chip", "+ " + PNAME[a]); b.type = "button"; b.setAttribute("data-add", a); b.addEventListener("click", function () { pStore(group, id, all.concat([a]), on.concat([a])); }); addRow.appendChild(b); });
-          loopBox.appendChild(addRow);
+        /* L’éditeur utilise les vrais réglages, tandis que le lionceau suit une simulation qui n’écrit aucun résultat. */
+        var previewGrade = kid ? track(kid.id) : pPreviewGrade, timer = null, index = -1, selectedBand = 0, waitStart = true;
+        var flowKey = [group, id, previewGrade].join(":");
+        if (pFlowKey !== flowKey) { pFlowKey = flowKey; pFlowBand = null; pFlowAct = ""; }
+        var selectedAct = on.indexOf(pFlowAct) >= 0 ? pFlowAct : "";
+        var ui = el("div", "calc-flow"), trackBox = el("div", "path-box calc-flow-track"), boards = el("div", "calc-flow-rail");
+        var progression = el("div", "path-box calc-flow-progression"), controlsFlow = el("div", "calc-flow-controls"), palier = el("select", "path-kidsel");
+        var kidBox = el("div", "path-kid"), prev = el("div", "path-box path-prev calc-flow-preview"), caption = el("p", "muted"), title = el("p"), current = el("div", "pk-step go");
+        var more = el("div", "path-box calc-flow-more"), cards = {}, lens = el("div", "path-box calc-flow-detail");
+        function button(label, fn, cls) { var b = el("button", cls || "path-chip", label); b.type = "button"; b.addEventListener("click", fn); return b; }
+        var play = button("▶ Voir comme un élève", function () { if (timer) { stop(); return; } if (waitStart || index < 0 || index >= seq.length - 1) { if (!waitStart && index === seq.length-1) resetFromBand(); advance(); } if (seq.length > 1 && index < seq.length - 1) { play.textContent = "Ⅱ Pause"; timer = setInterval(function () { if (document.hidden || !ui.isConnected || !ui.getClientRects().length) stop(); else advance(); }, 1450); } });
+        var next = button("Un pas", function () { stop(); advance(); });
+        var reset = button("↶ Rejouer", function () { stop(); resetFromBand(); paint(true); });
+        function stop() { if (timer) clearInterval(timer); timer = null; play.textContent = "▶ Voir comme un élève"; }
+        function resetFromBand() { index = seq.findIndex(function (st) { return bandOf(st) === selectedBand; }) - 1; waitStart = true; }
+        function advance() { waitStart = false; if (seq.length && index < seq.length - 1) { index++; paint(); } if (index >= seq.length - 1) stop(); }
+        function move(a, to) {
+          var i = on.indexOf(a); if (to < 0 || to >= on.length || to === i) return;
+          stop(); var ordered = on.slice(); ordered.splice(i, 1); ordered.splice(to, 0, a);
+          var pos = 0; pStore(group, id, all.map(function (x) { return on.indexOf(x) >= 0 ? ordered[pos++] : x; }), ordered);
         }
-        if (on.indexOf("echecs") >= 0) {
-          var field = el("fieldset", "path-box");
-          field.appendChild(el("legend", "", "Étapes de « J’apprends les échecs »"));
-          field.appendChild(el("p", "muted", "Décochez les étapes déjà connues. Les échecs ne passent qu’une fois dans le parcours, sans prérequis de calcul."));
-          E.XLEVELS.echecs.forEach(function (lv) {
-            var lab = el("label", "path-chip"), cb = el("input");
-            cb.type = "checkbox"; cb.checked = cur.chess.indexOf(lv.id) >= 0;
-            cb.disabled = cb.checked && cur.chess.length === 1;
-            cb.addEventListener("change", function () {
-              var order = E.chessClean().filter(function (k) { return k === lv.id ? cb.checked : cur.chess.indexOf(k) >= 0; });
-              pStore(group, id, all, on, order);
-            });
-            lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + lv.label)); field.appendChild(lab);
-          });
-          loopBox.appendChild(field);
-        }
-        loopBox.appendChild(el("p", "path-hint", "Touchez un bloc pour l’éteindre ou le rallumer. Pour le déplacer, faites-le glisser ou utilisez ◀ ▶. Tout s’enregistre automatiquement."));
-        var note2 = el("p", "path-note", pNote); note2.setAttribute("role", "status"); loopBox.appendChild(note2); pathPane.appendChild(loopBox);
-        /* ce que cela change + ce que voit l'élève */
-        var cols = el("div", "path-cols"), say = el("div", "path-box path-say"), ul = el("ul"), off = all.filter(function (a) { return on.indexOf(a) < 0; }), usual = on.join() === PA.join();
-        function li(t) { ul.appendChild(el("li", "", t)); }
-        say.appendChild(el("h3", "", "Ce que cela change"));
-        if (usual) li("C’est le parcours habituel : la mission alterne les nombres et les calculs, comme aujourd’hui.");
-        else li("Dans cet ordre : " + on.map(function (a) { return PPLAIN[a] + (a === "echecs" ? " (une seule fois)" : ""); }).join(", puis ") + ". Les autres activités reprennent au palier suivant.");
-        if (off.length) li("Éteint : " + off.map(function (a) { return PPLAIN[a]; }).join(", ") + ". " + (off.length > 1 ? "Ces activités ne sont plus proposées et ne comptent plus" : "Cette activité n’est plus proposée et ne compte plus") + " dans Ma classe ni sur la fiche de suivi. Les réussites déjà obtenues sont gardées.");
-        if (on.indexOf("nombres") < 0) li("Sans « Écouter » : les calculs n’attendent plus que les nombres soient reconnus.");
-        else if (on.length > 1) li("Un calcul s’ouvre quand ses nombres sont reconnus ; les soustractions s’ouvrent après les nombres jusqu’à 16.");
-        li("Une activité rallumée reprend à sa première étape pas encore réussie.");
-        if (on.indexOf("resous") >= 0) li("Je résous : la voix lit trois petits problèmes ; l’élève touche la réponse parmi 6 nombres, avec des jetons pour s’aider (5 niveaux).");
-        if (on.indexOf("compare") >= 0) li("Je compare : pendant une minute, l’élève touche le plus grand de deux nombres (4 niveaux, de 10 à 99).");
-        if (on.indexOf("place") >= 0) li("Je place : l’élève trouve le nombre montré par la flèche sur une ligne graduée (4 niveaux).");
-        if (PX.some(function (a) { return a !== "echecs" && on.indexOf(a) >= 0; })) li("Chaque niveau de ces activités arrive au palier où ses nombres sont connus (jusqu’à 10, jusqu’à 20…). Un niveau réussi fait éclore un animal, comme les autres étapes. Niveaux, nombre de questions et erreurs permises : « Contenu des exercices », en bas de la page.");
-        li("Le niveau de l’élève fournit les étapes de nombres. Le choix des activités du parcours s’applique aussi en GS et en CE1.");
-        say.appendChild(ul);
-        var prev = el("div", "path-box path-prev"), kidBox = el("div", "path-kid"), previewGrade = kid ? track(kid.id) : "cp";
         var savedPath = E.pathFor(paths(), kid && kid.id, pClass, previewGrade !== "cp");
-        var seq = rowSteps(previewGrade, savedPath);
-        prev.appendChild(el("h3", "", "Ce que voit l’élève"));
-        kidBox.appendChild(el("p", "", "Ma mission, étape après étape (" + previewGrade.toUpperCase() + ") :"));
-        seq.slice(0, 12).forEach(function (st, i) {
-          var row = el("div", "pk-step" + (i === 0 ? " go" : ""));
-          row.appendChild(el("span", "pk-n", String(i + 1)));
-          row.appendChild(document.createTextNode(st.act === "gs" ? "🔢 " + st.label : ALL[st.act].icon + " " + E.levelInfo(st.act, st.id).label));
-          kidBox.appendChild(row);
+        var seq = rowSteps(previewGrade, savedPath), cpBands = E.paliers(), native = nativeSteps(previewGrade), bands = [];
+        if (previewGrade === "cp") {
+          var results = {}, simulated = [];
+          for (var i = 0; i < seq.length; i++) {
+            var step = E.mission(settings.levels, results, savedPath, window.pedaXact).next;
+            if (!step) break;
+            simulated.push(step); results[step.act + ":" + step.id] = {ok:1};
+          }
+          seq = simulated;
+        }
+        if (previewGrade === "gs" && !savedPath) seq.unshift({act:"gs", id:"comptine", label:"La comptine des nombres"});
+        function bandOf(st) {
+          if (st.act === "echecs" || st.id === "comptine") return 0;
+          var n = native.findIndex(function (x) { return x.act === st.act && x.id === st.id; });
+          if (n >= 0) return native[n].band == null ? n : native[n].band;
+          if (E.XLEVELS[st.act]) return E.xPalier(E.levelInfo(st.act, st.id).cap);
+          return Math.max(0, cpBands.findIndex(function (p) { return p.steps.some(function (x) { return x.act === st.act && x.id === st.id; }); }));
+        }
+        function stageLabel(st) { return st.act === "gs" ? st.label : E.levelInfo(st.act, st.id).label; }
+        function actOf(st) { return st.act === "gs" ? "nombres" : st.act; }
+        function bandLabel(b) {
+          if (previewGrade === "gs") return "GS · Palier " + (b + 1);
+          var info = previewGrade === "ce1" ? (native[b] && E.levelInfo("nombres", native[b].id)) : (cpBands[b] && E.levelInfo("nombres", cpBands[b].id));
+          return info ? info.label : "Palier " + (b + 1);
+        }
+        seq.forEach(function (st) { var band = bandOf(st); if (bands.indexOf(band) < 0) bands.push(band); });
+        selectedBand = bands.indexOf(pFlowBand) >= 0 ? pFlowBand : bands[0] || 0; resetFromBand();
+        palier.setAttribute("aria-label", "Palier à simuler");
+        bands.forEach(function (band) { var o = el("option", "", bandLabel(band)); o.value = String(band); palier.appendChild(o); });
+        palier.disabled = !bands.length;
+        palier.addEventListener("change", function () { stop(); pFlowBand = selectedBand = Number(palier.value); resetFromBand(); paint(true); });
+        progression.appendChild(el("h3", "", "1. Progression du Calcul"));
+        if (!kid) {
+          var grades = el("div", "calc-flow-controls");
+          [["gs","GS"],["cp","CP"],["ce1","CE1"]].forEach(function (g) { var b = button(g[1], function () { stop(); pPreviewGrade = g[0]; paintPath(); }); b.setAttribute("aria-pressed", String(previewGrade === g[0])); grades.appendChild(b); });
+          progression.appendChild(grades);
+        } else progression.appendChild(el("p", "muted", "Niveau de l’élève : " + previewGrade.toUpperCase()));
+        progression.appendChild(palier);
+        if (!savedPath && previewGrade !== "cp") progression.appendChild(el("p", "muted", "Sans personnalisation, cet aperçu suit la progression de nombres du " + previewGrade.toUpperCase() + "."));
+        var rule = el("p", "muted", "Choisissez un palier. Le lionceau avance dans les étapes réellement proposées.");
+        progression.appendChild(rule);
+        [play,next,reset].forEach(function (b) { b.disabled = !seq.length; controlsFlow.appendChild(b); });
+        trackBox.appendChild(el("h3", "", "2. Activités du parcours")); trackBox.appendChild(controlsFlow);
+        boards.setAttribute("role", "list"); trackBox.appendChild(boards);
+        trackBox.appendChild(el("p", "calc-flow-next", "↻ Puis, le palier suivant"));
+        on.forEach(function (a, i) {
+          var card = el("div", "path-block on calc-flow-card"), name = button(PNAME[a], function () { stop(); pFlowAct = selectedAct = selectedAct === a ? "" : a; paintDetail(); }, "path-tog"), tools = el("div", "path-mv");
+          name.setAttribute("aria-label", "Voir les exercices de « " + PPLAIN[a] + " »"); name.setAttribute("aria-expanded", "false");
+          card.setAttribute("role", "listitem"); card.dataset.act = a;
+          [["↑", i-1, "Avancer"], ["↓", i+1, "Reculer"]].forEach(function (arrow) { var b = button(arrow[0], function () { move(a, arrow[1]); }, ""); b.disabled = arrow[1] < 0 || arrow[1] >= on.length || (on[0] === "nombres" && (a === "nombres" || arrow[1] === 0)); b.setAttribute("aria-label", arrow[2] + " « " + PPLAIN[a] + " » dans le parcours"); tools.appendChild(b); });
+          var remove = button("×", function () { stop(); if (pFlowAct === a) pFlowAct = ""; pStore(group, id, all.slice(), on.filter(function (x) { return x !== a; })); }, "calc-flow-remove"); remove.disabled = on.length === 1; remove.setAttribute("aria-label", "Retirer « " + PPLAIN[a] + " » du parcours");
+          if (remove.disabled) remove.title = "Gardez au moins une activité";
+          tools.appendChild(remove); card.appendChild(name); card.appendChild(tools); boards.appendChild(card); cards[a] = card;
         });
-        if (seq.length > 12) kidBox.appendChild(el("p", "muted", "… et ainsi de suite jusqu’au dernier palier."));
-        prev.appendChild(kidBox); cols.appendChild(say); cols.appendChild(prev); pathPane.appendChild(cols);
+        more.appendChild(el("h3", "", "Activités à ajouter"));
+        var pool = el("div", "calc-flow-controls"), available = all.filter(function (a) { return on.indexOf(a) < 0; }).concat(PX.filter(function (a) { return all.indexOf(a) < 0; }));
+        available.forEach(function (a) {
+          var b = button("+ " + PNAME[a], function () { stop(); pStore(group, id, all.indexOf(a) < 0 ? all.concat([a]) : all.slice(), on.concat([a])); });
+          b.dataset.add = a; pool.appendChild(b);
+        });
+        more.appendChild(available.length ? pool : el("p", "muted", "Toutes les activités sont dans le parcours."));
+        var note2 = el("p", "path-note", pNote); note2.setAttribute("role", "status"); more.appendChild(note2);
+        prev.appendChild(el("h3", "", "👀 Aperçu élève")); kidBox.setAttribute("aria-live", "polite"); kidBox.appendChild(title); kidBox.appendChild(current); kidBox.appendChild(caption); prev.appendChild(kidBox);
+        prev.appendChild(el("p", "muted", "Simulation sans historique : aucun résultat n’est enregistré."));
+        function openSettings(view) { stop(); fromFlow = true; go(view); }
+        function paintDetail() {
+          clear(lens);
+          Object.keys(cards).forEach(function (a) { cards[a].firstChild.setAttribute("aria-expanded", String(a === selectedAct)); });
+          lens.hidden = !selectedAct; if (!selectedAct) return;
+          lens.appendChild(el("h3", "", "3. Exercices · " + PNAME[selectedAct]));
+          var steps = seq.filter(function (st) { return bandOf(st) === selectedBand && actOf(st) === selectedAct; });
+          if (selectedAct === "echecs") {
+            lens.appendChild(el("p", "muted", "L’initiation arrive une seule fois dans le parcours. Décochez les étapes déjà connues."));
+            var chess = el("div", "calc-flow-checks");
+            E.XLEVELS.echecs.forEach(function (lv) {
+              var lab = el("label", "path-chip"), cb = el("input");
+              cb.type = "checkbox"; cb.checked = cur.chess.indexOf(lv.id) >= 0; cb.disabled = cb.checked && cur.chess.length === 1;
+              cb.addEventListener("change", function () { pStore(group, id, all.slice(), on.slice(), E.chessClean().filter(function (k) { return k === lv.id ? cb.checked : cur.chess.indexOf(k) >= 0; })); });
+              lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + lv.label)); chess.appendChild(lab);
+            });
+            lens.appendChild(chess); return;
+          }
+          if (!steps.length) lens.appendChild(el("p", "muted", "Cette activité ne propose pas d’exercice à ce palier."));
+          steps.forEach(function (st) {
+            var editable = ACT[st.act] && (st.act !== "nombres" || previewGrade === "cp");
+            if (editable) lens.appendChild(button("Régler · " + stageLabel(st), function () { openSettings("contenu"); dSel = {act:st.act, id:st.id}; paintItems(); if (itemPane.scrollIntoView) itemPane.scrollIntoView({block:"start"}); }));
+            else lens.appendChild(el("p", "", stageLabel(st)));
+          });
+          if (selectedAct === "nombres" && previewGrade !== "cp") lens.appendChild(button("Régler la progression " + previewGrade.toUpperCase(), function () { pv = previewGrade; openSettings("prog"); }));
+          if (!ACT[selectedAct]) lens.appendChild(button("Régler les niveaux et les séries", function () { openSettings("contenu"); var extra = itemPane.querySelector(".cvd-xact"); if (extra) extra.scrollIntoView({block:"start"}); }));
+        }
+        function paint(keepBand) {
+          var st = seq[index], a = st && actOf(st), mark = boards.querySelector(".calc-flow-cub"), before = mark && mark.getBoundingClientRect();
+          if (mark) mark.remove();
+          if (st && !keepBand) selectedBand = bandOf(st);
+          palier.value = String(selectedBand);
+          Object.keys(cards).forEach(function (act) { cards[act].classList.toggle("calc-flow-now", act === a && !keepBand); });
+          if (a && cards[a] && !keepBand) {
+            var cub = el("span", "calc-flow-cub"); cub.setAttribute("aria-hidden", "true"); cards[a].appendChild(cub);
+            if (window.ZooCub && ZooCub.previewOutfit) {
+              ZooCub.previewOutfit(cub, "none"); cub.querySelector("svg").setAttribute("viewBox", "15 12 70 66");
+              cub.querySelectorAll(".c-chest,.c-mouth,.c-mip,.c-paws").forEach(function (n) { n.remove(); });
+            }
+            if (before && cub.animate && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+              var dy = before.top - cub.getBoundingClientRect().top; if (dy) cub.animate([{transform:"translateY("+dy+"px)"},{transform:"translateY(0)"}], {duration:420,easing:"ease-out"});
+            }
+          }
+          title.textContent = "Ma mission";
+          current.hidden = !st || keepBand; current.textContent = st ? PNAME[a] + " · " + stageLabel(st) : "";
+          caption.textContent = st && !keepBand ? (index === seq.length-1 ? "Dernière étape de cet aperçu." : bandLabel(selectedBand)) : "Lancez l’aperçu ou avancez d’un pas.";
+          paintDetail();
+        }
+        var single = el("aside", "path-box calc-flow-detour");
+        single.appendChild(el("h3", "", "Exercice ponctuel")); single.appendChild(el("p", "muted", "Il se donne à part dans Ma classe et ne change pas le parcours."));
+        [progression,trackBox,prev,lens,more,single].forEach(function (n) { ui.appendChild(n); }); pathPane.appendChild(ui); paint(true);
         /* élèves de la classe qui ont un parcours à eux */
         var special = kids.filter(function (x) { return paths().students[x.id]; });
         if (special.length) {
@@ -1172,6 +1236,8 @@
       window.CalcTeacher.onSave = function (text, cls) { if (!box.isConnected || box.getAttribute("data-cv") === "home" || !box.offsetParent) return; setState(cls === "ok" ? "✓ Enregistré" : text, cls); if (cls === "ok") { clearTimeout(okTimer); okTimer = setTimeout(function () { if (st.className.indexOf("ok") >= 0) setState("", ""); }, 2000); } };
       go = function (view) {
         box.setAttribute("data-cv", view); where.textContent = VIEWS[view] || "";
+        box.classList.toggle("calc-flow-editing", fromFlow);
+        bBack.textContent = fromFlow ? "← Revenir au parcours" : pBack ? "← Retour au pilotage de la classe" : "← Pédagogie";
         note.hidden = true; detached.setAttribute("aria-expanded", "false");
         if (view === "contenu") { f.hidden = true; dMsg = ""; paintItems(); }
         else { f.hidden = view !== "reussite"; Object.keys(activities).forEach(function (k) { activities[k].hidden = true; controls[k].setAttribute("aria-pressed", "false"); }); }
