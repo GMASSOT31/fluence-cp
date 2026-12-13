@@ -24,3 +24,11 @@
 #pedaLegacy summary{cursor:pointer;font-weight:750;color:#514a68}
 .zm select{min-height:44px;max-width:100%;margin:4px 0}.zm label{font-weight:710}
 @media(max-width:680px){.zm .zm-cols{grid-template-columns:minmax(0,1fr)}.zm .zm-card{min-height:95px}.zm .zm-grid{grid-template-columns:1fr 1fr}.zm .zm-card b{font-size:1.03rem}.zm .zm-card small{display:none}.zm .zm-trail button.zm-chip{padding:.35rem .45rem;font-size:.86rem}}
+.zm{scroll-margin-top:122px}
+.zm .zm-card:is([data-module=nombres],[data-module=addition],[data-module=soustraction],[data-module=resous],[data-module=echecs]){border-color:#b8ddcf;color:#173e35}
+.zm .zm-card:is([data-module=nombres],[data-module=addition],[data-module=soustraction],[data-module=resous],[data-module=echecs]) .zm-ico{background:#eaf7f0}
+@media(max-width:680px){
+  .zm{scroll-margin-top:166px}
+  .zm .zm-rail{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:9px}
+  .zm .zm-rail button{white-space:nowrap;flex:none}
+}
