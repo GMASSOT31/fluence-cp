@@ -47,36 +47,55 @@ const base = "http://127.0.0.1:8765/";
 
   ({ctx,page} = await newPage());
   await page.addInitScript(() => {
-    const raw = HTMLMediaElement.prototype.play;
-    let first = true;
-    HTMLMediaElement.prototype.play = function() {
-      if (this.getAttribute("src")?.includes("portail-eleve") && !this.muted && first) { first = false; return Promise.reject(new Error("autoplay audio blocked")); }
-      return raw.call(this);
-    };
+    window.__portailCoucou = 0;
+    document.addEventListener("DOMContentLoaded", () => {
+      const raw = window.ZooCub.replay;
+      window.ZooCub.replay = function(k) {
+        if (k === "coucou") window.__portailCoucou++;
+        return raw.apply(this, arguments);
+      };
+    });
   });
   await entry(page,true);
   await visible(page).waitFor({timeout:3000});
   assert.equal(await page.locator("#zoo-portail video").evaluate(v=>v.muted),true);
-  await page.getByRole("button",{name:"Activer le son"}).click();
-  assert.equal(await page.locator("#zoo-portail video").evaluate(v=>v.muted),false);
+  assert.equal(await page.getByRole("button",{name:"Activer le son"}).count(),0);
+  await page.waitForFunction(() => {
+    const v=document.querySelector("#zoo-portail video"), c=document.querySelector("#zoo-portail canvas");
+    return v && c && v.currentTime>5.5 && c.getBoundingClientRect().width>0;
+  });
+  assert.equal(await page.locator("#view .home-say").count()>0,true);
+  assert.equal(await page.locator("#zoo-portail img").evaluate(e=>e.getBoundingClientRect().width>0),true);
   await page.locator("#zoo-portail").waitFor({state:"detached",timeout:8500});
+  assert.equal(await page.evaluate(()=>window.__portailCoucou),1);
+  assert.equal(await page.locator("[inert]").count(),0);
   assert.match(await page.locator("#view").innerText(),/Ma mission/i);
   await ctx.close();
-  console.log("OK Calcul : repli muet, activation sonore et raccord en fin de film");
+  console.log("OK Calcul : film muet, raccord sur le vrai accueil et coucou après la séquence");
+
+  ({ctx,page} = await newPage({viewport:{width:375,height:667}}));
+  await entry(page);
+  await visible(page).waitFor({timeout:3000});
+  assert.match(await page.locator("#zoo-portail video").getAttribute("src"),/tablette/);
+  await page.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate")));
+  await page.locator("#zoo-portail").waitFor({state:"detached"});
+  assert.equal(await page.locator("[inert]").count(),0);
+  await ctx.close();
+  console.log("OK téléphone : vidéo légère et retour libère tout l’accueil");
 
   for (const kind of ["slow","error","reduced","wrongPin","demo"]) {
     ({ctx,page} = await newPage(kind==="reduced" ? {reducedMotion:"reduce"} : {}));
     let videoRequests=0;
-    await page.route(/portail-eleve-(?:v1|tablette)\.mp4/,async r => {
+    await page.route(/portail-eleve-(?:v2|v2-tablette)\.mp4/,async r => {
       videoRequests++;
-      if(kind==="slow") await new Promise(resolve=>setTimeout(resolve,2000));
+      if(kind==="slow") await new Promise(resolve=>setTimeout(resolve,2600));
       await (kind==="error" ? r.abort() : r.fallback()).catch(()=>{});
     });
     if (kind==="demo") await page.goto(base+"zoo-connecte.html?demo=1&new=1");
     else await entry(page,false,kind==="wrongPin"?"1111":"4321");
     if (["slow","error","reduced"].includes(kind)) await waitHome(page);
     if (kind==="wrongPin") await page.locator("#error").getByText(/Code incorrect/).waitFor();
-    await page.waitForTimeout(1100);
+    await page.waitForTimeout(1700);
     assert.equal(await page.locator("#zoo-portail").count(),0);
     assert.equal(videoRequests,["slow","error"].includes(kind)?1:0);
     if (kind==="slow" || kind==="error") await page.getByRole("button",{name:"Voir l’intro"}).waitFor({timeout:1500});
