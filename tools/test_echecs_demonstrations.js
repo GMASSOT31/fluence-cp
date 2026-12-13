@@ -92,4 +92,3 @@ const levels = ["placement", "tour", "fou", "dame", "roi", "pion", "cavalier"];
     console.log("OK : 7 démonstrations automatiques sur téléphone et tablette, reprise, consigne réécoutable, erreurs, double appui, cavalier et exercice ponctuel.");
   } finally { if(browser) await browser.close(); server.kill(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
-
