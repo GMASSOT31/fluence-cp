@@ -88,3 +88,7 @@ Palier = groupe de lettres × nombre de propositions (2, 3, 4 ; un petit groupe 
   activé sans contenu et devra utiliser ce même pilotage.
 - Recette : `python3 tools/build_test_pages.py` puis
   `CHROMIUM=/chemin/vers/chromium node tools/test_parcours_lecture_niveaux.js`.
+
+### Éditeur visuel du parcours Français (13/12/2026)
+
+Depuis « Ma classe → Pilotage du parcours FRANÇAIS », la frise n’affiche que les activités actives ; les autres sont dans « Activités à ajouter ». Enlever, remettre et réordonner réutilisent le même stockage, en GS comme en CP. Une activité de base réajoutée retrouve sa place mémorisée si elle existe. « Je comprends » reste après « Je lis » lorsque les deux sont actives. Le simulateur montre la boucle d’un son ou groupe choisi, sans consulter l’historique ni sauvegarder. Les cartes des exercices par son renvoient à leur éditeur existant. Les résultats, le comportement élève et le mode de stockage ne changent pas. Recette : `tools/test_parcours_lecture_niveaux.js` (faux serveur).

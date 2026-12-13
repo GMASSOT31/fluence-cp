@@ -840,6 +840,19 @@ body:not([data-prog="niveau"]) #levelPanel,body:not([data-prog="vocab"]) #vocabO
 @media(min-width:900px){.path-cols{grid-template-columns:minmax(0,1fr) 380px}}
 @media(max-width:600px){.path-sep{display:none}.path-tog{padding:10px 10px;font-size:.95rem}}
 
+/* Schéma interactif du pilotage Français. */
+.path-flow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px}
+.path-flow .path-box{margin:0;min-width:0}.path-flow-prog{grid-column:1/-1}.path-flow-route{grid-column:1;grid-row:2}.path-flow-preview{grid-column:2;grid-row:2;background:#efeafd}.path-flow-detail{grid-column:1/-1}.path-flow-pool{grid-column:1/-1}
+.path-flow-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.path-flow-tools button,.path-flow select{min-height:44px}.path-flow-tools button:first-child{max-width:100%}
+.path-flow .path-loop{display:grid;gap:8px;position:relative;padding-left:34px}.path-flow .path-loop:before{content:"";position:absolute;left:15px;top:21px;bottom:21px;width:3px;background:#cdbdf2}
+.path-flow-card{display:flex;flex-direction:row;align-items:center;position:relative;background:#f6f3ff;border:1px solid #ded5f5;border-radius:14px;padding:4px;min-width:0}
+.path-flow-card:before{content:"";position:absolute;left:-25px;top:calc(50% - 6px);width:10px;height:10px;border:2px solid #9272d4;border-radius:100%;background:#fff}
+.path-flow-card.path-now{outline:2px solid #7046ce;background:#eee7fc}.path-flow-card .path-tog{white-space:normal;flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:8px;min-height:44px;overflow-wrap:anywhere}
+.path-flow-card .path-mv button{min-width:32px;min-height:44px}.path-flow-cub{position:absolute;display:grid;place-items:center;left:-40px;top:calc(50% - 18px);width:36px;height:36px;background:#fff2c9;border:1px solid #a87b31;border-radius:50%;pointer-events:none;z-index:1}
+.path-flow-cub svg{width:31px;height:29px;display:block}.path-flow-next{margin:8px 0 0 34px;color:#625b76;font-weight:650}.path-flow .path-kid{max-width:none}.path-flow .path-kid .path-flow-caption,.path-flow-caption{font:400 .9rem Figtree,sans-serif;color:#554b6a}
+.path-flow-sample{overflow-wrap:anywhere}.path-flow-detail[hidden]{display:none}
+@media(max-width:720px){.path-flow{grid-template-columns:minmax(0,1fr)}.path-flow-route,.path-flow-preview{grid-column:1;grid-row:auto}.path-flow-detail{order:1}.path-flow-pool{order:2}.path-flow-card .path-mv button{padding:2px 6px}}
+
 /* ===== Contenu des exercices, son par son (lot 2 du chantier Pédagogie) ===== */
 body.peda-son #readingActivities,body.peda-son #readingScope{display:none!important}
 body.peda-son.teacher-mode main{max-width:none;padding:0 14px 24px}
@@ -2376,78 +2389,110 @@ function pathStore(group,id,all,on){
  queueSave("pathSave");renderPath();
 }
 function pathSentence(steps){return steps.map(a=>pathLabelName(a)).join(", puis ")}
-/* Éditeur d’une boucle (une classe aujourd’hui ; un élève au lot suivant) */
+/* Le schéma édite la boucle réelle. L’aperçu ne lance pas d’exercice et ne touche ni résultats ni sauvegarde. */
+var pathLensKey="",pathLensUnit="",pathLensAct="";
 function pathEditor(box,group,id){
- const cur=pathEntry(group,id),all=cur.all,on=cur.steps;
- const loopBox=document.createElement("div");loopBox.className="path-box";
- const h=document.createElement("h3");h.textContent=pathIsGs()?"Pour chaque groupe de lettres, dans cet ordre":"Pour chaque son, dans cet ordre";loopBox.append(h);
- const loop=document.createElement("div");loop.className="path-loop";loop.setAttribute("role","list");
- const move=(a,to)=>{const i=all.indexOf(a);if(to<0||to>=all.length||to===i)return;all.splice(i,1);all.splice(to,0,a);pathStore(group,id,all,on)};
- all.forEach((a,i)=>{
-  const isOn=on.includes(a),extra=pathExtra().includes(a),blk=document.createElement("div");blk.className="path-block "+(isOn?"on":"off")+(extra?" extra":"");blk.setAttribute("role","listitem");blk.dataset.act=a;
-  const tog=document.createElement("button");tog.type="button";tog.className="path-tog";tog.textContent=pathDisplayName(a);tog.setAttribute("aria-pressed",String(isOn));
-  tog.title=isOn?"Toucher pour éteindre « "+pathLabelName(a)+" »":"Toucher pour rallumer « "+pathLabelName(a)+" »";
-  tog.onclick=()=>{
-   if(isOn&&on.length===1){pathNote="Gardez au moins une activité allumée.";renderPath();return}
-   if(extra){pathStore(group,id,all.filter(x=>x!==a),on.filter(x=>x!==a));return}   /* une activité ajoutée se retire de la boucle */
-   pathStore(group,id,all,isOn?on.filter(x=>x!==a):on.concat([a]));
-  };
-  if(extra)tog.title="Toucher pour retirer « "+pathLabelName(a)+" » de la boucle";
-  blk.draggable=true;
-  blk.addEventListener("dragstart",e=>{pathDrag=a;blk.classList.add("dragging");e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",a)}catch(err){}});
-  blk.addEventListener("dragend",()=>{pathDrag=null;blk.classList.remove("dragging");loop.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"))});
-  blk.addEventListener("dragover",e=>{if(pathDrag&&pathDrag!==a){e.preventDefault();blk.classList.add("drop")}});
-  blk.addEventListener("dragleave",()=>blk.classList.remove("drop"));
-  blk.addEventListener("drop",e=>{e.preventDefault();blk.classList.remove("drop");if(pathDrag&&pathDrag!==a)move(pathDrag,i)});
-  const mv=document.createElement("span");mv.className="path-mv";
-  [["◀",i-1,"Avancer"],["▶",i+1,"Reculer"]].forEach(([t,to,word])=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.disabled=to<0||to>=all.length;b.setAttribute("aria-label",word+" « "+pathLabelName(a)+" » dans la boucle");b.title=b.getAttribute("aria-label");b.onclick=()=>move(a,to);mv.append(b)});
-  blk.append(tog,mv);loop.append(blk);
-  if(i<all.length-1){const sep=document.createElement("span");sep.className="path-sep";sep.textContent="›";sep.setAttribute("aria-hidden","true");loop.append(sep)}
+ const cur=pathEntry(group,id),all=cur.all,on=cur.steps,gs=pathIsGs();
+ const key=[pathGrade,group,id].join(":");
+ if(pathLensKey!==key){pathLensKey=key;pathLensUnit="";pathLensAct=""}
+ const unitName=gs?"groupe de lettres":"son";
+ const gsItems=gs?ZooGSData.path(ZooGSData.config(window.pedaGsCfg),"Lina",null,on):[];
+ const units=gs?[...new Map(gsItems.map(x=>[x.step.groupId,{id:x.step.groupId,label:x.step.groupId==="prenom"?"Prénom":x.step.groupId==="fin"?"Dernières lettres":"Groupe "+x.step.group}])).values()]:activeSounds();
+ let start=Math.max(0,units.findIndex(x=>x.id===pathLensUnit)),unit=start,index=-1,timer=null,finished=false;
+ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n};
+ const btn=(txt,fn,cls,label)=>{const b=el("button",cls||"path-chip",txt);b.type="button";b.onclick=fn;if(label)b.setAttribute("aria-label",label);return b};
+ const frame=el("div","path-flow"),progress=el("div","path-box path-flow-prog");
+ const select=el("select","path-kidsel");select.setAttribute("aria-label",gs?"Groupe de lettres à simuler":"Son à simuler");
+ units.forEach(x=>{const o=el("option","",x.label);o.value=x.id;select.append(o)});
+ if(units[unit])select.value=units[unit].id;else select.disabled=true;
+ progress.append(el("h3","","1. Progression"),select,el("p","muted","Choisissez un "+unitName+" de départ. Le parcours ci-dessous se répète à chaque "+unitName+"."));
+ const loopBox=el("div","path-box path-flow-route"),loop=el("div","path-loop");loop.setAttribute("role","list");
+ const tools=el("div","path-flow-tools");
+ const play=btn("▶ Voir comme un élève",()=>{if(timer){stop();return}if(document.hidden)return;if(index<0||finished)advance();if(!finished&&units.length){timer=setInterval(()=>{if(document.hidden||!frame.isConnected||!frame.getClientRects().length){stop();return}advance()},1450);play.textContent="Ⅱ Pause"}}, "path-chip");
+ const next=btn("Un pas",()=>{stop();advance()});const reset=btn("↶ Rejouer",()=>{stop();unit=start;index=-1;finished=false;paint()});play.disabled=next.disabled=!units.length;
+ tools.append(play,next,reset);
+ loopBox.append(el("h3","",gs?"2. Parcours par groupe de lettres":"2. Parcours par son"),tools,loop,el("p","path-flow-next","↻ "+(gs?"Groupe de lettres suivant":"Son suivant")));
+ const more=el("div","path-box path-flow-pool");more.append(el("h3","","Activités à ajouter"));
+ const available=all.filter(a=>!on.includes(a)).concat(pathExtra().filter(a=>!all.includes(a)));
+ const pool=el("div","path-flow-tools");
+ const clearFocus=()=>{stop();pathLensAct=""};
+ available.forEach(a=>{const b=btn("+ "+pathDisplayName(a),()=>{clearFocus();const copy=all.includes(a)?all.slice():all.concat(a);pathStore(group,id,copy,on.concat(a))});
+  b.dataset.add=a;pool.append(b)});
+ more.append(available.length?pool:el("p","muted","Toutes les activités sont déjà dans le parcours."));
+ const status=el("p","path-note",pathNote);status.setAttribute("role","status");more.append(status);
+ const prev=el("div","path-box path-prev path-flow-preview"),kid=el("div","path-kid");
+ const title=el("p",""),caption=el("p","");caption.className="path-flow-caption";kid.setAttribute("aria-live","polite");kid.append(title,caption);
+ prev.append(el("h3","","👀 Aperçu élève"),kid,el("p","path-flow-caption","Simulation de la boucle, sans historique. Un exercice ponctuel se donne à part dans Ma classe et ne change pas le parcours."));
+ const details=el("div","path-box path-flow-detail"),cards=new Map();
+ function stop(){if(timer)clearInterval(timer);timer=null;play.textContent="▶ Voir comme un élève"}
+ function activeUnit(){return units[unit]}
+ function activityList(){
+  const u=activeUnit();if(!u)return [];
+  if(gs)return [...new Set(gsItems.filter(x=>x.step.groupId===u.id).map(x=>x.comp))];
+  const hasRead=["s","m","t"].some(k=>String(cfgTexts[k+":"+u.id]||ORIGINAL_TEXTS[k+":"+u.id]||"").trim());
+  return on.filter(a=>!((a==="read"||a==="compr")&&!hasRead || ["listen","write","phono"].includes(a)&&["h","sz"].includes(u.id)));
+ }
+ function advance(){
+  if(!units.length)return;
+  if(finished){finished=false;unit=start;index=-1}
+  while(++index>=activityList().length){
+   if(unit>=units.length-1){finished=true;index=-1;stop();paint();return}
+   unit++;index=-1;
+  }
+  paint();
+ }
+ const move=(a,to)=>{
+  const i=on.indexOf(a);if(to<0||to>=on.length||i===to)return;
+  clearFocus();const changed=on.slice();changed.splice(i,1);changed.splice(to,0,a);
+  let p=0;pathStore(group,id,all.map(x=>on.includes(x)?changed[p++]:x),changed);
+ };
+ on.forEach((a,i)=>{
+  const card=el("div","path-block on path-flow-card");card.dataset.act=a;card.setAttribute("role","listitem");
+  const name=btn(pathDisplayName(a),()=>{stop();pathLensAct=pathLensAct===a?"":a;paintDetails()}, "path-tog","Voir les exercices de "+pathLabelName(a));name.setAttribute("aria-expanded","false");
+  const moveBox=el("div","path-mv");
+  [["↑",i-1,"Avancer"],["↓",i+1,"Reculer"]].forEach(([txt,to,word])=>{const b=btn(txt,()=>move(a,to),"",word+" « "+pathLabelName(a)+" » dans la boucle");b.disabled=to<0||to>=on.length;moveBox.append(b)});
+  const remove=btn("×",()=>{clearFocus();pathStore(group,id,all.filter(x=>x!==a||pathBase().includes(a)),on.filter(x=>x!==a))},"path-flow-remove","Retirer « "+pathLabelName(a)+" » du parcours");
+  remove.disabled=on.length===1;remove.title=remove.disabled?"Gardez au moins une activité":"Retirer du parcours";
+  moveBox.append(remove);card.append(name,moveBox);loop.append(card);cards.set(a,card);
  });
- /* activités à glisser en plus dans la boucle : elles suivent leur propre progression (Pédagogie › Progressions) */
- const more=pathExtra().filter(a=>!all.includes(a)),addRow=document.createElement("p");addRow.className="path-add";
- if(more.length){addRow.append(document.createTextNode("Ajouter dans la boucle : "));more.forEach(a=>{const b=document.createElement("button");b.type="button";b.className="path-chip";b.dataset.add=a;b.textContent="+ "+pathDisplayName(a);b.onclick=()=>{all.push(a);pathStore(group,id,all,on.concat([a]))};addRow.append(b)})}
- const again=document.createElement("span");again.className="path-again";again.textContent=pathIsGs()?"↻ groupe de lettres suivant":"↻ son suivant";loop.append(again);
- loopBox.append(loop);
- const hint=document.createElement("p");hint.className="path-hint";hint.textContent="Touchez un bloc pour l’éteindre ou le rallumer. Pour le déplacer, faites-le glisser ou utilisez ◀ ▶. Tout s’enregistre automatiquement.";
- const note=document.createElement("p");note.className="path-note";note.setAttribute("role","status");note.textContent=pathNote;
- if(more.length)loopBox.append(addRow);
- loopBox.append(hint,note);box.append(loopBox);
- /* ce que cela change + ce que voit l’élève */
- const cols=document.createElement("div");cols.className="path-cols";
- const say=document.createElement("div");say.className="path-box path-say";const sh=document.createElement("h3");sh.textContent="Ce que cela change";const ul=document.createElement("ul");
- const off=all.filter(a=>!on.includes(a)),li=t=>{const l=document.createElement("li");l.textContent=t;ul.append(l)};
- if(pathIsGs()){
-  li("Pour chaque groupe de lettres, l’élève fait : "+pathSentence(on)+".");
-  if(off.length)li("Non proposées : "+off.map(pathLabelName).join(", ")+". Les réussites restent acquises.");
-  li("Une activité rallumée reprend au groupe de lettres en cours, sans faire recommencer les groupes déjà passés.");
- }else{
- li("Pour chaque son, l’élève fait : "+pathSentence(on)+". Ensuite, il passe au son suivant.");
- if(off.length)li("Éteint : "+off.map(a=>pathLabelName(a)).join(", ")+". "+(off.length>1?"Ces activités ne sont plus proposées et ne comptent plus":"Cette activité n’est plus proposée et ne compte plus")+" pour valider un son dans Ma classe.");
- if(!on.includes("read"))li("Sans « Je lis » : pas de lecture enregistrée ni de médaille. Le son suivant s’ouvre quand les activités allumées sont faites.");
- li("Une activité rallumée reprend au son en cours de chaque élève : pas de rattrapage des sons déjà passés.");
- if(on.includes("vocab"))li("J’apprends des mots : à chaque son, l’élève fait le prochain imagier de la progression du vocabulaire (un par son, tant qu’il en reste). L’ordre des imagiers se règle dans « Progressions ».");
- if(on.includes("infer"))li("J’infère : à chaque son, l’élève écoute deux petites histoires et une phrase à comprendre (comme à l’évaluation de janvier), avec une question à chaque fois (120 histoires et 24 phrases en tout). Les histoires se modifient dans « Contenu des exercices › J’infère ».");
- if(on.includes("debut"))li("J’entends le début : à chaque son, l’élève écoute des mots et touche l’image qui commence par le même son (4 niveaux ; le dernier se fait avec 5 lettres, comme à l’évaluation de janvier). Il garde le même niveau tant que sa série n’est pas réussie. Réglages dans « Contenu des exercices › Évaluation de janvier ».");
- if(on.includes("fin"))li("J’entends la fin : comme « J’entends le début », avec le dernier son du mot (3 niveaux).");
- if(on.includes("decomp"))li("Je décompose : pour chaque son, l’élève écoute deux mots et les découpe en syllabes, en sons, puis en lettres. Les mots se choisissent dans « Contenu des exercices ».");
- li("Quand une activité n’existe pas pour un son (pas d’images, pas de texte…), elle est sautée.");
+ function paintDetails(){
+  const a=pathLensAct,u=activeUnit();
+  cards.forEach((card,v)=>card.firstElementChild.setAttribute("aria-expanded",String(a===v)));
+  details.replaceChildren();details.hidden=!cards.has(a)||!u;if(details.hidden)return;
+  details.append(el("h3","",pathDisplayName(a)+" · "+u.label));
+  if(gs){
+   const items=gsItems.filter(x=>x.comp===a&&x.step.groupId===u.id);
+   details.append(el("p","muted",items.length?items.length+" exercice"+(items.length>1?"s":"")+" dans ce groupe.":"Cette activité n’est pas prévue dans ce groupe."));return;
+  }
+  const sample=a==="read"?["s","m","t"].map(k=>String(cfgTexts[k+":"+u.id]||ORIGINAL_TEXTS[k+":"+u.id]||"").trim()).filter(Boolean)[0]:null;
+  if(sample)details.append(el("p","path-flow-sample",sample.split(/\n/)[0].slice(0,150)));
+  const focus={read:"exo",listen:"exoecoute",write:"dictee",decomp:"decomp"}[a];
+  if(focus){
+   details.append(btn("Régler les exercices de ce son",()=>{stop();sonSound=u.id;sonFocus=focus;pedaContenu=true;activeSubs.reglages="son";showTab("reglages");document.querySelector('#sonMid [data-focus="'+focus+'"]')?.scrollIntoView({block:"start"})}));
+  }else if(a==="vocab"){
+   details.append(el("p","muted","L’élève reçoit le prochain imagier disponible. L’ordre des imagiers se règle dans Pédagogie → Progressions."));
+  }else details.append(el("p","muted","Cette activité suit ses réglages dans Pédagogie. Elle peut être sautée si aucun exercice n’est disponible pour ce son."));
  }
- say.append(sh,ul);
- const prev=document.createElement("div");prev.className="path-box path-prev";const ph=document.createElement("h3");ph.textContent="Ce que voit l’élève";
- const kid=document.createElement("div");kid.className="path-kid";const sounds=activeSounds(),ex=sounds.find(x=>x.id==="ch")||sounds[Math.min(5,sounds.length-1)]||{label:"ch"};
- const t=document.createElement("p");
- if(pathIsGs()){
-  const st=group==="students"?allStudents.find(x=>x.id===id):null,cfg=ZooGSData.config(window.pedaGsCfg);
-  const items=ZooGSData.path(cfg,st?st.nickname:"",null,on),first=items[0];
-  t.textContent=first?"Ma mission : "+ZooGSData.COMP[first.comp].mission:"Aucun exercice pour ces réglages.";
-  const acts=[...new Set(items.filter(x=>x.step.group===first?.step.group).map(x=>x.comp))];kid.append(t);
-  acts.forEach((act,i)=>{const d=document.createElement("div");d.className="pk-step"+(i===0?" go":"");const n=document.createElement("span");n.className="pk-n";n.textContent=i+1;d.append(n,document.createTextNode(pathDisplayName(act)));kid.append(d)});
- }else{
-  t.textContent="Ma mission : le son « "+ex.label+" »";kid.append(t);
-  on.forEach((a,i)=>{const d=document.createElement("div");d.className="pk-step"+(i===0?" go":"");const n=document.createElement("span");n.className="pk-n";n.textContent=i+1;d.append(n,document.createTextNode(pathDisplayName(a)+(i===0&&a!=="vocab"?" le son « "+ex.label+" »":"")));kid.append(d)});
+ function paint(){
+  const u=activeUnit(),a=activityList()[index],target=cards.get(a),marker=loop.querySelector(".path-flow-cub"),before=marker?.getBoundingClientRect();
+  if(marker)marker.remove();
+  cards.forEach((card,v)=>card.classList.toggle("path-now",v===a));
+  if(target){
+   const cub=el("span","path-flow-cub");cub.setAttribute("aria-hidden","true");target.append(cub);
+   if(window.ZooCub){
+    ZooCub.previewOutfit(cub,"none");const svg=cub.querySelector("svg");svg?.setAttribute("viewBox","15 12 70 66");cub.querySelectorAll(".c-chest,.c-mouth,.c-mip,.c-paws").forEach(n=>n.remove());
+   }
+   if(before&&cub.animate&&!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
+    const y=before.top-cub.getBoundingClientRect().top;if(y)cub.animate([{transform:"translateY("+y+"px)"},{transform:"translateY(0)"}],{duration:420,easing:"ease-out"});
+   }
+  }
+  if(u)select.value=u.id;
+  title.textContent=finished?"Fin de l’aperçu":a?"Ma mission : "+(gs?ZooGSData.COMP[a].mission:pathLabelName(a)):"Ma mission";
+  caption.textContent=finished?"Le parcours reste inchangé pendant l’aperçu.":a&&u?(gs?u.label:"Son « "+u.label+" »"):"Lancez l’aperçu pour suivre le lionceau.";
+  paintDetails();
  }
- prev.append(ph,kid);cols.append(say,prev);box.append(cols);
+ select.onchange=()=>{stop();unit=Math.max(0,units.findIndex(x=>x.id===select.value));start=unit;pathLensUnit=select.value;index=-1;finished=false;paint()};
+ frame.append(progress,loopBox,details,prev,more);box.append(frame);paint();
 }
 /* « modèle Lecture seule », ou la suite des activités (avec ce qui est éteint) */
 function pathLabel(steps){

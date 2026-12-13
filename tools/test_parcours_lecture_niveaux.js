@@ -39,21 +39,43 @@ assert(old.cap.val[its[0].step.key], "les réussites ne sont pas modifiées");
     const t = await open("?teacher=1&pedago=1&gs=1", null, true);
     await t.locator(".teacher-nav [data-tab=pedagogie]").evaluate(el=>el.click());
     await t.getByText("Pilotage du parcours FRANÇAIS",{exact:false}).first().click();
+    const add = a => t.locator(`[data-add="${a}"]`);
+    const anyCard = a => t.locator(`[data-act="${a}"].path-flow-card`);
+    const remove = a => anyCard(a).getByRole("button",{name:/^Retirer/});
+    const step = () => t.getByRole("button",{name:"Un pas",exact:true}).click();
+    // CP : les activités de départ et les ajouts quittent tous la frise.
+    await t.getByRole("button",{name:"Modèle Lecture seule",exact:true}).click();
+    assert.equal(await anyCard("listen").count(),0);
+    assert.equal(await add("listen").count(),1);
+    await add("vocab").click();
+    assert.equal(await anyCard("vocab").count(),1);
+    await remove("vocab").click();
+    assert.equal(await add("vocab").count(),1);
+    await step();
+    assert.match(await t.locator(".path-kid").innerText(),/Ma mission : Je lis/);
+    await step();
+    assert.match(await t.locator(".path-kid").innerText(),/Ma mission : Je comprends/);
+    await step();
+    assert.match(await t.locator(".path-kid").innerText(),/Ma mission : Je lis/);
+    assert.equal(await t.locator(".path-now .path-flow-cub svg").count(),1);
+    await t.locator('[data-act="read"] .path-tog').click();
+    await t.getByRole("button",{name:"Régler les exercices de ce son"}).click();
+    await t.locator("#sonPanel").waitFor();
+    await t.locator(".teacher-nav [data-tab=pedagogie]").evaluate(el=>el.click());
+    await t.getByText("Pilotage du parcours FRANÇAIS",{exact:false}).first().click();
+
     await t.getByRole("button",{name:"GS · Lettres",exact:true}).click();
-    const act = a => t.locator(`[data-act="${a}"] .path-tog`);
-    for (const a of D.LECTURE_ACTS.filter(a => a !== "curs")) {
-      if ((await act(a).getAttribute("aria-pressed")) === "true") {
-        if ((await act("curs").getAttribute("aria-pressed")) !== "true") await act("curs").click();
-        await act(a).click();
-      }
-    }
+    if(await add("curs").count()) await add("curs").click();
+    for(const a of D.LECTURE_ACTS.filter(a=>a!=="curs")) if(await anyCard(a).count()) await remove(a).click();
     await t.waitForFunction(()=>Object.values(window.__auth.zooSettings.settings.paths?.gs?.classes || {}).some(e=>e.steps.join()==="curs"));
+    await step();
     assert.match(await t.locator(".path-kid").innerText(),/Ma mission : les lettres attachées/);
     const choice = t.getByLabel("Régler le parcours d’un élève");
     await choice.selectOption({label:"Alya · GS"});
-    await act("script").click();
-    await act("curs").click();
+    await add("script").click();
+    await remove("curs").click();
     await t.waitForFunction(()=>window.__auth.zooSettings.settings.paths?.gs?.students?.p4?.steps?.join()==="script");
+    await step();
     assert.match(await t.locator(".path-kid").innerText(),/Ma mission : les lettres minuscules/);
     const paths = await t.evaluate(()=>window.__auth.zooSettings.settings.paths.gs);
     const fixture = {classe:Object.values(paths.classes)[0], eleve:paths.students.p4};
