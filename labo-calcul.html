@@ -327,8 +327,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=4">
-<script src="calcul/engine.js?v=15"></script>
-<script src="calcul/echecs.js?v=4"></script>
+<script src="calcul/engine.js?v=16"></script>
+<script src="calcul/echecs.js?v=5"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=3"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -856,8 +856,17 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         if (i === example.frames.length) { start(); return; }
         var f = example.frames[i], ended = false, begin = Date.now();
         caption.textContent = f[0];
-        if (i === 1) model.guide();
-        if (i === 2) model.solve();
+        if (example.models) {
+          if (f[2] != null) {
+            clear(surface);
+            model = chess.render(surface, example.models[f[2]], false, null, { demo: true });
+          }
+          if (f[3] === "guide") model.guide();
+          if (f[3] === "solve") model.solve();
+        } else {
+          if (i === 1) model.guide();
+          if (i === 2) model.solve();
+        }
         function next() {
           if (ended || mine !== version || !board.contains(intro)) return;
           ended = true; clearTimeout(timer);

@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const E = require("../calcul/engine.js"), C = require("../calcul/echecs.js");
-const ids = E.chessClean();
+const ids = E.chessClean().filter(id=>id!=="traversee");
 assert.equal(ids.at(-1), "cavalier");
 assert.equal(C.label(0), "A1");
 assert.equal(C.label(63), "H8");

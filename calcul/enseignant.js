@@ -409,13 +409,13 @@
     var activities = el("select"), levels = el("select"), feedback = el("p", "msg");
     activities.setAttribute("aria-label", "Activité de calcul"); levels.setAttribute("aria-label", "Étape de calcul");
     feedback.setAttribute("role", "status");
-    Object.keys(ACT).forEach(function (act) {
-      var option = el("option", "", ACT[act].title); option.value = act; activities.appendChild(option);
+    (r.gs || r.ce1 ? [] : Object.keys(ACT)).concat("echecs").forEach(function (act) {
+      var option = el("option", "", ALL[act].title); option.value = act; activities.appendChild(option);
     });
     if (current) activities.value = current.activity;
     function fill() {
       clear(levels);
-      E.missionLevels(activities.value).forEach(function (id) {
+      (activities.value === "echecs" ? ["traversee"] : E.missionLevels(activities.value)).forEach(function (id) {
         var option = el("option", "", E.levelInfo(activities.value, id).label);
         option.value = id; levels.appendChild(option);
       });
@@ -940,8 +940,8 @@
         var id = dSel.id, C = window.ZooChess, title = E.levelInfo("echecs", id).label, mid = el("div", "cvd-mid"), prev = el("div", "son-prev");
         if (!C) return;
         var own = C.cleanItems(id, itemsAll()[dKey()]), area = el("textarea", "son-text"), feedback = el("p", "path-note"), form = el("form", "chess-content-form");
-        var examples = {reperage:"A1\nH8\nB4\nD5\nF2",placement:"tour\nfou\npion",tour:"A1 -> A4\nB1 x B5",fou:"C1 -> F4\nF1 x C4",dame:"D1 -> D5\nD4 x H8",roi:"E1 -> E2\nD4 x C5",pion:"E2 -> E4\nE4 x D5",cavalier:"B1 -> C3\nB1 x A3\nB1 >> D5"};
-        var hint = id === "reperage" ? "Ajoutez au moins 5 cases différentes, une par ligne (de A1 à H8). C3 reste réservée à l’exemple guidé." : id === "placement" ? "Écrivez un nom de pièce par ligne : tour, fou, dame, roi, pion, cavalier." : "Écrivez une situation par ligne : « A1 -> A4 » pour aller, « A1 x A4 » pour prendre. Ajoutez « ; B2 » à la fin pour placer une pièce alliée qui bloque le passage." + (id === "cavalier" ? " Pour un défi en deux sauts, utilisez « B1 >> D5 »." : "");
+        var examples = {traversee:"B3 -> B4\nA4 | C4\nD4 x E5\nF6 >> F8",reperage:"A1\nH8\nB4\nD5\nF2",placement:"tour\nfou\npion",tour:"A1 -> A4\nB1 x B5",fou:"C1 -> F4\nF1 x C4",dame:"D1 -> D5\nD4 x H8",roi:"E1 -> E2\nD4 x C5",pion:"E2 -> E4\nE4 x D5",cavalier:"B1 -> C3\nB1 x A3\nB1 >> D5"};
+        var hint = id === "traversee" ? "Une situation par ligne : B3 -> B4 (un pas), A4 | C4 (A4 bloqué, C4 libre), D4 x E5 (prise), F6 >> F8 (deux tours jusqu’au bord). Le Zoo complète les types absents." : id === "reperage" ? "Ajoutez au moins 5 cases différentes, une par ligne (de A1 à H8). C3 reste réservée à l’exemple guidé." : id === "placement" ? "Écrivez un nom de pièce par ligne : tour, fou, dame, roi, pion, cavalier." : "Écrivez une situation par ligne : « A1 -> A4 » pour aller, « A1 x A4 » pour prendre. Ajoutez « ; B2 » à la fin pour placer une pièce alliée qui bloque le passage." + (id === "cavalier" ? " Pour un défi en deux sauts, utilisez « B1 >> D5 »." : "");
         mid.appendChild(el("h3", "", "♟️ " + title));
         mid.appendChild(el("p", "muted", own ? "Votre liste est utilisée pour les élèves qui font cette étape." : "Le Zoo génère les situations par défaut. Créez votre liste pour les remplacer."));
         mid.appendChild(el("p", "muted", hint));
@@ -1076,7 +1076,7 @@
       }
       function paths() { var P = window.pedaCalcPaths; if (!P || !P.classes || !P.students) P = window.pedaCalcPaths = { classes: {}, students: {} }; return P; }
       function pEntry(group, id) {
-        var e = paths()[group][id]; if (e) return { steps: e.steps.slice(), all: e.all.slice(), chess: E.chessClean(e.chess) };
+        var e = paths()[group][id]; if (e) return { steps: e.steps.slice(), all: e.all.slice(), chess: E.chessClean(e.chess, e.chessV === 2) };
         if (group === "students") {
           var st = (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0];
           if (st) {
@@ -1092,14 +1092,14 @@
         return steps.map(function (a) { return PPLAIN[a]; }).join(" › ") + (off.length ? " (sans " + off.map(function (a) { return PPLAIN[a]; }).join(", ") + ")" : "");
       }
       function pStore(group, id, all, on, chess) {
-        chess = E.chessClean(chess || pEntry(group, id).chess);
+        chess = E.chessClean(chess || pEntry(group, id).chess, true);
         pNote = "";
         if (on.indexOf("nombres") >= 0 && all.indexOf("nombres") > 0) { all.splice(all.indexOf("nombres"), 1); all.unshift("nombres"); pNote = "« Écouter » reste en premier : un calcul attend que ses nombres soient reconnus."; }
         var steps = all.filter(function (a) { return on.indexOf(a) >= 0; });
         /* une classe revenue à l'ordre habituel, un élève revenu au parcours de sa classe : plus rien à garder */
         var st = group === "students" ? (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0] : null, ref = st ? (!paths().classes[st.class_id] && track(id) !== "cp" ? { steps: ["nombres"], chess: E.chessClean() } : pEntry("classes", st.class_id)) : { steps: PA, chess: E.chessClean() };
         if (steps.join() === ref.steps.join() && (steps.indexOf("echecs") < 0 || chess.join() === ref.chess.join())) delete paths()[group][id];
-        else { paths()[group][id] = { steps: steps, all: all.slice() }; if (steps.indexOf("echecs") >= 0) paths()[group][id].chess = chess; }
+        else { paths()[group][id] = { steps: steps, all: all.slice() }; if (steps.indexOf("echecs") >= 0) { paths()[group][id].chess = chess; paths()[group][id].chessV = 2; } }
         if (ctx().queueSave) ctx().queueSave("pedaSave"); paintPath();
       }
       function paintPath() {
@@ -1223,12 +1223,12 @@
           lens.appendChild(el("h3", "", "3. Exercices · " + PNAME[selectedAct]));
           var steps = seq.filter(function (st) { return bandOf(st) === selectedBand && actOf(st) === selectedAct; });
           if (selectedAct === "echecs") {
-            lens.appendChild(el("p", "muted", "L’initiation arrive une seule fois dans le parcours. Décochez les étapes déjà connues."));
+            lens.appendChild(el("p", "muted", "L’initiation arrive une seule fois dans le parcours. Décochez les étapes déjà connues. « Fais traverser ton pion ! » vient juste après le repérage dans le parcours complet."));
             var chess = el("div", "calc-flow-checks");
             E.XLEVELS.echecs.forEach(function (lv) {
               var lab = el("label", "path-chip"), cb = el("input");
               cb.type = "checkbox"; cb.checked = cur.chess.indexOf(lv.id) >= 0; cb.disabled = cb.checked && cur.chess.length === 1;
-              cb.addEventListener("change", function () { pStore(group, id, all.slice(), on.slice(), E.chessClean().filter(function (k) { return k === lv.id ? cb.checked : cur.chess.indexOf(k) >= 0; })); });
+              cb.addEventListener("change", function () { pStore(group, id, all.slice(), on.slice(), E.XLEVELS.echecs.map(function (step) { return step.id; }).filter(function (k) { return k === lv.id ? cb.checked : cur.chess.indexOf(k) >= 0; })); });
               lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + lv.label)); chess.appendChild(lab);
             });
             lens.appendChild(chess); return;
@@ -1431,7 +1431,7 @@
     /* exercice de calcul donné depuis la fiche de Ma classe : {cur, form()} ; null si ce n’est pas son élève */
     assign: function (sid, done, close) {
       var o = view.sum && view.sum[sid], C = ctx(), st = (C.allStudents || []).find(function (x) { return x.id === sid; });
-      if (!o || o.gs || o.row.ce1 || !view.assignments || !st || !C.currentUser || st.teacher_id !== C.currentUser.id) return null;
+      if (!o || !view.assignments || !st || !C.currentUser || st.teacher_id !== C.currentUser.id) return null;
       var cur = view.assignments[sid] || null;
       return { cur: cur, label: cur ? ALL[cur.activity].icon + " " + ((E.levelInfo(cur.activity, cur.level) || {}).label || ALL[cur.activity].title) : null, form: function () { return assignmentEditor(o.row, cur, done, close); } };
     },
