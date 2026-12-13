@@ -34,7 +34,7 @@ const levels = ["placement", "tour", "fou", "dame", "roi", "pion", "cavalier"];
           } });
           Object.defineProperty(window, "SpeechSynthesisUtterance", { value: function (text) { this.text = text; } });
         });
-        await page.goto(base + "/labo-calcul-test.html?parcourseleve=echecs&echecs=" + (assigned ? "fou,tour" : level));
+        await page.goto(base + "/labo-calcul-test.html?parcourseleve=echecs&echecs=" + (assigned ? "" : level));
         await page.locator(".home-next").click();
         const model = page.locator(".chess-model"), axes = () => page.locator(".chess-board .chess-axis").allTextContents();
         const labels = "8 7 6 5 4 3 2 1 A B C D E F G H".split(" ");
@@ -92,3 +92,4 @@ const levels = ["placement", "tour", "fou", "dame", "roi", "pion", "cavalier"];
     console.log("OK : 7 démonstrations automatiques sur téléphone et tablette, reprise, consigne réécoutable, erreurs, double appui, cavalier et exercice ponctuel.");
   } finally { if(browser) await browser.close(); server.kill(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
+
