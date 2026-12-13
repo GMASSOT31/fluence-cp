@@ -77,6 +77,7 @@ const btn = (p, name) => p.getByRole("button", { name, exact:true });
     await t.locator('[data-tab="reglages"]').evaluate(el=>el.click());
     await t.locator("#pedaMath .peda-door").filter({hasText:"Parcours des élèves"}).click();
     await t.locator("[data-add=echecs]").click();
+    await t.getByRole("button",{name:"Voir les exercices de « J’apprends les échecs »"}).click();
     const rep = t.getByRole("checkbox",{name:"Se repérer sur l’échiquier"});
     await rep.uncheck();
     await t.waitForFunction(() => window.pedaCalcPaths && Object.values(window.pedaCalcPaths.classes).some(e=>e.steps.includes("echecs") && !e.chess.includes("reperage")));
@@ -84,6 +85,7 @@ const btn = (p, name) => p.getByRole("button", { name, exact:true });
     await t.waitForFunction(() => window.__auth.zooSettings && Object.values(window.__auth.zooSettings.settings.calcPaths?.classes || {}).some(e=>e.steps.includes("echecs") && !e.chess.includes("reperage")));
     const sel = t.getByLabel("Régler le parcours d’un élève");
     await sel.selectOption({index:1});
+    await t.getByRole("button",{name:"Voir les exercices de « J’apprends les échecs »"}).click();
     await t.getByRole("checkbox",{name:"Placer les pièces"}).uncheck();
     await t.waitForFunction(() => {
       const paths = window.__auth.zooSettings.settings.calcPaths;
