@@ -138,8 +138,7 @@
     clear(doors); clear(more);
     function open(view) { wantView = view; if (mode !== "calcul") setMode("calcul", false, true); bReg.click(); }
     [["contenu", "📚", "Modifier le contenu des exercices", "Les nombres à reconnaître et les calculs de chaque étape, à modifier case par case."],
-     ["prog", "🔢", "Ordonner la progression", "Les étapes proposées en CP, en GS et en CE1."],
-     ["parcours", "🧭", "Parcours des élèves", "Choisir les activités de maths pour une classe ou un élève."]].forEach(function (d) {
+     ["prog", "🔢", "Ordonner la progression", "Les étapes proposées en CP, en GS et en CE1."]].forEach(function (d) {
       var b = el("button", "peda-door"), i = el("span", "pd-ico", d[1]); b.type = "button"; i.setAttribute("aria-hidden", "true");
       b.appendChild(i); b.appendChild(el("strong", "", d[2])); b.appendChild(el("small", "", d[3])); b.addEventListener("click", function () { open(d[0]); }); doors.appendChild(b);
     });
@@ -1009,7 +1008,7 @@
         if (window.ZooXactCards) {
           var xb = el("div", "cvd-xact"); xb.style.gridColumn = "1 / -1";
           xb.appendChild(el("h3", "", "🎯 Activités ajoutées au parcours : Je résous, Je compare, Je place"));
-          xb.appendChild(el("p", "muted", "Elles s’ajoutent dans « Parcours des élèves » avec les boutons « + ». L’élève garde le même niveau tant que sa série n’est pas réussie. Chaque niveau réussi fait éclore un animal."));
+          xb.appendChild(el("p", "muted", "Elles s’ajoutent avec les boutons « + » dans Ma classe → Pilotage du parcours MATH. L’élève garde le même niveau tant que sa série n’est pas réussie. Chaque niveau réussi fait éclore un animal."));
           window.ZooXactCards(xb, true, paintItems); itemPane.appendChild(xb);
         }
       }
