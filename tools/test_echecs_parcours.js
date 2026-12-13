@@ -75,7 +75,12 @@ const btn = (p, name) => p.getByRole("button", { name, exact:true });
 
     const t = await open("?role=teacher&teacher=1&pedago=1", true);
     await t.locator('[data-tab="reglages"]').evaluate(el=>el.click());
-    await t.locator("#pedaMath .peda-door").filter({hasText:"Parcours des élèves"}).click();
+    const mathDoors = t.locator("#pedaMath .peda-door");
+    await mathDoors.first().waitFor();
+    assert.equal(await mathDoors.count(),2);
+    assert.equal(await mathDoors.filter({hasText:"Parcours des élèves"}).count(),0);
+    await t.locator('.teacher-nav [data-tab="pedagogie"]').evaluate(el=>el.click());
+    await t.getByText("Pilotage du parcours MATH",{exact:false}).first().click();
     await t.locator("[data-add=echecs]").click();
     await t.getByRole("button",{name:"Voir les exercices de « J’apprends les échecs »"}).click();
     const rep = t.getByRole("checkbox",{name:"Se repérer sur l’échiquier"});
