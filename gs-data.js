@@ -67,6 +67,12 @@
       d[id].series = clampInt(c.series, 1, 4, d[id].series);
     });
     if (!COMPS.lecture.some(function (k) { return d[k.id].on; })) d.cap.on = true;   /* au moins une activité */
+    d.byGroup = {};
+    d.groups.forEach(function (g) {
+      var values = (o.byGroup || {})[g], out = [];
+      if (Array.isArray(values)) values.forEach(function (id) { if (COMP[id] && out.indexOf(id) < 0) out.push(id); });
+      if (out.length) d.byGroup[g] = out;
+    });
     return d;
   }
   /* Groupes de l'élève : son prénom d'abord (lettres retirées des groupes suivants), puis les groupes du réglage ; toutes les lettres restantes à la fin */
@@ -147,9 +153,14 @@
   var LECTURE_ACTS = COMPS.lecture.map(function (k) { return k.id; });
   function lectureDefaults(cfg) { return LECTURE_ACTS.filter(function (id) { return cfg[id].on; }); }
   function path(cfg, prenom, diagnostic, chosen) {
-    var lists = {}, out = [], ng = groupsFor(cfg, prenom).length, order = Array.isArray(chosen) ? chosen : lectureDefaults(cfg);
-    order.forEach(function (id) { if (COMP[id]) lists[id] = steps(id, cfg, prenom); });
-    for (var g = 1; g <= ng; g++) order.forEach(function (id) { (lists[id] || []).forEach(function (s) { if (s.group === g) out.push({ comp: id, step: s }); }); });
+    var groups = groupsFor(cfg, prenom), lists = {}, out = [], defaults = lectureDefaults(cfg), order = Array.isArray(chosen) ? chosen : defaults;
+    var templates = order.join() === defaults.join() ? (cfg.byGroup || {}) : {};
+    order.concat.apply(order.slice(), Object.keys(templates).map(function (k) { return templates[k]; })).forEach(function (id) { if (COMP[id] && !lists[id]) lists[id] = steps(id, cfg, prenom); });
+    groups.forEach(function (group, i) {
+      var key = /^g[0-9]+$/.test(group.id) ? cfg.groups[Number(group.id.slice(1)) - 1] : null;
+      var sequence = key && templates[key] || order;
+      sequence.forEach(function (id) { (lists[id] || []).forEach(function (s) { if (s.group === i + 1) out.push({ comp:id, step:s }); }); });
+    });
     if (!diagnostic || !diagnostic.done) return out;
     return out.filter(function (item) {
       if (item.comp !== "cap") return true;

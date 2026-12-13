@@ -81,6 +81,7 @@ const btn = (p, name) => p.getByRole("button", { name, exact:true });
 
     const t = await open("?role=teacher&teacher=1&pedago=1", true);
     await t.locator('[data-tab="reglages"]').evaluate(el=>el.click());
+    await t.locator("#pedaLegacy summary").click();
     const mathDoors = t.locator("#pedaMath .peda-door");
     await mathDoors.first().waitFor();
     assert.equal(await mathDoors.count(),2);

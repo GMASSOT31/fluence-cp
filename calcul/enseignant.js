@@ -94,7 +94,7 @@
   }
 
   /* ===== Construction de la page ===== */
-  var nav, bProg, bReg, bEcou, content, wantPath = null, wantView = null, wantKid = null, pBack = false, regEl = null, embedClass = null;
+  var nav, bProg, bReg, bEcou, content, wantPath = null, wantView = null, wantItem = null, wantKid = null, pBack = false, regEl = null, embedClass = null;
   function build() {
     nav = $("nav.teacher-nav"); content = $(".teacher-content"); if (!nav || !content) return false;
     bProg = $('[data-tab="pedagogie"]', nav); bReg = $('[data-tab="reglages"]', nav); bEcou = $('[data-tab="ecouter"]', nav);
@@ -144,6 +144,7 @@
     });
     var c = el("button", "secondary", "🎯 Critères de réussite"); c.type = "button"; c.addEventListener("click", function () { open("crit"); }); more.appendChild(c);
     box.hidden = false;
+    if (window.ZooModules) window.ZooModules.draw();
   }
   function backHome() {
     wantView = null; if (mode === "calcul") setMode("lecture", false, true);
@@ -1228,7 +1229,7 @@
             E.XLEVELS.echecs.forEach(function (lv) {
               var lab = el("label", "path-chip"), cb = el("input");
               cb.type = "checkbox"; cb.checked = cur.chess.indexOf(lv.id) >= 0; cb.disabled = cb.checked && cur.chess.length === 1;
-              cb.addEventListener("change", function () { pStore(group, id, all.slice(), on.slice(), E.XLEVELS.echecs.map(function (step) { return step.id; }).filter(function (k) { return k === lv.id ? cb.checked : cur.chess.indexOf(k) >= 0; })); });
+              cb.addEventListener("change", function () { pStore(group, id, all.slice(), on.slice(), (cb.checked ? (function () { var out = cur.chess.slice(), order = E.XLEVELS.echecs.map(function (step) { return step.id; }), pos = out.findIndex(function (k) { return order.indexOf(k) > order.indexOf(lv.id); }); out.splice(pos < 0 ? out.length : pos, 0, lv.id); return out; }()) : cur.chess.filter(function (k) { return k !== lv.id; }))); });
               lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + lv.label)); chess.appendChild(lab);
             });
             lens.appendChild(chess); return;
@@ -1295,7 +1296,7 @@
       };
       /* demandé depuis Ma classe (« Pilotage du parcours MATH ») : ouvrir tout de suite le parcours de la classe */
       if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = wantKid; wantKid = null; wantPath = null; go("parcours"); }
-      else if (wantView) { var wv = wantView; wantView = null; go(wv === "crit" ? "contenu" : wv); if (wv === "crit") setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
+      else if (wantView) { var wv = wantView; wantView = null; if (wantItem) { dSel = wantItem; wantItem = null; } if (wv.indexOf("prog-") === 0) { pv = wv.slice(5); wv = "prog"; } go(wv === "crit" ? "contenu" : wv); if (wv === "crit") setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
       function collect() {
         var levels = {}; Object.keys(orders).forEach(function (a) { levels[a] = orders[a].filter(function (id) { return boxes[a][id]; }); if (levels[a].length) levels[a] = levels[a].concat(E.marks(a)); });
         return { questions: +q.value, pass: +p.value, voice: v.checked, levels: levels };
@@ -1387,6 +1388,28 @@
   }
 
   window.CalcTeacher = {
+    modulesReady: function () { return !!bReg; },
+    moduleSettings: function () { return rpc("lab_teacher_settings_get").then(function (value) { return value || {}; }); },
+    moduleStep: function (act, id, on) {
+      // Relire la dernière version, ne modifier que la sélection demandée.
+      return rpc("lab_teacher_settings_get").then(function (r) {
+        var s = Object.assign({}, r || {}), old = Object.assign({}, s.levels || {}), levels = E.missionLevels(act, old[act]);
+        if (E.isRequired(id) && !on) throw Error("Cette étape est un prérequis.");
+        if (!E.missionLevels(act).includes(id)) throw Error("Étape inconnue.");
+        var selected = levels.filter(function (x) { return x !== id; });
+        if (on) selected.push(id);
+        if (!selected.length) throw Error("Gardez au moins une étape dans cette activité.");
+        old[act] = E.missionLevels(act).filter(function (x) { return selected.indexOf(x) >= 0; }).concat(E.marks(act));
+        s.levels = old;
+        return rpc("lab_teacher_settings_set", { p_settings:s });
+      });
+    },
+    moduleOpen: function (view, act, id) {
+      wantView = view; wantItem = act && id ? {act:act, id:id} : null;
+      if (mode !== "calcul") setMode("calcul", false, true);
+      bReg.click();
+    },
+
     /* Ma classe › onglet « Pilotage du parcours MATH » (10/12/2026, demandé par Gabriel : un onglet comme les autres, plus une page à part) :
        l'éditeur du parcours (#calcSettings, vue « parcours ») est déplacé sous les onglets de Ma classe ; il revient à sa place quand on ouvre Pédagogie du Calcul */
     mountPath: function (classId, kidId) {
