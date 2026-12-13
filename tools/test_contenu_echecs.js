@@ -69,7 +69,7 @@ const port = 8794, url = "http://127.0.0.1:" + port;
     for(const level of ["placement","tour"]){
       const pupil = await open("?parcourseleve=echecs&echecs="+level,false,more);
       await pupil.locator(".home-next").click();
-      await pupil.getByRole("button",{name:"Commencer la série"}).click();
+      await pupil.waitForFunction(()=>window.__R?.list?.length===5);
       const generated = await pupil.evaluate(()=>__R.list);
       A.equal(generated.length,5);
       if(level==="placement") A(generated.every(q=>q.sample==="tour"&&q.hints.join()==="0,7"));
@@ -77,7 +77,7 @@ const port = 8794, url = "http://127.0.0.1:" + port;
         A(generated.every(q=>q.from===0&&q.goal===24&&q.occupied[24]==="cible"&&q.occupied[9]==="ami"));
         for(let i=0;i<5;i++){
           await pupil.getByRole("button",{name:/^A4, pièce à prendre/}).click();
-          await pupil.getByRole("button",{name:i===4?"Voir mon résultat":"Question suivante"}).click();
+          if(i<4) await pupil.waitForFunction(j=>window.__R.i===j,i+1);
         }
         await pupil.waitForFunction(()=>__lab.me.levels["echecs:tour"]?.ok===1);
       }

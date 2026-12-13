@@ -136,16 +136,16 @@
   }
   function render(host, q, guided, answer, opts) {
     opts = opts || {};
-    var board = document.createElement("div"), msg = document.createElement("p"), at = q.from, closed = false, started = Date.now(), hints = q.hints, buttons = [], filesLabels = [], ranksLabels = [], missed = false;
+    var board = document.createElement("div"), msg = document.createElement("p"), at = q.from, closed = false, started = Date.now(), hints = q.hints, buttons = [], filesLabels = [], ranksLabels = [], missed = false, help = false;
     var doc = opts.locate && coordinate(q.goal);
     var prompt = doc ? "Où se cache le lionceau ? Trouve la case " + doc.file + ", " + doc.rank + "." : q.text;
-    function repeat() { if (opts.speak) opts.speak(missed ? "Suis la colonne " + doc.file + ". Touche la case sur la ligne " + doc.rank + "." : prompt); }
+    function repeat() { if (opts.speak) opts.speak(doc && missed ? "Suis la colonne " + doc.file + ". Touche la case sur la ligne " + doc.rank + "." : opts.practice && help ? "Essaie une case entourée." : opts.practice && q.steps === 2 && at !== q.from ? "Encore un saut, jusqu’au drapeau !" : prompt); }
     var title = document.createElement("h3");
     title.textContent = doc ? label(q.goal) : q.text + (q.sample ? " " + glyph[q.sample] : "");
     title.className = doc ? "chess-coordinate" : "";
     if (!opts.demo) {
       host.appendChild(title);
-      if (doc) {
+      if (doc || opts.practice) {
         var replay = document.createElement("button"); replay.type = "button"; replay.className = "chess-audio secondary";
         replay.textContent = "🔊"; replay.setAttribute("aria-label", "Réécouter la consigne");
         replay.addEventListener("click", repeat);
@@ -156,11 +156,11 @@
     msg.setAttribute("role", "status"); msg.className = "chess-feedback"; host.appendChild(board); host.appendChild(msg);
     function paint() {
       buttons.forEach(function (b, s) {
-        b.firstChild.textContent = s === at ? glyph[q.piece] : q.occupied[s] ? "♟" : s === q.goal && q.from >= 0 ? "⚑" : "";
-        if (!opts.demo) b.setAttribute("aria-label", label(s) + (s === q.goal && q.from >= 0 && !q.occupied[s] && s !== at ? ", drapeau" : "") + (s === at ? ", " + names[q.piece] : q.occupied[s] === "ami" ? ", pièce amie" : q.occupied[s] === "cible" ? ", pièce à prendre" : ""));
-        b.classList.toggle("chess-ally", q.occupied[s] === "ami");
-        b.classList.toggle("chess-target", q.occupied[s] === "cible");
-        b.classList.toggle("chess-hint", guided && !doc && hints.indexOf(s) >= 0);
+        b.firstChild.textContent = s === at ? glyph[q.piece || q.sample] : q.occupied[s] ? "♟" : s === q.goal && q.from >= 0 ? "⚑" : "";
+        if (!opts.demo) b.setAttribute("aria-label", label(s) + (s === q.goal && q.from >= 0 && !q.occupied[s] && s !== at ? ", drapeau" : "") + (s === at ? ", " + names[q.piece || q.sample] : q.occupied[s] === "ami" ? ", pièce amie" : q.occupied[s] === "cible" ? ", pièce à prendre" : ""));
+        b.classList.toggle("chess-ally", s !== at && q.occupied[s] === "ami");
+        b.classList.toggle("chess-target", s !== at && q.occupied[s] === "cible");
+        b.classList.toggle("chess-hint", (guided || help) && !doc && hints.indexOf(s) >= 0);
       });
     }
     function highlight(axis) {
@@ -191,7 +191,21 @@
             if (opts.speak) opts.speak(msg.textContent);
             answer(!missed, Date.now() - started, msg); return;
           }
-          if (valid && q.steps === 2 && at === q.from) { at = s; hints = [q.goal]; msg.textContent = "Encore un saut !"; paint(); return; }
+          if (valid && q.steps === 2 && at === q.from) {
+            at = s; hints = [q.goal]; help = false; msg.textContent = "Encore un saut !"; paint();
+            if (opts.practice) repeat();
+            return;
+          }
+          if (opts.practice) {
+            if (!valid) {
+              missed = help = true; msg.textContent = "Essaie une case entourée."; paint(); repeat(); return;
+            }
+            closed = true; help = false;
+            if (q.sample || q.piece) at = s;
+            paint(); b.classList.add("chess-correct"); msg.textContent = "✓ Bien joué !";
+            if (opts.speak) opts.speak("Bien joué !");
+            answer(!missed, Date.now() - started, msg); return;
+          }
           if (guided && !valid) { msg.textContent = "Essaie une case entourée."; return; }
           closed = true; if (valid && q.piece) { at = s; paint(); }
           msg.textContent = valid ? "Bien joué !" : "Pas tout à fait. La bonne case est entourée.";
@@ -206,8 +220,13 @@
       var tag = document.createElement("span"); tag.textContent = files[f]; tag.className = "chess-axis"; filesLabels[f] = tag; board.appendChild(tag);
     }
     paint();
-    if (doc && !opts.demo) repeat();
-    return { show: highlight, reveal: function () { if (!closed) { closed = true; drawCub(buttons[q.goal]); } } };
+    if ((doc || opts.practice) && !opts.demo) repeat();
+    return {
+      show: highlight,
+      reveal: function () { if (!closed) { closed = true; drawCub(buttons[q.goal]); } },
+      guide: function () { help = true; paint(); },
+      solve: function () { help = false; at = q.goal; paint(); buttons[q.goal].classList.add("chess-correct"); }
+    };
   }
   var lessons = {
     reperage: "La lettre indique la colonne. Le chiffre indique la ligne. Par exemple, A1 est tout en bas à gauche.",
@@ -219,6 +238,18 @@
     pion: "Le pion avance tout droit vers les grands chiffres. Il peut avancer de deux cases depuis sa case de départ si la voie est libre. Il prend en diagonale, une case devant lui.",
     cavalier: "Le cavalier fait un L : deux cases dans un sens, puis une sur le côté. Lui seul peut sauter par-dessus les autres pièces."
   };
-  var api = { lessons: lessons, moves: moves, make: make, label: label, render: render, custom: custom, cleanItems: cleanItems, round: round };
+  function example(level) {
+    var examples = {
+      placement: ["tour", "Plaçons une tour blanche. Cherche les deux coins de la première ligne."],
+      tour: ["B2 -> B5", "Regarde : la tour suit la même colonne, tout droit vers le drapeau."],
+      fou: ["B2 -> E5", "Regarde : le fou suit une diagonale, sur des cases de la même couleur."],
+      dame: ["D2 -> G5", "Ici, la dame prend la diagonale pour rejoindre le drapeau."],
+      roi: ["D4 -> E5", "Ici, le roi va sur la case voisine, en diagonale."],
+      pion: ["D2 x E3", "Pour prendre le pion rouge, notre pion avance d’une case en diagonale."],
+      cavalier: ["B1 -> C3 ; B2", "Le cavalier fait deux cases vers le haut et une à droite. Il saute par-dessus le pion."]
+    }, data = examples[level];
+    return { question: custom(level, data[0]).question, frames: [[lessons[level], 2700], [data[1], 2300], ["Et voilà ! À toi de jouer.", 1400]] };
+  }
+  var api = { lessons: lessons, example: example, moves: moves, make: make, label: label, render: render, custom: custom, cleanItems: cleanItems, round: round };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ZooChess = api;
 }(this));

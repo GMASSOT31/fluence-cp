@@ -326,9 +326,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
-<link rel="stylesheet" href="calcul/echecs.css?v=3">
+<link rel="stylesheet" href="calcul/echecs.css?v=4">
 <script src="calcul/engine.js?v=15"></script>
-<script src="calcul/echecs.js?v=3"></script>
+<script src="calcul/echecs.js?v=4"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=3"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -836,33 +836,59 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (!chess || !E.levelInfo("echecs", id)) return goTo("home");
     R = null; clear(board); document.body.classList.add("listen-focus");
     if (id === "reperage") { chessHideAndSeek(chess, board, intro); return; }
+    var version = 0, timer, audio = function (t) { if (S.settings.voice !== false) V.speak(t); };
+    intro.classList.add("chess-seek");
+    var top = el("div", "exo-top"), quit = el("button", "exo-quit", "← Ma mission"),
+      replay = el("button", "secondary chess-audio", "🔊"), caption = el("p", "chess-caption"),
+      surface = el("div", "chess-model"), example = chess.example(id);
+    quit.type = replay.type = "button";
+    quit.onclick = function () { version++; clearTimeout(timer); goTo("home"); };
+    replay.setAttribute("aria-label", "Rejouer l’exemple avec le son"); replay.onclick = demo;
+    top.appendChild(quit); top.appendChild(replay); intro.appendChild(top);
     intro.appendChild(el("h2", "", E.levelInfo("echecs", id).label));
-    intro.appendChild(el("p", "", chess.lessons[id]));
-    function button(parent, text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.onclick = fn; parent.appendChild(b); return b; }
-    var guided = el("div", "chess-guided");
-    button(intro, "← Ma mission", "secondary", function () { goTo("home"); });
-    button(intro, "Voir un exemple", "secondary", function () {
-      clear(guided);
-      chess.render(guided, chess.round(id, chessItems(id))[0], true, function () { button(guided, "Un autre exemple", "secondary", function () { intro.querySelector(".chess-example").click(); }); });
-    }).classList.add("chess-example");
-    button(intro, "Commencer la série", "primary", function () {
-      var list = chess.round(id, chessItems(id));
-      R = { x: true, act: "echecs", lv: id, list: list, qs: list, i: 0, good: 0, bad: 0, err: 1, replays: 0, helps: 0, times: [], id: uuid(), res: [], nums: [], calcs: [] };
-      render();
-    });
-    intro.appendChild(guided); board.appendChild(intro);
-    function render() {
-      var run = R, card = el("div", "card calc-card stage");
-      clear(board); xTop(card); board.appendChild(card);
-      chess.render(card, run.list[run.i], false, function (ok, ms, msg) {
-        if (R !== run) return;
-        run.times.push(ms); run.res.push(ok ? 1 : 0); if (ok) run.good++; else run.bad++;
-        button(card, run.i === 4 ? "Voir mon résultat" : "Question suivante", "primary", function () {
-          if (R !== run) return;
-          run.i++; if (run.i === 5) xEnd(); else render();
-        });
-      });
+    intro.appendChild(caption); intro.appendChild(surface); board.appendChild(intro);
+    function demo() {
+      var mine = ++version;
+      clearTimeout(timer); V.stop(); clear(surface);
+      var model = chess.render(surface, example.question, false, null, { demo: true });
+      function frame(i) {
+        if (mine !== version || !board.contains(intro)) return;
+        if (i === example.frames.length) { start(); return; }
+        var f = example.frames[i], ended = false, begin = Date.now();
+        caption.textContent = f[0];
+        if (i === 1) model.guide();
+        if (i === 2) model.solve();
+        function next() {
+          if (ended || mine !== version || !board.contains(intro)) return;
+          ended = true; clearTimeout(timer);
+          timer = setTimeout(function () { frame(i + 1); }, Math.max(250, f[1] - (Date.now() - begin)));
+        }
+        timer = setTimeout(next, f[1] + 4500);
+        if (S.settings.voice === false || !V.speak(f[0], next)) next();
+      }
+      frame(0);
     }
+    function start() {
+      if (!board.contains(intro)) return;
+      var list = chess.round(id, chessItems(id));
+      var run = R = { x: true, act: "echecs", lv: id, list: list, qs: list, i: 0, good: 0, bad: 0, err: 1, replays: 0, helps: 0, times: [], id: uuid(), res: [], nums: [], calcs: [] };
+      render();
+      function render() {
+        var card = el("div", "card calc-card stage chess-seek"), i = run.i;
+        V.stop(); clear(board); xTop(card); board.appendChild(card);
+        chess.render(card, list[i], false, function (ok, ms) {
+          if (R !== run || i !== run.i) return;
+          run.times.push(ms); run.res.push(ok ? 1 : 0); if (ok) run.good++; else run.bad++;
+          function next() {
+            if (R !== run || !board.contains(card)) return;
+            if (document.querySelector(".buy-confirm")) { xLater(run, next, 200); return; }
+            run.i++; if (run.i === list.length) xEnd(); else render();
+          }
+          xLater(run, next, 1000);
+        }, { practice: true, speak: audio });
+      }
+    }
+    demo();
   }
   /* Repérage : un exemple oral animé (sans score), puis cinq cachettes. Une aide
      ne bloque jamais l’enfant, mais la réussite continue de compter au premier coup. */
