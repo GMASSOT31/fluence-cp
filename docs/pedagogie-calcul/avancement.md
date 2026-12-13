@@ -36,3 +36,9 @@ Audit et découpage : [`audit.md`](audit.md). Modèle : la Pédagogie de la Lect
   - Enseignant (calcul/enseignant.js v50) : tuiles dans Parcours des élèves, réglages « Évaluation de janvier » dans Contenu des exercices (`window.ZooXactCards` d’enseignants.html), suivi (`ALL`, `stepsOf`).
   - Limites : les niveaux gagnés dans la Lecture entre le 09/12 et ce changement ne sont pas repris ; l’exercice donné en Calcul ne peut pas être une de ces activités (contrainte de `lab_calc_assignments`).
   - Tests : `labo-calcul-test.html?parcours=resous_compare_place` ; `node tools/test_calcul_engine.js`.
+
+### Où se cache le lionceau ? (13 décembre 2026)
+
+Le premier exercice d’échecs (`reperage`, identifiant inchangé) explique oralement le croisement colonne/ligne à partir de C3, les surligne successivement, puis révèle le vrai lionceau du Zoo. Après l’exemple automatique, l’élève entend la coordonnée et peut la réécouter. Les repères A à H et 1 à 8 restent toujours visibles sur les échiquiers. Si l’élève se trompe, seule la colonne est mise en évidence et il cherche de nouveau sur le même plateau ; la correction n’est pas comptée comme une réussite du premier coup. Un lionceau bondit dans la case trouvée et la série enchaîne sans bouton « Suivant ». Seuil, progression, roues et mode Maison inchangés. Aucune migration.
+
+Recette fictive : `python3 tools/build_test_pages.py`, puis `CHROMIUM=/tmp/chromium node tools/test_lionceau_echecs.js`. Vérifie notamment le démarrage automatique, les appels de la voix, les 8 cases de la colonne d’aide, et 4 réussites du premier coup après 5 cachettes.

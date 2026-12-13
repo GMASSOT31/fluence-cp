@@ -10,3 +10,19 @@
 .chess-square.chess-hint { box-shadow:inset 0 0 0 3px #174bb0; }
 @media(min-width:650px){ .chess-square { font-size:2.1rem; } }
 .chess-square > span { grid-area:square; pointer-events:none; }
+/* Repères permanents, y compris sur les échiquiers des autres pièces. */
+.chess-board .chess-axis { display:grid; place-items:center; min-height:1.55rem; font-size:1rem; font-size:clamp(.85rem, 3.2vw, 1.15rem); line-height:1.2; text-align:center; }
+.chess-board .chess-axis-on { color:#102044; background:#ffe178; border-radius:.27rem; box-shadow:inset 0 0 0 2px #4e3910; }
+.chess-square.chess-column { box-shadow:inset 3px 0 #314898,inset -3px 0 #314898; background:#e9eaff; }
+.chess-square.chess-column.dark { background:#b9c9f3; }
+.chess-square.chess-rank { outline:2px solid #6d4814; outline-offset:-2px; }
+.chess-square.chess-found { background:#ffd77c; z-index:2; box-shadow:inset 0 0 0 2px #9b670c; }
+.chess-cub { position:absolute; z-index:2; top:-26%; right:-18%; bottom:-3%; left:-18%; font-style:normal; pointer-events:none; animation:chess-cub-hop .52s cubic-bezier(.12,.75,.32,1) both; }
+.chess-cub::after { content:"✦"; position:absolute; top:-2%; right:-5%; color:#966100; font-size:.8rem; }
+@keyframes chess-cub-hop { 0% { opacity:0; transform:translateY(25%) scale(.36); } 57% { opacity:1; transform:translateY(-21%) scale(1.13); } 100% { opacity:1; transform:translateY(0) scale(1); } }
+.chess-seek .chess-coordinate { display:flex; align-items:center; justify-content:center; gap:.75rem; font-size:2rem; line-height:1.1; margin:.25rem auto; }
+.chess-seek .chess-audio { min-width:44px; min-height:44px; padding:.35rem; font-size:1.1rem; }
+.chess-seek .chess-caption, .chess-seek .chess-feedback { min-height:1.1em; margin:.35rem auto; }
+.chess-seek .chess-feedback:empty { min-height:0; }
+.chess-seek .chess-board { max-width:28rem; }
+@media(prefers-reduced-motion:reduce){ .chess-cub { animation:none; } }
