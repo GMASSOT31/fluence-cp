@@ -2793,7 +2793,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      elle compte à partir de ce son, sans rattrapage des sons déjà passés (progress.pathPlan, aucune migration). */
   var noClassVocab = {}, gsActivities = {}, moduleBySound = {};
   function applyReadingLevel(settings, sid) {
-    var old = data.tracks[sid] && data.tracks[sid].lecture === "gs", next = !!(settings.tracks && settings.tracks[sid] && settings.tracks[sid].lecture === "gs");
+    /* booléens des deux côtés : un élève sans parcours réglé (data.tracks[sid] absent) donnait undefined !== false,
+       un changement fantôme qui redessinait l’accueil au lieu de démarrer « Ma mission » (14/12/2026) */
+    var old = !!(data.tracks[sid] && data.tracks[sid].lecture === "gs"), next = !!(settings.tracks && settings.tracks[sid] && settings.tracks[sid].lecture === "gs");
     var gsCfg = settings.gs && typeof settings.gs === "object" ? settings.gs : null;
     var changed = old !== next || JSON.stringify(data.gsCfg) !== JSON.stringify(gsCfg);
     if (next) data.tracks[sid] = { lecture: "gs" }; else delete data.tracks[sid];
