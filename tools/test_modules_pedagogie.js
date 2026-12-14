@@ -58,6 +58,20 @@ const port=8827,url="http://127.0.0.1:"+port+"/";
   await pane.locator(".zm-box:not(.tint)").getByText(/^Addition · /).first().waitFor();
   const eligible=pane.locator('.zm-box:not(.tint) .zm-row').filter({hasText:/^Addition · /}).filter({has:p.getByRole("button",{name:/^Retirer Addition/})}).first();
   A.equal(await eligible.count(),1);if(await eligible.count()){const id=await eligible.getAttribute("data-act");await eligible.getByRole("button",{name:/^Retirer Addition/}).click();await pane.getByText("Sélection enregistrée.").waitFor();A(await p.evaluate(id=>!window.__lab.settings.levels.addition.includes(id),id));}
+  /* périmètre des trois réglages : un bandeau par écran, l’ordre de priorité toujours élève › classe › par défaut */
+  const scope=async(root,kind,text)=>{const z=root.locator(".zscope:visible");await z.first().waitFor();A.equal(await z.count(),1);A.equal(await z.getAttribute("data-scope"),kind);A.match(await z.locator("strong").innerText(),text);
+   A.deepEqual(await z.locator(".zscope-rank li").evaluateAll(l=>l.map(x=>x.dataset.s+(x.getAttribute("aria-current")?"*":""))),["eleve","classe","defaut"].map(x=>x===kind?x+"*":x));A(await fits(),"bandeau "+kind+" sur téléphone");};
+  const stored=()=>p.evaluate(()=>JSON.stringify(window.__auth.zooSettings.settings.paths));
+  await mod("lire");await compose();await scope(pane,"defaut",/par défaut/);
+  const kept=await stored();
+  await p.locator(".teacher-nav [data-tab=pedagogie]").evaluate(el=>el.click());
+  await p.getByText("Pilotage du parcours FRANÇAIS",{exact:false}).first().click();
+  await scope(p.locator("#pathBody"),"classe",/la classe /);
+  await p.getByLabel("Régler le parcours d’un élève").selectOption({index:1});
+  await scope(p.locator("#pathBody"),"eleve",/ seulement$/);
+  await p.getByText("Pilotage du parcours MATH",{exact:false}).first().click();
+  await scope(p.locator(".cv-parcours"),"classe",/la classe /);
+  A.equal(await stored(),kept,"afficher le périmètre n’enregistre rien");
   A.deepEqual(p.errors,[]);await p.close();
   const q=await open(1280);await q.locator('[data-module=resous]').click();await q.locator("#pedaModules").getByRole("button",{name:"Voir les activités de cette étape →"}).click();
   await q.locator("#pedaModules").getByRole("button",{name:"Essayer",exact:true}).waitFor();

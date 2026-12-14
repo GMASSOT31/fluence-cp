@@ -1,3 +1,36 @@
+/* Périmètre d’un réglage de parcours : par défaut, classe ou élève. Même bandeau partout (Lecture, Maths, échecs).
+   Affichage seulement : rien n’est enregistré ici et la priorité reste élève > classe > par défaut. */
+(function () {
+  "use strict";
+  var LEVELS = [["eleve", "🧒", "Élève"], ["classe", "🏫", "Classe"], ["defaut", "📚", "Par défaut"]];
+  function n(tag, klass, txt) { var e = document.createElement(tag); if (klass) e.className = klass; if (txt != null) e.textContent = txt; return e; }
+  /* o = {name: classe ou prénom, own: l’élève a un parcours à lui, what: « activités » par défaut} */
+  function mark(scope, o) {
+    o = o || {};
+    var box = n("div", "zscope"), txt = n("div", "zscope-txt"), rank = n("ol", "zscope-rank"), title, detail;
+    box.dataset.scope = scope; box.setAttribute("role", "note");
+    if (scope === "eleve") {
+      title = "Vous réglez : " + (o.name || "un élève") + " seulement";
+      detail = o.own ? "Parcours à lui : il passe avant celui de sa classe." : "Pour l’instant, il suit sa classe. Votre premier changement lui crée un parcours à lui.";
+    } else if (scope === "classe") {
+      title = "Vous réglez : la classe " + (o.name || "choisie");
+      detail = "Pour tous les élèves de cette classe, sauf ceux qui ont un parcours à eux (★).";
+    } else {
+      title = "Vous réglez : le parcours par défaut";
+      detail = o.detail || "Pour tous vos élèves, sauf si leur classe ou eux-mêmes ont un parcours réglé.";
+    }
+    txt.append(n("strong", "", title), n("span", "", detail));
+    rank.setAttribute("aria-label", "Ordre de priorité : l’élève passe avant la classe, la classe avant le parcours par défaut");
+    LEVELS.forEach(function (l) {
+      var li = n("li", "", l[1] + " " + l[2]); li.dataset.s = l[0];
+      if (l[0] === scope) { li.setAttribute("aria-current", "true"); li.title = "Le réglage affiché ici"; }
+      rank.append(li);
+    });
+    box.append(txt, rank);
+    return box;
+  }
+  window.ZooScope = { mark: mark };
+}());
 /* Le module organise des réglages réels. L’aperçu ne lance ni activité ni enregistrement. */
 (function () {
   "use strict";
@@ -67,7 +100,9 @@
     var none=newEl("option","","Parcours du Zoo · aperçu");none.value="";sel.append(none);
     c.classes.forEach(function(x){var o=newEl("option","","Classe "+x.name);o.value=x.id;sel.append(o);});
     sel.value=cls;sel.onchange=function(){cls=sel.value;changeStage("");};
-    host.append(newEl("p","zm-copy","Choisissez une classe pour modifier les étapes réellement proposées. Les parcours propres à un élève gardent la priorité."),sel);
+    var picked=cls&&c.classes.filter(function(x){return x.id===cls;})[0];
+    host.append(newEl("p","zm-copy","Choisissez une classe pour modifier les étapes réellement proposées."),sel);
+    if(picked)host.append(window.ZooScope.mark("classe",{name:picked.name}));
     if(cls&&!chessEntry())host.append(button("Ajouter le module au parcours de cette classe",function(){chessSave(chessOrder(),true);},true));
     host.append(button("Gérer les élèves dans Ma classe",c.classHome));
   }
@@ -132,7 +167,7 @@
     if(isGs){rs=order.concat(ZooGSData.LECTURE_ACTS.filter(function(a){return order.indexOf(a)<0;})).map(function(a){return {id:a,title:ZooGSData.COMP[a].nom,on:order.indexOf(a)>=0};});}
     var locked=!c.canSave||!isGs&&(!used||used.has(selected.id)||busy),listed=newEl("ol","zm-list");
     function change(next){if(!next.length)return;isGs?gsSave(selected.id,next):changeSoundList(selected.id,next);}
-    h.append(newEl("p","zm-copy","Ces activités composent le parcours par défaut pour cette étape. Les choix propres à une classe ou à un élève restent prioritaires."));
+    h.append(window.ZooScope.mark("defaut",{detail:"Activités de cette étape pour tous vos élèves, sauf si leur classe ou eux-mêmes ont un parcours réglé."}));
     if(locked)h.append(newEl("p","zm-copy",used&&used.has(selected.id)?"Ce son a déjà été commencé : son parcours est protégé.":"Vérification des réglages…"));
     rs.forEach(function(r,i){var li=newEl("li","zm-row"),t=newEl("strong","",r.title),bar=newEl("div","zm-tools");li.dataset.act=r.id;
       if(r.on){bar.append(control("↑",function(){change(swap(order,r.id,-1));},locked||i===0,"Monter "+r.title),control("↓",function(){change(swap(order,r.id,1));},locked||i>=order.length-1,"Descendre "+r.title));}
@@ -146,7 +181,8 @@
     var id=active.id,rs=rowsFor(selected);
     if(id!=="echecs"&&id!=="resous"&&!math&&grade==="cp"){mathLoad();h.append(newEl("p","zm-copy","Chargement des réglages réels…"));return;}
     if(id==="echecs")h.append(newEl("p","zm-copy","Cette compétence se travaille avec une activité. Sa place et sa présence se règlent dans la frise précédente."));
-    else h.append(newEl("p","zm-copy",grade==="cp"?"Ces étapes sont disponibles pour les classes qui suivent l’activité correspondante. Les prérequis du Zoo restent en place.":"Les activités de ce niveau gardent leurs propres prérequis."));
+    else if(grade==="cp"&&id!=="resous")h.append(window.ZooScope.mark("defaut",{detail:"Étapes proposées à tous vos élèves de CP. Le parcours d’une classe ou d’un élève choisit ensuite ses activités."}));
+    if(id!=="echecs")h.append(newEl("p","zm-copy",grade==="cp"?"Ces étapes sont disponibles pour les classes qui suivent l’activité correspondante. Les prérequis du Zoo restent en place.":"Les activités de ce niveau gardent leurs propres prérequis."));
     var list=newEl("ol","zm-list");rs.forEach(function(r){var li=newEl("li","zm-row"),bar=newEl("div","zm-tools");li.dataset.act=r.id;
       li.append(newEl("strong","",r.title));
       if(id!=="echecs"&&grade==="cp")bar.append(control(r.required?"Prérequis":r.on?"Proposée · retirer":"+ Proposer",function(){mathToggle(r,!r.on);},r.required||busy,r.on?"Retirer "+r.title:"Proposer "+r.title));
