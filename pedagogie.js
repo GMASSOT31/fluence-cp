@@ -2440,7 +2440,9 @@
   function emptyClass(cls, menu) {
     var card = mk("section", "pb-newclass"), code = cls.access_code, mine = cls.teacher_id === C.currentUser.id;
     card.setAttribute("aria-label", "Classe sans élève");
-    card.append(mk("h3", null, "✅ La classe « " + cls.name + " » est prête"), mk("p", "muted", "Il ne manque que les élèves. Ils se connecteront avec le code de la classe, leur prénom et leur code secret."));
+    var paused = (C.allStudents || []).filter(function (x) { return x.class_id === cls.id && x.ghosted_at; }).length;
+    card.append(mk("h3", null, paused ? "La classe « " + cls.name + " » n’a aucun élève actif" : "✅ La classe « " + cls.name + " » est prête"),
+      mk("p", "muted", paused ? paused + " " + (paused > 1 ? "élèves suspendus" : "élève suspendu") + " : réactivez-" + (paused > 1 ? "les" : "le") + " avec « ⋯ Autres actions », ou ajoutez des élèves." : "Il ne manque que les élèves. Ils se connecteront avec le code de la classe, leur prénom et leur code secret."));
     var grid = mk("div", "pb-nc-grid");
     if (code) {
       var cb = mk("div", "pb-nc-box"), val = mk("strong", "pb-nc-code", code), cp = mk("button", "secondary", "📋 Copier le code"); cp.type = "button";
