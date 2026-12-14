@@ -1671,6 +1671,64 @@
     b.onclick = function () { state.folded[key] = !big; draw(); };
     return b;
   }
+  /* ===== Proposition de remédiation dans la fiche (14/12/2026, bloc « À régler ») =====
+     Une proposition seulement si une difficulté précise est étayée par des erreurs répétées ET qu’un exercice existant la cible :
+     - Français : deux écritures confondues REM_MIN fois ou plus (progress.stats.conf, les deux sens réunis) → « Tuiles des sons » sur cette paire.
+       Rien si une écriture manque (oubli « ∅ »), si la paire appartient à un son retiré, si ces Tuiles sont déjà dans sa file ou déjà réussies
+       (les confusions sont un compteur sans date : après une réussite, on ne sait pas si elles continuent), ni pour un élève en parcours GS.
+     - Maths : CalcTeacher.remedy (calcul/enseignant.js).
+     Rien n’est attribué sans le geste de l’enseignant ; un exercice en cours n’est jamais remplacé. */
+  var REM_MIN = 3;
+  function remedLecture(r) {
+    if (trackOf(r.s.id) === "gs") return null;
+    var sum = {}, given = assignmentsOf(r.s.id), hist = r.remed && Array.isArray(r.remed.hist) ? r.remed.hist : [], best = null;
+    function keyOf(pair) { return pair.slice(0, 2).sort().join("|"); }
+    function same(a, key) { return !!a && a.type === "tiles" && Array.isArray(a.pair) && a.pair.length >= 2 && keyOf(a.pair) === key; }
+    Object.keys(r.conf || {}).forEach(function (k) {
+      var p = String(k).split("|"), n = Number(r.conf[k]) || 0;
+      if (p.length !== 2 || !p[0] || !p[1] || p[0] === "∅" || p[1] === "∅" || p[0] === p[1] || p[0].length > 4 || p[1].length > 4 || n < 1 || retiredPair(p)) return;
+      var o = sum[keyOf(p)] || (sum[keyOf(p)] = { key: keyOf(p), n: 0, top: 0, pair: p });
+      o.n += n; if (n > o.top) { o.top = n; o.pair = p; }   /* à toucher = l’écriture attendue du sens le plus fréquent */
+    });
+    Object.keys(sum).forEach(function (key) {
+      var o = sum[key];
+      if (o.n < REM_MIN || given.some(function (a) { return same(a, key); }) || hist.some(function (h) { return same(h, key) && Number(h.ok) > 0; })) return;
+      if (!best || o.n > best.n) best = o;
+    });
+    if (!best) return null;
+    var a = { type: "tiles", pair: best.pair.slice(0, 2) }, full = asgPending(r.s.id, r.remed).length >= ASG_MAX;
+    return { key: "fr", subject: "Français", why: "A confondu " + q2(best.pair[0]) + " et " + q2(best.pair[1]) + " " + best.n + " fois dans ses réponses.", title: asgLabel(a),
+      blocked: full ? "Déjà " + ASG_MAX + " exercices à faire : aucun n’est remplacé. Vous pourrez attribuer celui-ci quand l’un d’eux sera réussi." : null,
+      give: function (done) {
+        a.ts = Date.now();
+        if (asgPending(r.s.id, r.remed).length >= ASG_MAX || assignmentsOf(r.s.id).some(function (x) { return same(x, best.key); }) || !addAssignment(r, a)) { done(false, "Rien n’a été ajouté : sa file d’exercices a changé."); return; }
+        if (C.queueSave) C.queueSave("pedaSave");
+        done(true, "🎯 Exercice attribué à " + r.s.nickname + " : " + asgLabel(a) + ". Il apparaîtra en tête de sa mission à sa prochaine connexion.", false);
+      } };
+  }
+  function remedProps(r) {
+    var out = [], fr = remedLecture(r), ma = null;
+    try { ma = window.CalcTeacher && window.CalcTeacher.remedy ? window.CalcTeacher.remedy(r.s.id) : null; } catch (e) { ma = null; }
+    if (fr) out.push(fr); if (ma) out.push(ma);
+    return out;
+  }
+  function remedItem(r, pr) {
+    var li = mk("li", "pb-now-rem"); li.setAttribute("data-rem", pr.key);
+    li.append(mk("strong", null, "💡 Proposition de remédiation · " + pr.subject), mk("span", "pb-rem-why", pr.why), mk("span", "pb-rem-ex", "Exercice : " + pr.title));
+    if (pr.blocked) { li.append(mk("small", "muted", pr.blocked)); return li; }
+    var b = mk("button", "primary", "Attribuer cet exercice"), msg = mk("small", "pb-rem-msg"); b.type = "button"; msg.setAttribute("role", "status");
+    b.onclick = function () {
+      if (b.disabled) return;
+      b.disabled = true;
+      pr.give(function (ok, text, reload) {
+        if (!ok) { msg.textContent = text; b.disabled = false; return; }
+        state.flash = { id: r.s.id, text: text, err: false };
+        if (reload) render(); else draw();
+      });
+    };
+    li.append(b, msg);
+    return li;
+  }
   function studentView(r, rows) {
     var w = mk("div", "pb-fiche pb-c1f"), own = C.currentUser && r.s.teacher_id === C.currentUser.id, st = STATUS[r.color] || STATUS.yellow, gs = trackOf(r.s.id) === "gs", nowT = Date.now();
     function again() { draw(); }
@@ -1798,7 +1856,10 @@
     if (kc && kc.stuck && !kc.inactive) item("⚠️ Bloqué en calcul : " + kc.stuck, "pb-now-warn");
     if (conf.length) item("🔀 Confond « " + conf[0][0].replace(" / ", " » et « ") + " »");
     (r.asgs || []).forEach(function (a) { item("🎯 " + asgLabel(a) + " · " + asgStatusText(a, r.remed), asgState(a, r.remed).ok ? "pb-now-ok" : null); });
+    if (own && mAsg && mAsg.cur && !mAsg.cur.done && mAsg.label) item("🎯 " + mAsg.label + " · ⏳ exercice de maths en cours");
     if (r.inactive) item("💤 Pas venu depuis " + (r.idle === null ? "le début" : r.idle + " jours"), "pb-now-warn");
+    /* proposition de remédiation : seulement pour ses propres élèves, et seulement si elle est valide (sinon rien n’est affiché) */
+    if (own) remedProps(r).forEach(function (pr) { items.append(remedItem(r, pr)); });
     if (!items.children.length) item("✅ Rien de particulier pour le moment.", "pb-now-ok");
     reg.append(items); side.append(reg);
     /* ----- tout le reste, sur demande ----- */

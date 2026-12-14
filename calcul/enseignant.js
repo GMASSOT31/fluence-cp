@@ -1458,6 +1458,47 @@
       var cur = view.assignments[sid] || null;
       return { cur: cur, label: cur ? ALL[cur.activity].icon + " " + ((E.levelInfo(cur.activity, cur.level) || {}).label || ALL[cur.activity].title) : null, form: function () { return assignmentEditor(o.row, cur, done, close); } };
     },
+    /* Proposition de remédiation de la fiche de Ma classe (14/12/2026) : null, ou { why, title, blocked, give(done) }.
+       Seul signal assez précis dans les données du Calcul : une étape (ex. « Pour arriver à 10 ») avec REM séries de suite sans réussite
+       (étape jamais réussie : toutes ses séries ; étape déjà réussie : les séries ratées depuis la dernière réussite du journal des 30 dernières séries).
+       Exercice = cette étape donnée en tête de mission (lab_teacher_assign). Rien si la mission propose déjà cette étape (ce serait la même série),
+       si elle est déjà donnée, ni en GS / CE1 (aucune série de calcul à donner). Un exercice en cours n’est jamais remplacé. */
+    remedy: function (sid) {
+      var REM = 3, o = view.sum && view.sum[sid], C = ctx(), st = (C.allStudents || []).find(function (x) { return x.id === sid; });
+      if (!o || !view.assignments || !st || !C.currentUser || st.teacher_id !== C.currentUser.id) return null;
+      var r = o.row; if (r.gs || r.ce1 || r.grade !== "cp") return null;
+      var cur = view.assignments[sid] || null, busy = !!cur && !cur.done, hist = Array.isArray(r.p.hist) ? r.p.hist : [], best = null;
+      var next = E.gradeMission(r.grade, settings.levels, r.lv, r.path, window.pedaXact, nativeSteps(r.grade), r.p.gs).next;
+      rowSteps(r.grade, r.path).forEach(function (stp) {
+        if (!ACT[stp.act] || E.missionLevels(stp.act).indexOf(stp.id) < 0) return;
+        if (next && next.act === stp.act && next.id === stp.id) return;
+        if (busy && cur.activity === stp.act && cur.level === stp.id) return;
+        var key = stp.act + ":" + stp.id, e = r.lv[key] || {}, fails = 0, good = 0, tot = 0, last = 0;
+        hist.forEach(function (h) {
+          if (!h || h.k !== key) return;
+          if (h.ok === true) { fails = 0; good = 0; tot = 0; last = 0; return; }
+          fails++; good += Number(h.c) || 0; tot += Number(h.n) || 0; last = tsOf(h.t);
+        });
+        var won = e.ok >= 1;
+        if (!won && (e.r || 0) > fails) { fails = e.r || 0; good = e.c || 0; tot = e.q || 0; }
+        if (fails < REM || !tot || good >= tot) return;
+        if (!best || fails > best.fails || (fails === best.fails && last > best.last)) best = { act: stp.act, id: stp.id, fails: fails, good: good, tot: tot, last: last, won: won };
+      });
+      if (!best) return null;
+      var label = ALL[best.act].icon + " " + ((E.levelInfo(best.act, best.id) || {}).label || ALL[best.act].title);
+      return { key: "ma", subject: "Maths", title: label,
+        why: best.fails + " séries de suite sans réussite à « " + ((E.levelInfo(best.act, best.id) || {}).label || "") + " »" + (best.won ? ", une étape déjà réussie" : "") + " : " + best.good + " " + (best.good > 1 ? "réponses justes" : "réponse juste") + " sur " + best.tot + ".",
+        blocked: busy ? "Un exercice de maths est déjà en cours (" + ALL[cur.activity].icon + " " + ((E.levelInfo(cur.activity, cur.level) || {}).label || ALL[cur.activity].title) + ") : il n’est pas remplacé." : null,
+        give: function (done) {
+          rpc("lab_teacher_assignments").then(function (now) {   /* relu juste avant : jamais de remplacement d’un exercice donné entre-temps */
+            var c2 = now && now[sid];
+            if (c2 && !c2.done) { view.assignments = now; done(true, "Un exercice de maths est déjà en cours pour " + r.s.nickname + " : rien n’a été remplacé.", true); return null; }
+            return rpc("lab_teacher_assign", { p_student: sid, p_activity: best.act, p_level: best.id }).then(function () {
+              done(true, "🎯 Exercice attribué à " + r.s.nickname + " : " + label + ". Il apparaîtra en tête de sa mission de calcul.", true);
+            });
+          }).catch(function () { done(false, "Impossible d’enregistrer. Réessayez."); });
+        } };
+    },
     fiche: function (sid, redraw) {
       var o = view.sum && view.sum[sid]; if (!o) return null;
       view.rows = o.rows; view.classId = o.row.s.class_id; view.embedRedraw = redraw || null;
