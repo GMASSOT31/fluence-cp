@@ -32,3 +32,6 @@
   .zm .zm-rail{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:9px}
   .zm .zm-rail button{white-space:nowrap;flex:none}
 }
+/* Téléphone : #pedaHome est une case de grille ; sans cela la frise des étapes (une seule ligne) élargit toute la page. */
+#pedaHome{min-width:0}
+.zm .zm-rail{max-width:100%;-webkit-overflow-scrolling:touch}

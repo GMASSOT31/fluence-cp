@@ -28,6 +28,9 @@ const port=8827,url="http://127.0.0.1:"+port+"/";
   const compose=()=>button("Voir les activités de cette étape →").click();
   A.equal(await pane.locator("[data-module]").count(),7);
   A(await p.evaluate(()=>document.documentElement.scrollWidth <= 375+1));
+  const fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1);
+  for(const id of ["lire","nombres","addition","soustraction","resous","echecs"]){await mod(id);await pane.locator(".zm-rail").waitFor();A(await fits(),"frise des étapes « "+id+" » : la page ne doit pas défiler de côté sur téléphone");}
+  A(await pane.locator(".zm-rail").evaluate(e=>e.scrollWidth>e.clientWidth&&getComputedStyle(e).overflowX==="auto"),"la frise défile dans son cadre");
   await mod("lire");await compose();
   const sound=await pane.locator('[role="option"][aria-selected=true]').getAttribute("data-id");
   const remove=button("Retirer J’entends"); await remove.click();
