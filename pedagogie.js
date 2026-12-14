@@ -1589,6 +1589,7 @@
             if (!res || res.kind !== v.kind || res.sound !== v.sound) return;
             if (res.fraud || res.short) { note.textContent = " Lecture trop courte : score non reporté."; return; }
             score.value = res.mclm; note.textContent = " Score de l’ordinateur : " + res.mclm + " / min. Vérifiez puis enregistrez.";
+            setTimeout(function () { try { action.focus(); action.scrollIntoView({ block: "center" }); } catch (e) {} }, 60);
           });
         };
         scoreForm.append(play, note);
