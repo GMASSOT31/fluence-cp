@@ -184,6 +184,8 @@
   /* activités ajoutées au parcours (Je résous, Je compare, Je place) : bleu */
   body[data-path="resous"], body[data-path="compare"], body[data-path="place"], .go-resous, .go-compare, .go-place { --go1: #60a5fa; --go2: #2563eb; --go-bd: #1d4ed8; --go-glow: 37, 99, 235; --go-glow2: 96, 165, 250; --go-pale: #eef5ff; }
   .xa-pair { display: flex; justify-content: center; margin: 14px 0; } .xa-pair .choice { width: 40%; max-width: 240px; min-height: 130px; font-size: 3.4rem; margin: 0 10px; }
+  /* le nombre touché est barré d’un trait, comme dans les évaluations nationales (14/12/2026, demandé par Gabriel) */
+  .xa-pair .choice { position: relative; overflow: hidden; } .xa-pair .choice.xa-cross::after { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; height: 7px; margin-top: -3px; border-radius: 4px; background: currentColor; -webkit-transform: rotate(-24deg); transform: rotate(-24deg); }
   .xa-timer { font: 700 1.6rem Fredoka, Figtree, sans-serif; margin: 4px 0; } .xa-line { max-width: 640px; margin: 6px auto 10px; } .xa-line svg { width: 100%; height: auto; display: block; }
   .xa-dots { display: flex; flex-wrap: wrap; justify-content: center; max-width: 360px; margin: 0 auto 10px; } .xa-dot { width: 28px; height: 28px; margin: 3px; border-radius: 50%; border: 2px solid #9aa6c4; background: #fff; padding: 0; cursor: pointer; } .xa-dot.on { background: #f5b82e; border-color: #c98a00; }
   .xa-tip { margin: 6px 0 2px; font-size: .95rem; color: var(--muted); } .xa-score { font-weight: 700; min-height: 1.4em; margin: 4px 0; }
@@ -214,6 +216,7 @@
   body.listen-focus #view > .exo > * { width: 100%; }   /* les marges « auto » d'un élément flex l'empêcheraient sinon de prendre toute la largeur */
   body.listen-focus #view > .exo > .stage { margin-top: auto; }
   body.listen-focus #view > .exo > .msg { margin-bottom: auto; }
+  body.listen-focus #view > .exo > .stage:last-child { margin-bottom: auto; }   /* « Je compare » : pas de message sous la scène, elle reste au milieu de l’écran (avant : tout en bas sur tablette) */
   @media (max-width: 600px) {
     .exo-top { flex-wrap: wrap; justify-content: flex-start; }
     .exo-quit { position: static; -webkit-transform: none; transform: none; }
@@ -1044,19 +1047,19 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* ⚖️ Je compare : deux nombres, toucher le plus grand ; une minute ; réussi avec assez de bonnes réponses et peu d’erreurs */
   function xCompare() {
     V.stop();
-    var run = R, box = $("view"), card = el("div", "card calc-card exo"), st = el("div", "stage"), left = 60, started = false, t0 = 0;
+    var run = R, box = $("view"), card = el("div", "card calc-card exo"), st = el("div", "stage"), left = 60, started = false, t0 = 0, wait = false;
     clear(box); xTop(card); card.appendChild(st);
     st.appendChild(el("p", "exo-ask", "Touche le plus grand des deux nombres. Tu as une minute : fais-en le plus possible !"));
     var timer = el("p", "xa-timer", "⏱ 60"), pair = el("div", "xa-pair"), score = el("p", "xa-score", ""); score.setAttribute("role", "status");
     var bA = el("button", "choice", ""), bB = el("button", "choice", ""); bA.type = bB.type = "button"; pair.appendChild(bA); pair.appendChild(bB);
     function cur() { return R.list[R.i % R.list.length]; }
-    function paint() { var it = cur(); bA.textContent = it.a; bB.textContent = it.b; bA.className = bB.className = "choice"; score.textContent = "✅ " + R.good + (R.bad ? "   ❌ " + R.bad : ""); t0 = Date.now(); }
+    function paint() { var it = cur(); bA.textContent = it.a; bB.textContent = it.b; bA.className = bB.className = "choice"; score.textContent = "✅ " + R.good + (R.bad ? "   ❌ " + R.bad : ""); t0 = Date.now(); wait = false; }
     function tick() { if (R !== run) return; left--; timer.textContent = "⏱ " + left; if (left <= 0) xEnd(); else xLater(run, tick, 1000); }
     function answer(btn, mine, other) {
-      if (!started || R !== run || left <= 0) return;
-      var good = mine > other; btn.classList.add(good ? "good" : "bad"); R.times.push(Math.min(120000, Date.now() - t0));
+      if (!started || R !== run || left <= 0 || wait) return;   /* un second toucher avant les nombres suivants ne compte pas */
+      wait = true; var good = mine > other; btn.classList.add(good ? "good" : "bad"); btn.classList.add("xa-cross"); R.times.push(Math.min(120000, Date.now() - t0));
       if (good) { R.good++; if (window.ZooFx) ZooFx.tone(988, 0, 0.07, "triangle", 0.06); } else { R.bad++; if (window.ZooFx) ZooFx.tone(196, 0, 0.16, "sawtooth", 0.05); }
-      R.i++; xLater(run, paint, good ? 140 : 380);
+      R.i++; xLater(run, paint, good ? 260 : 380);   /* le temps de voir le nombre barré */
     }
     bA.addEventListener("click", function () { var it = cur(); answer(bA, it.a, it.b); });
     bB.addEventListener("click", function () { var it = cur(); answer(bB, it.b, it.a); });
