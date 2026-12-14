@@ -1441,9 +1441,9 @@
           });
           function sumOne(r, rows) {
             var ax = r.gs ? [] : calcAxes(r, now).list.filter(function (a) { return a.step && a.v !== null && a.v !== undefined; });
-            out[r.s.student_id] = { row: r, rows: rows, secs: r.secs || 0, done: r.gs ? 0 : r.done, total: r.gs ? 0 : totalSteps(r.ce1, r.path, r.grade), gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
+            out[r.s.student_id] = { row: r, rows: rows, secs: r.secs || 0, done: r.gs ? r.gs.sm.done : r.done, total: r.gs ? r.gs.sm.total : totalSteps(r.ce1, r.path, r.grade), gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
               steps: r.gs ? [] : calcSteps(r), axes: r.gs ? [] : calcAxes(r, now).list,
-              where: r.gs ? "parcours GS" : nextStep(r),
+              where: r.gs ? (r.gs.sm.item ? window.ZooGSData.calcStepLabel(r.gs.sm.item.step) : "parcours GS terminé") : nextStep(r),
               stuck: r.stuck ? ALL[r.stuck.act].icon + " " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || "") : null,
               avg: ax.length ? Math.round(ax.reduce(function (t, a) { return t + Math.min(150, a.v); }, 0) / ax.length) : null };
           }

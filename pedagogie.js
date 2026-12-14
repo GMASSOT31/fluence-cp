@@ -954,10 +954,13 @@
            le détail (son et activité en cours, étape de calcul) est dans la bulle au survol et dans la fiche de l'élève. */
         b.append(top);
         var kb = mk("span", "pb-kbars"), nowB = new Date();
-        if (trackOf(r.s.id) === "gs") kb.append(mk("span", "pb-kwhere", "📖 Parcours GS · les lettres"));
+        /* élève en GS : la barre mesure les étapes du parcours GS (14/12/2026, demandé par Gabriel) ; passé en CP, il retrouve la barre des sons */
+        var gsb = trackOf(r.s.id) === "gs" ? gsSum(r) : null;
+        if (gsb && gsb.sm.total) kb.append(kbar("📖", "Lecture (parcours GS)", gsb.sm.done, gsb.sm.total, expected(gsb.sm.total, nowB), gsb.sm.item ? "en cours : " + gsb.D.stepLabel(gsb.sm.item.step, gsb.sm.item.comp) : "toutes les lettres sont validées", "étapes des lettres validées"));
+        else if (trackOf(r.s.id) === "gs") kb.append(mk("span", "pb-kwhere", "📖 Parcours GS · les lettres"));
         else kb.append(kbar("📖", "Lecture", r.nValid, r.total, expected(r.total, nowB), whereText(r), "sons validés"));
         if (r.calc) {
-          if (r.calc.total) kb.append(kbar("➕", "Calcul", r.calc.done, r.calc.total, r.calc.gs ? 0 : expected(r.calc.total, nowB), "prochaine étape : " + r.calc.where, "étapes réussies"));
+          if (r.calc.total) kb.append(kbar("➕", r.calc.gs ? "Calcul (parcours GS)" : "Calcul", r.calc.done, r.calc.total, expected(r.calc.total, nowB), "prochaine étape : " + r.calc.where, "étapes réussies"));
           else kb.append(mk("span", "pb-kwhere", "➕ " + r.calc.where));
         }
         var vc = vocabCount(r.p || {});
