@@ -4,7 +4,10 @@
 .chess-square { display:grid; grid-template-areas:"square"; align-items:center; justify-items:center; }
 .chess-square::before { grid-area:square; width:100%; }
 .chess-square.dark { background:#7ab39e; }
-.chess-square:focus { z-index:1; outline:3px solid #222b72; outline-offset:-3px; }
+/* Après un toucher, la case touchée ne garde aucun contour : seul le contour bleu de l’aide (.chess-hint) désigne « une case entourée ».
+   Le repère de navigation au clavier reste, en pointillés pour ne pas être confondu avec l’aide. */
+.chess-square:focus { z-index:1; outline:none; }
+.chess-square:focus-visible { outline:3px dashed #222b72; outline-offset:-3px; }
 .chess-square.chess-ally { color:#303b54; }
 .chess-square.chess-target { color:#92243f; }
 .chess-square.chess-hint { box-shadow:inset 0 0 0 3px #174bb0; }
