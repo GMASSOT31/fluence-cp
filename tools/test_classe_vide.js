@@ -8,7 +8,8 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
  try{
   await once(srv.stdout,"data");b=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
   for(const width of [375,768,1280]){
-   const p=await b.newPage({viewport:{width,height:width===375?667:900},reducedMotion:"reduce"});p.setDefaultTimeout(7500);
+   const ctx=await b.newContext({viewport:{width,height:width===375?667:900},reducedMotion:"reduce",permissions:["clipboard-read","clipboard-write"]});
+   const p=await ctx.newPage();p.setDefaultTimeout(7500);
    const errors=[],outside=[];p.on("pageerror",e=>errors.push(e.message));
    await p.route("**/*",r=>{const u=r.request().url();if(u.startsWith(url))return r.continue();if(!/jspdf/.test(u))outside.push(u);return r.abort();});
    await p.addInitScript(()=>{window.speechSynthesis=undefined;localStorage.setItem("sb-test-auth-token",JSON.stringify({access_token:"x"}));});
@@ -28,6 +29,10 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
    A.equal(await qr.getAttribute("data-link"),"https://zoodelecture.fr/eleve.html?code="+encodeURIComponent(code));
    A(await qr.evaluate(i=>i.complete&&i.naturalWidth>50&&i.src.startsWith("data:image/")),"QR code dessiné sur place");
    A.equal(await board.locator(".pb-select").inputValue(),await p.evaluate(()=>window.__auth.classes.find(c=>c.name==="CP fictif").id));
+   /* Copier le code : le presse-papiers reçoit exactement le code */
+   const cp=card.getByRole("button",{name:"Copier le code de la classe"});await cp.click();
+   await p.waitForFunction(b=>b.textContent==="✅ Code copié",await cp.elementHandle());
+   A.equal(await p.evaluate(()=>navigator.clipboard.readText()),code);
    A(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),"pas de défilement de côté à "+width+" px");
    /* ⋯ Autres actions ouvre le panneau de la classe (code, renommer, changer le code…) */
    await card.getByRole("button",{name:"⋯ Autres actions"}).click();
@@ -41,7 +46,7 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
    await card.getByRole("button",{name:"🧒 Ajouter des élèves"}).click();
    await p.locator("#nickname").waitFor();
    A.equal(await p.locator("#classSelect").inputValue(),await p.evaluate(()=>window.__auth.classes.find(c=>c.name==="CP fictif").id));
-   A.deepEqual(errors,[]);A.deepEqual(outside,[]);await p.close();
+   A.deepEqual(errors,[]);A.deepEqual(outside,[]);await ctx.close();
   }
   /* classe avec élèves : pas de carte « classe prête », la liste habituelle */
   const q=await b.newPage({viewport:{width:375,height:667},reducedMotion:"reduce"});q.setDefaultTimeout(7500);
@@ -50,6 +55,15 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
   await q.goto(url+"enseignants-test.html?teacher=1&role=teacher&pedago=1");
   await q.locator("#pedaBoard .pb-kid").first().waitFor();
   A.equal(await q.locator("#pedaBoard .pb-newclass").count(),0);await q.close();
-  console.log("OK classe vide : code, QR code local, ⋯ et ajout d’élèves dès la création (375, 768, 1280 px), rien d’écrit, classe remplie inchangée.");
+  /* classe dont tous les élèves sont suspendus : la carte le dit (réactiver par « ⋯ ») */
+  const r=await b.newPage({viewport:{width:1280,height:900},reducedMotion:"reduce"});r.setDefaultTimeout(7500);
+  await r.route("**/*",x=>x.request().url().startsWith(url)?x.continue():x.abort());
+  await r.addInitScript(()=>{window.speechSynthesis=undefined;localStorage.setItem("sb-test-auth-token",JSON.stringify({access_token:"x"}));});
+  /* les deux élèves fictifs de la classe cpE sont suspendus dès le chargement du faux serveur */
+  await r.addInitScript(()=>{let v;Object.defineProperty(window,"__auth",{configurable:true,get:()=>v,set:x=>{x.students.forEach(s=>{if(s.class_id==="c1")s.ghosted_at="2026-12-01T09:00:00Z";});v=x;}});});
+  await r.goto(url+"enseignants-test.html?teacher=1&role=teacher");
+  const c2=r.locator("#pedaBoard .pb-newclass");await c2.waitFor();
+  A.match(await c2.innerText(),/aucun élève actif[\s\S]*2 élèves suspendus/);await r.close();
+  console.log("OK classe vide : code, QR code local, ⋯ et ajout d’élèves dès la création (375, 768, 1280 px), copie exacte, rien d’écrit, élèves suspendus signalés, classe remplie inchangée.");
  }finally{if(b)await b.close();srv.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
