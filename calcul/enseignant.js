@@ -213,11 +213,43 @@
   var LATE = 3, AHEAD = 3, IDLE_DAYS = 7, DAY = 864e5, view = { classId: null, filter: "all", open: {}, folded: {}, rows: [], focus: null, board: null };
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
   /* fiche élève de Ma classe (10/12/2026) : les étapes du parcours de calcul de l'élève, dans l'ordre de sa mission */
+  /* Rang de la première réussite d’une étape (14/12/2026, demande Studioy #544) : nombre de séries TERMINÉES jusqu’à la première série réussie, celle-ci comprise.
+     Une série quittée n’est jamais envoyée au serveur ; les réponses dans la série et les séries rejouées après la réussite ne comptent pas.
+     Le serveur ne garde par étape que des totaux (r = séries terminées, ok = séries réussies) et un journal commun des 30 dernières séries (hist, la plus ancienne d’abord) :
+     on ne rend un rang que s’il est prouvé, sinon { unk: true } (« Historique incomplet »).
+       - toutes les séries de l’étape sont réussies (ok = r) → 1er coup ;
+       - toutes ses réussites sont encore dans le journal → les séries sorties du journal sont des échecs : rang = séries sorties + place de la première réussite ;
+       - les séries sorties du journal sont toutes des réussites → 1er coup ;
+       - autrement (une réussite est sortie du journal, avec des échecs autour) : inconnu.
+     Renvoie null si l’étape n’est pas réussie. */
+  function firstWin(key, e, hist) {
+    var r = Math.floor(Number(e && e.r) || 0), ok = Math.floor(Number(e && e.ok) || 0);
+    if (ok < 1) return null;
+    if (r < 1 || ok > r) return { unk: true };
+    if (ok === r) return { n: 1 };
+    var H = (Array.isArray(hist) ? hist : []).filter(function (h) { return h && h.k === key; }), m = H.length, sh = 0, first = -1;
+    H.forEach(function (h, i) { if (h.ok === true) { sh++; if (first < 0) first = i; } });
+    if (m > r || sh > ok || m - sh > r - ok) return { unk: true };
+    if (sh === ok) return { n: r - m + first + 1 };
+    if (r - m === ok - sh) return { n: 1 };
+    return { unk: true };
+  }
+  /* Parcours GS : une étape est validée après plusieurs réussites de suite (réglage GS, 2 par défaut ; une série faite avec l’aide ne compte pas dans la suite).
+     Rang = séries terminées jusqu’à celle qui a validé l’étape (date val). Prouvé seulement si cette série est encore dans le journal GS (gsh, 60 dernières séries). */
+  function gsWin(key, e, gsh) {
+    if (!e || !e.val) return null;
+    var r = Math.floor(Number(e.r) || 0), H = (Array.isArray(gsh) ? gsh : []).filter(function (h) { return h && h.k === key; }), at = -1;
+    H.forEach(function (h, i) { if (h.t === e.val) at = i; });
+    if (at < 0 || r < H.length) return { unk: true };
+    var n = r - (H.length - 1 - at);
+    return n >= 1 ? { n: n, gs: true } : { unk: true };
+  }
   function calcSteps(r) {
     return rowSteps(r.grade, r.path).map(function (st) {
       var gs = st.act === "gs", e = (gs ? (r.p.gs || {})[st.id] : r.lv[st.act + ":" + st.id]) || {},
         li = gs ? null : E.levelInfo(st.act, st.id);
-      return { icon: gs ? "🔢" : ALL[st.act].icon, label: gs ? st.label : li.label, ok: gs ? !!e.val : e.ok >= 1, q: e.q || 0, c: e.c || 0, h: (e.h || 0) + (e.rp || 0) };
+      return { icon: gs ? "🔢" : ALL[st.act].icon, label: gs ? st.label : li.label, ok: gs ? !!e.val : e.ok >= 1, q: e.q || 0, c: e.c || 0, h: (e.h || 0) + (e.rp || 0),
+        tr: gs ? gsWin(st.id, e, r.p.gsh) : firstWin(st.act + ":" + st.id, e, r.p.hist) };
     });
   }
   function totalSteps(ce1, path, grade) { return rowSteps(grade || (ce1 ? "ce1" : "cp"), path).length; }
@@ -597,7 +629,7 @@
     card.appendChild(ul);
     var det = el("details", "pb-gsdet"); det.appendChild(el("summary", "", "Voir le détail"));
     var vals = G.items.filter(function (x) { return D.calcItem(G.st, x.step.key).val; });
-    if (vals.length) { var u1 = el("ul"); vals.forEach(function (x) { u1.appendChild(el("li", "", "✅ " + D.calcStepLabel(x.step) + " — " + gsDate(D.calcItem(G.st, x.step.key).val))); }); det.appendChild(u1); }
+    if (vals.length) { var u1 = el("ul"); vals.forEach(function (x) { var it = D.calcItem(G.st, x.step.key), tw = gsWin(x.step.key, it, G.gsh); u1.appendChild(el("li", "", "✅ " + D.calcStepLabel(x.step) + " — " + gsDate(it.val) + " · " + (tw.unk ? "Historique incomplet" : "validée en " + tw.n + (tw.n > 1 ? " séries" : " série")))); }); det.appendChild(u1); }
     var last = G.gsh.slice(-8).reverse();
     if (last.length) {
       var u2 = el("ul");

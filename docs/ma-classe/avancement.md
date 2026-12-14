@@ -2,6 +2,37 @@
 
 **État au 03/12/2026 (Claude).** `main` au commit `62e5cdc` (#424). Tout ce qui suit est en ligne et vérifié sur zoodelecture.fr. À lire avec `CLAUDE.md` (§0 et §6). Code : `pedagogie.js` (v56, Lecture), `calcul/enseignant.js` (v41, Calcul), `enseignants.html` (pont `ZooPedaCtx`).
 
+## Tentatives avant réussite dans la fiche (14/12/2026, demande Studioy #544, à valider avant publication)
+Dans la fiche d’un élève, sous chaque activité réussie de l’étape touchée (Français) et sous « Réussie ✓ » (Maths) : « Réussi du 1er coup », « Réussi au 4e essai », « Validé en 5 séries (2 réussites demandées) » ou « Historique incomplet ». Pas de nouvel onglet. Aucun critère de réussite, aucune barre, aucune remédiation (#543) n’est modifié. Aucune migration.
+
+**Règle.** Essais = séries TERMINÉES jusqu’à la première réussite, celle-ci comprise. Ne comptent ni les réponses dans une série, ni une série ouverte puis quittée (elle n’est enregistrée nulle part), ni les séries rejouées après la réussite. Un rang n’est affiché que s’il est prouvé par les données gardées.
+
+**Audit des données (avant ce chantier).**
+| Activité | Ce qui était gardé | Rang prouvable ? |
+|---|---|---|
+| J’entends, J’écoute, J’écris, Je comprends | `passes[son]` (séries réussies avant validation), `done[son]`, un seul `tries` pour toute l’activité (séries terminées, rejouées comprises) | Non, sauf si `tries` = somme des `passes` (aucune série ratée ni rejouée) |
+| Je lis | `progress.results` : toutes les lectures terminées, datées, jamais tronquées ; `readOnce`, `reviews` | Oui, par niveau (syllabes, mots, texte) |
+| Je décompose, J’infère, J’entends le début / la fin, J’apprends des mots | une série terminée valide l’étape (pas d’échec de série), compteur global | Sans objet : aucun rang affiché |
+| Exercice donné par l’enseignant | `remed.tries` par exercice donné (pas par étape) | Hors périmètre (déjà affiché dans « À régler ») |
+| Lettres GS | `gs.series` (60 dernières séries datées), `val[étape]` = date de validation | Oui tant que le journal n’a jamais été coupé (moins de 60 séries) |
+| Calcul CP / CE1 (et Je résous, Je compare, Je place, échecs) | par étape `r` (séries terminées) et `ok` (séries réussies), journal commun `hist` des 30 dernières séries | Oui dans trois cas (voir `firstWin`), sinon incomplet |
+| Calcul GS | par étape `r`, `val`, journal `gsh` (60 séries) | Oui si la série qui a validé est encore dans le journal |
+
+**Évolution minimale (Zoo élève, zoo-connecte.html)** : pour J’entends, J’écoute, J’écris et Je comprends, `triesBegin` / `triesWon` ajoutent dans l’objet existant de l’activité `att[son]` (séries terminées tant que le son n’est pas validé), `first[son]` (rang de la série qui valide), `cnt` (comptage commencé) et `unk[son]` (son déjà essayé avant le comptage, avec un passé non prouvable). Aucun journal de réponses, rien de montré à l’élève, rien de remis à zéro ; `listenClean` garde ces clés. Pas de comptage en Mode Maison ni en aperçu. Reprise du passé au premier passage : si `tries` = somme des `passes`, les rangs sont repris ; sinon les sons non validés jusqu’à 2 sons après le dernier son touché sont marqués `unk`.
+
+**Lecture côté enseignant** (pedagogie.js v94 : `actTry`, `readTry`, `triesFor`, `tryTxt`, `calcTryTxt` ; calcul/enseignant.js v74 : `firstWin`, `gsWin`, `steps[].tr`) :
+- J’écoute et J’écris demandent parfois plusieurs séries réussies : « Validé en N séries (M réussites demandées) ».
+- « Je lis » : un rang par niveau, jamais un rang unique ; lecture trop courte ou écartée = essai terminé non réussi ; lecture « en un passage » = réussie quand elle est terminée ; « validé par l’enseignant » = niveau donné sans lecture ; niveau retiré par l’enseignant (`void`) = incomplet.
+- « Compté fait sans série » = équivalence de la mission (son médaillé, son écouté).
+- Calcul : 1er coup si toutes les séries de l’étape sont réussies ; rang exact si toutes ses réussites sont encore dans les 30 dernières séries (les séries sorties du journal sont alors des échecs) ; 1er coup si les séries sorties sont toutes des réussites ; sinon « Historique incomplet ».
+- GS : pas d’étapes dans les cartes de la fiche ; le rang est dans « Fiche PDF · détail » › Tous les résultats › « Voir le détail » (« validée en N séries »).
+
+**Limites.** Les sons déjà validés avant ce compteur restent « Historique incomplet » (sauf passé sans aucune série ratée ni rejouée). Une tablette qui garde l’ancienne page du Zoo ne compte pas. « Je lis » utilise l’objectif actuel (les anciens objectifs ne sont pas gardés) ; une ancienne évaluation en direct « non enregistrée » n’a laissé aucune trace. Le rang n’est ni dans le PDF ni dans la grille des sons. Calcul : les séries du Mode Maison ne sont pas vues ; un élève très actif sur d’autres étapes fait sortir les séries du journal (30) → incomplet.
+
+**Évolution serveur possible, non faite (à proposer séparément, accord de Gabriel requis)** : dans `lab_student_submit_round`, écrire `first` = `r + 1` dans l’étape à la première série réussie (une ligne, sans effet sur l’existant) ; les étapes déjà réussies resteraient calculées comme aujourd’hui. Compatibilité : clé JSON de plus, ignorée par les pages actuelles.
+
+**Essais** : `node tools/test_tentatives_fiche.js` (profils fictifs : 1, 4 et 30 tentatives, séries rejouées après réussite, série quittée, historique incomplet, actualisation, Français / Maths séparés, GS, 375 px, compteur du Zoo).
+
 ## Proposition de remédiation dans la fiche (14/12/2026, à valider avant publication)
 Demande Studioy #542. Dans la fiche d’un élève, bloc « ⚠️ À régler » (l’ancien « Pour lui maintenant ») : ligne verte « 💡 Proposition de remédiation · Français / Maths » avec la raison chiffrée, le titre de l’exercice et « Attribuer cet exercice ». Rien n’est affiché sans proposition valide ; seulement pour ses propres élèves ; aucune migration, aucune donnée nouvelle.
 - **Français** (`remedLecture` de pedagogie.js v93, seuil `REM_MIN` = 3) : deux écritures confondues 3 fois ou plus (`progress.stats.conf`, les deux sens réunis) → « Tuiles des sons » sur cette paire, ajoutée à la suite de sa file (`addAssignment`). Rien si : moins de 3 confusions, lettre oubliée (« ∅ », pas de paire possible), son retiré de la progression, ces Tuiles déjà dans sa file ou déjà réussies, élève en parcours GS. Avec 3 exercices déjà à faire : proposition affichée sans bouton.
