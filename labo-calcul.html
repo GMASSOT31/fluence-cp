@@ -792,7 +792,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   /* tablette : aucune case ne reste « choisie » */
         if (c === q.answer) {
           answered = true; b.classList.add("good"); btns.forEach(function (x) { x.disabled = true; });
-          var clean = firstTry && !helped;   /* une question où l'aide a été ouverte n'est jamais « du premier coup » */
+          var clean = firstTry;   /* 14/12/2026 (Gabriel) : ouvrir « Je m’aide » ne retire plus le rond vert ; l’aide reste comptée à part (R.helps) */
           R.times.push(Date.now() - t0); R.res[R.i] = clean ? 1 : 0;
           if (clean) { R.good++; if (q.type === "nombres") R.nums.push(q.answer); else R.calcs.push(q.a + (q.type === "addition" ? "+" : "-") + q.b); }
           msg.className = "msg good";
