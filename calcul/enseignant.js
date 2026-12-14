@@ -1121,11 +1121,13 @@
         }
         pathPane.appendChild(top);
         var group = kid ? "students" : "classes", id = kid ? kid.id : pClass, cur = pEntry(group, id), all = cur.all, on = cur.steps;
+        /* périmètre du réglage affiché : même bandeau qu’en Lecture */
+        if (window.ZooScope) pathPane.appendChild(window.ZooScope.mark(kid ? "eleve" : "classe", kid ? { name: kid.nickname, own: !!paths().students[kid.id] } : { name: (mine.filter(function (c) { return c.id === pClass; })[0] || {}).name }));
         if (kid) {
           var own = !!paths().students[kid.id], who = el("div", "path-who"); who.appendChild(el("strong", "", "Parcours de " + kid.nickname));
-          who.appendChild(el("span", "", own ? "Un parcours à lui : il ne suit plus celui de la classe." : "Il suit le parcours de la classe. Changez un bloc pour lui donner un parcours à lui."));
+          if (!window.ZooScope) who.appendChild(el("span", "", own ? "Un parcours à lui : il ne suit plus celui de la classe." : "Il suit le parcours de la classe. Changez un bloc pour lui donner un parcours à lui."));
           if (own) { var bk = el("button", "secondary", "↩ Revenir au parcours de la classe"); bk.type = "button"; bk.addEventListener("click", function () { delete paths().students[kid.id]; pNote = ""; if (C.queueSave) C.queueSave("pedaSave"); paintPath(); }); who.appendChild(bk); }
-          pathPane.appendChild(who);
+          if (own || !window.ZooScope) pathPane.appendChild(who);
         }
         var models = el("div", "path-top"); models.appendChild(el("span", "path-lab", "Modèles :"));
         PMODELS.forEach(function (m) { var b = el("button", "path-chip", m[0]); b.type = "button"; b.setAttribute("aria-pressed", String(m[1].join() === on.join())); b.addEventListener("click", function () { pStore(group, id, m[1].concat(PA.filter(function (a) { return m[1].indexOf(a) < 0; })), m[1].slice()); }); models.appendChild(b); });

@@ -1,0 +1,55 @@
+/* Classe sans élève dans Ma classe : code, QR code et actions utiles dès la création.
+   Navigateur et données fictives (faux serveur). Lancer python3 tools/build_test_pages.py avant. */
+const A=require("node:assert/strict"), {chromium}=require("playwright"), {spawn}=require("node:child_process"), {once}=require("node:events"), path=require("node:path");
+const port=8829,url="http://127.0.0.1:"+port+"/";
+(async()=>{
+ const srv=spawn("python3",["-u","-m","http.server",port,"--bind","127.0.0.1","--directory",path.join(__dirname,"test-site")]);
+ let b;
+ try{
+  await once(srv.stdout,"data");b=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+  for(const width of [375,768,1280]){
+   const p=await b.newPage({viewport:{width,height:width===375?667:900},reducedMotion:"reduce"});p.setDefaultTimeout(7500);
+   const errors=[],outside=[];p.on("pageerror",e=>errors.push(e.message));
+   await p.route("**/*",r=>{const u=r.request().url();if(u.startsWith(url))return r.continue();if(!/jspdf/.test(u))outside.push(u);return r.abort();});
+   await p.addInitScript(()=>{window.speechSynthesis=undefined;localStorage.setItem("sb-test-auth-token",JSON.stringify({access_token:"x"}));});
+   await p.goto(url+"enseignants-test.html?teacher=1&role=teacher&vide=1");
+   const board=p.locator("#pedaBoard");
+   /* sans classe : l’invitation à créer la classe reste */
+   await board.getByRole("button",{name:"📚 Créer ma classe et mes élèves"}).click();
+   await p.locator("#className").fill("CP fictif");
+   await p.locator("#classForm .actions button").click();
+   await p.locator("#classCreated:not(.hidden)").waitFor();
+   const code=await p.evaluate(()=>window.__auth.classes.find(c=>c.name==="CP fictif").access_code);
+   await p.getByRole("button",{name:"🎯 Voir la classe : code et QR code"}).click();
+   const card=board.locator(".pb-newclass");await card.waitFor();
+   A.match(await card.locator("h3").innerText(),/La classe « CP fictif » est prête/);
+   A.equal(await card.locator(".pb-nc-code").innerText(),code);
+   const qr=card.locator("img.pb-nc-qr");
+   A.equal(await qr.getAttribute("data-link"),"https://zoodelecture.fr/eleve.html?code="+encodeURIComponent(code));
+   A(await qr.evaluate(i=>i.complete&&i.naturalWidth>50&&i.src.startsWith("data:image/")),"QR code dessiné sur place");
+   A.equal(await board.locator(".pb-select").inputValue(),await p.evaluate(()=>window.__auth.classes.find(c=>c.name==="CP fictif").id));
+   A(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),"pas de défilement de côté à "+width+" px");
+   /* ⋯ Autres actions ouvre le panneau de la classe (code, renommer, changer le code…) */
+   await card.getByRole("button",{name:"⋯ Autres actions"}).click();
+   const panel=p.locator(".class-panel:not(.hidden)");await panel.waitFor();
+   A.match(await panel.innerText(),new RegExp(code));
+   await panel.getByRole("button",{name:"Fermer"}).click();
+   /* voir la classe n’a rien écrit : toujours une seule classe, aucun élève */
+   A.equal(await p.evaluate(()=>window.__auth.classes.filter(c=>c.teacher_id==="t1").length),1);
+   A.equal(await p.evaluate(()=>window.__auth.students.filter(s=>s.teacher_id==="t1").length),0);
+   /* Ajouter des élèves : formulaire d’ajout, classe déjà choisie */
+   await card.getByRole("button",{name:"🧒 Ajouter des élèves"}).click();
+   await p.locator("#nickname").waitFor();
+   A.equal(await p.locator("#classSelect").inputValue(),await p.evaluate(()=>window.__auth.classes.find(c=>c.name==="CP fictif").id));
+   A.deepEqual(errors,[]);A.deepEqual(outside,[]);await p.close();
+  }
+  /* classe avec élèves : pas de carte « classe prête », la liste habituelle */
+  const q=await b.newPage({viewport:{width:375,height:667},reducedMotion:"reduce"});q.setDefaultTimeout(7500);
+  await q.route("**/*",r=>r.request().url().startsWith(url)?r.continue():r.abort());
+  await q.addInitScript(()=>{window.speechSynthesis=undefined;localStorage.setItem("sb-test-auth-token",JSON.stringify({access_token:"x"}));});
+  await q.goto(url+"enseignants-test.html?teacher=1&role=teacher&pedago=1");
+  await q.locator("#pedaBoard .pb-kid").first().waitFor();
+  A.equal(await q.locator("#pedaBoard .pb-newclass").count(),0);await q.close();
+  console.log("OK classe vide : code, QR code local, ⋯ et ajout d’élèves dès la création (375, 768, 1280 px), rien d’écrit, classe remplie inchangée.");
+ }finally{if(b)await b.close();srv.kill();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

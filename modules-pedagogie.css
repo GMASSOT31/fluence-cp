@@ -32,3 +32,18 @@
   .zm .zm-rail{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:9px}
   .zm .zm-rail button{white-space:nowrap;flex:none}
 }
+/* Téléphone : #pedaHome est une case de grille ; sans cela la frise des étapes (une seule ligne) élargit toute la page. */
+#pedaHome{min-width:0}
+.zm .zm-rail{max-width:100%;-webkit-overflow-scrolling:touch}
+/* Bandeau « Vous réglez : … » : une couleur par périmètre, la même en Lecture et en Maths. */
+.zscope{--sc:#5a6472;--sc-bg:#f1f3f6;--sc-bd:#cfd5dd;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--sc-bd);border-left:6px solid var(--sc);border-radius:14px;background:var(--sc-bg);color:#222;min-width:0}
+.zscope[data-scope=classe]{--sc:#5b3fd0;--sc-bg:#f3efff;--sc-bd:#d9cff8}
+.zscope[data-scope=eleve]{--sc:#b26a00;--sc-bg:#fff7e0;--sc-bd:#f0dca0}
+.zscope-txt{display:grid;gap:2px;flex:1 1 240px;min-width:0}
+.zscope-txt strong{font:700 1.08rem/1.25 Fredoka,Figtree,sans-serif;overflow-wrap:anywhere}
+.zscope-txt span{color:#5b554c;font-size:.93rem;line-height:1.4}
+.zscope-rank{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;padding:0;list-style:none;font-size:.82rem;font-weight:700}
+.zscope-rank li{padding:4px 9px;border-radius:999px;border:1px dashed #b9b3a8;background:#fff;color:#6a645a;white-space:nowrap}
+.zscope-rank li+li{position:relative;margin-left:13px}
+.zscope-rank li+li::before{content:"›";position:absolute;left:-13px;top:50%;transform:translateY(-52%);color:#6a645a;font-weight:800}
+.zscope-rank li[aria-current=true]{border:2px solid var(--sc);background:var(--sc);color:#fff}

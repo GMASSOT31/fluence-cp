@@ -326,7 +326,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
-<link rel="stylesheet" href="calcul/echecs.css?v=4">
+<link rel="stylesheet" href="calcul/echecs.css?v=5">
 <script src="calcul/engine.js?v=16"></script>
 <script src="calcul/echecs.js?v=5"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
@@ -1171,7 +1171,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       if (res.inserted && !res.reconciled && !!res.home !== !!S.home) {   /* le mode a changé pendant la série : on revérifie au prochain écran (la page se recharge) */
         modeAt = 0; if (res.home) { S.noReward = true; document.body.classList.add("no-reward"); }   /* série rangée à la maison : ni pièce ni roue dès maintenant */
       }
-      if (!S.noReward && res.success && res.shared && res.coins) claimCoins();
+      /* Récompenses coupées en classe : les pièces de la série sont quand même rangées tout de suite, sans rien annoncer.
+         Sinon elles restaient en attente et l’écran suivant les présentait comme un « Cadeau » du maître(sse). */
+      if (!S.home && !res.home && res.success && res.shared && res.coins) claimCoins();
       renderPanels();
       function bilan() {
         clear(box); var card = el("div", "card calc-card stage"), act2 = act;
