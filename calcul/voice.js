@@ -24,7 +24,18 @@
      (comme listenSpeak du Zoo de Lecture) ; seule la dernière demande est dite. */
   var seq = 0;
   function busy() { try { return !!(root.speechSynthesis.speaking || root.speechSynthesis.pending); } catch (e) { return false; } }
-  function stop() { seq++; try { if (!oldStandalonePlace() && ok() && busy()) root.speechSynthesis.cancel(); } catch (e) {} }
+  /* Une seule coupure entre deux paroles (15/12/2026, « Je place » figé après une erreur) : juste après cancel(), Safari annonce encore
+     « speaking » un instant ; le deuxième stop() de « Ligne suivante » (bouton puis nouvelle question) recoupait alors la voix
+     deux fois de suite, ce que #509 a vu bloquer les anciens iPad. Après une coupure, on ne recoupe pas tant qu'aucune parole
+     n'est repartie (1 s au plus, au cas où une autre voix parlerait vraiment). */
+  var cutAt = 0;
+  function cut() {
+    var now = Date.now ? Date.now() : new Date().getTime();
+    if (cutAt && now - cutAt < 1000) return;
+    cutAt = now; root.speechSynthesis.cancel();
+  }
+  function say(u) { cutAt = 0; root.speechSynthesis.speak(u); }
+  function stop() { seq++; try { if (!oldStandalonePlace() && ok() && busy()) cut(); } catch (e) {} }
   function speak(text, onend) {
     try {
       if (oldStandalonePlace() || !ok()) return false;
@@ -33,9 +44,9 @@
       var v = pickVoice(); if (v) u.voice = v;
       if (onend) { u.onend = onend; u.onerror = onend; }
       if (busy()) {
-        root.speechSynthesis.cancel();
-        root.setTimeout(function () { if (mine !== seq) return; try { root.speechSynthesis.speak(u); } catch (e) {} }, 90);
-      } else root.speechSynthesis.speak(u);
+        cut();
+        root.setTimeout(function () { if (mine !== seq) return; try { say(u); } catch (e) {} }, 90);
+      } else say(u);
       return true;
     } catch (e) { return false; }
   }
