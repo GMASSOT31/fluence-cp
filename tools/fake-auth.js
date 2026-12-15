@@ -19,6 +19,8 @@
   };
   /* ?vide=1 : nouvel enseignant sans classe ni élève (Ma classe propose de créer sa classe) */
   if (/[?&]vide=1/.test(location.search)) { st.classes = (st.classes || []).filter(function (c) { return c.teacher_id !== "t1"; }); st.students = st.students.filter(function (x) { return x.teacher_id !== "t1"; }); }
+  /* ?deuxclasses=1 : une deuxième classe à soi (cpF, élève fictive Nina) pour vérifier qu’un réglage ne change pas de classe */
+  if (/[?&]deuxclasses=1/.test(location.search)) { st.classes.push({ id: "c3", name: "cpF", access_code: "CPFTEST", teacher_id: "t1", school_year: null }); st.students.push({ id: "s9", nickname: "Nina", class_id: "c3", teacher_id: "t1", pin_hash: "x" }); }
   /* ?imagiers=1 : trois imagiers ; le 2e est déjà dans la file de la classe cpE (repères « Nouveau » / « Déjà attribué ») */
   if (/[?&]imagiers=1/.test(location.search)) {
     var W = ["chat", "lune", "vélo", "pomme", "robe", "moto"];
