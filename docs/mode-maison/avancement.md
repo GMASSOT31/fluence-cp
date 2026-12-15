@@ -2,6 +2,8 @@
 
 À lire avec `cahier-des-charges.md` (demande de Gabriel, 08/12/2026) et `audit.md` (existant, modèle minimal, six migrations).
 
+> **15/12/2026** : le « mode hors classe » (horaires, vacances, exception du jour, seuls les exercices donnés) s’appuie sur ce socle : voir `docs/mode-hors-classe/avancement.md`.
+
 ## État au 09/12/2026
 - Phase 1 (analyse) : **faite**. Rien n’est codé, la base n’a pas été touchée.
 - Phase 2 (socle serveur) : en cours.

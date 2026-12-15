@@ -16,6 +16,9 @@ su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d postgres -v ON_ERROR_STO
 su postgres -c "$BIN/createdb -h /tmp -p $P calcul"
 su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f stub_schema.sql"
 su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f test_mode_maison_calcul.sql" 2>&1
+# Mode hors classe : migrations 20261225 et 20261226, même base, profils fictifs
+su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f test_mode_hors_classe.sql" 2>&1
+su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f test_hors_classe_exercices.sql" 2>&1
 # Activités ajoutées du Calcul (Je résous, Je compare, Je place) : migration 20261219, même base
 su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f test_calcul_activites.sql" 2>&1
 # Temps actif du Calcul : migration 20261220, même base

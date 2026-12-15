@@ -10,9 +10,18 @@
   /* ?eleve=lina : un autre élève sur la même tablette (lionceau de l’accueil) ; ?sanscadeau=1 : pas de cadeau en attente */
   (function () { var m = /[?&]eleve=([a-z0-9]+)/.exec(location.search); if (m) { srv.me.id = "s-" + m[1]; srv.me.nickname = m[1].charAt(0).toUpperCase() + m[1].slice(1); } if (/[?&]sanscadeau=1/.test(location.search)) srv.pending = 0; })();
   srv.mode = /[?&]maison=1/.test(location.search) ? "home" : /[?&]maison=0/.test(location.search) ? "class" : "legacy";
+  /* Mode hors classe (migration 20261225) : ?maison=1&hors=1 (hors classe tout de suite, window.__srv.out modifiable), ou
+     ?classe=c1 : le mode vient des réglages de la classe c1 faits dans Ma classe (tools/fake-mode.js, horloge FauxMode.setNow) */
+  srv.out = /[?&]hors=1/.test(location.search);
+  srv.klass = (/[?&]classe=([\w-]+)/.exec(location.search) || [])[1] || null;
+  if (srv.klass) {
+    srv.me.class_id = srv.klass;
+    Object.defineProperty(srv, "mode", { get: function () { return window.FauxMode.info(srv.klass).mode; }, set: function () {} });
+    Object.defineProperty(srv, "out", { get: function () { return !!window.FauxMode.info(srv.klass).out; }, set: function () {} });
+  }
   /* le faux serveur repart de zéro à chaque chargement : sessionStorage « zoo_faux_serveur » garde l’officiel, l’entraînement et le mode
      d’un rechargement à l’autre (seulement avec ?maison=…, pour essayer le changement de mode) */
-  if (/[?&]maison=/.test(location.search)) {
+  if (/[?&](maison|classe)=/.test(location.search)) {
     try { var kept = JSON.parse(sessionStorage.getItem("zoo_faux_serveur") || "null"); if (kept) { srv.me.progress = kept.progress; srv.me.practice = kept.practice; srv.version = kept.version; srv.mode = kept.mode; } } catch (e) {}
     var keep = function () { try { sessionStorage.setItem("zoo_faux_serveur", JSON.stringify({ progress: srv.me.progress, practice: srv.me.practice || null, version: srv.version, mode: srv.mode })); } catch (e) {} };
     setInterval(keep, 100); window.addEventListener("pagehide", keep); window.addEventListener("beforeunload", keep);
@@ -76,7 +85,14 @@
     lab_my_access: function () { return { allowed: /[?&]labo=1/.test(location.search), role: "student" }; },
     /* Mode Maison (?maison=1, ou window.__srv.mode = "home" | "class" | "legacy" en cours de route) : mêmes règles que
        student_get_progress_v2 / student_save_progress_v2 / student_mode de la migration 20261216 */
-    student_mode: function () { return { mode: srv.mode, why: srv.mode === "home" ? "hours" : srv.mode === "class" ? "ok" : "none" }; },
+    student_mode: function () {
+      if (srv.klass) return window.FauxMode.info(srv.klass);
+      var r = { mode: srv.mode, why: srv.mode === "home" ? "hours" : srv.mode === "class" ? "ok" : "none" }; if (srv.mode === "home") r.out = !!srv.out; return r;
+    },
+    /* Exercices et récompenses hors classe (migration 20261227, tools/fake-mode.js) ; &hcid=p0 = l'élève p0 de la page enseignant */
+    student_out_state: function () { var v = window.FauxMode.out.state(window.FauxMode.out.sid(srv.me.id), srv.klass || "c1"); if (!srv.klass) v.out = !!srv.out; return v; },
+    student_out_done: function (a) { if (!srv.klass && !srv.out) throw { message: "EN_CLASSE" }; return window.FauxMode.out.done(window.FauxMode.out.sid(srv.me.id), srv.klass || "c1", a.p_id, a.p_stats); },
+    student_out_play: function () { if (!srv.klass && !srv.out) return { ok: false, reason: "class" }; return window.FauxMode.out.play(window.FauxMode.out.sid(srv.me.id), srv.klass || "c1"); },
     student_get_progress_v2: function () {
       var r = { progress: JSON.parse(JSON.stringify(srv.me.progress)), version: srv.version, mode: srv.mode, why: srv.mode === "home" ? "hours" : "ok" };
       srv.loaded = srv.mode;
@@ -108,6 +124,8 @@
     student_save_progress_v2: function (a) {
       if (srv.mode === "home") {
         if (a.p_version !== srv.version) throw { message: "SYNC_CONFLICT" };
+        srv.saves = (srv.saves || 0) + 1;
+        if (srv.out) { srv.loaded = "home"; return ++srv.version; }   /* hors classe : rien n'est gardé, même pas l'entraînement (déclencheur zoo__outside_keep_practice) */
         var pr = JSON.parse(JSON.stringify(a.p_progress));
         ["coins", "credits", "wheels", "vouchers", "arcadeUnlocked", "avatarStyle", "hi", "playLog", "evos"].forEach(function (k) { delete pr[k]; });
         srv.me.practice = pr; srv.loaded = "home"; return ++srv.version;
