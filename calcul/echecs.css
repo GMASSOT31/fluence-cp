@@ -30,3 +30,8 @@
 .chess-square.chess-correct > span { animation:chess-cub-hop .42s ease-out both; }
 .chess-square.chess-correct::after { content:"✓"; position:absolute; top:0; right:3px; color:#193924; font:bold .85rem/1.1 system-ui,sans-serif; }
 @media(prefers-reduced-motion:reduce){ .chess-square.chess-correct > span { animation:none; } }
+/* La pièce ne décide jamais de la taille de la case (glyphe emoji plus haut sur iPad/iPhone). */
+.chess-square > span { position:absolute; top:0; right:0; bottom:0; left:0; display:-webkit-box; display:-webkit-flex; display:flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center; line-height:1; }
+/* Pièce à prendre : anneau rouge cerné de blanc, derrière la pièce, lisible sur les deux couleurs de case,
+   même si le pion s'affiche en emoji noir (couleur non modifiable). Distinct de l'aide (carré bleu) et de la réussite (case dorée). */
+.chess-square.chess-capture > span::before { content:""; position:absolute; z-index:-1; top:7%; right:7%; bottom:7%; left:7%; border:3px solid #d1132f; border-radius:50%; background:rgba(255,255,255,.55); box-shadow:0 0 0 2px #fff, inset 0 0 0 2px #fff; pointer-events:none; }
