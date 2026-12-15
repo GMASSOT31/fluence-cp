@@ -57,7 +57,7 @@
       opts = level === "pion" ? [from + 7, from + 9].filter(function (s) { return Math.abs(s % 8 - from % 8) === 1 && !q.occupied[s]; }) : moves(level, from, q.occupied);
       if (!opts.length) { q.occupied = {}; opts = level === "pion" ? [from + (from % 8 === 0 ? 9 : 7)] : moves(level, from, {}); }
       q.goal = pick(opts); q.occupied[q.goal] = "cible"; q.hints = [q.goal];
-      q.text = "Déplace " + names[level] + " pour prendre la pièce rouge."; return q;
+      q.text = "Déplace " + names[level] + " pour prendre la pièce entourée en rouge."; return q;
     }
     opts = moves(level, from, q.occupied);
     if (!opts.length) { q.occupied = {}; opts = moves(level, from, {}); }
@@ -85,7 +85,7 @@
     } else if (op === "x") {
       q.occupied[to] = "cible";
       if (moves("pion", from, q.occupied).indexOf(to) < 0 || Math.abs(to % 8 - from % 8) !== 1) return null;
-      kind = "take"; q.text = "Prends le pion rouge qui est une case en diagonale devant toi.";
+      kind = "take"; q.text = "Prends le pion entouré en rouge, une case en diagonale devant toi.";
     } else {
       if (to !== from + 8) return null;
       kind = "go"; q.text = "Avance ton pion d’une case tout droit, jusqu’au drapeau.";
@@ -124,7 +124,7 @@
       q.text = "Rejoins le drapeau en deux sauts de cavalier.";
     } else {
       if (legal.indexOf(q.goal) < 0) return null;
-      q.hints = [q.goal]; q.text = mode === "x" ? "Déplace " + names[level] + " pour prendre la pièce rouge." : "Déplace " + names[level] + " jusqu’à la case au drapeau.";
+      q.hints = [q.goal]; q.text = mode === "x" ? "Déplace " + names[level] + " pour prendre la pièce entourée en rouge." : "Déplace " + names[level] + " jusqu’à la case au drapeau.";
     }
     return { value: label(q.from) + " " + mode + " " + label(q.goal) + (m[4] ? " ; " + label(block) : ""), question: q };
   }
@@ -193,10 +193,12 @@
     function paint() {
       buttons.forEach(function (b, s) {
         var isPiece = s === at || (q.pickPawn != null && (s === q.from || s === q.pickPawn && at === q.from));
-        b.firstChild.textContent = isPiece ? glyph[q.piece || q.sample] : q.occupied[s] ? "♟" : s === q.goal && q.from >= 0 && q.pickPawn == null ? "⚑" : "";
-        if (!opts.demo) b.setAttribute("aria-label", label(s) + (s === q.goal && q.from >= 0 && !q.occupied[s] && s !== at && q.pickPawn == null ? ", drapeau" : "") + (isPiece ? ", " + names[q.piece || q.sample] : q.occupied[s] === "ami" ? ", pièce amie" : q.occupied[s] === "cible" ? ", pièce à prendre" : ""));
+        b.firstChild.textContent = isPiece ? glyph[q.piece || q.sample] : q.occupied[s] ? "♟\uFE0E" : s === q.goal && q.from >= 0 && q.pickPawn == null ? "⚑" : "";
+        if (!opts.demo) b.setAttribute("aria-label", label(s) + (s === q.goal && q.from >= 0 && !q.occupied[s] && s !== at && q.pickPawn == null ? ", drapeau" : "") + (isPiece ? ", " + names[q.piece || q.sample] : q.occupied[s] === "ami" ? ", pièce amie" : q.occupied[s] === "cible" ? (s === q.goal ? ", pièce à prendre, entourée en rouge" : ", pion qui bloque") : ""));
         b.classList.toggle("chess-ally", s !== at && q.occupied[s] === "ami");
         b.classList.toggle("chess-target", s !== at && q.occupied[s] === "cible");
+        /* Anneau rouge seulement sur la pièce à prendre (pas sur un obstacle ni sur un pion qui bloque). */
+        b.classList.toggle("chess-capture", s !== at && q.occupied[s] === "cible" && s === q.goal);
         b.classList.toggle("chess-hint", (guided || help) && !doc && hints.indexOf(s) >= 0);
       });
     }
@@ -285,7 +287,7 @@
         ["Le pion avance tout droit d’une case si elle est libre.", 1800, null, "solve"],
         ["Un pion rouge bloque ce pion blanc. Alors je joue l’autre pion blanc.", 2400, 1, "guide"],
         ["Il peut avancer !", 900, null, "solve"],
-        ["Pour prendre un pion rouge, j’avance d’une case en diagonale.", 2300, 2, "guide"],
+        ["Pour prendre le pion entouré en rouge, j’avance d’une case en diagonale.", 2300, 2, "guide"],
         ["J’ai pris le pion rouge. À toi de jouer !", 1500, null, "solve"]]
     };
     var examples = {
@@ -294,7 +296,7 @@
       fou: ["B2 -> E5", "Regarde : le fou suit une diagonale, sur des cases de la même couleur."],
       dame: ["D2 -> G5", "Ici, la dame prend la diagonale pour rejoindre le drapeau."],
       roi: ["D4 -> E5", "Ici, le roi va sur la case voisine, en diagonale."],
-      pion: ["D2 x E3", "Pour prendre le pion rouge, notre pion avance d’une case en diagonale."],
+      pion: ["D2 x E3", "Pour prendre le pion entouré en rouge, notre pion avance d’une case en diagonale."],
       cavalier: ["B1 -> C3 ; B2", "Le cavalier fait deux cases vers le haut et une à droite. Il saute par-dessus le pion."]
     }, data = examples[level];
     return { question: custom(level, data[0]).question, frames: [[lessons[level], 2700], [data[1], 2300], ["Et voilà ! À toi de jouer.", 1400]] };
