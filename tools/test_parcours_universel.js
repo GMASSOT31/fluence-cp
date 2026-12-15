@@ -41,6 +41,17 @@ const J = v => JSON.parse(JSON.stringify(v));
   const pw = E.pathFor(whole, "s1", "c1", false, "cp");
   assert.deepEqual(J(pw), ["nombres", "soustraction"], "le parcours de la classe n’est pas changé");
   assert.ok(!/soustraction:s[012]\b/.test(keys(E.pathSteps(pw))) && /soustraction:s3/.test(keys(E.pathSteps(pw))), "palier modifié sur un parcours de classe : ce palier seulement");
+  /* un palier modifié ne change rien AVANT ce palier : même prochaine étape que la mission habituelle, sur 4 000 progressions tirées au sort */
+  {
+    const ps = E.paliers(), lastPal = ps[ps.length - 1], all = E.pathSteps(null).map(s => s.act + ":" + s.id), cut = all.length - lastPal.steps.length;
+    const far = E.pathFor({ byStep: { students: { a: { ["cp:" + lastPal.id]: ["nombres", "soustraction", "addition"] } } } }, "a", "c", false, "cp");
+    assert.equal(keys(E.pathSteps(far)).split(" ").slice(0, cut).join(), all.slice(0, cut).join(), "ordre de la mission gardé avant le palier modifié");
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, nextOf = r => r.next ? r.next.act + ":" + r.next.id : "-" + !!r.blocked;
+    for (let t = 0; t < 2000; t++) {
+      const k = Math.floor(rnd() * cut), lv = {}; all.slice(0, k).forEach(x => { if (rnd() < 0.93) lv[x] = { ok: rnd() < 0.3 ? 2 : 1 }; });
+      [undefined, E.DEFAULT_LEVELS].forEach(en => assert.equal(nextOf(E.mission(en, { levels: lv }, far)), nextOf(E.mission(en, { levels: lv }, null)), "même prochaine étape avant le palier modifié (tirage " + t + ")"));
+    }
+  }
   ok("règles partagées : palier de maths CP modifié pour un élève (CalcEngine)");
 
   /* ---------- Syntaxe ES2018 (Safari 12) des écrans élèves touchés ---------- */
