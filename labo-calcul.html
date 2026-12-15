@@ -338,12 +338,12 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
-<script src="calcul/engine.js?v=16"></script>
+<script src="calcul/engine.js?v=18"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=4"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
-<script src="calcul/gs-calcul.js?v=6"></script>
+<script src="calcul/gs-calcul.js?v=7"></script>
 <script src="lionceau.js?v=6"></script>
 <script src="intro-eleve.js?v=3"></script>
 <script>
@@ -416,11 +416,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var p = r[2] && r[2].progress; if (p && typeof p.avatar === "string" && p.avatar) S.avatar = p.avatar;
         if (p && p.avatarStyle && Array.isArray(p.avatarStyle.owned) && p.avatarStyle.owned.indexOf(p.avatarStyle.active) >= 0) renderAvatarStyle(p.avatarStyle.active);
         if (p) { S.coins = Math.max(0, Math.floor(Number(p.coins) || 0)); S.credits = Math.max(0, Math.floor(Number(p.credits) || 0)); }
-        S.assignment = r[4];
-        /* parcours GS du calcul (settings.tracks[élève].calcul = "gs", choisi par l'enseignant) : l'accueil et les séries sont ceux de calcul/gs-calcul.js */
-        S.teacher = r[3] || {}; S.sid = r[1] && r[1].student_id;
-        /* parcours choisi par l'enseignant (Pédagogie du Calcul › Parcours des élèves : settings.calcPaths, l'élève gagne sur sa classe) ; null = mission habituelle */
-        S.path = E.pathFor(S.teacher.calcPaths, S.sid, r[1] && r[1].class_id, !!(S.teacher.tracks && S.teacher.tracks[S.sid] && /^(gs|ce1)$/.test(S.teacher.tracks[S.sid].calcul)));
+        setRoute(r[0].progress, r[3], r[1] && r[1].student_id, r[1] && r[1].class_id, r[4]);
         /* « Activer la roue et les récompenses » décoché par l’enseignant (03/12/2026) : comme en Lecture, ni roue, ni pièces, ni jeux, ni boutique */
         /* Mode Maison (09/12/2026, décidé par le serveur) : entraînement seulement, ni pièce ni roue ni boutique ; les jeux restent ouverts (sans pièce) si l’enseignant les autorise */
         S.home = !!(r[0] && r[0].mode === "home"); S.modeSet = !!(r[0] && r[0].mode === "class");
@@ -439,14 +435,25 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         }
         var modeChanged = ""; try { modeChanged = sessionStorage.getItem("zoo_mode_change") || ""; sessionStorage.removeItem("zoo_mode_change"); } catch (e) {}
         $("home-badge").hidden = !S.home; if (S.home) homeWelcome(S.sid, S.out && modeChanged === "out");
-        if (GSC) { GSC.load(r[0].progress, S.teacher, S.sid); document.body.classList.toggle("gs-track", GSC.active() && !S.path); }
-        /* parcours CE1 du calcul (settings.tracks[élève].calcul = "ce1") : mêmes écrans, étapes CE1 (nombres jusqu'à 1 000) ; docs/parcours-ce1 */
-        var tr = S.teacher.tracks && S.sid && S.teacher.tracks[S.sid];
-        S.ce1 = !!(tr && tr.calcul === "ce1" && !(GSC && GSC.active())); document.body.classList.toggle("ce1-track", S.ce1 && !S.path);
+        document.body.classList.toggle("gs-track", !!GSC && GSC.active() && !S.path);
+        document.body.classList.toggle("ce1-track", S.ce1 && !S.path);
         start();
         if (window.ZooPortail) ZooPortail.show(S.teacher.sfx !== false);
       });
     }).catch(function () { gate("Un petit souci de connexion. Réessaie dans un instant.", { href: "labo-calcul.html", label: "Réessayer" }); });
+  }
+  /* Ce qui décide de « Ma mission » : réglages de l’enseignant, parcours, niveau (GS / CP / CE1), exercice donné.
+     La connexion de l’élève (boot) et la simulation pas à pas de l’enseignant (bootSim, aperçu sans compte) passent par ici. */
+  function setRoute(progress, teacher, sid, classId, assignment) {
+    S.assignment = assignment || null;
+    /* parcours GS du calcul (settings.tracks[élève].calcul = "gs", choisi par l'enseignant) : l'accueil et les séries sont ceux de calcul/gs-calcul.js */
+    S.teacher = teacher || {}; S.sid = sid;
+    var tr = S.teacher.tracks && sid && S.teacher.tracks[sid], g = tr && /^(gs|ce1)$/.test(tr.calcul) ? tr.calcul : "cp";
+    /* parcours choisi par l'enseignant (Pédagogie du Calcul › Parcours des élèves : settings.calcPaths, l'élève gagne sur sa classe) ; null = mission habituelle */
+    S.path = E.pathFor(S.teacher.calcPaths, sid, classId, g !== "cp", g);
+    if (GSC) GSC.load(progress, S.teacher, sid);
+    /* parcours CE1 du calcul (settings.tracks[élève].calcul = "ce1") : mêmes écrans, étapes CE1 (nombres jusqu'à 1 000) ; docs/parcours-ce1 */
+    S.ce1 = !!(tr && tr.calcul === "ce1" && !(GSC && GSC.active()));
   }
   function load(st) {
     var p = st.progress || {};
@@ -591,21 +598,31 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   });
 
   /* ===== Accueil : une seule prochaine action bien visible, consigne lue à voix haute ===== */
+  /* ce que l’accueil propose maintenant (une seule décision, lue aussi par la simulation de l’enseignant) :
+     t = out | gsc (accueil du parcours GS) | end (plus d’étape : terminé ou bloqué) | wheel | step */
+  function homeNow() {
+    if (S.out) return { t: "out" };
+    if (GSC && GSC.active() && !S.path) return { t: "gsc" };
+    var route = mission(), step = route.next, gsStep = !!step && step.act === "gs";
+    if (gsStep && !GSC.hasRitual() && !S.wheels) return { t: "gsc" };
+    if (!step && (S.noReward || !S.wheels)) return { t: "end", route: route };
+    return { t: !S.noReward && S.wheels > 0 && !(step && step.assigned) ? "wheel" : "step", route: route, step: step, gsStep: gsStep };
+  }
   function home(box) {
-    if (S.out) { outHome(box); return; }
-    if (GSC && GSC.active() && !S.path) { GSC.home(box); cub(box.querySelector(".card")); return; }
-    var route = mission(), step = route.next, card = el("div", "card home-hero"), gsStep = step && step.act === "gs";
-    if (gsStep && !GSC.hasRitual() && !S.wheels) { GSC.home(box); cub(box.querySelector(".card")); return; }
+    var now = homeNow();
+    if (now.t === "out") { outHome(box); return; }
+    if (now.t === "gsc") { GSC.home(box); cub(box.querySelector(".card")); return; }
+    var route = now.route, step = route.next, card = el("div", "card home-hero"), gsStep = step && step.act === "gs";
     var title = step || route.blocked ? "🎯 Ma mission" : "🎉 Parcours terminé !";
     card.appendChild(el("h2", "", title));
     if (step) setPath(gsStep ? "nombres" : step.act);
     if (step && step.assigned) card.appendChild(el("p", "muted", "Exercice donné par ton enseignant"));
-    if (!step && (S.noReward || !S.wheels)) {
+    if (now.t === "end") {
       card.appendChild(el("p", "muted", route.blocked ? "Montre cet écran à ton enseignant pour ouvrir les nombres qu’il te reste à travailler." : "Tu peux retrouver tes animaux et refaire tes activités."));
       var review = el("button", "primary big-btn", "Revoir mes activités"); review.type = "button";
       review.addEventListener("click", function () { goTo("progres"); }); card.appendChild(review);
     } else {
-      var wheel = !S.noReward && S.wheels > 0 && !(step && step.assigned);
+      var wheel = now.t === "wheel";
       var row = el("div", "home-step"), col = el("div", "home-col"), actions = el("div", "home-act-row");
       var label = wheel ? "🎡 Lance ta roue !" : gsStep ? "🔢 Je joue avec les nombres" : ACT[step.act].icon + " " + ACT[step.act].title;
       var lv = step && (gsStep ? { label: step.label } : E.levelInfo(step.act, step.id));
@@ -1625,10 +1642,90 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function lecture() { location.href = "zoo-connecte.html"; }
   $("me-lecture").addEventListener("click", lecture);
 
+  /* ===== Simulation pas à pas pour l’enseignant (fiche élève › une étape de maths › « Simuler » et aperçu de « Modifier ») =====
+     Page ouverte en aperçu (?apercu=1) dans un cadre invisible de l’espace enseignant : ni compte élève, ni client du serveur, aucun appel.
+     Elle reçoit une COPIE de la progression et des réglages, les charge comme une vraie connexion (load, setRoute), puis répond avec la vraie
+     décision de l’accueil (homeNow, mission, CalcEngine.gradeMission, accueil GS). Une série simulée applique la règle du serveur :
+     étape CP / CE1 réussie = une réussite de plus (lab_student_submit_round), série GS = ZooGSData.calcRecord (copie de lab__gs_round).
+     Tout reste dans la mémoire de ce cadre : ni progression, ni pièce, ni roue, ni score. */
+  function bootSim(pv) {
+    function copy(o) { return JSON.parse(JSON.stringify(o || {})); }
+    function loadSim(next) {
+      if (next) pv = next;
+      var p = copy(pv.progress), t = copy(pv.settings);
+      load({ progress: p, settings: copy(pv.lab), wheels: 0 });
+      S.out = false; S.home = false; S.noReward = t.reward === false; S.outx = { list: [] };
+      setRoute(p, t, String(pv.student.id), pv.student.class_id || null, pv.assignment ? copy(pv.assignment) : null);
+      return state();
+    }
+    /* palier de l’étape : rang du palier en CP ; en GS et CE1, clé du palier ("r2", "c100") lue dans le même découpage que la mission */
+    function bandOf(step) {
+      if (grade() === "cp") return step.act === "gs" ? null : E.palierOf(step.act, step.id);
+      var key = null;
+      E.gradeBands(grade(), S.settings.levels, S.path, xCfgRaw(), nativeSteps()).forEach(function (b) { b.steps.forEach(function (x) { if (key == null && x.act === step.act && x.id === step.id) key = b.key; }); });
+      return key;
+    }
+    function state() {
+      var now = homeNow(), g = grade(), out = { grade: g, kind: null, step: null, key: null, btn: null, sub: null, title: "🎯 Ma mission", fail: null, steps: [], assigned: false, blocked: false, capped: false };
+      if (now.t === "gsc") {
+        var n = GSC.now();
+        if (n.t === "end") { out.title = "🎉 Tu as tout réussi !"; out.free = true; return out; }
+        out.kind = n.t === "rituel" ? "rituel" : "gs"; out.btn = n.label; out.sub = n.sub || null; out.key = n.key ? "gs:" + n.key : null; out.step = out.key; out.band = n.key ? bandOf({ act: "gs", id: n.key }) : null;
+        out.fail = n.t === "rituel" ? "none" : n.aid ? "aid" : "gs"; out.aid = !!n.aid; out.stars = n.stars || null;
+        return out;
+      }
+      if (now.t === "end") { out.blocked = !!now.route.blocked; out.capped = out.blocked; out.title = out.blocked ? "🎯 Ma mission" : "🎉 Parcours terminé !"; return out; }
+      var st = now.step, gs = now.gsStep, lv = gs ? { label: st.label } : E.levelInfo(st.act, st.id);
+      out.kind = st.act; out.key = st.act + ":" + st.id; out.step = out.key; out.assigned = !!st.assigned;
+      out.btn = gs ? "🔢 Je joue avec les nombres" : ACT[st.act].icon + " " + ACT[st.act].title; out.sub = lv.label;
+      out.band = st.assigned ? null : bandOf(st);
+      if (gs) { var gi = GSC.now(st.id); out.fail = gi.aid ? "aid" : "gs"; out.aid = !!gi.aid; out.stars = gi.stars || null; }
+      else out.fail = "again";
+      return out;
+    }
+    function step(ok) {
+      var now = homeNow(); ok = !!ok;
+      if (now.t === "gsc") { GSC.simStep(null, ok); return state(); }
+      if (now.t !== "step") return state();
+      var st = now.step;
+      if (st.act === "gs") { GSC.simStep(st.id, ok); return state(); }
+      var key = st.act + ":" + st.id, cur = S.levels[key] || {};
+      S.levels[key] = { r: (cur.r || 0) + 1, q: cur.q || 0, c: cur.c || 0, ok: (cur.ok || 0) + (ok ? 1 : 0) };
+      if (ok && st.assigned && S.assignment) S.assignment.done = true;   /* première série réussie de l’étape donnée : exercice terminé (lab__complete_assignment) */
+      return state();
+    }
+    /* les activités d’un palier CP : étapes proposées par activité, réussies ou non (contenu des cartes de « Modifier ») */
+    function avail(palier) {
+      var out = { acts: {}, grade: grade() }, pals = E.paliers(), pi = -1;
+      if (grade() !== "cp") {
+        /* GS / CE1 : ce que chaque activité apporterait dans ce palier, lu dans le découpage réel (parcours avec toutes les activités) */
+        var full = E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs" || (S.path && S.path.indexOf("echecs") >= 0); });
+        full.chess = S.path && S.path.chess;
+        full.forEach(function (a) { out.acts[a] = []; });
+        E.gradeBands(grade(), S.settings.levels, full, xCfgRaw(), nativeSteps()).forEach(function (b) {
+          if (b.key !== palier) return;
+          b.steps.forEach(function (st) {
+            var gs = st.act === "gs", act = gs ? "nombres" : st.act;
+            out.acts[act].push({ id: st.id, label: gs ? st.label : E.levelInfo(st.act, st.id).label, ok: gs ? !!((GSC.progress() || {})[st.id] || {}).val : (S.levels[st.act + ":" + st.id] || {}).ok >= 1 });
+          });
+        });
+        return out;
+      }
+      pals.forEach(function (x, i) { if (x.id === palier) pi = i; });
+      E.PATH_ACTS.concat(E.PATH_EXTRA).forEach(function (act) {
+        var ids = (act === "echecs" ? (pi === 0 ? E.chessClean(S.path && S.path.chess, true) : []) : E.missionLevels(act, S.settings.levels && S.settings.levels[act], null, xCfgRaw())).filter(function (id) { return E.palierOf(act, id) === pi; });
+        out.acts[act] = ids.map(function (id) { return { id: id, label: E.levelInfo(act, id).label, ok: (S.levels[act + ":" + id] || {}).ok >= 1 }; });
+      });
+      return out;
+    }
+    window.ZooSim = { load: loadSim, state: state, step: step, avail: avail };
+    loadSim();
+  }
   if (previewMode) {
     window.addEventListener("message",function receive(event) {
       if (event.source!==window.parent || event.origin!==location.origin || !event.data || !event.data.zooExercisePreview) return;
       var preview=event.data.zooExercisePreview;
+      if (preview.type === "sim") { window.removeEventListener("message",receive); bootSim(preview); window.parent.postMessage({zooSimReady:true},location.origin); return; }
       window.parent.postMessage({zooExercisePreviewStarted:true},location.origin);
       var gsPrev = preview.act === "gs" && GSC && window.ZooGSData.CCOMP[preview.id];
       if (!gsPrev && !E.levelInfo(preview.act,preview.id)) { gate("Cette étape n’est pas disponible."); return; }

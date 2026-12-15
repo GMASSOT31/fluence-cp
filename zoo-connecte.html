@@ -1918,7 +1918,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="ductus.js?v=1"></script>
 <script src="gs-data.js?v=10"></script>
 <script src="gs-carte.js?v=1"></script>
-<script src="gs-lecture.js?v=14"></script>
+<script src="gs-lecture.js?v=15"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
@@ -10429,19 +10429,39 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       return state();
     }
     /* ce que « Ma mission » propose maintenant : mêmes données que l’accueil de l’élève */
+    function gsOn() { return !!window.ZooGS && ZooGS.track(sid, "lecture") === "gs"; }
+    /* élève en GS : la décision de l’accueil GS (gs-lecture.js, nowOf) ; step = étape (groupe de lettres) où il en est */
+    function gsState() {
+      ZooGS.applyPath(sid);
+      var g = ZooGS.simState(sid), end = g.t === "free";
+      return { gs: true, sound: null, step: g.group, kind: end ? null : g.t === "item" ? "gs" : g.t === "ins" || g.t === "suite" ? g.act : g.t, t: g.t, level: g.key || null, capped: false, medal: null, remed: null,
+        title: end ? "🎉 Toutes les lettres sont validées" : g.t === "suite" ? "⭐ À poursuivre" : "Ma mission", btn: g.btn || null, sub: g.sub || null, aid: !!g.aid, stars: g.stars || null, review: !!g.review,
+        fail: end ? null : g.t === "item" ? (g.aid ? "aid" : "gs") : g.t === "ins" || g.t === "suite" ? (g.act === "ductus" ? "quit" : "pass") : g.t === "diag" ? "diag" : "none", steps: [] };
+    }
+    function gsStep(ok) {
+      var t = ZooGS.simStep(sid, ok);
+      if (t) {   /* activité insérée : même fin de passage que le vrai moteur (le passage compte, le palier n’est gagné que si la série est réussie) */
+        if (t.act === "infer") { ZooInfer.next(inferMine(sid).res, ZooInfer.PER).forEach(function (story) { inferAnswer(sid, story, ok); }); inferPass(sid, t.key); }
+        else if (t.act === "ductus") { if (ok) ductusWin(sid, t.letters || [], t.key); }
+        else if (ZooExo.XACTS[t.act]) { var lv = xaTodo(sid, t.act); if (lv >= 0) xaPass(sid, t.act, t.key, ZooExo.XACTS[t.act].levels[lv].k, ok); }
+      }
+      return gsState();
+    }
     function state() {
+      if (gsOn()) return gsState();
       var ms = mission(sid), a = missionAct(sid, ms), k = ms.kind || null, rm = k === "remed" ? ms.remed : null;
       var fail = !k ? null : rm || k === "phono" || k === "listen" || k === "write" || k === "compr" ? "again" : k === "infer" || ZooExo.XACTS[k] ? "pass" : "quit";
       return {
-        sound: ms.sound ? { id: ms.sound.id, label: ms.sound.label } : null, kind: k, level: ms.level || null, capped: !!ms.capped, medal: ms.medal ? ms.medal.label : null,
+        sound: ms.sound ? { id: ms.sound.id, label: ms.sound.label } : null, step: ms.sound && !rm ? ms.sound.id : null, kind: k, level: ms.level || null, capped: !!ms.capped, medal: ms.medal ? ms.medal.label : null,
         remed: rm ? { type: rm.a.type, loop: !!rm.a.loop } : null, btn: a ? a.btn : null, sub: a && a.sub ? a.sub : null, fail: fail,
         steps: ms.steps.map(function (x) { return { k: x.k || null, st: x.st, label: x.label || MS_NAMES[x.k] || "" }; })
       };
     }
     /* une série terminée : réussie (ok) ou non. Renvoie la mission suivante. */
     function step(ok) {
-      var ms = mission(sid), k = ms.kind, id = ms.sound ? ms.sound.id : null;
       ok = !!ok;
+      if (gsOn()) return gsStep(ok);
+      var ms = mission(sid), k = ms.kind, id = ms.sound ? ms.sound.id : null;
       if (!k) return state();
       if (k === "remed") remedMark(sid, ms.remed.a.type, ms.remed.next, ok);
       else if (k === "phono") { if (ok) phonoWin(sid, id); }
