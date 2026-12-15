@@ -5,7 +5,7 @@
   if (!cfg || !root) return;
   var tools = [
     {id:"lire",ico:"📖",name:"Apprendre à lire",desc:"Les sons au CP, les groupes de lettres en GS."},
-    {id:"vocab",ico:"🗂️",name:"Apprendre le vocabulaire",desc:"Des imagiers à découvrir dans l’ordre choisi."},
+    {id:"vocab",ico:"🗂️",name:"Apprendre du vocabulaire",desc:"Les imagiers du corpus : les voir, les ordonner, les mettre au parcours.",direct:true},
     {id:"nombres",ico:"🔢",name:"Apprendre la numération",desc:"Des nombres de la GS au CE1.",math:true},
     {id:"addition",ico:"➕",name:"Apprendre à additionner",desc:"Des petits calculs aux techniques plus avancées.",math:true},
     {id:"soustraction",ico:"➖",name:"Apprendre à soustraire",desc:"Retirer, comparer et calculer.",math:true},
@@ -24,7 +24,7 @@
   function pickModule(t){active=t;grade="cp";stage="";cls="";math=null;mathRequested=false;used=null;go(2);
     if(t.id==="lire")cfg().ensureWorked().then(function(s){if(active===t){used=s;draw();}}).catch(function(){if(active===t){state("Impossible de vérifier quels sons ont déjà commencé.",true);}});
   }
-  function tile(t){var b=newEl("button","zm-card");b.type="button";b.dataset.module=t.id;b.append(newEl("span","zm-ico",t.ico),newEl("b","",t.name),newEl("small","",t.desc));b.onclick=function(){pickModule(t);};return b;}
+  function tile(t){var b=newEl("button","zm-card");b.type="button";b.dataset.module=t.id;b.append(newEl("span","zm-ico",t.ico),newEl("b","",t.name),newEl("small","",t.desc));b.onclick=function(){if(t.direct&&cfg().vocabulary)cfg().vocabulary();else pickModule(t);};return b;}
   function hero(label,title,body){var n=newEl("div","zm-hero");n.append(newEl("small","zm-kicker",label),newEl("h3","",title),newEl("p","zm-copy",body));return n;}
   function chips(items, current, onPick, aria){var rail=newEl("div","zm-rail");rail.setAttribute("role","group");rail.setAttribute("aria-label",aria||"Étapes de la progression");
     items.forEach(function(s,i){var b=button("",function(){onPick(s.id);});b.dataset.id=s.id;b.setAttribute("aria-selected",String(s.id===current));b.setAttribute("role","option");b.append(newEl("span","zm-num",""+(i+1)),document.createTextNode(s.title));rail.append(b);});rail.setAttribute("role","listbox");return rail;}
@@ -233,5 +233,6 @@
     }else root.append(newEl("p","zm-copy","Aucune étape disponible."));
     var note=newEl("p","zm-status"+(error?" err":""),notice);note.setAttribute("role","status");root.append(note);
   }
-  window.ZooModules={draw:draw};draw();
+  /* La tuile du vocabulaire ouvre le corpus ; l’ordre des imagiers reste ici (bouton « Ordonner les imagiers » du corpus). */
+  window.ZooModules={draw:draw,open:function(id){var t=tools.filter(function(x){return x.id===id;})[0];if(t)pickModule(t);}};draw();
 })();
