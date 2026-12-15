@@ -7,6 +7,7 @@
     {id:"lire",ico:"📖",name:"Apprendre à lire",desc:"Les sons au CP, les groupes de lettres en GS."},
     {id:"vocab",ico:"🗂️",name:"Apprendre du vocabulaire",desc:"Les imagiers du corpus : les voir, les ordonner, les mettre au parcours.",direct:true},
     {id:"infer",ico:"🧠",name:"Apprendre à faire des inférences",desc:"Des histoires à écouter, une question, la réponse à trouver.",direct:true},
+    {id:"ductus",ico:"✍️",name:"Apprendre à écrire les lettres",desc:"Le geste de chaque lettre attachée : modèle animé, puis tracé au doigt.",direct:true},
     {id:"nombres",ico:"🔢",name:"Apprendre la numération",desc:"Des nombres de la GS au CE1.",math:true},
     {id:"addition",ico:"➕",name:"Apprendre à additionner",desc:"Des petits calculs aux techniques plus avancées.",math:true},
     {id:"soustraction",ico:"➖",name:"Apprendre à soustraire",desc:"Retirer, comparer et calculer.",math:true},
@@ -105,7 +106,7 @@
     if(id==="lire"){
       var act=(c.paths.moduleBySound||{})[st.id]||ZooExo.PATH_ACTS;
       return act.concat(Object.keys(c.names).filter(function(a){return (ZooExo.PATH_ACTS.indexOf(a)>=0||ZooExo.PATH_EXTRA.indexOf(a)>=0)&&act.indexOf(a)<0;})).map(function(a){
-        var can=a==="phono"?ZooExo.phonoOffered(st.id,c.sounds.filter(function(s){return !s.retired;})):true;
+        var can=a==="phono"?ZooExo.phonoOffered(st.id,c.sounds.filter(function(s){return !s.retired;})):a==="ductus"?!!(window.ZooDuctus&&ZooDuctus.forSound(st.id,window.pedaDuctus).length):true;
         return {id:a,title:c.names[a],on:act.indexOf(a)>=0,available:can};
       });
     }

@@ -376,7 +376,8 @@
      « Je comprends » reste après « Je lis » quand les deux sont allumés (les mots doivent avoir été lus). */
   var PATH_ACTS = ["phono", "listen", "write", "read", "compr"];
   /* Activités à glisser en plus dans la boucle (08/12/2026) : « vocab » = le prochain imagier de la progression du vocabulaire, un par son */
-  var PATH_EXTRA = ["vocab", "decomp", "infer", "debut", "fin"];
+  /* « ductus » = « Je trace la lettre » (15/12/2026) : la ou les lettres du son, règle dans ductus.js (ZooDuctus.forSound) */
+  var PATH_EXTRA = ["vocab", "decomp", "infer", "debut", "fin", "ductus"];
   /* « Je résous », « Je compare », « Je place » sont des activités du Zoo de Calcul (10/12/2026, demandé par Gabriel) : elles ne s’ajoutent plus dans la boucle de la Lecture
      (un ancien parcours qui les contient les perd : pathClean) ; elles s’ajoutent dans Pédagogie du Calcul › Parcours des élèves (CalcEngine.PATH_EXTRA). */
   /* ===== « J’entends le début » / « J’entends la fin » (09/12/2026, entraînement au point d’étape de janvier : exercices 4, 9 et 1) =====

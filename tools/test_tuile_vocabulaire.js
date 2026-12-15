@@ -21,7 +21,7 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
    if(await p.locator("#pedaHomeBtn").isVisible())await p.locator("#pedaHomeBtn").click();
    const tiles=p.locator("#pedaModules .zm-grid").first().locator("[data-module]");
    await tiles.first().waitFor();
-   A.deepEqual(await tiles.evaluateAll(n=>n.map(x=>x.dataset.module)),["lire","vocab","infer"],"tuiles à côté d’« Apprendre à lire »");
+   A.deepEqual(await tiles.evaluateAll(n=>n.map(x=>x.dataset.module)),["lire","vocab","infer","ductus"],"tuiles à côté d’« Apprendre à lire »");
    A.match(await tiles.nth(1).innerText(),/Apprendre du vocabulaire/);
    A.match(await tiles.nth(2).innerText(),/Apprendre à faire des inférences/);
    await p.locator("#pedaModules [data-module="+id+"]").click();
