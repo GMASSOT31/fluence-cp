@@ -687,6 +687,25 @@
     if (!paths || (paths.students && paths.students[studentId]) || (paths.classes && paths.classes[classId])) return {};
     return pathBySoundClean(paths.moduleBySound);
   }
+  /* Parcours visuel d’une étape (15/12/2026) : boucle propre à UN élève pour UN son,
+     paths.bySound = { students: { idÉlève: { son: [activités] } } }. Elle gagne sur tout le reste pour ce son seulement ;
+     les autres sons, les autres élèves et la classe ne sont pas touchés. */
+  function pathStepsClean(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    Object.keys(raw).slice(0, 100).forEach(function (id) {
+      if (!/^[a-z0-9éèêëàçîôùûï_-]{1,20}$/i.test(id)) return;
+      var steps = pathClean(raw[id]);
+      if (steps) out[id] = steps;
+    });
+    return out;
+  }
+  function pathBySoundFor(paths, studentId, classId) {
+    var out = defaultPathBySound(paths, studentId, classId), all = paths && paths.bySound && paths.bySound.students;
+    var mine = pathStepsClean(all && typeof all === "object" && studentId ? all[studentId] : null);
+    Object.keys(mine).forEach(function (id) { out[id] = mine[id]; });
+    return out;
+  }
   /* Une activité rallumée ne fait pas revenir en arrière : plan.from[activité] = premier son où elle compte (« * » = aucun) */
   function pathNeeds(steps, plan, ids, id, act) {
     if (steps.indexOf(act) < 0) return false;
@@ -710,7 +729,7 @@
   window.ZooExo = {
     XACTS: XACTS, xaCfgClean: xaCfgClean, xaRule: xaRule, xaProgClean: xaProgClean, xaRecent: xaRecent, xaSeriesId: xaSeriesId, xaLevel: xaLevel, xaBuild: xaBuild,
     decompGuess: decompGuess, decompSyl: decompSyl, decompTraps: decompTraps, decompCut: decompCut, decompCutText: decompCutText, decompItem: decompItem, decompCfgClean: decompCfgClean, decompAuto: decompAuto, decompFor: decompFor, decompSay: decompSay,
-    PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, vocabOrderOf: vocabOrderOf, pathClean: pathClean, pathFor: pathFor, pathBySoundClean:pathBySoundClean, defaultPathBySound:defaultPathBySound, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
+    PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, vocabOrderOf: vocabOrderOf, pathClean: pathClean, pathFor: pathFor, pathBySoundClean:pathBySoundClean, defaultPathBySound:defaultPathBySound, pathStepsClean: pathStepsClean, pathBySoundFor: pathBySoundFor, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,
     workedSounds: workedSounds, LISTEN_ITEMS: LISTEN_ITEMS, LISTEN_SKIP: LISTEN_SKIP, SYL_VOWELS: SYL_VOWELS, SYL_E_WORDS: SYL_E_WORDS, LISTEN_SYL_CONS: LISTEN_SYL_CONS,
     LISTEN_SYL_VOW: LISTEN_SYL_VOW, SYL_NO_INVERSE: SYL_NO_INVERSE, SYL_SAY_FIX: SYL_SAY_FIX, LISTEN_WORDS: LISTEN_WORDS,
     wordsFor: wordsFor, sylConsAll: sylConsAll, sylConsByG: sylConsByG, sylOK: sylOK, sylVowSay: sylVowSay, sylSay: sylSay, exoAuto: exoAuto,

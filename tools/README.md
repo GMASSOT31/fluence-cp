@@ -54,3 +54,5 @@ Puis ouvrir dans le navigateur :
 - Mesure : `python3 -I tools/aide_ecoute_audio.py DOSSIER` (voix de synthèse edge-tts : adulte fluide, voix d'enfant mot à mot, arrêts, mots faux, répétitions, bruit de classe ; vérité dans `DOSSIER/cas.json`), puis `node tools/aide_ecoute_mesure.js DOSSIER` (Chromium + vrai modèle, page `tools/aide-ecoute-banc.html`) → tableau : dernier mot lu exact / à 1 ou 2 mots près, erreurs trouvées, fausses alertes. Le dossier de sons reste hors du dépôt.
 - Ce sont des voix de synthèse : sur de vraies lectures d'enfants, les résultats seront moins bons. Seul un essai en classe dira si l'aide fait gagner du temps.
 - `enseignants-test.html?…&lent=300` : chaque demande au faux serveur attend 300 ms (réseau d’école) ; `window.__calls` liste les demandes (heure, nom). Sert à mesurer la vitesse (voir docs/ma-classe/avancement.md).
+
+- `test_parcours_cp_visuel.js` : parcours CP visuel et simulateur pas à pas de la fiche élève (compare le simulateur au vrai « Ma mission » ; `window.__teacherSettingsFixture` du faux serveur élève). Voir `docs/parcours-cp-visuel/avancement.md`.
