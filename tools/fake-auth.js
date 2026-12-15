@@ -75,6 +75,15 @@
         series: [{ id: "a1", c: "cap", k: "prenom-2", q: 10, g: 9, th: 80, aid: false, ts: now - 3 * DAY, ok: true }, { id: "a2", c: "cap", k: "prenom-2", q: 10, g: 10, th: 80, aid: false, ts: now - 2 * DAY, ok: true },
           { id: "a3", c: "cap", k: "prenom-3", q: 10, g: 6, th: 80, aid: false, ts: now - DAY, ok: false }, { id: "a4", c: "cap", k: "prenom-3", q: 10, g: 5, th: 80, aid: false, ts: now - DAY + 600000, ok: false }], rw: ["a1", "a2"] };
     }
+    /* window.__carteFixture = { gs: [élèves en GS], progress: { idÉlève: { gs, xact, infer, ductus } } } : profils fictifs de la recette du parcours GS à la carte
+       (tools/test_gs_carte.js) ; les réglages enregistrés sont gardés d’un rechargement à l’autre (sessionStorage « fake-zoo-settings ») */
+    var cf = window.__carteFixture;
+    if (cf) {
+      st.zooSettings.settings.tracks = st.zooSettings.settings.tracks || {};
+      (cf.gs || []).forEach(function (id) { st.zooSettings.settings.tracks[id] = { lecture: "gs" }; });
+      Object.keys(cf.progress || {}).forEach(function (id) { Object.keys(cf.progress[id]).forEach(function (k) { st.progress[id].progress[k] = JSON.parse(JSON.stringify(cf.progress[id][k])); }); });
+      try { var kept = sessionStorage.getItem("fake-zoo-settings"); if (kept) st.zooSettings = JSON.parse(kept); } catch (e) {}
+    }
   })();
   function fixCode(v, isUpdate, old) {
     var c = v == null ? null : norm(v); if (c === "") c = null;
@@ -122,7 +131,7 @@
             }
           }
           else if (table === "teacher_zoo_settings") {   // réglages de l'enseignant : l'upsert est gardé dans window.__auth.zooSettings (relu au rechargement de la page dans le même test)
-            if (op === "upsert") { st.zooSettings = payload; out = { data: null, error: null }; }
+            if (op === "upsert") { st.zooSettings = payload; if (window.__carteFixture) { try { sessionStorage.setItem("fake-zoo-settings", JSON.stringify(payload)); } catch (e) {} } out = { data: null, error: null }; }
             else if (/[?&]reglagesko=1/.test(location.search)) out = { data: null, error: { message: "Failed to fetch" } };   /* ?reglagesko=1 : la lecture des réglages échoue (aucune sauvegarde ne doit écraser ceux du serveur) */
             else out = { data: single ? (st.zooSettings ? { settings: st.zooSettings.settings } : null) : (st.zooSettings ? [{ settings: st.zooSettings.settings }] : []), error: null };
           }

@@ -1802,6 +1802,218 @@
     li.append(b, msg);
     return li;
   }
+  /* ===== Fiche d’un élève de GS › « Son parcours » (parcours GS à la carte, 15/12/2026, demandé par Gabriel ; règles : gs-carte.js) =====
+     Frise des étapes (groupes de lettres) ; toucher une étape montre sa boucle : activités des lettres, flèches, retour au départ, sortie.
+     Un « + » sur une flèche insère « J’entends le début », « J’entends la fin », « J’infère » ou « Je trace la lettre » à cet endroit précis,
+     pour cet élève seulement (settings.paths.gs.inserts.students[id]) ; l’aperçu « Ce que cet élève verra ensuite » est calculé avec les règles du Zoo
+     avant l’enregistrement. Sous la boucle : la progression propre de chaque activité insérée (ses vrais paliers), puis « À poursuivre » une fois GS terminé. */
+  var GSX_REP = ["Cette étape seulement", "À chaque étape, au même endroit", "Une étape sur deux, au même endroit"];
+  function gsxList(sid) { var K = window.ZooGSCarte, P = window.pedaPaths; return K ? K.listFor(P && P.gs && P.gs.inserts, sid) : []; }
+  function gsxSave(sid, list) {
+    var G = window.pedaPaths && window.pedaPaths.gs; if (!G) return;
+    if (!G.inserts || !G.inserts.students) G.inserts = { students: {} };
+    if (list.length) G.inserts.students[sid] = list; else delete G.inserts.students[sid];
+    if (!Object.keys(G.inserts.students).length) delete G.inserts;
+    if (C.queueSave) C.queueSave("pedaSave");
+  }
+  function gsxEnv(r) {
+    var X = exo(), I = window.ZooInfer, U = window.ZooDuctus, p = r.p || {};
+    return { P: { xact: X.xaProgClean ? X.xaProgClean(p.xact) : {}, infer: I ? I.progressClean(p.infer) : {}, ductus: U ? U.progressClean(p.ductus) : {} },
+      cfg: { xact: window.pedaXact || null }, E: { exo: X, infer: I, ductus: U } };
+  }
+  function gsCarteView(r, g, route, own, again) {
+    var K = window.ZooGSCarte, D = window.ZooGSData, box = mk("div", "gsx");
+    if (!K || !route.items.length) return box;
+    var sid = r.s.id, uiK = "gsx:" + sid, ui = state.folded[uiK] || (state.folded[uiK] = {}), env = gsxEnv(r), list = gsxList(sid);
+    var R = K.route(route.items, route.st, list, env.P, env.cfg, env.E), groups = R.groups, cfg = route.cfg, name = r.s.nickname;
+    var series = Array.isArray(g.series) ? g.series : [], custom = !!route.chosen, diag = route.diagnostic || {};
+    var first = custom ? null : (!diag.done && (Object.keys(diag.answers || {}).length || (!series.length && !(g.rituel && g.rituel.lecture))) ? "D’abord : le défi des lettres (26 lettres, une fois)" : !(g.rituel && g.rituel.lecture) ? "D’abord : la comptine des lettres (ou « Plus tard »)" : null);
+    function aheadOf(l, RR) { return K.ahead(RR, 6, { D: D, gcfg: cfg, st: route.st, P: env.P, cfg: env.cfg, E: env.E, list: l, last: g.suite, first: first }); }
+    function gTitle(G, i) { return "Étape " + (i + 1) + " : " + (G.id === "prenom" ? "lettres du prénom " : "lettres ") + G.letters.join(" "); }
+    var gi = -1; groups.forEach(function (G, i) { if (G.id === ui.step) gi = i; });
+    if (gi < 0) groups.forEach(function (G, i) { if (G.id === R.gid) gi = i; });
+    if (gi < 0) gi = groups.length - 1;
+    var G = groups[gi], curG = R.gid, doneAll = R.cur < 0;
+    box.append(mk("h4", "gsx-h", "🧭 Son parcours"));
+    /* frise générale : toutes les étapes, l’étape actuelle en rouge */
+    box.append(pathRow(groups.map(function (x, i) { return { txt: x.letters.slice(0, 3).join(""), title: gTitle(x, i), st: x.done >= x.total ? "ok" : x.id === curG ? "cur" : "todo" }; }), gi, function (k) { ui.step = groups[k].id; ui.draft = null; ui.focus = "loop"; again(); }));
+    var where = G.done >= G.total ? "terminée" : G.id === curG ? "en cours" : "à venir";
+    box.append(mk("p", "pb-c1sel", gTitle(G, gi) + " · " + where + " · " + G.done + " " + plw(G.done, "palier validé", "paliers validés") + " sur " + G.total));
+    /* boucle de l’étape */
+    var laterDone = groups.slice(gi + 1).some(function (x) { return x.done > 0; }), loop = G.loop, ring = mk("div", "gsx-ring"), ol = mk("ol", "gsx-loop");
+    ol.setAttribute("aria-label", "Boucle de l’étape " + (gi + 1) + " : activités dans l’ordre");
+    function compDone(c) { var n = 0, t = 0; G.items.forEach(function (it) { if (it.comp === c) { t++; if (route.st[c] && route.st[c].val[it.step.key]) n++; } }); return [n, t]; }
+    function nodeName(n) { return n ? (n.t === "comp" ? D.COMP[n.comp].court : K.INFO[n.ins.act].name) : null; }
+    function passedAt(pos) {   /* un point d’insertion est dépassé si une activité des lettres placée après est déjà validée */
+      if (laterDone) return true;
+      for (var j = pos; j < loop.length; j++) if (loop[j].t === "comp" && compDone(loop[j].comp)[0] > 0) return true;
+      return false;
+    }
+    function arrow(pos) {
+      var li = mk("li", "gsx-arrow"), prev = loop[pos - 1] || null, next = loop[pos] || null, a = mk("span", "gsx-ar", "➜"); a.setAttribute("aria-hidden", "true"); li.append(a);
+      if (!own) return li;
+      var spot = "entre " + (prev ? "« " + nodeName(prev) + " »" : "le départ") + " et " + (next ? "« " + nodeName(next) + " »" : "la sortie"), b = mk("button", "gsx-add", "+"); b.type = "button";
+      var after = "";   /* ancre = l’activité des lettres qui précède (« » = départ de la boucle) */
+      for (var j = pos - 1; j >= 0; j--) {
+        if (loop[j].t === "comp") { after = loop[j].comp; break; }
+        if (!loop[j].ins.after) break;
+        if (G.comps.indexOf(loop[j].ins.after) >= 0) { after = loop[j].ins.after; break; }
+      }
+      var gone = passedAt(pos), full = list.length >= K.MAX, on = ui.draft && ui.draft.pos === pos;
+      b.setAttribute("data-pos", String(pos));
+      if (gone || full) { b.disabled = true; b.title = gone ? "Endroit déjà dépassé par " + name + " : rien ne serait joué ici" : "Pas plus de " + K.MAX + " activités insérées par élève"; }
+      else b.title = "Insérer une activité " + spot;
+      b.setAttribute("aria-label", b.title); b.setAttribute("aria-expanded", String(!!on));
+      if (on) { b.classList.add("on"); if (ui.focus === "add") b.setAttribute("data-gsx-focus", "1"); }
+      b.onclick = function () {
+        if (on) { ui.draft = null; ui.focus = "add"; again(); return; }
+        ui.draft = { pos: pos, at: G.id, after: after, before: next && next.t === "ins" && (next.ins.after || "") === after ? next.ins.id : null, spot: spot, act: null, mode: "etape", rep: 0 }; ui.focus = "ed"; again();
+      };
+      li.append(b);
+      return li;
+    }
+    var start = mk("li", "gsx-start", "▶ Départ"); ol.append(start, arrow(0));
+    loop.forEach(function (n, k) {
+      var li = mk("li", "gsx-node " + n.t);
+      if (n.t === "comp") {
+        var dc = compDone(n.comp), cur = R.cur >= 0 && R.seq[R.cur].t === "item" && R.seq[R.cur].gid === G.id && R.seq[R.cur].item.comp === n.comp;
+        li.classList.add(dc[0] >= dc[1] ? "ok" : cur ? "cur" : "todo");
+        li.append(mk("strong", null, "🔤 " + D.COMP[n.comp].court), mk("small", null, dc[0] >= dc[1] ? "validée ✓" : (cur ? "en cours · " : "") + dc[0] + " sur " + dc[1] + " " + plw(dc[1], "palier", "paliers")));
+      } else {
+        var I = K.INFO[n.ins.act], s = n.s, here = R.cur >= 0 && R.seq[R.cur].t === "ins" && R.seq[R.cur].gid === G.id && R.seq[R.cur].ins.id === n.ins.id, txt;
+        if (s.st === "done") txt = "faite ✓";
+        else if (n.passed) txt = "déjà dépassée : pas jouée à cette étape";
+        else if (s.st === "skip") txt = "sautée : " + s.why;
+        else if (n.ins.act === "ductus" && n.ins.mode !== "complet") txt = (s.letters.length > 1 ? "lettres " : "lettre ") + s.letters.join(", ") + (s.more ? "…" : "");
+        else txt = I.unit + " " + (s.pal.next + 1) + " sur " + s.pal.total;
+        li.classList.add(s.st === "done" ? "ok" : here ? "cur" : s.st === "skip" || n.passed ? "skip" : "todo");
+        li.setAttribute("data-ins", n.ins.id);
+        li.append(mk("strong", null, I.icon + " " + I.name + (n.ins.act === "ductus" ? (n.ins.mode === "complet" ? " (parcours complet)" : " (lettres de l’étape)") : "")), mk("small", null, (here ? "à faire maintenant · " : "") + txt));
+        li.append(mk("small", "gsx-rep", n.ins.rep ? GSX_REP[n.ins.rep].toLowerCase() + (n.ins.at !== G.id ? " (depuis une étape précédente)" : "") : "cette étape seulement"));
+        if (own) {
+          var rm = mk("button", "gsx-rm", "✕ Retirer"); rm.type = "button"; rm.setAttribute("aria-label", "Retirer « " + I.name + " » du parcours de " + name + (n.ins.rep ? " (toutes les étapes)" : ""));
+          rm.onclick = function () {
+            gsxSave(sid, list.filter(function (x) { return x.id !== n.ins.id; }));
+            ui.draft = null; ui.note = "« " + I.name + " » est retirée du parcours de " + name + ". Sa progression dans cette activité est gardée."; ui.focus = "note"; again();
+          };
+          li.append(rm);
+        }
+      }
+      ol.append(li, arrow(k + 1));
+    });
+    var nextG = groups[gi + 1], rules = G.comps.map(function (c) { return cfg[c].series + "|" + cfg[c].seuil; }), same = rules.every(function (x) { return x === rules[0]; }), c0 = cfg[G.comps[0]];
+    var exit = mk("li", "gsx-exit"); exit.append(mk("strong", null, nextG ? "Sortie ➜ étape " + (gi + 2) : "Sortie ➜ fin du parcours GS"), mk("small", null, nextG ? "lettres " + nextG.letters.join(" ") : "puis « À poursuivre »"));
+    ol.append(exit); ring.append(ol);
+    var back = mk("div", "gsx-back"); back.append(mk("span", null, "↩ Retour au départ : tant qu’une activité des lettres n’est pas validée, « Ma mission » reprend à la première activité non validée de la boucle."));
+    ring.append(back); box.append(ring);
+    box.append(mk("p", "gsx-cond", "Condition de sortie : toutes les activités des lettres de l’étape sont validées (" + (same ? c0.series + " " + plw(c0.series, "série réussie", "séries réussies d’affilée") + " à " + c0.seuil + " % par palier, sans aide" : "selon le réglage de chaque activité") + "). Une activité insérée se joue une fois à son passage, réussie ou non ; terminée ou indisponible, elle est sautée : elle ne bloque jamais le parcours GS."));
+    if (own) box.append(mk("small", "muted gsx-help", "Touchez un + sur une flèche pour insérer une activité à cet endroit. Un + grisé : endroit déjà dépassé par " + name + "."));
+    if (ui.note) { var note = mk("p", "msg gsx-note", ui.note); note.setAttribute("role", "status"); note.tabIndex = -1; if (ui.focus === "note") note.setAttribute("data-gsx-focus", "1"); box.append(note); ui.note = null; }
+    /* éditeur d’insertion : activité, portée, aperçu, puis enregistrement */
+    function aheadList(lines, newId) {
+      var wrapA = mk("div", "gsx-aheadbox"), olp = mk("ol", "gsx-ahead");
+      wrapA.append(olp);
+      lines.forEach(function (x) {
+        if (x.pre || x.end) { var pe = mk("p", x.pre ? "gsx-pre" : "gsx-end"); pe.append(mk("strong", null, x.icon + " " + x.title)); if (x.detail) pe.append(mk("span", null, " · " + x.detail)); if (x.pre) wrapA.insertBefore(pe, olp); else wrapA.append(pe); return; }
+        var li = mk("li", (x.skip ? "skip" : "") + (x.ins && x.ins === newId ? " new" : ""));
+        li.append(mk("strong", null, x.icon + " " + x.title + (x.ins && x.ins === newId ? " (nouveau)" : "")));
+        if (x.detail) li.append(mk("span", null, " · " + x.detail));
+        if (x.rule) li.append(mk("small", null, x.rule));
+        (x.branches || []).forEach(function (b) { li.append(mk("small", "gsx-br", "↳ " + b)); });
+        olp.append(li);
+      });
+      return wrapA;
+    }
+    var dr = own && ui.draft && ui.draft.at === G.id ? ui.draft : null;
+    if (dr) {
+      var ed = mk("section", "gsx-ed"); ed.setAttribute("role", "group"); ed.setAttribute("aria-label", "Insérer une activité " + dr.spot);
+      ed.append(mk("h5", null, "Insérer " + dr.spot + " (étape " + (gi + 1) + ")"));
+      var acts = mk("div", "gsx-acts"); acts.setAttribute("role", "group"); acts.setAttribute("aria-label", "Activité à insérer");
+      K.ACTS.forEach(function (a, k) {
+        var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E), b = mk("button", "gsx-act" + (dr.act === a ? " on" : "")); b.type = "button";
+        b.setAttribute("aria-pressed", String(dr.act === a)); b.setAttribute("data-act", a);
+        b.append(mk("strong", null, I.icon + " " + I.name), mk("small", null, !pal.ready ? "indisponible pour le moment" : pal.next < 0 ? "terminée : " + pal.done + " sur " + pal.total : I.unit + " " + (pal.next + 1) + " sur " + pal.total + " · " + pal.done + " " + plw(pal.done, "fait", "faits")));
+        if (!pal.ready || pal.next < 0) b.disabled = true;
+        if (ui.focus === "ed" && (dr.act ? dr.act === a : !acts.querySelector("[data-gsx-focus]") && !b.disabled)) b.setAttribute("data-gsx-focus", "1");
+        b.onclick = function () { dr.act = a; ui.focus = "ed"; again(); };
+        acts.append(b);
+      });
+      ed.append(acts);
+      function radios(legend, nameK, opts, cur, set) {
+        var fs = mk("fieldset", "gsx-fs"); fs.append(mk("legend", null, legend));
+        opts.forEach(function (o) {
+          var lab = mk("label", "gsx-radio"), inp = document.createElement("input"); inp.type = "radio"; inp.name = nameK + sid; inp.value = String(o[0]); inp.checked = cur === o[0];
+          inp.onchange = function () { set(o[0]); ui.focus = nameK + ":" + o[0]; again(); };
+          if (ui.focus === nameK + ":" + o[0]) inp.setAttribute("data-gsx-focus", "1");
+          lab.append(inp, mk("span", null, o[1])); if (o[2]) lab.append(mk("small", null, o[2]));
+          fs.append(lab);
+        });
+        return fs;
+      }
+      if (dr.act === "ductus") ed.append(radios("Quelles lettres tracer ?", "gsxm", [["etape", "Les lettres de l’étape", "au plus " + K.DU_PER + " lettres par série ; une étape dont les lettres sont déjà tracées est sautée"], ["complet", "Le parcours complet des lettres", "une lettre à chaque passage, dans l’ordre ; il continue après le parcours GS"]], dr.mode, function (v) { dr.mode = v; }));
+      if (dr.act) {
+        var all = dr.act === "ductus" && dr.mode === "etape" ? "Sur toutes les étapes avec une lettre, au même endroit" : GSX_REP[1];
+        ed.append(radios("Où l’insérer ?", "gsxr", [[0, GSX_REP[0]], [1, all, "à partir de cette étape"], [2, GSX_REP[2], "à partir de cette étape : un rythme plus léger"]], dr.rep, function (v) { dr.rep = v; }));
+        var neu = { id: "new", act: dr.act, at: dr.at, after: dr.after, rep: dr.rep }; if (dr.act === "ductus") neu.mode = dr.mode;
+        var l2 = list.slice(), bi = -1; l2.forEach(function (x, k) { if (x.id === dr.before) bi = k; }); if (bi >= 0) l2.splice(bi, 0, neu); else l2.push(neu);
+        var R2 = K.route(route.items, route.st, l2, env.P, env.cfg, env.E), lines = aheadOf(l2, R2), seen = lines.some(function (x) { return x.ins === "new"; });
+        var pv = mk("div", "gsx-pv"); pv.setAttribute("role", "region"); pv.setAttribute("aria-live", "polite"); pv.setAttribute("aria-label", "Aperçu avant enregistrement");
+        pv.append(mk("h5", null, "👀 Ce que cet élève verra ensuite"), aheadList(lines, "new"));
+        if (!seen) pv.append(mk("p", "gsx-far", "L’activité insérée n’est pas dans ses " + lines.length + " prochaines étapes de travail : elle arrivera à l’étape " + (gi + 1) + ", à l’endroit choisi."));
+        pv.append(mk("small", "muted", "Calculé avec ses résultats actuels et les règles du Zoo de l’élève. Une roue gagnée passe toujours avant. Les autres élèves ne changent pas."));
+        ed.append(pv);
+      }
+      var row = mk("div", "gsx-row"), ok = mk("button", "primary", "✅ Enregistrer pour " + name), no = mk("button", "secondary", "Annuler"); ok.type = no.type = "button";
+      ok.disabled = !dr.act;
+      ok.onclick = function () {
+        var fresh = gsxList(sid), item = { id: K.newId(fresh), act: dr.act, at: dr.at, after: dr.after, rep: dr.rep }, at = -1; if (dr.act === "ductus") item.mode = dr.mode;
+        fresh.forEach(function (x, k) { if (x.id === dr.before) at = k; }); if (at >= 0) fresh.splice(at, 0, item); else fresh.push(item);
+        gsxSave(sid, fresh);
+        ui.note = "« " + K.INFO[dr.act].name + " » est insérée dans le parcours de " + name + " (" + (dr.rep ? GSX_REP[dr.rep].toLowerCase() : "cette étape seulement") + "). Enregistré.";
+        ui.draft = null; ui.focus = "note"; again();
+      };
+      no.onclick = function () { ui.draft = null; ui.focus = "add"; ui.back = dr.pos; again(); };
+      row.append(ok, no); ed.append(row); box.append(ed);
+    }
+    /* ce que l’élève verra ensuite, sans rien changer (replié) */
+    if (!dr) {
+      var det = mk("details", "gsx-det"), sum = mk("summary", null, "👀 Ce que cet élève verra ensuite");
+      det.open = !!ui.aheadOpen; det.ontoggle = function () { ui.aheadOpen = det.open; };
+      det.append(sum, aheadList(aheadOf(list, R), null)); box.append(det);
+    }
+    /* progression propre de chaque activité insérée : ses vrais paliers, indépendants des étapes GS */
+    var shown = []; list.forEach(function (x) { if (shown.indexOf(x.act) < 0) shown.push(x.act); });
+    if (shown.length) {
+      var au = mk("div", "gsx-autos"); au.append(mk("h5", null, "Progressions propres (indépendantes des étapes GS)"));
+      shown.forEach(function (a) {
+        var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E), rowA = mk("div", "gsx-auto"); rowA.setAttribute("data-auto", a);
+        var head = mk("p", null); head.append(mk("strong", null, I.icon + " " + I.name), mk("span", "gsx-count", pal.ready ? pal.done + " sur " + pal.total + " " + I.units : "indisponible"));
+        rowA.append(head);
+        if (pal.ready) {
+          var dots = mk("div", "gsx-dots" + (pal.total > 12 ? " many" : "")); dots.setAttribute("role", "img");
+          dots.setAttribute("aria-label", I.name + " : " + pal.done + " sur " + pal.total + " " + I.units + (pal.next >= 0 ? ", prochain : " + I.unit + " " + (pal.next + 1) : ", terminé"));
+          pal.list.forEach(function (q, k) { var d = mk("i", q.done ? "ok" : k === pal.next ? "cur" : "", a === "ductus" ? q.k : String(k + 1)); d.title = q.name + (q.done ? " · fait" : k === pal.next ? " · prochain" : ""); dots.append(d); });
+          rowA.append(dots, mk("small", "muted", pal.next >= 0 ? "Prochain : " + I.unit + " " + (pal.next + 1) + (a === "infer" || a === "ductus" ? "" : " · " + pal.list[pal.next].name) : "Terminée : elle n’est plus proposée et ne retarde rien."));
+        }
+        au.append(rowA);
+      });
+      box.append(au);
+    }
+    /* GS terminé : ce qui reste à poursuivre, à tour de rôle, sans rouvrir le parcours GS */
+    if (doneAll && list.length) {
+      var S = K.suite(list, env.P, env.cfg, env.E, g.suite), su = mk("div", "gsx-suite");
+      su.append(mk("h5", null, "🎯 À poursuivre (parcours GS terminé)"));
+      if (!S.length) su.append(mk("p", null, "Tout est terminé : il ne reste rien à poursuivre."));
+      else {
+        var sl = mk("ol", null);
+        S.forEach(function (o, k) { var I = K.INFO[o.act]; sl.append(mk("li", null, I.icon + " " + I.name + " : " + I.unit + " " + (o.pal.next + 1) + " sur " + o.pal.total + (k === 0 ? " · proposé en premier" : ""))); });
+        su.append(sl, mk("small", "muted", "Proposées à tour de rôle sur son accueil. Les lettres restent en entraînement libre : le parcours GS n’est pas rouvert."));
+      }
+      box.append(su);
+    }
+    setTimeout(function () { try { var f = box.querySelector("[data-gsx-focus]") || (ui.focus === "add" && ui.back != null ? box.querySelector('.gsx-add[data-pos="' + ui.back + '"]') : null); if (f && ui.focus) f.focus(); ui.focus = null; ui.back = null; } catch (e) {} }, 0);
+    return box;
+  }
   function studentView(r, rows) {
     var w = mk("div", "pb-fiche pb-c1f"), own = C.currentUser && r.s.teacher_id === C.currentUser.id, st = STATUS[r.color] || STATUS.yellow, gs = trackOf(r.s.id) === "gs", nowT = Date.now();
     function again() { draw(); }
@@ -1847,6 +2059,7 @@
       var D = window.ZooGSData, g = (r.p && r.p.gs) || {}, route = gsReadingRoute(r, g), gl = route.items, gst = route.st, sm = D.pathSummary(gst, gl, g.series || []), gc = sm.item;
       fr = card("📖 Français", "parcours GS · " + sm.done + " étapes sur " + sm.total);
       fr.body.append(mk("p", "pb-c1sel", gc ? "En cours : " + D.COMP[gc.comp].court + " · " + gc.step.targets.join(" ") + (gst[gc.comp].aid ? " (avec aide)" : "") : "🎉 Toutes les lettres sont faites"));
+      if (window.ZooGSCarte) fr.body.append(gsCarteView(r, g, route, own, again));
     } else {
       var so = soundsOrder(), ids = so.map(function (x) { return x.id; }), curId = r.next ? r.next.id : r.cur ? r.cur.id : null, ci = ids.indexOf(curId), ei = Math.min(ids.length - 1, expected(r.total, nowT));
       fr = card("📖 Français", r.nValid + " " + plw(r.nValid, "son", "sons") + " sur " + r.total + " · " + st[1].toLowerCase());
