@@ -2451,10 +2451,7 @@
     /* ----- Exercices hors classe (hors-classe.js, migration 20261227) : à part des exercices donnés en classe ; rien si le serveur ne les a pas ----- */
     if (window.ZooHorsClasse && window.ZooHorsClasse.studentBox && C.client && !window.ZOO_DEMO) {
       var hcK = null; try { hcK = window.CalcTeacher && window.CalcTeacher.outKit ? window.CalcTeacher.outKit(r.s.id) : null; } catch (e) {}
-      side.append(window.ZooHorsClasse.studentBox(C.client, { student: { id: r.s.id, nickname: r.s.nickname }, calcul: hcK, lecture: {
-        types: ["phono", "listen", "write", "read", "compr", "decomp", "tiles"].map(function (t) { return { t: t, label: RT[t] }; }), kinds: RT_KIND,
-        sons: function (t, kind) { return soundsOrder().filter(function (x) { return remedCan(t, x.id, kind); }).map(function (x) { return { id: x.id, label: x.label || x.id }; }); },
-        pairs: TILE_PAIRS.filter(function (p) { return !retiredPair(p); }), label: function (spec) { return asgLabel(spec); } } }));
+      side.append(window.ZooHorsClasse.studentBox(C.client, { student: { id: r.s.id, nickname: r.s.nickname }, calcul: hcK, lecture: outKit(r) }));
     }
     /* ----- tout le reste, sur demande ----- */
     var dk = "det:" + r.s.id, det = mk("div", "pb-c1det"), dbtn = mk("button", "pb-c1fold", (state.folded[dk] ? "▲ Fermer le détail" : "📄 Fiche PDF · détail")); dbtn.type = "button"; dbtn.setAttribute("aria-expanded", String(!!state.folded[dk]));
@@ -2911,6 +2908,38 @@
     if (a.type === "debut" || a.type === "fin") { var li = xaLevels(a.type).findIndex(function (l) { return l.k === a.lvl; }); return RT[a.type] + (li >= 0 ? " · niveau " + (li + 1) : ""); }
     return RT[a.type] + (a.type === "read" && RT_KIND[a.kind] ? " (" + RT_KIND[a.kind] + ")" : "") + " · " + (a.sons || []).map(function (id) { return q2(soundName(id)); }).join(", ");
   }
+  /* Une activité du registre RT existe-t-elle ici ? (tracés chargés, imagiers au catalogue, histoires, niveaux) */
+  function rtOk(t) { return t === "ductus" ? !!(window.ZooDuctus && ZooDuctus.letters().length) : t === "vocabulaire" ? ZooVocabulary.catalog.length > 0 : t === "infer" ? inferThemes().length > 0 : t === "debut" || t === "fin" ? xaLevels(t).length > 0 : true; }
+  /* Catalogue des exercices HORS CLASSE du français (hors-classe.js, 15/12/2026) : le MÊME registre RT que « Insérer un exercice » (aucune liste à part),
+     plus les lettres du parcours GS (ZooGSData.COMPS.lecture), qui n’existent pas en exercice de classe. Une cible précise par exercice :
+     { acts: [{ id, title, opt: null | { label, list: [[valeur, nom]] }, targets(valeur) → { label, list: [{ value, label, spec }], none } }], label(spec) }.
+     spec = ce que le Zoo de l’élève sait ouvrir (assignClean de zoo-connecte.html) ; les exercices déjà attribués gardent leur forme. */
+  var RT_OUT = { gs: "🔤 Je joue avec les lettres (GS)" };
+  function outKit(r) {
+    var D = window.ZooGSData, gcfg = D ? D.config(window.pedaGsCfg) : null, name = r.s.nickname;
+    function gsSteps(comp) { try { return D.steps(comp, gcfg, name); } catch (e) { return []; } }
+    var T = {
+      vocabulaire: function () { return { label: "Imagier", list: ZooVocabulary.catalog.map(function (b) { return { value: b.id, label: b.title + " (" + b.words.length + " mots)", spec: { type: "vocabulaire", corpus: b.id } }; }) }; },
+      infer: function () { return { label: "Thème des histoires", list: inferThemes().map(function (t) { return { value: t.id, label: t.label, spec: { type: "infer", theme: t.id } }; }) }; },
+      ductus: function () { return { label: "Lettre à tracer", list: ZooDuctus.letters().map(function (ch) { return { value: ch, label: ch, spec: { type: "ductus", letters: [ch] } }; }) }; },
+      tiles: function () { return { label: "Écritures confondues", list: TILE_PAIRS.filter(function (p) { return !retiredPair(p); }).map(function (p, i) { return { value: String(i), label: p[0] + " / " + p[1], spec: { type: "tiles", pair: p.slice(0, 2) } }; }) }; }
+    };
+    T.debut = T.fin = function (o, t) { return { label: "Niveau", list: xaLevels(t).map(function (l, i) { return { value: l.k, label: "Niveau " + (i + 1) + " : " + l.name, spec: { type: t, lvl: l.k } }; }) }; };
+    var acts = Object.keys(RT).filter(rtOk).map(function (t) {
+      return { id: t, title: RT[t], opt: t === "read" ? { label: "Ce qu’il lit", list: Object.keys(RT_KIND).map(function (k) { return [k, RT_KIND[k]]; }) } : null,
+        targets: function (o) {
+          if (T[t]) return T[t](o, t);
+          var kind = t === "read" ? o : undefined;
+          return { label: "Son", none: "Aucun son n’a encore cet exercice.", list: soundsOrder().filter(function (x) { return remedCan(t, x.id, kind); }).map(function (x) { var a = { type: t, sons: [x.id] }; if (kind) a.kind = kind; return { value: x.id, label: x.label || x.id, spec: a }; }) };
+        } };
+    });
+    if (D && D.COMPS && D.steps) acts.push({ id: "gs", title: RT_OUT.gs, opt: { label: "Activité des lettres", list: D.COMPS.lecture.map(function (c) { return [c.id, c.nom]; }) },
+      targets: function (comp) { return { label: "Palier", none: "Cette activité n’a pas de palier avec vos réglages GS.", list: gsSteps(comp).map(function (s) { return { value: s.key, label: D.stepLabel(s, comp), spec: { type: "gs", comp: comp, step: s.key } }; }) }; } });
+    return { acts: acts, label: function (spec) {
+      if (spec && spec.type === "gs" && D && D.COMP[spec.comp]) { var st = gsSteps(spec.comp).filter(function (s) { return s.key === spec.step; })[0]; return "🔤 " + (st ? D.stepLabel(st, spec.comp) : D.COMP[spec.comp].nom); }
+      return spec && RT[spec.type] ? asgLabel(spec) : "📖 Exercice de français";
+    } };
+  }
   /* État d’un exercice donné : réussi (date), commencé (étapes faites), pas encore */
   function asgState(a, rm) {
     rm = rm && typeof rm === "object" ? rm : {};
@@ -2985,7 +3014,7 @@
     box.append(mk("p", "pb-as-step", "① Choisissez l’activité"));
     var present = {}; list.forEach(function (x) { if (!asgState(x, r.remed).ok) present[x.type] = 1; });
     var GROUPS = [["👂 Entendre et écrire", ["phono", "listen", "write", "debut", "fin"]], ["📖 Lire et comprendre", ["read", "compr", "vocabulaire", "infer"]], ["🔍 Travailler un point précis", ["decomp", "tiles", "ductus"]]];
-    var okType = function (t) { return t === "ductus" ? !!(window.ZooDuctus && ZooDuctus.letters().length) : t === "vocabulaire" ? ZooVocabulary.catalog.length : t === "infer" ? inferThemes().length : t === "debut" || t === "fin" ? xaLevels(t).length : true; };
+    var okType = rtOk;
     GROUPS.forEach(function (g) {
       var ts = g[1].filter(okType); if (!ts.length) return;
       var grp = mk("div", "pb-tgrp"); grp.append(mk("p", "pb-tgrp-t", g[0]));

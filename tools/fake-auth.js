@@ -24,8 +24,8 @@
   /* ?imagiers=1 : trois imagiers ; le 2e est déjà dans la file de la classe cpE (repères « Nouveau » / « Déjà attribué ») */
   if (/[?&]imagiers=1/.test(location.search)) {
     var W = ["chat", "lune", "vélo", "pomme", "robe", "moto"];
-    st.corpora = [1, 2, 3].map(function (n) { return { id: "20000000-0000-0000-0000-00000000000" + n, title: "Imagier " + n, words: W.slice() }; });
-    st.vocabQueue = new Set(["c1:20000000-0000-0000-0000-000000000002"]);
+    st.corpora = [1, 2, 3].map(function (n) { return { id: "00000000-0000-4000-8000-00000000000" + n, title: "Imagier " + n, words: W.slice() }; });
+    st.vocabQueue = new Set(["c1:00000000-0000-4000-8000-000000000002"]);
   }
   /* ?pedago=1 : une classe de 12 élèves avec des mesures (tableau de bord Pédagogie) */
   /* ?defauts48=1 : modèle figé de l'enseignante = les 48 phonèmes d'origine (comme en ligne), réglages propres sans « sounds » */

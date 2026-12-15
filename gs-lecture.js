@@ -350,6 +350,22 @@
     audioLoad();
     C.goTo("gs");
   }
+  /* Exercice HORS CLASSE (15/12/2026) : une série d’un palier précis d’une activité des lettres, choisie par l’enseignant.
+     Entraînement libre : aucune étape GS n’est validée, ni étoile ni roue ; la fin déclare seulement « fait » (ctx().outMark). */
+  function outStep(sid, comp, key) {
+    if (!D.COMP[comp]) return null;
+    var st = ctx().studentById(sid), list = D.steps(comp, cfg(), st ? st.name : "");
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
+    return null;
+  }
+  function outHas(sid, comp, key) { try { return !!outStep(sid, comp, key); } catch (e) { return false; } }
+  function out(sid, comp, key) {
+    var step = outStep(sid, comp, key);
+    if (!step) { ctx().goTo("home"); return; }
+    var s = D.buildSeries(step, cfg(), comp, false);
+    R = { sid: sid, comp: comp, K: D.COMP[comp], step: step, free: true, out: true, aid: false, qs: s.qs, n: 0, good: 0, answers: [], id: ctx().uid() };
+    audioLoad(); ctx().goTo("gs");
+  }
   /* Aperçu enseignant (Pédagogie › Visualiser) : une série de la 1re étape de l'activité, en entraînement libre (rien n'est validé ni enregistré) */
   function preview(sid, comp) {
     var items = pathOf(sid, true).filter(function (x) { return x.comp === comp; });
@@ -492,6 +508,17 @@
   function end() {
     var C = ctx(), sid = R.sid, G = mine(sid), comp = R.comp, list = pathOf(sid).filter(function (item) { return item.comp === comp; }).map(function (item) { return item.step; }), c = cfg(), now = Date.now(), body = C.$("gs-body");
     var wasFree = !!R.free;
+    if (R.out) {   /* hors classe : rien n’est rangé dans le parcours GS ; « fait » quel que soit le score */
+      var okO = R.good * 100 >= c[comp].seuil * R.qs.length, resO = C.outMark(sid, R.step.key), cardO = C.el("div", "card listen-card");
+      C.listenFocus(false); body.innerHTML = "";
+      cardO.appendChild(C.el("h2", "", okO ? "Bravo ! 👏" : "Merci d’avoir bien cherché !"));
+      cardO.appendChild(C.el("p", "instruction", (R.K.act === "ordre" ? "Tu as bien rangé " + R.good + " fois sur " : "Tu as trouvé " + R.good + " lettres sur ") + R.qs.length + "."));
+      var rowO = C.el("div", "row"), bO = C.el("button", "primary big-btn go-next", "Continuer ➜"); bO.type = "button";
+      bO.addEventListener("click", function () { C.goTo("home"); }); rowO.appendChild(bO); cardO.appendChild(rowO); body.appendChild(cardO);
+      if (resO) C.outShow(cardO, resO, sid);
+      say(okO ? "c:bravo" : "", okO ? "Bravo !" : "Merci d’avoir bien cherché !");
+      R = null; return;
+    }
     var res = R.free ? { ok: R.good * 100 >= c[comp].seuil * R.qs.length, validated: false } : D.record(G.lecture[comp], list, c, comp, R.good, R.qs.length, R.aid, now);
     G.series.push({ id: R.id, c: comp, k: R.step.key, q: R.qs.length, g: R.good, th: c[comp].seuil, aid: R.aid, ts: now, ok: res.ok, a: R.answers.join(" ") });
     G.series = G.series.slice(-60);
@@ -531,5 +558,5 @@
     R = null;
   }
   function stop() { clear(); sayAll.tok = null; audioStop(); R = null; if (X) { X.listenStopVoice(); X.listenFocus(false); } }
-  window.ZooGS = { applyPath: applyPath, clean: clean, track: track, home: home, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _audio: A };
+  window.ZooGS = { out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A };
 })();
