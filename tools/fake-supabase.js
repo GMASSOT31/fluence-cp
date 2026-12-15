@@ -24,6 +24,8 @@
     /* ?remed=multi : trois exercices insérés (J’entends le début niveau 1, J’infère « lieu », Je lis les syllabes des voyelles) ; ?remed=decomp : Je décompose le son m */
     if (m[1] === "multi") { o[srv.me.id] = [{ type: "debut", lvl: "long", ts: 1763400000001 }, { type: "infer", theme: "lieu", ts: 1763400000002 }, { type: "read", sons: ["voy"], kind: "s", ts: 1763400000003 }]; return o; }
     if (m[1] === "decomp") { o[srv.me.id] = { type: "decomp", sons: ["m"], ts: 1763400000000 }; return o; }
+    /* ?remed=ductus : « Tracer le d » donné par l’enseignant (Je trace la lettre), quel que soit le son en cours */
+    if (m[1] === "ductus") { o[srv.me.id] = { type: "ductus", letters: ["d"], ts: 1763400000000 }; return o; }
     o[srv.me.id] = m[1] === "tiles" ? { type: "tiles", pair: ["b", "d"], ts: 1763400000000 } : { type: m[1], sons: m[1] === "compr" ? ["p"] : ["voy", "m"], ts: 1763400000000 };
     return o;
   }
@@ -49,6 +51,14 @@
     }
     return c || e || o.gs ? o : undefined;
   }
+  /* ?auson=g : l’élève en est au son « g » en lecture (tous les sons d’avant sont médaillés) ; ?ductuslettres=ch:c.h : lettres à tracer choisies par l’enseignant pour un son */
+  (function () {
+    var m = /[?&]auson=(\w+)/.exec(location.search), ORD = ["voy", "voy2", "l", "f", "ch", "s", "m", "r", "n", "v", "j", "z", "p", "t", "c", "b", "d", "g", "ou", "au", "h"], n = 100;
+    if (!m || ORD.indexOf(m[1]) < 0) return;
+    var res = srv.me.progress.results = srv.me.progress.results || [];
+    ORD.slice(0, ORD.indexOf(m[1])).forEach(function (id) { ["s", "m", "t"].forEach(function (k) { res.push({ id: "au" + (n++), sid: srv.me.id, sound: id, k: k, mclm: 60, ts: n, src: "eval" }); }); });
+  })();
+  function ductusOpt() { var m = /[?&]ductuslettres=(\w+):([\wéè.]*)/.exec(decodeURIComponent(location.search)), o = { items: {} }; if (!m) return undefined; o.items[m[1]] = m[2] ? m[2].split(".") : []; return o; }
   function FAKE_CORPUS(i) { return "00000000-0000-4000-8000-00000000000" + i; }
   function recDecOpt() { var RECDEC = window.__recDecLive || (/[?&]recdec=(\w+)/.exec(location.search) || [])[1]; if (!RECDEC || RECDEC === "attente") return undefined; var o = {}; o.rvT = RECDEC === "non" ? { sid: srv.me.id, ok: false, ts: 1 } : RECDEC === "ok" ? { sid: srv.me.id, ok: true, ts: 1 } : { sid: srv.me.id, ok: true, c: Number(RECDEC), ts: 1 }; return o; }
   function gsOpt() { var o = {}; if (!/[?&]gs=1/.test(location.search)) return undefined; o[srv.me.id] = { lecture: "gs" }; return o; }
@@ -89,7 +99,7 @@
       srv.pin = a.p_new_pin; srv.pinFails = 0; return { ok: true };
     },
     student_get_cub_outfit: function () { return localStorage.getItem("fake-cub-outfit") || "auto"; },
-    student_get_teacher_settings: function () { return { paths: Object.assign({}, pathOpt() || {}, window.__moduleSoundFixture ? {moduleBySound:window.__moduleSoundFixture.moduleBySound} : {}), vocabOrder: ((/[?&]vocabordre=([\d,]+)/.exec(location.search) || [])[1] || "").split(",").filter(Boolean).map(function (n) { return FAKE_CORPUS(Number(n)); }), rewards: /recompenses=1/.test(location.search) ? [{ id: "r1", label: "Gomme tous", price: 5, icon: "🎁" }, { id: "r2", label: "Bonbon ma classe", price: 6, icon: "🍭", to: { t: "class", id: "c1" } }, { id: "r3", label: "Autre classe", price: 7, icon: "📚", to: { t: "class", id: "c2" } }, { id: "r4", label: "Pour moi", price: 8, icon: "⭐", to: { t: "student", id: srv.me.id } }, { id: "r5", label: "Pour un autre", price: 9, icon: "🧸", to: { t: "student", id: "zzz" } }] : undefined, listenCfg: /ecoute=1/.test(location.search) ? { questions: 5, maxErrors: 1, passes: 2, coins: 2, items: { voy: ["fu", "fo", "Ou!"], l: { syl: ["la", "lu"], words: ["lune"] } } } : undefined, dictee: /dictee=1/.test(location.search) ? { syl: 2, words: 1, items: { voy: { syl: ["a", "o", "Ou!"], words: ["moto"] } } } : undefined, pinChange: !/sanspin/.test(location.search), reward: true, maxPlays: /illimite/.test(location.search) ? 0 : 50, wheelPrice: /prix4/.test(location.search) ? 4 : 7, evalCode: !/sanscode/.test(location.search), assign: remedOpt(), tracks: gsOpt(), recDec: recDecOpt(), aideEcoute: AIDE || undefined, sounds: /[?&]sansvoy2=1/.test(location.search) ? [{ id: "voy", label: "voyelles" }, { id: "voy2", label: "é et è", only: ["s"], retired: true }, { id: "l", label: "l" }, { id: "f", label: "f" }, { id: "ch", label: "ch" }] : undefined }; },   /* ?sansvoy2=1 : l'enseignant a retiré « é et è » */
+    student_get_teacher_settings: function () { return { ductus: ductusOpt(), paths: Object.assign({}, pathOpt() || {}, window.__moduleSoundFixture ? {moduleBySound:window.__moduleSoundFixture.moduleBySound} : {}), vocabOrder: ((/[?&]vocabordre=([\d,]+)/.exec(location.search) || [])[1] || "").split(",").filter(Boolean).map(function (n) { return FAKE_CORPUS(Number(n)); }), rewards: /recompenses=1/.test(location.search) ? [{ id: "r1", label: "Gomme tous", price: 5, icon: "🎁" }, { id: "r2", label: "Bonbon ma classe", price: 6, icon: "🍭", to: { t: "class", id: "c1" } }, { id: "r3", label: "Autre classe", price: 7, icon: "📚", to: { t: "class", id: "c2" } }, { id: "r4", label: "Pour moi", price: 8, icon: "⭐", to: { t: "student", id: srv.me.id } }, { id: "r5", label: "Pour un autre", price: 9, icon: "🧸", to: { t: "student", id: "zzz" } }] : undefined, listenCfg: /ecoute=1/.test(location.search) ? { questions: 5, maxErrors: 1, passes: 2, coins: 2, items: { voy: ["fu", "fo", "Ou!"], l: { syl: ["la", "lu"], words: ["lune"] } } } : undefined, dictee: /dictee=1/.test(location.search) ? { syl: 2, words: 1, items: { voy: { syl: ["a", "o", "Ou!"], words: ["moto"] } } } : undefined, pinChange: !/sanspin/.test(location.search), reward: true, maxPlays: /illimite/.test(location.search) ? 0 : 50, wheelPrice: /prix4/.test(location.search) ? 4 : 7, evalCode: !/sanscode/.test(location.search), assign: remedOpt(), tracks: gsOpt(), recDec: recDecOpt(), aideEcoute: AIDE || undefined, sounds: /[?&]sansvoy2=1/.test(location.search) ? [{ id: "voy", label: "voyelles" }, { id: "voy2", label: "é et è", only: ["s"], retired: true }, { id: "l", label: "l" }, { id: "f", label: "f" }, { id: "ch", label: "ch" }] : undefined }; },   /* ?sansvoy2=1 : l'enseignant a retiré « é et è » */
     student_get_class_records: function () {
       var r = {}; Object.keys(MODES).forEach(function (g) { var b = best(g); if (b) { delete b.ts; r[g] = b; } });
       return { classSize: all().length, records: all().length < 2 ? {} : r };
