@@ -1,4 +1,4 @@
-/* Tuile « Apprendre du vocabulaire » de Pédagogie : faux serveur et profils fictifs uniquement.
+/* Tuiles « Apprendre du vocabulaire » et « Apprendre à faire des inférences » de Pédagogie : faux serveur et profils fictifs uniquement.
    Lancer python3 tools/build_test_pages.py avant, puis node tools/test_tuile_vocabulaire.js */
 const A=require("node:assert/strict"),{chromium}=require("playwright"),{spawn}=require("node:child_process"),{once}=require("node:events"),path=require("node:path");
 const port=8829,url="http://127.0.0.1:"+port+"/";
@@ -16,14 +16,16 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
   }
   const saved=p=>p.evaluate(()=>JSON.stringify(window.__auth.zooSettings||null));
   const noScroll=async(p,w)=>A(await p.evaluate(w=>document.documentElement.scrollWidth<=w+1,w),"pas de défilement horizontal à "+w+" px");
-  async function goTile(p){
+  async function goTile(p,id="vocab",panel="#readingDetached"){
    await p.locator('.teacher-nav [data-tab="reglages"]').click();
+   if(await p.locator("#pedaHomeBtn").isVisible())await p.locator("#pedaHomeBtn").click();
    const tiles=p.locator("#pedaModules .zm-grid").first().locator("[data-module]");
    await tiles.first().waitFor();
-   A.deepEqual(await tiles.evaluateAll(n=>n.map(x=>x.dataset.module)),["lire","vocab"],"la tuile est juste à côté d’« Apprendre à lire »");
+   A.deepEqual(await tiles.evaluateAll(n=>n.map(x=>x.dataset.module)),["lire","vocab","infer"],"tuiles à côté d’« Apprendre à lire »");
    A.match(await tiles.nth(1).innerText(),/Apprendre du vocabulaire/);
-   await tiles.nth(1).click();
-   await p.locator("#readingDetached").waitFor({state:"visible"});
+   A.match(await tiles.nth(2).innerText(),/Apprendre à faire des inférences/);
+   await p.locator("#pedaModules [data-module="+id+"]").click();
+   await p.locator(panel).waitFor({state:"visible"});
   }
   for(const w of [375,1280]){
    /* Enseignante : la tuile ouvre directement le corpus existant, sans rien enregistrer */
@@ -52,6 +54,21 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
    await p.locator("#vocabOrderBtn").click();
    await p.locator("#pedaModules").getByText("Ordonner les étapes").waitFor();
    A(await p.locator('#pedaModules [role="option"]').count()>=1,"les imagiers sont les étapes du module");
+   /* Inférences : l’éditeur existant de J’infère s’ouvre directement */
+   await p.locator("#pedaModules").getByRole("button",{name:"1 · Module"}).click();
+   await goTile(p,"infer","#inferPanel");
+   A.equal(await p.locator("#pedaWhere").innerText(),"🧠 Apprendre à faire des inférences");
+   A.equal(await p.locator("#pedaModules").isVisible(),false);
+   const total=await p.evaluate(()=>window.ZooInfer.ITEMS.length);
+   A.equal(await p.locator("#inferList .inf-item").count(),total,"toutes les histoires et phrases existantes");
+   A.equal(await p.locator("#inferShortcuts").isVisible(),true);
+   await p.locator("#inferList .inf-item").nth(3).click();
+   A.match(await p.locator("#inferMid h2").innerText(),new RegExp(" 4 sur "+total));
+   await noScroll(p,w);
+   if(w===375)await p.screenshot({path:path.join(__dirname,"test-site","tuile-infer-375.png")});
+   await p.getByRole("button",{name:"← Pédagogie"}).click();
+   await p.locator('#pedaModules [data-module=infer]').waitFor();
+   A.equal(await p.locator("#inferPanel").isVisible(),false);
    A.equal(await saved(p),before,"ouvrir et naviguer n’enregistre rien");
    A.deepEqual(p.errors,[]);await p.close();
   }
@@ -69,7 +86,12 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
   await q.locator("#pathPanel").waitFor({state:"visible"});
   A.match(await q.locator("#pathPanel").innerText(),/Imagier|J’apprends des mots/);
   await noScroll(q,375);
+  await goTile(q,"infer","#inferPanel");
+  await q.locator("#inferPathBtn").click();
+  await q.locator("#pathPanel").waitFor({state:"visible"});
+  A.equal(await q.locator(".pb-head select.pb-select").inputValue(),chosen,"même classe depuis J’infère");
+  A.match(await q.locator("#pathPanel").innerText(),/J’infère/);
   A.deepEqual(q.errors,[]);await q.close();
-  console.log("OK tuile vocabulaire : à côté d’« Apprendre à lire », corpus direct, retour, accès historique, ordre par le module, classe gardée, 375 et 1280 px, rien d’enregistré.");
+  console.log("OK tuiles vocabulaire et inférences : à côté d’« Apprendre à lire », corpus direct, retour, accès historique, ordre par le module, classe gardée, 375 et 1280 px, rien d’enregistré.");
  }finally{if(b)await b.close();srv.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
