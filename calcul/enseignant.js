@@ -1532,11 +1532,31 @@
     },
     /* exercice de calcul donné depuis la fiche de Ma classe : {cur, form()} ; null si ce n’est pas son élève */
     /* Exercices HORS CLASSE du calcul (fiche de Ma classe, hors-classe.js) : les activités et étapes proposées, et le nom d’un exercice */
+    /* Catalogue (15/12/2026) : toutes les activités du moteur, sans autre liste : CalcEngine.PATH_ACTS (étapes CP de la mission), les étapes CE1 de « Écouter »
+       (CalcEngine.CE1), CalcEngine.PATH_EXTRA (Je résous, Je compare, Je place, échecs) et les paliers du parcours GS (ZooGSData.calcPath, réglages GS).
+       Forme commune avec le français : { acts: [{ id, title, opt, targets() → { label, list: [{ value, label, spec }], none, note } }], label(spec) }.
+       Échecs : le serveur n’accepte une série d’échecs que si l’activité (et le défi) est dans le parcours de maths de l’élève
+       (lab_student_submit_round) ; on ne propose donc que ces défis-là, sinon on explique pourquoi. */
     outKit: function (sid) {
       var o = view.sum && view.sum[sid];
-      if (!o || o.row.gs || o.row.ce1) return null;
-      return { acts: Object.keys(ACT).map(function (act) { return { id: act, title: ACT[act].icon + " " + ACT[act].title, levels: E.missionLevels(act).map(function (id) { return { id: id, label: E.levelInfo(act, id).label }; }) }; }),
-        label: function (spec) { var li = ACT[spec.activity] && E.levelInfo(spec.activity, spec.level); return li ? ACT[spec.activity].icon + " " + li.label : "➕ Exercice de maths"; } };
+      if (!o) return null;
+      var D = window.ZooGSData, path = o.row.path, acts = [];
+      function lv(act, ids) { return ids.map(function (id) { var li = E.levelInfo(act, id); return li ? { value: id, label: li.label, spec: { activity: act, level: id } } : null; }).filter(Boolean); }
+      function add(id, title, list, none, note) { acts.push({ id: id, title: title, opt: null, targets: function () { return { label: "Étape", list: list, none: none, note: note }; } }); }
+      E.PATH_ACTS.forEach(function (act) { add(act, ALL[act].icon + " " + ALL[act].title, lv(act, E.missionLevels(act))); });
+      add("nombres-ce1", "👂 Écouter jusqu’à 1 000 (CE1)", lv("nombres", E.CE1.nombres.map(function (l) { return l.id; })));
+      E.PATH_EXTRA.forEach(function (act) {
+        if (act !== "echecs") { add(act, ALL[act].icon + " " + ALL[act].title, lv(act, E.xLevels(act, window.pedaXact))); return; }
+        var on = !!path && path.indexOf("echecs") >= 0;
+        add(act, ALL[act].icon + " " + ALL[act].title, on ? lv(act, E.missionLevels("echecs", null, path)) : [],
+          "Les échecs ne sont pas dans le parcours de maths de cet élève. Ajoutez-les d’abord dans Pédagogie › Maths › Parcours des élèves.",
+          "Seuls les défis d’échecs de son parcours de maths sont proposés.");
+      });
+      if (D && D.calcPath) add("gs", "🔢 Je joue avec les nombres (GS)", D.calcPath(gsCfg()).map(function (it) { return { value: it.step.key, label: D.calcStepLabel(it.step), spec: { activity: "gs", level: it.step.key } }; }));
+      return { acts: acts, label: function (spec) {
+        if (spec && spec.activity === "gs" && D) { var it = D.calcPath(gsCfg()).filter(function (x) { return x.step.key === spec.level; })[0]; return "🔢 " + (it ? D.calcStepLabel(it.step) : "Nombres (GS)"); }
+        var li = spec && ALL[spec.activity] && E.levelInfo(spec.activity, spec.level); return li ? ALL[spec.activity].icon + " " + li.label : "➕ Exercice de maths";
+      } };
     },
     assign: function (sid, done, close) {
       var o = view.sum && view.sum[sid], C = ctx(), st = (C.allStudents || []).find(function (x) { return x.id === sid; });

@@ -343,7 +343,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=4"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
-<script src="calcul/gs-calcul.js?v=6"></script>
+<script src="calcul/gs-calcul.js?v=7"></script>
 <script src="lionceau.js?v=6"></script>
 <script src="intro-eleve.js?v=3"></script>
 <script>
@@ -425,9 +425,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         /* Mode hors classe (docs/mode-hors-classe/) : un Mode Maison où seul l’exercice donné par l’enseignant est proposé ; le serveur refuse le reste */
         S.out = S.home && !!(r[5] && r[5].mode === "home" && r[5].out); document.body.classList.toggle("mode-out", S.out);
         /* exercices attribués HORS CLASSE, autocollants et parties hors classe (migration 20261227) ; l’exercice donné en classe attend le retour en classe */
+        if (GSC) GSC.load(r[0].progress, S.teacher, S.sid);   /* avant la liste hors classe : les paliers GS dépendent des réglages de l’enseignant */
         var ox = r[6] && typeof r[6] === "object" ? r[6] : {};
         S.outx = { rewards: ox.rewards !== false, credits: Math.max(0, Number(ox.credits) || 0), stickers: Array.isArray(ox.stickers) ? ox.stickers : [],
-          list: (Array.isArray(ox.list) ? ox.list : []).filter(function (x) { return x && x.subject === "calcul" && x.spec && ACT[x.spec.activity] && E.levelInfo(x.spec.activity, x.spec.level); }).map(function (x) { return { id: String(x.id), act: x.spec.activity, lv: x.spec.level, done: !!x.done }; }) };
+          list: (Array.isArray(ox.list) ? ox.list : []).filter(function (x) { return x && x.subject === "calcul" && x.spec && outKnown(x.spec.activity, x.spec.level); }).map(function (x) { return { id: String(x.id), act: x.spec.activity, lv: x.spec.level, done: !!x.done }; }) };
         if (S.out) {
           document.body.classList.remove("home-games"); $("home-badge").lastChild.nodeValue = " Hors classe";
           Array.prototype.forEach.call(document.querySelectorAll('[data-go="home"] > span:not(.pn-ico)'), function (sp) { sp.textContent = "Mes exercices"; });
@@ -483,7 +484,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function calcsCount() { return Object.keys(S.calcs).length; }
   function mission() {
     /* hors classe : le parcours est en pause, seul l’exercice donné (pas encore terminé) est proposé */
-    if (S.out) { var oa = S.outx.list.filter(function (x) { return !x.done; })[0]; return { next: oa ? { act: oa.act, id: oa.lv, assigned: true } : null, replay: [], blocked: false, out: true }; }
+    if (S.out) { var oa = S.outx.list.filter(function (x) { return !x.done; })[0]; return { next: oa ? { act: oa.act, id: oa.lv, assigned: true } : null, replay: S.outx.list.map(function (x) { return { act: x.act, id: x.lv }; }), blocked: false, out: true }; }
     var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress()), a = S.assignment;
     if (a && !a.done && E.levelInfo(a.activity, a.level)) {
       route.next = { act: a.activity, id: a.level, assigned: true };
@@ -546,7 +547,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function setPath(a) { document.body.setAttribute("data-path", a); }
   function goTo(v, wheelIntro) {
     if (previewExercise) { V.stop(); if (previewExercise.act !== "gs") { startRound(previewExercise.act,previewExercise.id); return; } if (v !== "gs") { GSC.start(previewExercise.id); return; } }
-    if (S.out && v !== "home" && v !== "horsjeu") v = "home";   /* hors classe : parcours, cartes, progression, roue, jeux et boutique en pause (liens directs compris) */
+    if (S.out && v !== "home" && v !== "horsjeu" && !(v === "gs" && GSC && GSC._run())) v = "home";   /* hors classe : parcours, cartes, progression, roue, jeux et boutique en pause (liens directs compris) */
     if (GSC && v !== "gs") GSC.stop();
     if (v === "cartes") setPath("nombres");
     V.stop(); R = null; view = v; document.body.classList.remove("listen-focus", "zoo-playing", "zoo-view");
@@ -640,6 +641,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     box.appendChild(card);
     cub(card);
   }
+  /* Exercices hors classe (catalogue complet, 15/12/2026) : toute activité du moteur (ACT : étapes CP et CE1, Je résous, Je compare, Je place, échecs)
+     et les paliers du parcours GS (activité « gs » du serveur, jouée par calcul/gs-calcul.js). Un exercice inconnu de cette tablette n’est pas montré. */
+  function outKnown(act, lv) { return act === "gs" ? !!(GSC && GSC.stepLabel(lv)) : !!(ACT[act] && E.levelInfo(act, lv)); }
+  function outTitle(act) { return act === "gs" ? "🔢 Je joue avec les nombres" : ACT[act].icon + " " + ACT[act].title; }
+  function outSub(act, lv) { return act === "gs" ? GSC.stepLabel(lv) : E.levelInfo(act, lv).label; }
+  function outSay(act) { return act === "gs" ? "Tu vas jouer avec les nombres." : ACT[act].say; }
+  function outStart(act, lv) { if (act === "gs") { setPath("nombres"); GSC.start(null, lv); } else startRound(act, lv); }
   /* Accueil hors classe : l’exercice donné par l’enseignant, ou un message s’il n’y en a pas */
   function outHome(box) {
     var step = mission().next, card = el("div", "card home-hero"), X = S.outx, none = X.list.length ? "Bravo ! Tu as fait tes exercices. Ta mission t’attend en classe." : "Pas d’exercice pour le moment. Ta mission t’attend en classe.";
@@ -647,12 +655,12 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var row = el("div", "home-step"), col = el("div", "home-col"), actions = el("div", "home-act-row"), audio = el("button", "secondary home-say", "🔊");
     audio.type = "button"; audio.setAttribute("aria-label", "Écouter la consigne");
     if (step) {
-      setPath(step.act);
-      var lv = E.levelInfo(step.act, step.id), button = el("button", "primary big-btn home-next go-next go-" + step.act, ACT[step.act].icon + " " + ACT[step.act].title);
+      setPath(step.act === "gs" ? "nombres" : step.act);
+      var sub = outSub(step.act, step.id), button = el("button", "primary big-btn home-next go-next go-" + (step.act === "gs" ? "nombres" : step.act), outTitle(step.act));
       card.appendChild(el("p", "muted", "Exercice donné par ton enseignant")); button.type = "button";
-      button.appendChild(el("small", "home-sub", lv.label));
-      button.addEventListener("click", function () { startRound(step.act, step.id); });
-      audio.addEventListener("click", function () { say("Ton maître ou ta maîtresse t’a donné un exercice. " + ACT[step.act].say + " " + lv.label); });
+      button.appendChild(el("small", "home-sub", sub));
+      button.addEventListener("click", function () { outStart(step.act, step.id); });
+      audio.addEventListener("click", function () { say("Ton maître ou ta maîtresse t’a donné un exercice. " + outSay(step.act) + " " + sub); });
       actions.appendChild(button);
     } else {
       var msg = el("p", "home-done", none); msg.id = "out-none"; actions.appendChild(msg);
@@ -666,9 +674,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (done.length) {
       more.appendChild(el("h3", "", "✅ Déjà faits"));
       done.forEach(function (x) {
-        var r = el("div", "out-done-row"), b = el("button", "secondary", "🔁 Refaire"), label = ACT[x.act].icon + " " + E.levelInfo(x.act, x.lv).label; b.type = "button";
+        var r = el("div", "out-done-row"), b = el("button", "secondary", "🔁 Refaire"), label = outTitle(x.act).split(" ")[0] + " " + outSub(x.act, x.lv); b.type = "button";
         b.setAttribute("aria-label", "Refaire " + label);
-        b.addEventListener("click", function () { startRound(x.act, x.lv); });
+        b.addEventListener("click", function () { outStart(x.act, x.lv); });
         r.appendChild(el("span", "", label)); r.appendChild(b); more.appendChild(r);
       });
     }
@@ -684,7 +692,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* Série d’un exercice hors classe terminée : « Fait hors classe » pour l’enseignant, quel que soit le score. Le serveur décide seul
      de l’autocollant et de la partie (case de l’enseignant, premier achèvement) ; l’élève joue maintenant ou garde sa partie. */
   function outDone(act, lv, ok, good, total, card) {
-    var it = S.outx.list.filter(function (x) { return x.act === act && x.lv === lv; })[0];
+    var same = S.outx.list.filter(function (x) { return x.act === act && x.lv === lv; }), it = same.filter(function (x) { return !x.done; })[0] || same[0];   /* même étape attribuée deux fois : d’abord celle qui reste à faire */
     if (!it) return;
     it.done = true;
     rpc("student_out_done", { p_token: token, p_id: it.id, p_stats: { ok: !!ok, good: good, total: total } }).then(function (d) {
@@ -1628,7 +1636,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   var gsCtx = { el: el, clear: clear, V: V, rpc: rpc, uuid: uuid, preview: false, goTo: goTo, setPath: setPath, renderPanels: renderPanels,
     view: function () { return $("view"); }, token: function () { return token; }, sid: function () { return S.sid; }, teacher: function () { return S.teacher; },
-    settings: function () { return S.settings; }, sfx: function () { return true; }, wheels: function () { return S.noReward ? 0 : S.wheels; }, setWheels: function (n) { S.wheels = Math.max(0, Math.floor(Number(n) || 0)); } };
+    settings: function () { return S.settings; }, sfx: function () { return true; }, out: function () { return !!S.out; }, outDone: function (key, ok, good, total, card) { outDone("gs", key, ok, good, total, card); }, wheels: function () { return S.noReward ? 0 : S.wheels; }, setWheels: function (n) { S.wheels = Math.max(0, Math.floor(Number(n) || 0)); } };
   if (GSC) GSC.init(gsCtx);
   $("btn-pin-left").addEventListener("click", openPinDialog); $("me-pin").addEventListener("click", openPinDialog);
   function lecture() { location.href = "zoo-connecte.html"; }

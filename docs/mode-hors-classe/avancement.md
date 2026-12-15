@@ -89,10 +89,55 @@ Remplace la règle du lot 1 « les exercices donnés restent jouables hors class
 ### Limites du lot 2
 - « Fait » est déclaré par la tablette (en Lecture, le serveur ne peut pas vérifier que l’exercice a vraiment été joué). Le Calcul, lui, n’accepte que les séries de l’exercice attribué.
 - Un exercice commencé hors classe et fini pendant la classe n’est pas noté (refus `EN_CLASSE`).
-- Lecture hors classe : pas d’imagier, J’infère, J’entends le début / la fin dans l’attribution. Maths hors classe : élèves de CP en calcul seulement (ni GS ni CE1).
+- (Levé par le lot 3 ci-dessous) Lecture hors classe : pas d’imagier, J’infère, J’entends le début / la fin dans l’attribution. Maths hors classe : élèves de CP en calcul seulement (ni GS ni CE1).
 - Les autocollants sont des émojis (20 dessins, `OUT_STICKERS`), sans album illustré.
 - Non vérifié sur une vraie tablette ni un ancien iPad.
 
 ## Synchronisation avec `main` (15/12/2026)
 `main` (jusqu’à #546, tentatives avant réussite) a été fusionné dans la branche du brouillon, sans réécrire l’historique. Un seul conflit : la ligne des accès de test de `tools/build_test_pages.py` (les accès des deux lots sont gardés : `listenClean` et `getOut`, `getOutx`, `outGames`). Les deux lots avaient donné la version 74 à `calcul/enseignant.js` : nouvelles versions après fusion = pedagogie.js v96, calcul/enseignant.js v75, labo-switch.js v61 (espace enseignant) et v29 (Zoo élève) ; hors-classe.js reste v2. #546 n’apporte aucune migration : l’ordre reste `20261225`, `20261226`, `20261227`.
 
+## Lot 3 (15/12/2026) : catalogue hors classe complet (sans migration)
+Demande de Gabriel : toute activité réellement proposée par le Zoo doit pouvoir être donnée hors classe, avec sa cible précise.
+
+### Principe : aucun catalogue à part
+Le formulaire de `hors-classe.js` (v3) ne connaît plus aucune activité : il affiche ce que lui donnent deux « kits » construits à partir des listes officielles du code.
+- **Français** : `outKit(r)` de pedagogie.js (v101) lit `RT`, le registre de « 🎯 Insérer un exercice » (`rtOk` = même règle d’affichage), et y ajoute les lettres de GS (`ZooGSData.COMPS.lecture`). Une activité ajoutée à `RT` apparaît donc aussi hors classe.
+- **Maths** : `outKit(sid)` de calcul/enseignant.js (v77) lit `CalcEngine.PATH_ACTS`, `PATH_EXTRA`, `missionLevels`, `xLevels`, `CE1.nombres` et `ZooGSData.calcPath`.
+- Format commun d’un kit : `{ acts: [{ id, title, opt, targets(opt) → { label, list:[{value,label,spec}], none } }], label(spec) }`.
+
+### Familles couvertes (vérifiées par le test)
+| Matière | Activité | Cible précise | `spec` enregistré |
+|---|---|---|---|
+| Français | J’entends, J’écoute, J’écris, Je comprends, Je décompose | le son | `{type, sons:[son]}` |
+| Français | Je lis | syllabes / mots / texte, puis le son | `{type:"read", kind, sons}` |
+| Français | J’apprends des mots | l’imagier | `{type:"vocabulaire", corpus}` |
+| Français | J’infère | le thème | `{type:"infer", theme}` |
+| Français | J’entends le début / la fin | le niveau | `{type:"debut"|"fin", lvl}` |
+| Français | Je trace la lettre (Ductus) | la lettre | `{type:"ductus", letters:[lettre]}` |
+| Français | Tuiles des sons | la paire d’écritures | `{type:"tiles", pair}` |
+| Français | Je joue avec les lettres (GS) | l’activité des lettres puis le palier | `{type:"gs", comp, step}` |
+| Maths | Écouter, Addition, Soustraction | l’étape | `{activity, level}` |
+| Maths | Écouter jusqu’à 1 000 (CE1) | l’étape | `{activity:"nombres", level:"c…"}` |
+| Maths | Je résous (problèmes), Je compare, Je place | le niveau | `{activity, level}` |
+| Maths | J’apprends les échecs | le défi (voir limite) | `{activity:"echecs", level}` |
+| Maths | Je joue avec les nombres (GS) | le palier | `{activity:"gs", level}` |
+Maths : tout élève connu du Zoo de Calcul (GS, CP, CE1), plus seulement les CP.
+
+### Élève
+- Lecture (zoo-connecte.html) : `assignClean` / `remedKeys` / `remedGo` acceptent `gs` (hors classe seulement : `assignList` l’écarte des exercices de classe) ; `ZooGS.out(sid, comp, palier)` de gs-lecture.js (v14) joue une série libre du palier : fin = `outMark`, ni étoile, ni roue, ni progression GS. Imagier, lecture et Tuiles ont leur écran de fin « 🏠 Exercice fait ! ». `outLoad` garde tous les exercices (avant : 3 au plus étaient montrés).
+- Calcul (labo-calcul.html) : `outKnown` / `outTitle` / `outStart` ouvrent la bonne série (étape, CE1, Je résous…, échecs, palier GS par `GSC` et calcul/gs-calcul.js v6, `stepLabel`).
+- Dans tous les cas : c’est la vraie fin de l’activité qui appelle le serveur ; « fait » une seule fois, autocollant et partie décidés par le serveur si la case est cochée ; aucune pièce, roue, étoile, médaille ni progression de classe.
+
+### Serveur : rien à changer
+`teacher_out_assign` (20261227) valide déjà la forme sans liste d’activités (Lecture : `type` en lettres ; Calcul : `activity` + `level`), la limite de 10 et les droits ; `lab__outside_guard` compare `activity` et `level`. Les devoirs déjà enregistrés gardent leur forme et restent lus.
+
+### Tests du lot 3 (profils fictifs, faux serveurs, rien de réel)
+- `node tools/test_hors_classe_catalogue.js` : 64 contrôles. A = catalogue affiché comparé aux listes du code, 8 attributions de français et 6 de maths, six écritures mal formées refusées, téléphone 375 × 667 ; B = Amine joue jusqu’à la vraie fin imagier, J’infère, début, fin, Ductus, lettres GS, Je décompose, Je lis ; C = lea joue Je résous, Je compare, Je place, CE1, GS, échecs ; D = statuts côté enseignant ; E = ancien iPad simulé (sans `PointerEvent`) et lecture ES2018 des scripts.
+- Les suites des lots 1 et 2 passent toujours (95 et 85). `tools/fake-mode.js` imite la validation du serveur.
+
+### Limites du lot 3
+- **Échecs** : le serveur (`lab_student_submit_round`, 20261224) refuse une série d’échecs si le défi n’est pas dans le parcours de maths de l’élève. Le catalogue ne propose donc que les défis de son parcours ; sinon il l’explique. Donner les échecs hors classe à un élève qui ne les a pas dans son parcours demanderait une migration (non écrite, à décider avec Gabriel).
+- GS : « Le défi des lettres » (diagnostic) et les comptines ne sont pas attribuables (ce ne sont pas des séries rejouables).
+- Imagier hors classe : les blocs faits ne sont gardés que pendant la séance ; l’exercice est « fait » quand tous les blocs sont passés.
+- Un admin qui ouvre la classe d’un collègue voit les cibles calculées avec ses propres réglages (ordre des sons, parcours).
+- Non vérifié sur une vraie tablette ni un vrai iPad ancien.

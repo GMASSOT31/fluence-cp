@@ -357,6 +357,19 @@
     }
     var ok = res.reload ? run.good * 100 >= c.seuil * run.qs.length : !!res.success, st = D.calcItem(M.st, key);
     X.clear(box); R = null;
+    if (X.out && X.out()) {   /* exercice HORS CLASSE (15/12/2026) : « fait » quel que soit le score ; ni étoile ni roue ; le serveur décide du gain hors classe */
+      var oc = el("div", "card calc-card gc-card");
+      oc.appendChild(el("h2", "", ok ? "Bravo ! 👏" : "Merci d’avoir bien cherché !"));
+      oc.appendChild(el("p", "instruction", "Tu as trouvé " + run.good + " fois sur " + run.qs.length + "."));
+      oc.appendChild(el("p", "msg good", "🏠 Exercice fait ! Ton maître ou ta maîtresse le verra."));
+      var orow = el("div", "row");
+      orow.appendChild(btn("primary big-btn go-next", "Continuer ➜", function () { X.goTo("home"); }));
+      orow.appendChild(btn("secondary big-btn", ok ? "Rejouer" : "Je réessaie", function () { start(null, key); }));
+      oc.appendChild(orow); box.appendChild(oc); X.renderPanels();
+      X.outDone(key, ok, run.good, run.qs.length, oc);
+      say(ok ? "c:bravo" : "", ok ? "Bravo !" : "Merci d’avoir bien cherché !");
+      return;
+    }
     var card = el("div", "card calc-card gc-card");
     card.appendChild(el("h2", "", res.validated ? "Bravo, tu as réussi ! 🎉" : ok ? "Bravo ! 👏" : "Presque !"));
     card.appendChild(el("p", "instruction", "Tu as trouvé " + run.good + " fois sur " + run.qs.length + "."));
@@ -382,5 +395,7 @@
   /* aperçu enseignant (Pédagogie › Visualiser) : une série de la 1re étape de l'activité, rien n'est envoyé */
   function preview(comp, settings) { M.cfg = D.calcConfig(settings && settings.gs); M.gsr = "x"; css(); start(comp); }
   function init(ctx) { X = ctx; }
-  window.ZooGSCalc = { init: init, load: load, active: function () { return M.track === "gs"; }, home: home, now: now, simStep: simStep, items: items, progress: function () { return M.st; }, hasRitual: function () { return !!M.gsr; }, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _M: M };
+  /* palier du parcours GS (réglages de l’enseignant) par sa clé : son nom, ou null s’il n’existe pas ici (exercices hors classe) */
+  function stepLabel(key) { var it = items().filter(function (x) { return x.step.key === key; })[0]; return it ? D.calcStepLabel(it.step) : null; }
+  window.ZooGSCalc = { stepLabel: stepLabel, init: init, load: load, active: function () { return M.track === "gs"; }, home: home, now: now, simStep: simStep, items: items, progress: function () { return M.st; }, hasRitual: function () { return !!M.gsr; }, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _end: function () { end(X.view()); }, _M: M };
 })();
