@@ -244,11 +244,30 @@
     var n = r - (H.length - 1 - at);
     return n >= 1 ? { n: n, gs: true } : { unk: true };
   }
+  function bandsOf(r) { return r.grade === "cp" ? [] : E.gradeBands(r.grade, settings.levels, r.path, window.pedaXact, nativeSteps(r.grade)); }
+  /* « Modifier » d’un palier en GS et en CE1 (fiche élève) : même outil que le CP ; paliers = ceux du découpage réel de la mission */
+  function bandKit(r, sid) {
+    var P = window.pedaCalcPaths || {}, g = r.grade, plain = E.pathFor({ classes: P.classes, students: P.students }, sid, r.s.class_id, true, g) || ["nombres"],
+      bands = bandsOf(r), pals = bands.map(function (b) { return b.key; }), D = window.ZooGSData, nat = nativeSteps(g);
+    function base(pal) { var i = pals.indexOf(pal); return plain.filter(function (a) { return a !== "echecs" || i === 0; }); }
+    function label(pal) {
+      if (g === "ce1") { var li = nat.some(function (s) { return s.id === pal; }) && E.levelInfo("nombres", pal); return li ? li.label : "Palier " + (pals.indexOf(pal) + 1); }
+      var n = Number(pal.slice(1)), lo = null, hi = null;
+      if (D) D.calcPath(D.calcConfig(window.pedaGsCfg)).forEach(function (it) { if (it.step.range === n && !it.step.eq) { lo = lo == null ? it.step.lo : Math.min(lo, it.step.lo); hi = hi == null ? it.step.hi : Math.max(hi, it.step.hi); } });
+      return hi != null ? "nombres de " + lo + " à " + hi : "n° " + n;
+    }
+    return { grade: g, names: ALL, pals: pals, base: base,
+      own: function (pal) { var m = P.byStep && P.byStep.students && P.byStep.students[sid], l = m && m[g + ":" + pal]; return Array.isArray(l) ? E.stepLoopClean(l, base(pal)) : null; },
+      clean: function (pal, list) { return E.stepLoopClean(list, base(pal)); }, label: label,
+      acts: E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs"; }) };
+  }
   function calcSteps(r) {
+    var bandKey = {};
+    bandsOf(r).forEach(function (b) { b.steps.forEach(function (st) { bandKey[st.act + ":" + st.id] = b.key; }); });
     return rowSteps(r.grade, r.path).map(function (st) {
       var gs = st.act === "gs", e = (gs ? (r.p.gs || {})[st.id] : r.lv[st.act + ":" + st.id]) || {},
         li = gs ? null : E.levelInfo(st.act, st.id);
-      return { key: st.act + ":" + st.id, act: st.act, pal: r.grade === "cp" && E.palierOf(st.act, st.id) >= 0 ? E.paliers()[E.palierOf(st.act, st.id)].id : null,
+      return { key: st.act + ":" + st.id, act: st.act, pal: r.grade !== "cp" ? bandKey[st.act + ":" + st.id] || null : E.palierOf(st.act, st.id) >= 0 ? E.paliers()[E.palierOf(st.act, st.id)].id : null,
         icon: gs ? "🔢" : ALL[st.act].icon, label: gs ? st.label : li.label, ok: gs ? !!e.val : e.ok >= 1, q: e.q || 0, c: e.c || 0, h: (e.h || 0) + (e.rp || 0),
         tr: gs ? gsWin(st.id, e, r.p.gsh) : firstWin(st.act + ":" + st.id, e, r.p.hist) };
     });
@@ -1500,11 +1519,12 @@
       return { grade: r.grade, progress: r.p, lab: settings, assignment: a && !a.done ? a : null };
     },
     stepKit: function (sid) {
-      var o = view.sum && view.sum[sid]; if (!o || o.row.grade !== "cp") return null;
+      var o = view.sum && view.sum[sid]; if (!o) return null;
+      if (o.row.grade !== "cp") return bandKit(o.row, sid);
       var r = o.row, P = window.pedaCalcPaths || {}, plain = E.pathFor({ classes: P.classes, students: P.students }, sid, r.s.class_id, false, "cp"), pals = E.paliers();
       function idx(pal) { for (var i = 0; i < pals.length; i++) if (pals[i].id === pal) return i; return -1; }
       function base(pal) { var i = idx(pal), b = (plain || E.PATH_ACTS).filter(function (a) { return a !== "echecs" || i === 0; }); return b.slice(); }
-      return { names: ALL, pals: pals.map(function (x) { return x.id; }), base: base,
+      return { grade: "cp", names: ALL, pals: pals.map(function (x) { return x.id; }), base: base,
         own: function (pal) { var m = P.byStep && P.byStep.students && P.byStep.students[sid], l = m && m["cp:" + pal]; return Array.isArray(l) ? E.stepLoopClean(l, base(pal)) : null; },
         clean: function (pal, list) { return E.stepLoopClean(list, base(pal)); },
         label: function (pal) { var li = E.levelInfo("nombres", pal); return li ? li.label : pal; },

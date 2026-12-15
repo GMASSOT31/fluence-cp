@@ -338,7 +338,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
-<script src="calcul/engine.js?v=17"></script>
+<script src="calcul/engine.js?v=18"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=4"></script>
@@ -1650,13 +1650,19 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       setRoute(p, t, String(pv.student.id), pv.student.class_id || null, pv.assignment ? copy(pv.assignment) : null);
       return state();
     }
-    function bandOf(step) { return step.act === "gs" || grade() !== "cp" ? null : E.palierOf(step.act, step.id); }
+    /* palier de l’étape : rang du palier en CP ; en GS et CE1, clé du palier ("r2", "c100") lue dans le même découpage que la mission */
+    function bandOf(step) {
+      if (grade() === "cp") return step.act === "gs" ? null : E.palierOf(step.act, step.id);
+      var key = null;
+      E.gradeBands(grade(), S.settings.levels, S.path, xCfgRaw(), nativeSteps()).forEach(function (b) { b.steps.forEach(function (x) { if (key == null && x.act === step.act && x.id === step.id) key = b.key; }); });
+      return key;
+    }
     function state() {
       var now = homeNow(), g = grade(), out = { grade: g, kind: null, step: null, key: null, btn: null, sub: null, title: "🎯 Ma mission", fail: null, steps: [], assigned: false, blocked: false, capped: false };
       if (now.t === "gsc") {
         var n = GSC.now();
         if (n.t === "end") { out.title = "🎉 Tu as tout réussi !"; out.free = true; return out; }
-        out.kind = n.t === "rituel" ? "rituel" : "gs"; out.btn = n.label; out.sub = n.sub || null; out.key = n.key ? "gs:" + n.key : null; out.step = out.key;
+        out.kind = n.t === "rituel" ? "rituel" : "gs"; out.btn = n.label; out.sub = n.sub || null; out.key = n.key ? "gs:" + n.key : null; out.step = out.key; out.band = n.key ? bandOf({ act: "gs", id: n.key }) : null;
         out.fail = n.t === "rituel" ? "none" : n.aid ? "aid" : "gs"; out.aid = !!n.aid; out.stars = n.stars || null;
         return out;
       }
@@ -1683,6 +1689,20 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     /* les activités d’un palier CP : étapes proposées par activité, réussies ou non (contenu des cartes de « Modifier ») */
     function avail(palier) {
       var out = { acts: {}, grade: grade() }, pals = E.paliers(), pi = -1;
+      if (grade() !== "cp") {
+        /* GS / CE1 : ce que chaque activité apporterait dans ce palier, lu dans le découpage réel (parcours avec toutes les activités) */
+        var full = E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs" || (S.path && S.path.indexOf("echecs") >= 0); });
+        full.chess = S.path && S.path.chess;
+        full.forEach(function (a) { out.acts[a] = []; });
+        E.gradeBands(grade(), S.settings.levels, full, xCfgRaw(), nativeSteps()).forEach(function (b) {
+          if (b.key !== palier) return;
+          b.steps.forEach(function (st) {
+            var gs = st.act === "gs", act = gs ? "nombres" : st.act;
+            out.acts[act].push({ id: st.id, label: gs ? st.label : E.levelInfo(st.act, st.id).label, ok: gs ? !!((GSC.progress() || {})[st.id] || {}).val : (S.levels[st.act + ":" + st.id] || {}).ok >= 1 });
+          });
+        });
+        return out;
+      }
       pals.forEach(function (x, i) { if (x.id === palier) pi = i; });
       E.PATH_ACTS.concat(E.PATH_EXTRA).forEach(function (act) {
         var ids = (act === "echecs" ? (pi === 0 ? E.chessClean(S.path && S.path.chess, true) : []) : E.missionLevels(act, S.settings.levels && S.settings.levels[act], null, xCfgRaw())).filter(function (id) { return E.palierOf(act, id) === pi; });

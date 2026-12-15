@@ -53,6 +53,35 @@ const J = v => JSON.parse(JSON.stringify(v));
     }
   }
   ok("règles partagées : palier de maths CP modifié pour un élève (CalcEngine)");
+  /* GS et CE1 : même réglage, par palier du niveau */
+  {
+    global.window = global.window || {}; require(path.join(root, "gs-data.js")); const D = global.window.ZooGSData;
+    const natG = D.calcPath(D.calcConfig(null)).map(it => ({ act: "gs", id: it.step.key, band: it.step.range - 1 })), natC = E.ce1Levels().map(id => ({ act: "nombres", id }));
+    const Q = { classes: {}, students: {}, byStep: { students: { s1: { "gs:r2": ["compare", "nombres", "echecs"], "ce1:c100": ["nombres", "addition"], "cp:n3": ["nombres", "soustraction", "addition"], "gs:<x>": ["nombres"], "ce1:c2": "zz" } } } };
+    const pg = E.pathFor(Q, "s1", "c1", true, "gs"), pc = E.pathFor(Q, "s1", "c1", true, "ce1");
+    assert.deepEqual(J(pg.byBand), { r2: ["nombres", "compare"] }, "GS : seules les clés gs: valides, nombres en premier, échecs refusés hors parcours complet");
+    assert.deepEqual(J(pc.byBand), { c100: ["nombres", "addition"] }, "CE1 : seules les clés ce1: valides");
+    assert.equal(pg.by, undefined); assert.equal(E.pathFor(Q, "s1", "c1", false, "cp").byBand, undefined, "CP : ses propres clés seulement");
+    assert.equal(E.pathFor(Q, "s2", "c1", true, "gs"), null, "GS : un autre élève n’hérite de rien"); assert.equal(E.pathFor(Q, "s2", "c1", true, "ce1"), null);
+    const sg = keys(E.gradeSteps("gs", {}, pg, null, natG)).split(" "), sc = keys(E.gradeSteps("ce1", {}, pc, null, natC)).split(" ");
+    assert.equal(sg.filter(k => /^gs:/.test(k)).join(" "), keys(natG), "GS : les étapes des nombres gardent leur ordre");
+    assert.ok(sg.some(k => /^compare:/.test(k)) && sg.filter(k => !/^gs:/.test(k)).every(k => /^compare:/.test(k)), "GS : seule l’activité ajoutée arrive");
+    const bg = E.gradeBands("gs", {}, pg, null, natG);
+    assert.ok(bg.filter(b => b.key !== "r2").every(b => b.steps.every(s => s.act === "gs")), "GS : rien n’est ajouté dans les autres paliers");
+    assert.equal(sc.filter(k => /^nombres:/.test(k)).join(" "), keys(natC), "CE1 : les étapes des nombres gardent leur ordre");
+    const bc = E.gradeBands("ce1", {}, pc, null, natC);
+    assert.ok(bc.filter(b => b.key !== "c100").every(b => b.steps.every(s => s.act === "nombres")) && bc.filter(b => b.key === "c100")[0].steps.some(s => s.act === "addition"), "CE1 : les additions dans le palier modifié seulement");
+    /* parcours complet existant : inchangé hors du palier modifié, échecs gardés là où le parcours complet les met */
+    const W = { students: { s1: { steps: ["nombres", "echecs", "addition"], chess: ["reperage"], chessV: 2 } }, byStep: { students: { s1: { "gs:r2": ["nombres"] } } } };
+    const pwg = E.pathFor(W, "s1", "c1", true, "gs"), plainG = E.pathFor({ students: W.students }, "s1", "c1", true, "gs");
+    assert.deepEqual(J(pwg), J(plainG), "GS : le parcours complet de l’élève n’est pas changé");
+    const b1 = E.gradeBands("gs", {}, pwg, null, natG), b0 = E.gradeBands("gs", {}, plainG, null, natG);
+    b0.forEach((b, i) => { if (b.key !== "r2") assert.equal(keys(b1[i].steps), keys(b.steps), "GS : palier " + b.key + " inchangé"); });
+    assert.ok(b1[0].steps.some(s => s.act === "echecs"), "GS : les échecs du parcours complet restent proposés (le serveur lit ce parcours)");
+    assert.ok(b1.filter(b => b.key === "r2")[0].steps.every(s => s.act === "gs"), "GS : palier modifié, nombres seulement");
+    assert.equal(keys(E.gradeSteps("gs", {}, null, null, natG)), keys(natG), "GS sans réglage : étapes du niveau");
+  }
+  ok("règles partagées : palier modifié en maths GS et CE1 (un élève, un palier), échecs jamais ajoutés ni retirés par palier");
 
   /* ---------- Syntaxe ES2018 (Safari 12) des écrans élèves touchés ---------- */
   let acorn = null; try { acorn = require("acorn"); } catch (e) {}
@@ -131,7 +160,7 @@ const J = v => JSON.parse(JSON.stringify(v));
     }
     const norm = t => String(t || "").replace(/\s+/g, " ").trim();
     /* compare pas à pas le simulateur de la fiche et la vraie page de l’élève, sur le même scénario de réussites et d’échecs */
-    async function compare(p, label, scenario) {
+    async function compare(p, label, scenario, mission) {
       const kit = await p.evaluate(() => { const k = window.CalcTeacher.simKit("s1"), pl = window.ZooPedaCtx().simPayload({ id: "s1", nickname: "lea", class_id: "c1" }, k.progress || {}, null, JSON.parse(JSON.stringify(window.pedaCalcPaths || {}))); return JSON.parse(JSON.stringify({ k, teacher: pl.settings })); });
       const pr = kit.k.progress || {};
       let fx = { me: { levels: pr.levels || {}, hist: pr.hist || [], nums: pr.nums || {}, calcs: pr.calcs || {}, gs: pr.gs || {}, gsh: pr.gsh || [], gsw: pr.gsw || 0, gsr: pr.gsr || null }, settings: kit.k.lab || {}, teacher: kit.teacher, assignments: kit.k.assignment ? { s1: kit.k.assignment } : {} };
@@ -139,7 +168,9 @@ const J = v => JSON.parse(JSON.stringify(v));
       for (let i = 0; i <= scenario.length; i++) {
         const a = await frameSim(p), b = await realHome(fx);
         assert.deepEqual(b.errs, [], label + " : la page de l’élève s’affiche sans erreur");
-        if (a.grade === "gs") { assert.ok(b.gs, label + ", pas " + i + " : accueil GS chez l’élève"); b.sub = a.sub; assert.equal(a.key, b.gs.key, label + ", pas " + i + " : même palier GS"); assert.equal(!!a.aid, b.gs.aid, label + ", pas " + i + " : même aide"); }
+        if (process.env.DBG) console.log(i, JSON.stringify(a), JSON.stringify({ btn: b.btn, sub: b.sub, title: b.title, gs: b.gs }));
+        if (a.grade === "gs" && mission && !b.gs) assert.equal(b.title, "🎯 Ma mission", label + ", pas " + i + " : accueil « Ma mission » chez l’élève");
+        else if (a.grade === "gs") { assert.ok(b.gs, label + ", pas " + i + " : accueil GS chez l’élève"); b.sub = a.sub; assert.equal(a.key, b.gs.key, label + ", pas " + i + " : même palier GS"); assert.equal(!!a.aid, b.gs.aid, label + ", pas " + i + " : même aide"); }
                 assert.equal(norm(a.btn) + " | " + norm(a.sub), norm(b.btn) + " | " + norm(b.sub), label + ", pas " + i + " : le simulateur et « Ma mission » de l’élève proposent la même chose");
         assert.equal(!!a.assigned, b.given, label + ", pas " + i + " : exercice donné annoncé des deux côtés");
         trace.push(a.key || "-");
@@ -174,16 +205,20 @@ const J = v => JSON.parse(JSON.stringify(v));
     ok("matrice : Lecture CP et Maths CP, « Modifier » et « Simuler » sur chaque étape");
     await p.context().close();
 
-    for (const g of [["gs", "cgs", /En GS/], ["ce1", "cce1", /CE1/]]) {
-      p = await teacher({ track: g[0] });
+    for (const g of ["gs", "ce1"]) {
+      p = await teacher({ track: g });
       await kid(p, "lea");
-      assert.ok(await maths(p).locator(".pb-cs").count() >= 3, "Maths " + g[0] + " : frise affichée");
-      assert.equal(await maths(p).locator('.pv [data-pv="sim"]').count(), 1, "Maths " + g[0] + " : Simuler");
-      assert.equal(await maths(p).locator('.pv [data-pv="edit"]').count(), 0, "Maths " + g[0] + " : pas de faux bouton Modifier");
-      assert.match(await maths(p).locator(".pv-noedit").innerText(), g[2], "Maths " + g[0] + " : la limite est écrite, avec l’endroit où régler le parcours");
+      const nb = await maths(p).locator(".pb-cs").count();
+      assert.ok(nb >= 3, "Maths " + g + " : frise affichée");
+      for (const i of [0, Math.min(2, nb - 1), nb - 1]) {
+        await maths(p).locator(".pb-cs").nth(i).click();
+        assert.equal(await maths(p).locator('.pv[data-fam="c' + g + '"] [data-pv="sim"]').count(), 1, "Maths " + g + ", rond " + i + " : Simuler");
+        assert.equal(await maths(p).locator('.pv[data-fam="c' + g + '"] [data-pv="edit"]').count(), 1, "Maths " + g + ", rond " + i + " : Modifier");
+        assert.equal(await maths(p).locator(".pv-noedit").count(), 0, "Maths " + g + " : plus de limite écrite");
+      }
       await p.context().close();
     }
-    ok("matrice : Maths GS et Maths CE1, « Simuler » sur chaque étape, limite de « Modifier » écrite (aucun bouton factice)");
+    ok("matrice : Maths GS et Maths CE1, « Modifier » et « Simuler » sur chaque étape");
 
     /* ---------- 3. Maths CP : simulateur = vraie page de l’élève (exercice donné en tête, palier modifié, réussites et échecs) ---------- */
     const lv = (ok, r) => ({ r: r || ok || 1, q: 10 * (r || ok || 1), c: 9 * (ok || 0), ok: ok || 0 });
@@ -310,6 +345,73 @@ const J = v => JSON.parse(JSON.stringify(v));
     ok("Maths CP : retour au parcours habituel, la personnalisation est retirée");
     await p.context().close();
 
+    /* ---------- 5 bis. Maths GS et CE1 : « Modifier » un palier (élève + palier), puis la vraie mission et le simulateur lisent le réglage ---------- */
+    for (const g of [{ g: "gs", add: "addition", tp: { levels: {}, hist: [], gs: {}, gsh: [], gsw: 0, gsr: "2026-12-10T08:00:00+00" }, key: /^gs:r1$/, first: "Les nombres du palier", sc: [true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true] },
+                     { g: "ce1", add: "addition", tp: { levels: { "nombres:n10": lv(1) }, hist: [], nums: {}, calcs: {} }, key: /^ce1:c100$/, first: "Écouter", sc: [false, true, true, false, true, true, true, true] }]) {
+      p = await teacher({ track: g.g, tp: g.tp });
+      await kid(p, "lea");
+      const bf = await settingsOf(p), wr = await written(p);
+      await maths(p).locator('[data-pv="edit"]').click();
+      await p.locator(".pv-seq").waitFor({ timeout: 30000 });
+      assert.match(await p.locator(".pv-ed h4").first().innerText(), /Modifier le palier « .+ » pour lea/, g.g + " : titre avec le palier et l’élève");
+      const k0 = await cards(p);
+      assert.deepEqual(k0, ["nombres"], g.g + " : sans réglage, le palier n’a que ses nombres");
+      assert.match(await p.locator('.pv-card[data-act="nombres"]').innerText(), new RegExp(g.first), g.g + " : la carte des nombres est nommée");
+      assert.equal(await p.locator('.pv-add[data-pos="0"]').count(), 0, g.g + " : rien ne s’insère avant les nombres");
+      assert.equal(await p.locator('.pv-opt[data-act="echecs"]').count(), 0);
+      await p.locator(".pv-add").first().click();
+      assert.equal(await p.locator('.pv-opt[data-act="echecs"]').count(), 0, g.g + " : les échecs ne sont pas proposés par palier (le serveur les vérifie sur le parcours complet)");
+      await p.locator('.pv-opt[data-act="' + g.add + '"]').click();
+      assert.deepEqual(await cards(p), ["nombres", g.add], g.g + " : activité ajoutée après les nombres");
+      assert.doesNotMatch(await p.locator('.pv-card[data-act="' + g.add + '"]').innerText(), /sautée/, g.g + " : l’activité ajoutée a des étapes dans ce palier");
+      /* Annuler n’écrit rien */
+      await p.locator(".pv-cancel").click(); await p.waitForTimeout(1300);
+      assert.deepEqual(await settingsOf(p), bf, g.g + " : Annuler n’enregistre rien");
+      await maths(p).locator('[data-pv="edit"]').click(); await p.locator(".pv-seq").waitFor();
+      await p.locator(".pv-add").first().click(); await p.locator('.pv-opt[data-act="' + g.add + '"]').click();
+      await p.locator(".pv-save").click();
+      await p.waitForFunction(() => { const s = (window.__auth.zooSettings.settings || {}).calcPaths; return s && s.byStep && s.byStep.students && s.byStep.students.s1; }, null, { timeout: 15000 });
+      const af = await settingsOf(p), bs = af.calcPaths.byStep.students;
+      assert.deepEqual(Object.keys(bs), ["s1"], g.g + " : écrit pour lea seulement");
+      assert.equal(Object.keys(bs.s1).length, 1, g.g + " : un seul palier écrit");
+      const gk = Object.keys(bs.s1)[0];
+      assert.match(gk, g.key, g.g + " : clé élève + palier (" + gk + ")");
+      assert.deepEqual(bs.s1[gk], ["nombres", g.add]);
+      ["paths", "assign", "sounds", "calcItems", "gs", "ce1"].forEach(k => assert.deepEqual(af[k] || {}, bf[k] || {}, g.g + " : réglage « " + k + " » intact"));
+      assert.deepEqual(Object.assign({}, af.tracks, { s1: undefined }), Object.assign({}, bf.tracks, { s1: undefined }), g.g + " : niveaux des autres élèves intacts");   /* le niveau de lea est posé en mémoire par l’essai */
+      assert.deepEqual((af.calcPaths || {}).classes || {}, (bf.calcPaths || {}).classes || {}, g.g + " : parcours des classes intacts");
+      assert.deepEqual((af.calcPaths || {}).students || {}, (bf.calcPaths || {}).students || {}, g.g + " : parcours entiers des élèves intacts (aucun parcours complet créé)");
+      assert.equal(await written(p), wr, g.g + " : aucune progression touchée par l’enregistrement");
+      /* un autre élève du même niveau garde son parcours : moteur seul, mêmes réglages */
+      const nat = g.g === "ce1" ? E.ce1Levels().map(id => ({ act: "nombres", id })) : null;
+      if (nat) {
+        assert.equal(keys(E.gradeSteps("ce1", {}, E.pathFor(af.calcPaths, "s2", "c1", true, "ce1"), null, nat)), keys(nat), "ce1 : un autre élève garde les étapes du niveau");
+        const mine = keys(E.gradeSteps("ce1", {}, E.pathFor(af.calcPaths, "s1", "c1", true, "ce1"), null, nat)).split(" ");
+        assert.deepEqual(mine.filter(k => !/^addition:/.test(k)), keys(nat).split(" "), "ce1 : les nombres de lea ne changent pas, ni avant ni après le palier");
+        assert.ok(mine.indexOf("nombres:c100") < mine.findIndex(k => /^addition:/.test(k)) && mine.findIndex(k => /^addition:/.test(k)) < mine.indexOf("nombres:c1"), "ce1 : les additions arrivent dans le palier modifié seulement");
+      }
+      /* le simulateur et la vraie page de l’élève lisent le réglage enregistré, pas à pas */
+      await kid(p, "lea").catch(() => {});
+      await openSim(p);
+      const tr = await compare(p, "Maths " + g.g + " (palier modifié)", g.sc, true);
+      const iAdd = tr.findIndex(k => k.indexOf(g.add + ":") === 0);
+      assert.ok(iAdd > 0, g.g + " : l’activité ajoutée est proposée par la vraie mission et par le simulateur (" + tr.join(" → ") + ")");
+      assert.ok(tr.slice(0, iAdd).every(k => /^(gs|nombres):/.test(k)), g.g + " : après les nombres du palier");
+      await p.locator('[data-sim="close"]').click(); await p.waitForTimeout(800);
+      assert.deepEqual(await settingsOf(p), af, g.g + " : la simulation n’écrit aucun réglage");
+      assert.deepEqual(p.out, [], g.g + " : aucun appel au serveur de données");
+      /* retour au parcours habituel : la clé est retirée */
+      await maths(p).locator('[data-pv="edit"]').click(); await p.locator(".pv-seq").waitFor();
+      assert.deepEqual(await cards(p), ["nombres", g.add], g.g + " : à la réouverture, la boucle enregistrée");
+      await p.locator(".pv-usual").click(); await p.locator(".pv-save").click();
+      await p.waitForFunction(() => { const s = (window.__auth.zooSettings.settings || {}).calcPaths || {}; return !(s.byStep && s.byStep.students && s.byStep.students.s1); }, null, { timeout: 15000 });
+      const en = await settingsOf(p);
+      assert.ok(!(en.calcPaths && en.calcPaths.byStep), g.g + " : retour au parcours habituel, plus aucune trace");
+      assert.deepEqual(p.errors, [], g.g + " : aucune erreur dans l’espace enseignant");
+      ok("Maths " + g.g.toUpperCase() + " : palier modifié pour lea seulement (" + gk + "), lu par la vraie mission et par le simulateur sur " + tr.length + " pas, puis retiré");
+      await p.context().close();
+    }
+
     /* ---------- 6. Lecture GS : simulateur = accueil de l’élève, règle des deux séries, rien d’écrit ---------- */
     p = await teacher({ gs: true });
     const g0 = await written(p), gs0 = await settingsOf(p);
@@ -363,6 +465,8 @@ const J = v => JSON.parse(JSON.stringify(v));
     /* ---------- 8. Écrans élèves en iPad ancien simulé (sans PointerEvent) ---------- */
     for (const fx of [{ me: { levels: tpCP.levels }, teacher: { sfx: true, calcPaths: { byStep: { students: { s1: { "cp:n3": ["nombres", "soustraction", "addition"] } } } } } },
                       { me: { gs: {}, gsr: "2026-12-10T08:00:00+00" }, teacher: { sfx: true, tracks: { s1: { calcul: "gs" } } } },
+                      { me: { gs: {}, gsr: "2026-12-10T08:00:00+00" }, teacher: { sfx: true, tracks: { s1: { calcul: "gs" } }, calcPaths: { byStep: { students: { s1: { "gs:r1": ["nombres", "addition"] } } } } } },
+                      { me: { levels: { "nombres:n10": lv(1) } }, teacher: { sfx: true, tracks: { s1: { calcul: "ce1" } }, calcPaths: { byStep: { students: { s1: { "ce1:c100": ["nombres", "addition"] } } } } } },
                       { me: { levels: { "nombres:n10": lv(1) } }, teacher: { sfx: true, tracks: { s1: { calcul: "ce1" } } } }]) {
       const r = await realHome(fx, true);
       assert.deepEqual(r.errs, [], "Zoo de Calcul, iPad ancien simulé : aucune erreur");

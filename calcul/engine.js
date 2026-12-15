@@ -328,6 +328,9 @@
     /* boucle propre à UN élève pour UN palier (fiche élève › « Modifier », CP seulement) : elle gagne pour ce palier, les autres ne changent pas */
     var by = grade === "cp" ? byStepFor(paths, studentId, out || PATH_ACTS) : null;
     if (by) { if (!out) { out = PATH_ACTS.slice(); out.plain = true; } out.by = by; }
+    /* GS et CE1 : même réglage, par palier du niveau (clés "gs:r2", "ce1:c100") ; sans parcours réglé, les autres paliers gardent les nombres du niveau */
+    var bb = grade === "gs" || grade === "ce1" ? bandLoopsFor(paths, studentId, grade, out || ["nombres"]) : null;
+    if (bb) { if (!out) { out = ["nombres"]; out.plain = true; } out.byBand = bb; }
     return out;
   }
   /* settings.calcPaths.byStep = { students: { élève: { "cp:palier": [activités] } } } ; nettoyé ici pour l'élève et l'enseignant.
@@ -340,6 +343,15 @@
     if ((base || []).indexOf("nombres") >= 0 && st.indexOf("nombres") < 0) st.unshift("nombres");   /* « Écouter » ouvre le palier : un calcul attend ses nombres */
     var i = st.indexOf("nombres"); if (i > 0) { st.splice(i, 1); st.unshift("nombres"); }
     return st.length ? st : null;
+  }
+  function bandLoopsFor(paths, studentId, grade, base) {
+    var src = paths && paths.byStep && paths.byStep.students && studentId && paths.byStep.students[studentId], out = null;
+    if (!src || typeof src !== "object") return null;
+    Object.keys(src).forEach(function (k) {
+      var m = /^(gs|ce1):([a-z0-9]{1,8})$/.exec(k), st = m && m[1] === grade && Array.isArray(src[k]) ? stepLoopClean(src[k], base) : null;
+      if (st) { out = out || {}; out[m[2]] = st; }
+    });
+    return out;
   }
   function byStepFor(paths, studentId, base) {
     var src = paths && paths.byStep && paths.byStep.students && studentId && paths.byStep.students[studentId], out = null;
@@ -431,22 +443,39 @@
     if (grade !== "gs" && grade !== "ce1") return pathSteps(path).filter(function (step) { return missionLevels(step.act, (settings || {})[step.act], path, xcfg).indexOf(step.id) >= 0; });
     native = native || [];
     if (!path) return native.slice();
-    var cpBands = paliers(), byBand = [], bands = 0, steps = [];
+    var steps = [];
+    gradeBands(grade, settings, path, xcfg, native).forEach(function (b) { steps = steps.concat(b.steps); });
+    return steps;
+  }
+  /* paliers d'un parcours GS ou CE1 : [{ key, steps }] dans l'ordre ; key = "r2" (GS, nombres jusqu'à…) ou l'étape de nombres du CE1 ("c100").
+     Un palier suit sa boucle propre (path.byBand[key], fiche élève › « Modifier ») sinon celle du parcours. */
+  function gradeBands(grade, settings, path, xcfg, native) {
+    native = native || [];
+    function keyOf(i) { return grade === "gs" ? "r" + (i + 1) : native[i] ? native[i].id : "b" + i; }
+    var cpBands = paliers(), byBand = [], bands = 0, out = [], own = (path && path.byBand) || null;
+    if (!path) { path = ["nombres"]; }
+    var acts = path.slice();
+    if (own) Object.keys(own).forEach(function (k) { own[k].forEach(function (a) { if (acts.indexOf(a) < 0) acts.push(a); }); });
+    acts.chess = path.chess;   /* liste neutre (sans boucle par palier) pour lire les étapes de chaque activité */
     function add(band, act, step) {
       if (!byBand[band]) byBand[band] = {};
       if (!byBand[band][act]) byBand[band][act] = [];
       byBand[band][act].push(step); bands = Math.max(bands, band + 1);
     }
-    if (path.indexOf("nombres") >= 0) native.forEach(function (step, i) { add(step.band == null ? i : step.band, "nombres", step); });
-    path.filter(function (act) { return act !== "nombres"; }).forEach(function (act) {
-      var ids = missionLevels(act, (settings || {})[act], path, xcfg);
+    if (acts.indexOf("nombres") >= 0) native.forEach(function (step, i) { add(step.band == null ? i : step.band, "nombres", step); });
+    acts.filter(function (act) { return act !== "nombres"; }).forEach(function (act) {
+      var ids = missionLevels(act, (settings || {})[act], acts, xcfg);
       ids.forEach(function (id) {
         var band = act === "echecs" ? 0 : XLEVELS[act] ? xPalier(levelInfo(act, id).cap) : cpBands.findIndex(function (p) { return p.steps.some(function (step) { return step.act === act && step.id === id; }); });
         add(Math.max(0, band), act, { act: act, id: id });
       });
     });
-    for (var i = 0; i < bands; i++) path.forEach(function (act) { if (byBand[i] && byBand[i][act]) steps = steps.concat(byBand[i][act]); });
-    return steps;
+    for (var i = 0; i < bands; i++) {
+      var b = { key: keyOf(i), steps: [] };
+      ((own && own[b.key]) || path).forEach(function (act) { if (byBand[i] && byBand[i][act]) b.steps = b.steps.concat(byBand[i][act]); });
+      out.push(b);
+    }
+    return out;
   }
   function gradeMission(grade, settings, progress, path, xcfg, native, gsProgress) {
     if (grade !== "gs" && grade !== "ce1") return mission(settings, progress, path, xcfg);
@@ -626,7 +655,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, gradeSteps: gradeSteps, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
+    mission: mission, gradeSteps: gradeSteps, gradeBands: gradeBands, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     LEVELS: LEVELS, DEFAULT_LEVELS: DEFAULT_LEVELS, levelInfo: levelInfo, levelsOf: levelsOf, marks: marks, animalOf: animalOf, visibleLevels: visibleLevels, topAnimal: topAnimal, makeRound: makeRound, suggestLevel: suggestLevel, status: status
   };

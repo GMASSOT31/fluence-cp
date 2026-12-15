@@ -2110,13 +2110,13 @@
   function pvCalc(r, cs) {
     var T = window.CalcTeacher, sid = r.s.id, name = r.s.nickname, kit = pvMine(r) && T && T.simKit ? T.simKit(sid) : null;
     if (!kit || !cs) return null;
-    var K = kit.grade === "cp" && C.calcStepSave && T.stepKit ? T.stepKit(sid) : null, pal = K && cs.pal ? cs.pal : null;
+    var K = C.calcStepSave && T.stepKit ? T.stepKit(sid) : null, g = kit.grade, pal = K && K.grade === g && cs.pal && K.pals.indexOf(cs.pal) >= 0 ? cs.pal : null;
     function paths(steps) {
       var P = pvCopy(window.pedaCalcPaths);
       if (!pal || steps === undefined) return P;
       if (!P.byStep || !P.byStep.students) P.byStep = { students: {} };
       var m = P.byStep.students[sid] || (P.byStep.students[sid] = {});
-      if (steps) m["cp:" + pal] = steps.slice(); else delete m["cp:" + pal];
+      if (steps) m[g + ":" + pal] = steps.slice(); else delete m[g + ":" + pal];
       return P;
     }
     var A = { eng: "calc", fam: "c" + kit.grade, maths: true,
@@ -2124,21 +2124,21 @@
     if (!pal) {
       A.id = cs.key; A.title = "étape « " + cs.label + " »"; A.the = "l’" + A.title; A.to = "à l’" + A.title;
       A.inStep = function (s) { return !!s.kind && !s.assigned && s.step === cs.key; };
-      A.noEdit = kit.grade === "gs" ? "En GS, les étapes des nombres suivent le réglage de la classe : pas de modification par étape. Le parcours de " + name + " se règle en entier dans Pédagogie › Parcours des élèves."
-        : "En CE1, pas de modification par étape pour l’instant. Le parcours de " + name + " se règle en entier dans Pédagogie › Parcours des élèves.";
+      A.noEdit = "Cette étape n’est rattachée à aucun palier : pas de modification ici. Le parcours de " + name + " se règle en entier dans Pédagogie › Parcours des élèves.";
       return A;
     }
     var pi = K.pals.indexOf(pal), pl = K.label(pal);
-    function nm(a) { return K.names[a] ? K.names[a].icon + " " + K.names[a].title : a; }
+    function nm(a) { return g === "gs" && a === "nombres" ? "🔢 Les nombres du palier" : K.names[a] ? K.names[a].icon + " " + K.names[a].title : a; }
     A.id = pal; A.title = "palier « " + pl + " »"; A.the = "le " + A.title; A.to = "au " + A.title; A.start = "▶ Départ du palier « " + pl + " »"; A.exit = "🏁 Sortie ➜ palier suivant";
     A.scope = "Seulement pour " + name + " et seulement pour le palier « " + pl + " ». La classe, les autres élèves, les autres paliers et son parcours complet ne changent pas. Rien n’est enregistré avant « Enregistrer ».";
+    if (g === "gs") A.scope += " Avec un palier modifié, l’accueil de " + name + " devient « Ma mission » : un seul bouton, les nombres du palier puis les activités ajoutées.";
     A.own = function () { return K.own(pal); }; A.base = function () { return K.base(pal); };
-    A.name = nm; A.plain = function (a) { return K.names[a] ? K.names[a].title : a; };
+    A.name = nm; A.plain = function (a) { return g === "gs" && a === "nombres" ? "Les nombres du palier" : K.names[a] ? K.names[a].title : a; };
     A.rest = function (draft) { return K.acts.filter(function (a) { return draft.indexOf(a) < 0; }); };
-    A.clean = function (next) { var c = K.clean(pal, next); return { list: c, say: c && c.join() !== next.join() ? "« Écouter » reste en premier : un calcul attend que ses nombres soient reconnus." : "" }; };
-    A.lock = function (a) { return a === "nombres" ? { move: true, rm: true, why: "« Écouter » ouvre le palier : il reste en premier" } : a === "echecs" ? { rm: true, why: "Les échecs se règlent dans le parcours complet" } : null; };
+    A.clean = function (next) { var c = K.clean(pal, next); return { list: c, say: c && c.join() !== next.join() ? (g === "gs" ? "Les nombres du palier restent en premier." : "« Écouter » reste en premier : un calcul attend que ses nombres soient reconnus.") : "" }; };
+    A.lock = function (a) { return a === "nombres" ? { move: true, rm: true, why: g === "gs" ? "Les nombres ouvrent le palier : ils restent en premier" : "« Écouter » ouvre le palier : il reste en premier" } : a === "echecs" ? { rm: true, why: "Les échecs se règlent dans le parcours complet" } : null; };
     A.avail = function (api) { return api.avail(pal); };
-    A.inStep = function (s) { return !!s.kind && !s.assigned && s.band === pi; };
+    A.inStep = function (s) { return !!s.kind && !s.assigned && s.band === (g === "cp" ? pi : pal); };
     A.content = function (a, av) { var l = av && av.acts[a]; return !l ? "" : l.length ? l.map(function (x) { return x.label; }).join(" · ") : "pas d’étape dans ce palier : sautée"; };
     A.off = function (a, av) { return !!av && !(av.acts[a] || []).length; };
     A.done = function (a, av) { var l = (av && av.acts[a]) || []; return l.length > 0 && l.every(function (x) { return x.ok; }); };
@@ -2146,7 +2146,7 @@
     A.behind = function (walk, api) { var s = walk.start; return walk.before === 0 && walk.list.length && cs.past ? "⚠️ " + name + " a déjà dépassé ce palier : dès sa prochaine connexion, « Ma mission » le ramènera ici pour :" : ""; };
     A.skipWhy = function (a, av) { return av && !(av.acts[a] || []).length ? " (pas d’étape dans ce palier)" : " (déjà réussi)"; };
     A.stops = "« Ma mission » s’arrête avant ce palier pour l’instant (nombres à reconnaître d’abord)."; A.usual = "Remettre les activités habituelles de ce palier (à enregistrer ensuite)";
-    A.save = function (steps) { return !!C.calcStepSave(sid, pal, steps); };
+    A.save = function (steps) { return !!C.calcStepSave(sid, pal, steps, g); };
     A.reload = true;   /* le résumé du Calcul est relu après l’enregistrement */
     A.saved = function (steps) { return steps ? "✓ Palier « " + pl + " » enregistré pour " + name + " seulement." : "✓ " + name + " reprend le parcours habituel pour le palier « " + pl + " »."; };
     return A;
