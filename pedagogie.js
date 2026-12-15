@@ -272,12 +272,11 @@
     if (C.refreshVocabularyCatalog) await C.refreshVocabularyCatalog().catch(function () {});
     box.replaceChildren();
     box.classList.remove("pb-scope");
-    if (!classes.length || !(C.allStudents || []).length) {
+    if (!classes.length) {
       var empty = mk("div", "pb-empty");
       empty.append(mk("p", null, "Vos élèves apparaîtront ici dès que vous aurez créé votre classe et inscrit vos élèves."));
       var go = mk("button", "primary", "📚 Créer ma classe et mes élèves"); go.type = "button";
-      var hasClass = classes.length > 0; if (hasClass) go.textContent = "🧒 Ajouter mes élèves";
-      go.onclick = function () { if (C.openClassForm) C.openClassForm(hasClass ? "ajout" : "classes", hasClass ? classes[0] : null); else C.showTab("eleves"); };
+      go.onclick = function () { if (C.openClassForm) C.openClassForm("classes", null); else C.showTab("eleves"); };
       empty.append(go); box.append(empty); return;
     }
     if (!state.classId || !classes.some(function (c) { return c.id === state.classId; })) state.classId = classes[0].id;
@@ -325,7 +324,7 @@
     box.lastChild.id = "pedaMsg"; box.lastChild.setAttribute("role", "status");
     if (state.notice) { box.lastChild.textContent = state.notice; state.notice = null; }
 
-    if (!studs.length) { box.append(mk("p", "muted", "Aucun élève dans cette classe.")); return; }
+    if (!studs.length) { when.textContent = ""; box.append(emptyClass(cls, menu)); return; }
     var wait = mk("p", "muted", "Chargement…"); box.append(wait);
     var seq = ++state.seq;
     var reads = await Promise.all([
@@ -2500,6 +2499,43 @@
   /* « Mes classes » › « Voir mes élèves » : ouvrir Ma classe sur cette classe */
   /* ouvre un onglet de la classe (ex. « parcours » depuis la fiche d\u2019un élève) ; l\u2019appelant affiche ensuite Ma classe */
   function openView(v, classId, kidId) { pick(classId); state.view = v; state.kid = kidId || null; state.focus = null; }
+  /* Classe sans élève (juste créée, ou vidée) : son code, son QR code et les actions utiles tout de suite.
+     Tout vient de la liste des classes déjà chargée : aucune demande au serveur, rien d’enregistré. */
+  function classLink(code) { return "https://zoodelecture.fr/eleve.html?code=" + encodeURIComponent(code); }
+  function emptyClass(cls, menu) {
+    var card = mk("section", "pb-newclass"), code = cls.access_code, mine = cls.teacher_id === C.currentUser.id;
+    card.setAttribute("aria-label", "Classe sans élève");
+    var paused = (C.allStudents || []).filter(function (x) { return x.class_id === cls.id && x.ghosted_at; }).length;
+    card.append(mk("h3", null, paused ? "La classe « " + cls.name + " » n’a aucun élève actif" : "✅ La classe « " + cls.name + " » est prête"),
+      mk("p", "muted", paused ? paused + " " + (paused > 1 ? "élèves suspendus" : "élève suspendu") + " : réactivez-" + (paused > 1 ? "les" : "le") + " avec « ⋯ Autres actions », ou ajoutez des élèves." : "Il ne manque que les élèves. Ils se connecteront avec le code de la classe, leur prénom et leur code secret."));
+    var grid = mk("div", "pb-nc-grid");
+    if (code) {
+      var cb = mk("div", "pb-nc-box"), val = mk("strong", "pb-nc-code", code), cp = mk("button", "secondary", "📋 Copier le code"); cp.type = "button";
+      cp.setAttribute("aria-label", "Copier le code de la classe");
+      cp.onclick = function () {
+        var done = function (ok) { cp.textContent = ok ? "✅ Code copié" : "Copie impossible : notez le code"; };
+        try { navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+      };
+      cb.append(mk("span", "pb-nc-lbl", "Code de classe"), val, cp); grid.append(cb);
+      var qb = mk("div", "pb-nc-box");
+      try {
+        var q = window.qrcode(0, "M"); q.addData(classLink(code)); q.make();
+        var img = mk("img", "pb-nc-qr"); img.src = q.createDataURL(4, 8); img.width = 132; img.height = 132;
+        img.alt = "QR code de connexion de la classe « " + cls.name + " »"; img.dataset.link = classLink(code);
+        qb.append(mk("span", "pb-nc-lbl", "QR code de la classe"), img, mk("span", "pb-nc-hint", "À scanner avec la tablette : la connexion s’ouvre, le code est déjà rempli."));
+        grid.append(qb);
+      } catch (e) {}
+    } else grid.append(mk("p", "muted", "Cette classe n’a pas encore de code : choisissez-en un avec « ⋯ Autres actions »."));
+    card.append(grid);
+    var acts = mk("div", "pb-nc-acts"), add = mk("button", "primary", "🧒 Ajouter des élèves"); add.type = "button";
+    add.onclick = function () { if (C.openClassForm) C.openClassForm("ajout", cls); else C.showTab("eleves"); };
+    acts.append(add);
+    var more = menu && menu.querySelector(".more-btn");
+    if (more) { var o = mk("button", "secondary", "⋯ Autres actions"); o.type = "button"; o.title = "Renommer la classe, changer son code, la suspendre ou la supprimer"; o.onclick = function () { more.scrollIntoView({ block: "nearest" }); more.click(); }; acts.append(o); }
+    card.append(acts);
+    card.append(mk("p", "pb-nc-hint", mine ? "Les fiches de connexion à imprimer (un QR code par élève) seront proposées dans « ⋯ » dès le premier élève ajouté." : "Classe d’un autre enseignant : les élèves ajoutés iront dans son compte."));
+    return card;
+  }
   function pick(id) { if (id && id !== state.classId) { state.classId = id; state.open = {}; state.filter = "all"; } }
   window.ZooPeda = { openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
 })();
