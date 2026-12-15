@@ -11,7 +11,14 @@
   function css() {
     if (document.getElementById("hc-css")) return;
     var s = el("style"); s.id = "hc-css";
-    s.textContent = ".hc-veil{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(34,34,34,.5);z-index:300;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px 10px}" +
+    s.textContent = ".hc-out[hidden],.hc-out-detail[hidden],.hc-out-count[hidden]{display:none!important}.hc-out{margin:10px 0}.hc-out-tog{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:999px;font-weight:700}" +
+      ".hc-out-count{font-weight:600;font-size:.85em;color:#706A60}.hc-out-chev{color:#706A60}.hc-out-detail{margin:8px 0 0;padding:12px;border:1px solid #e3dccb;border-radius:14px;background:#fff}.hc-out-max{display:block;color:#706A60;margin:0 0 12px}" +
+      ".hc-msg.err{color:#b3261e}.hc-msg.ok{color:#1e7a45}.hc-out-sub{margin:0 0 8px}.hc-out-list{list-style:none;margin:0 0 10px;padding:0}.hc-out-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eee7da}" +
+      ".hc-out-list li.none{color:#706A60;border:0}.hc-out-list li.done b::before{content:'✅ '}.hc-out-tx{display:flex;flex-direction:column;min-width:0}.hc-out-tx small{color:#706A60}" +
+      ".hc-out-rm{flex:none}.hc-out-add{display:block;margin:0 0 4px}.hc-out-rw{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.hc-out-rw input{width:20px;height:20px;flex:none}" +
+      ".hc-out-hint{display:block;color:#706A60;margin:2px 0 6px 28px}.hc-out-gains{margin:6px 0 0}.hc-out-form{border:1px solid #e3dccb;border-radius:14px;padding:12px;margin:10px 0;background:#fbfaf6}" +
+      ".hc-out-form h4{margin:0 0 8px}.hc-out-f{display:flex;flex-direction:column;gap:3px;margin:0 0 8px}.hc-out-f select{min-height:42px;max-width:100%}.hc-out-acts{display:flex;flex-wrap:wrap;gap:8px}" +
+      ".hc-veil{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(34,34,34,.5);z-index:300;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px 10px}" +
       ".hc-card{background:#fff;color:#222;border-radius:18px;max-width:580px;width:100%;padding:16px 16px 18px;box-shadow:0 16px 40px rgba(34,34,34,.3);text-align:left}" +
       ".hc-card h2{margin:0;font:800 1.2rem Fredoka,Figtree,sans-serif}.hc-card h3{margin:0 0 6px;font:800 1rem Fredoka,Figtree,sans-serif}" +
       ".hc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.hc-head p{margin:2px 0 0;color:#706A60;font-size:.9rem;overflow-wrap:anywhere}" +
@@ -226,5 +233,113 @@
     w.append(chip, b);
     return w;
   }
-  window.ZooHorsClasse = { row: row, open: open, describe: describe };
+  /* ===== Fiche élève : encart « Exercices hors classe » (migration 20261227) =====
+     Attributions HORS CLASSE, à part des exercices donnés en classe ; statut « Fait hors classe » (jamais « acquis ») ;
+     case « Récompenses hors classe » par élève (cochée tant que l’enseignant ne l’a pas décochée).
+     o = { student: {id, nickname}, lecture: kit ou null, calcul: kit ou null }
+       kit lecture : { types: [{t, label}], kinds: {s, m, t}, sons(t, kind) → [{id, label}], pairs: [[a, b]], label(spec) }
+       kit calcul  : { acts: [{id, title, levels: [{id, label}]}], label(spec) } */
+  var outCache = {};
+  function dayTxt(iso) { try { return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(new Date(iso)); } catch (e) { return ""; } }
+  function studentBox(client, o) {
+    css();
+    var sid = o.student.id, name = o.student.nickname, box = el("section", "hc-out"), body = el("div"), msg = el("p", "hc-msg"), formSlot = el("div");
+    /* Petite vignette repliée par défaut (demande de Gabriel du 15/12/2026) : « 🏠 Hors classe » + compteur discret « 3 sur 8 faits » s’il y a des exercices ;
+       le détail (liste, attribution, case des récompenses) ne s’ouvre qu’au toucher. Rien tant que le serveur n’a pas répondu. */
+    var tog = btn("", "secondary hc-out-tog"), count = el("span", "hc-out-count"), det = el("div", "hc-out-detail"), detId = "hc-out-" + String(sid).replace(/[^\w-]/g, "");
+    box.dataset.hcStudent = sid; box.hidden = true; msg.setAttribute("role", "status");
+    tog.append(el("span", "hc-out-ico", "🏠"), el("span", "hc-out-name", "Hors classe"), count, el("span", "hc-out-chev", "▸"));
+    tog.setAttribute("aria-expanded", "false"); tog.setAttribute("aria-controls", detId); det.id = detId; det.hidden = true;
+    tog.onclick = function () { det.hidden = !det.hidden; tog.setAttribute("aria-expanded", det.hidden ? "false" : "true"); tog.querySelector(".hc-out-chev").textContent = det.hidden ? "▸" : "▾"; };
+    det.append(el("h3", "pb-c1h", "🏠 Exercices hors classe"), body, formSlot, msg);
+    box.append(tog, det);
+    function label(a) { var k = a.subject === "calcul" ? o.calcul : o.lecture; try { if (k) return k.label(a.spec); } catch (e) {} return a.subject === "calcul" ? "➕ Exercice de maths" : "📖 Exercice de français"; }
+    function status(a) {
+      if (!a.done_at) return "⏳ Pas encore fait";
+      return "🏠 Fait hors classe" + (a.last_done_at ? " le " + dayTxt(a.last_done_at) : "") + (a.done_count > 1 ? " · " + a.done_count + " fois" : "");
+    }
+    function send(fn, args, okText) {
+      msg.className = "hc-msg"; msg.textContent = "Enregistrement…";
+      return call(client, fn, args).then(function (d) { outCache[sid] = d; paint(d); msg.textContent = okText || ""; if (okText) msg.classList.add("ok"); return d; })
+        .catch(function (e) { msg.classList.add("err"); msg.textContent = /Dix exercices/.test(String(e && e.message)) ? FULL : friendly(e); paint(outCache[sid]); });
+    }
+    var MAX = 10, FULL = "Dix exercices hors classe au plus pour un élève, français et maths réunis. Retirez-en un pour en attribuer un autre.";
+    function paint(d) {
+      body.replaceChildren(); if (!d) return;
+      box.hidden = false;
+      var all = (d.list || []).length, fait = (d.list || []).filter(function (a) { return !!a.done_at; }).length;
+      count.textContent = all ? fait + " sur " + all + " fait" + (fait > 1 ? "s" : "") : ""; count.hidden = !all;
+      tog.setAttribute("aria-label", "Hors classe" + (all ? " : " + count.textContent : "") + ". Ouvrir ou fermer les exercices hors classe de " + name);
+      body.append(el("p", "muted hc-out-sub", "À faire en dehors des heures de classe. Les exercices donnés en classe restent en classe."));
+      var ul = el("ul", "hc-out-list");
+      (d.list || []).forEach(function (a) {
+        var li = el("li", a.done_at ? "done" : ""), tx = el("div", "hc-out-tx"), rm = btn("Retirer", "secondary hc-out-rm");
+        tx.append(el("b", null, label(a)), el("small", null, status(a)));
+        rm.setAttribute("aria-label", "Retirer l’exercice hors classe " + label(a));
+        rm.onclick = function () { send("teacher_out_remove", { p_id: a.id }, "✓ Exercice hors classe retiré"); };
+        li.append(tx, rm); ul.append(li);
+      });
+      if (!(d.list || []).length) ul.append(el("li", "none", "Aucun exercice hors classe pour " + name + "."));
+      body.append(ul);
+      if (o.lecture || o.calcul) {
+        var add = btn("➕ Attribuer un exercice hors classe", "secondary hc-out-add");
+        add.onclick = function () {
+          if (all >= MAX) { formSlot.replaceChildren(); msg.className = "hc-msg err"; msg.textContent = FULL; return; }   /* limite expliquée ici ; un dépassement déjà présent n’est jamais effacé */
+          msg.className = "hc-msg"; msg.textContent = ""; formSlot.replaceChildren(form()); var f = formSlot.querySelector("select,button"); if (f) f.focus();
+        };
+        body.append(add, el("small", "hc-out-max", all + " sur " + MAX + " exercices hors classe au plus (français et maths réunis)."));
+      }
+      var rw = el("label", "hc-out-rw"), cb = el("input"), n = (d.stickers || []).length;
+      cb.type = "checkbox"; cb.checked = d.rewards !== false; cb.className = "hc-out-cb";
+      cb.onchange = function () { send("teacher_out_rewards", { p_student: sid, p_on: cb.checked }, cb.checked ? "✓ Récompenses hors classe activées pour " + name : "✓ Récompenses hors classe coupées pour " + name); };
+      rw.append(cb, el("span", null, "Récompenses hors classe"));
+      body.append(rw, el("small", "hc-out-hint", "Au premier exercice fait : un autocollant et une partie de jeu, hors classe seulement. Ni pièce, ni roue, rien en classe."));
+      if (n || d.credits) body.append(el("p", "hc-out-gains", "🌟 " + n + " autocollant" + (n > 1 ? "s" : "") + " · 🎮 " + (d.credits || 0) + " partie" + (d.credits > 1 ? "s" : "") + " gardée" + (d.credits > 1 ? "s" : "")));
+    }
+    function sel(lbl, opts) {
+      var w = el("label", "hc-out-f"), s2 = el("select"); w.append(el("span", null, lbl), s2);
+      opts.forEach(function (x) { var op = el("option", null, x[1]); op.value = x[0]; s2.append(op); });
+      w.sel = s2; return w;
+    }
+    function form() {
+      var f = el("div", "hc-out-form"), subj = o.lecture && o.calcul ? sel("Matière", [["lecture", "📖 Français"], ["calcul", "➕ Maths"]]) : null, rest = el("div"), cur = null;
+      f.append(el("h4", null, "Exercice hors classe pour " + name)); if (subj) f.append(subj); f.append(rest);
+      function build() {
+        var su = subj ? subj.sel.value : o.lecture ? "lecture" : "calcul"; rest.replaceChildren();
+        if (su === "calcul") {
+          var ca = sel("Activité", o.calcul.acts.map(function (x) { return [x.id, x.title]; })), cl = el("div");
+          var fill = function () { var act = o.calcul.acts.filter(function (x) { return x.id === ca.sel.value; })[0], l = sel("Étape", act.levels.map(function (x) { return [x.id, x.label]; })); cl.replaceChildren(l); cur = function () { return { activity: act.id, level: l.sel.value }; }; };
+          ca.sel.onchange = fill; rest.append(ca, cl); fill();
+        } else {
+          var la = sel("Activité", o.lecture.types.map(function (x) { return [x.t, x.label]; })), more = el("div");
+          var fillL = function () {
+            var t = la.sel.value; more.replaceChildren();
+            if (t === "tiles") { var pr = sel("Écritures confondues", o.lecture.pairs.map(function (p, i) { return [String(i), p[0] + " / " + p[1]]; })); more.append(pr); cur = function () { return { type: "tiles", pair: o.lecture.pairs[Number(pr.sel.value)].slice(0, 2) }; }; return; }
+            var kd = t === "read" ? sel("Ce qu’il lit", Object.keys(o.lecture.kinds).map(function (k) { return [k, o.lecture.kinds[k]]; })) : null, sw = el("div");
+            var fillS = function () {
+              var kind = kd ? kd.sel.value : undefined, list = o.lecture.sons(t, kind);
+              if (!list.length) { sw.replaceChildren(el("p", "muted", "Aucun son n’a encore cet exercice.")); cur = null; return; }
+              var so = sel("Son", list.map(function (x) { return [x.id, x.label]; })); sw.replaceChildren(so);
+              cur = function () { var a = { type: t, sons: [so.sel.value] }; if (kind) a.kind = kind; return a; };
+            };
+            if (kd) { kd.sel.onchange = fillS; more.append(kd); } more.append(sw); fillS();
+          };
+          la.sel.onchange = fillL; rest.append(la, more); fillL();
+        }
+      }
+      if (subj) subj.sel.onchange = build; build();
+      var acts = el("div", "hc-out-acts"), ok = btn("✅ Attribuer hors classe", "hc-out-ok"), no = btn("Annuler", "secondary");
+      ok.onclick = function () {
+        if (!cur) return; var su = subj ? subj.sel.value : o.lecture ? "lecture" : "calcul";
+        ok.disabled = true; send("teacher_out_assign", { p_student: sid, p_subject: su, p_spec: cur() }, "✓ Exercice hors classe attribué à " + name).then(function (d) { if (d) formSlot.replaceChildren(); else ok.disabled = false; });
+      };
+      no.onclick = function () { formSlot.replaceChildren(); };
+      acts.append(ok, no); f.append(acts); return f;
+    }
+    if (outCache[sid]) paint(outCache[sid]);
+    call(client, "teacher_out_get", { p_student: sid }).then(function (d) { outCache[sid] = d; paint(d); })
+      .catch(function (e) { if (!outCache[sid]) box.hidden = true; });   /* serveur sans la migration, démo, ou élève d’un collègue : pas d’encart */
+    return box;
+  }
+  window.ZooHorsClasse = { row: row, open: open, describe: describe, studentBox: studentBox };
 })();

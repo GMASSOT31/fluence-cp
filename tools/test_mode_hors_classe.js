@@ -142,6 +142,13 @@ function calc(p) {
     await ko.close();
 
     console.log("\n=== B. Élève, Zoo de Lecture (classe c1, exercice donné : J’entends, sons voyelles et m) ===");
+    /* depuis la migration 20261227, seuls les exercices attribués HORS CLASSE sont proposés hors classe : on les pose ici (les gestes de l’enseignant sont joués dans tools/test_hors_classe_exercices.js) */
+    await t.evaluate(function () {
+      var o = window.FauxMode.out;
+      o.assign("s-moi", "lecture", { type: "phono", sons: ["voy", "m"] });
+      o.assign("multi", "lecture", { type: "phono", sons: ["voy"] }); o.assign("multi", "lecture", { type: "listen", sons: ["m"] }); o.assign("multi", "lecture", { type: "write", sons: ["m"] });
+      o.assign("s1", "calcul", { activity: "soustraction", level: "s0" });
+    });
     await clock(t, "2026-12-07T10:00");
     var z = await page(ctx, "zoo-test.html?lirecartes=1&classe=c1&remed=phono");
     var a = await zoo(z);
@@ -188,7 +195,7 @@ function calc(p) {
     /* actualisation : l’exercice donné n’est pas consommé */
     await z.reload(); await sleep(1300);
     a = await zoo(z);
-    ok(a.out && /L’exercice de ton maître/.test(a.text) && !a.welcome, "actualisation : toujours hors classe, l’exercice donné est de nouveau proposé (pas consommé), sans second message");
+    ok(a.out && /Tu as fait tes exercices/.test(a.text) && /Déjà faits/.test(a.text) && /Refaire/.test(a.text) && !a.welcome, "actualisation : toujours hors classe, l’exercice reste « déjà fait » (à refaire si l’élève veut), sans second message");
     /* lien direct vers les jeux */
     var d2 = await page(ctx, "zoo-test.html?lirecartes=1&classe=c1&remed=phono&vue=jeux");
     ok(await d2.evaluate(function () { return !document.getElementById("v-home").hidden && document.getElementById("v-jeux").hidden; }), "adresse directe ?vue=jeux : accueil hors classe, pas la salle de jeux");
@@ -254,7 +261,7 @@ function calc(p) {
     await z.close();
     /* aucun exercice donné */
     await clock(t, "2026-12-09T10:00");
-    var none = await page(ctx, "zoo-test.html?lirecartes=1&classe=c1");
+    var none = await page(ctx, "zoo-test.html?lirecartes=1&classe=c1&hcid=personne");
     await closeWelcome(none);
     a = await zoo(none);
     ok(a.out && /Pas d’exercice pour le moment/.test(a.text) && !a.games, "hors classe sans exercice donné : message clair, rien d’autre à faire");
@@ -263,20 +270,21 @@ function calc(p) {
     ok(none.errs.length === 0, "sans exercice : aucune erreur (" + none.errs.join(" | ") + ")");
     await none.close();
     /* un imagier donné à toute la classe (ancienne file) n’est pas un exercice donné à l’élève */
-    var file = await page(ctx, "zoo-test.html?lirecartes=1&classe=c1&imagiers=3&fileclasse=1");
+    var file = await page(ctx, "zoo-test.html?lirecartes=1&classe=c1&imagiers=3&fileclasse=1&hcid=personne");
     await closeWelcome(file);
     ok(/Pas d’exercice pour le moment/.test((await zoo(file)).text), "imagier donné à toute la classe : pas proposé hors classe (seuls les exercices donnés à l’élève)");
     await file.close();
     /* élève de GS : le parcours GS est en pause aussi */
-    var gs = await page(ctx, "zoo-test.html?gs=1&sanscadeau=1&classe=c1");
+    var gs = await page(ctx, "zoo-test.html?gs=1&sanscadeau=1&classe=c1&hcid=personne");
     await closeWelcome(gs);
     a = await zoo(gs);
     ok(a.out && /Pas d’exercice pour le moment/.test(a.text), "élève de GS hors classe : parcours GS en pause, message");
     await gs.close();
     /* trois exercices donnés (CP) : proposés dans l’ordre */
-    var multi = await page(ctx, "zoo-test.html?lirecartes=1&classe=c1&remed=multi");
+    var multi = await page(ctx, "zoo-test.html?lirecartes=1&classe=c1&remed=multi&hcid=multi");
     await closeWelcome(multi);
-    ok(/J’entends le début/.test((await zoo(multi)).text), "plusieurs exercices donnés : le premier est proposé");
+    a = await zoo(multi);
+    ok(/J’entends/.test(a.text) && !/J’entends le début/.test(a.text), "plusieurs exercices hors classe : le premier est proposé, jamais ceux donnés pour la classe");
     await multi.close();
     /* autre classe, même heure : rien ne change */
     var c2 = await page(ctx, "zoo-test.html?lirecartes=1&classe=c2&remed=phono");
@@ -320,22 +328,22 @@ function calc(p) {
     await k.click("#view .home-next"); await sleep(400);
     await play(k);
     c = await calc(k);
-    ok(/Tu referas cet exercice en classe/.test(c.text) && !c.evo && !/pièce/.test(c.text), "exercice donné réussi : encouragement, ni étoile, ni éclosion, ni pièce");
+    ok(/Exercice fait/.test(c.text) && !c.evo && !/pièce/.test(c.text), "exercice hors classe terminé : « Exercice fait », ni étoile, ni éclosion, ni pièce");
     ok(c.asg === false && c.levels === levels && c.coins === coins && c.pending === pending && c.homeRounds === 1, "serveur : exercice donné pas consommé, progression, pièces et gains en attente inchangés");
     await k.click("#view .crow .go-next"); await sleep(400);
     c = await calc(k);
-    ok(/Exercice donné par ton enseignant/.test(c.text), "retour à l’accueil : l’exercice donné est toujours proposé");
+    ok(/Déjà faits/.test(c.text) && /Refaire/.test(c.text), "retour à l’accueil : l’exercice est rangé dans « Déjà faits », à refaire si l’élève veut");
     ok(k.errs.length === 0, "Calcul hors classe : aucune erreur (" + k.errs.join(" | ") + ")");
     await k.close();
     /* sans exercice donné */
-    k = await page(ctx, "labo-calcul-test.html?classe=c1");
+    k = await page(ctx, "labo-calcul-test.html?classe=c1&hcid=personne");
     c = await calc(k);
     ok(c.out && /Pas d’exercice pour le moment/.test(c.text), "hors classe sans exercice donné : message clair");
     await k.click("#view .home-say"); await sleep(200);
     ok(await k.evaluate(function () { return window.__said.some(function (x) { return /Pas d’exercice pour le moment/.test(x); }); }), "audio : message « pas d’exercice » lu par 🔊");
     await k.close();
     /* élève de GS en calcul */
-    k = await page(ctx, "labo-calcul-test.html?classe=c1&gs=1");
+    k = await page(ctx, "labo-calcul-test.html?classe=c1&gs=1&hcid=personne");
     c = await calc(k);
     ok(c.out && /Pas d’exercice pour le moment/.test(c.text) && c.refused === 0, "élève de GS (calcul) hors classe : parcours GS en pause, aucune série envoyée");
     await k.close();

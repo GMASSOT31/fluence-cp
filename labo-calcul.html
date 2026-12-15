@@ -41,6 +41,13 @@
   .panel-nav.nombres-cta { background: linear-gradient(145deg,#f3efff,#ddd0ff); border-color: #6d28d9; color: #4c1d95; }
   .panel-nav.nombres-cta .pn-sub { color: #4c1d95; }
   .panel-nav.nombres-cta[aria-current="page"] { background: #5b21b6; border-color: #5b21b6; color: #fff; } .panel-nav.nombres-cta[aria-current="page"] .pn-sub { color: #fff; }
+  .out-panel h3 { margin: 6px 0 8px; font-size: 1.1rem; }
+  .out-done-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #0001; }
+  .out-done-row span { margin-right: 10px; }
+  .out-count { text-align: center; font-size: 1.1rem; margin: 10px 0 6px; }
+  .out-panel #out-play { display: block; margin: 6px auto 2px; }
+  .out-gain { margin-top: 10px; padding: 12px; border-radius: 16px; background: #fff7d6; color: #3a2c00; text-align: center; }
+  .out-gain-st { display: block; font-size: 3rem; line-height: 1.1; }
   body.mode-out [data-go]:not([data-go="home"]) { display: none !important; }   /* Mode hors classe : seul « Mes exercices » reste dans les menus */
   body.mode-home #pr-games { display: none; }   /* Mode Maison : les parties ne sont pas dépensées, on ne les affiche pas */
   .hw-face { font-size: 3.6rem; line-height: 1; }   /* Mode Maison : écran de bienvenue (le reste du style vient de zoo-skin.css) */
@@ -401,7 +408,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
                           rpc("student_get_progress_v2", { p_token: token }).catch(function () { return null; }),
                           rpc("student_get_teacher_settings", { p_token: token }).catch(function () { return null; }),
                           rpc("lab_student_assignment", { p_token: token }).catch(function () { return null; }),
-                          rpc("student_mode", { p_token: token }).catch(function () { return null; })]).then(function (r) {
+                          rpc("student_mode", { p_token: token }).catch(function () { return null; }),
+                          rpc("student_out_state", { p_token: token }).catch(function () { return null; })]).then(function (r) {
         if (window.ZooFx) ZooFx.setSfx(!(r[3] && r[3].sfx === false));
         var pinOk = !(r[3] && r[3].pinChange === false); $("btn-pin-left").hidden = !pinOk; $("me-pin").hidden = !pinOk;
         load(r[0]); S.name = (r[1] && r[1].nickname) || "toi";
@@ -420,6 +428,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         document.body.classList.toggle("mode-home", S.home); document.body.classList.toggle("home-games", S.home && S.teacher.reward !== false);
         /* Mode hors classe (docs/mode-hors-classe/) : un Mode Maison où seul l’exercice donné par l’enseignant est proposé ; le serveur refuse le reste */
         S.out = S.home && !!(r[5] && r[5].mode === "home" && r[5].out); document.body.classList.toggle("mode-out", S.out);
+        /* exercices attribués HORS CLASSE, autocollants et parties hors classe (migration 20261227) ; l’exercice donné en classe attend le retour en classe */
+        var ox = r[6] && typeof r[6] === "object" ? r[6] : {};
+        S.outx = { rewards: ox.rewards !== false, credits: Math.max(0, Number(ox.credits) || 0), stickers: Array.isArray(ox.stickers) ? ox.stickers : [],
+          list: (Array.isArray(ox.list) ? ox.list : []).filter(function (x) { return x && x.subject === "calcul" && x.spec && ACT[x.spec.activity] && E.levelInfo(x.spec.activity, x.spec.level); }).map(function (x) { return { id: String(x.id), act: x.spec.activity, lv: x.spec.level, done: !!x.done }; }) };
         if (S.out) {
           document.body.classList.remove("home-games"); $("home-badge").lastChild.nodeValue = " Hors classe";
           Array.prototype.forEach.call(document.querySelectorAll('[data-go="home"] > span:not(.pn-ico)'), function (sp) { sp.textContent = "Mes exercices"; });
@@ -464,7 +476,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function calcsCount() { return Object.keys(S.calcs).length; }
   function mission() {
     /* hors classe : le parcours est en pause, seul l’exercice donné (pas encore terminé) est proposé */
-    if (S.out) { var oa = S.assignment; return { next: oa && !oa.done && E.levelInfo(oa.activity, oa.level) ? { act: oa.activity, id: oa.level, assigned: true } : null, replay: [], blocked: false, out: true }; }
+    if (S.out) { var oa = S.outx.list.filter(function (x) { return !x.done; })[0]; return { next: oa ? { act: oa.act, id: oa.lv, assigned: true } : null, replay: [], blocked: false, out: true }; }
     var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress()), a = S.assignment;
     if (a && !a.done && E.levelInfo(a.activity, a.level)) {
       route.next = { act: a.activity, id: a.level, assigned: true };
@@ -527,7 +539,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function setPath(a) { document.body.setAttribute("data-path", a); }
   function goTo(v, wheelIntro) {
     if (previewExercise) { V.stop(); if (previewExercise.act !== "gs") { startRound(previewExercise.act,previewExercise.id); return; } if (v !== "gs") { GSC.start(previewExercise.id); return; } }
-    if (S.out && v !== "home") v = "home";   /* hors classe : parcours, cartes, progression, roue, jeux et boutique en pause (liens directs compris) */
+    if (S.out && v !== "home" && v !== "horsjeu") v = "home";   /* hors classe : parcours, cartes, progression, roue, jeux et boutique en pause (liens directs compris) */
     if (GSC && v !== "gs") GSC.stop();
     if (v === "cartes") setPath("nombres");
     V.stop(); R = null; view = v; document.body.classList.remove("listen-focus", "zoo-playing", "zoo-view");
@@ -535,7 +547,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var box = $("view"); clear(box);
     ({ home: home,
        gs: function (b) { GSC.render(b); },
-       boutique: function (b) { zooFrame(b, "boutique"); }, jeux: function (b) { zooFrame(b, "jeux"); }, cartes: numsView, reconnues: calcsView, progres: progressView, roue: function () { wheelScreen(function () { goTo("home"); }, wheelIntro); } })[v](box);
+       boutique: function (b) { zooFrame(b, "boutique"); }, jeux: function (b) { zooFrame(b, "jeux"); }, horsjeu: function (b) { zooFrame(b, "horsjeu"); }, cartes: numsView, reconnues: calcsView, progres: progressView, roue: function () { wheelScreen(function () { goTo("home"); }, wheelIntro); } })[v](box);
     addNextBar(v); renderPanels(); window.scrollTo(0, 0); claimGifts();
     if (v === "home") refreshAssignment().then(function (changed) {
       if (changed && view === "home" && !R) { clear(box); home(box); }
@@ -543,9 +555,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   /* Sur les écrans « à côté » (nombres, calculs, progression, boutique, jeux), un gros bouton vert ramène toujours à l'étape suivante (l'accueil) */
   function addNextBar(v) {
-    if (["cartes", "reconnues", "progres", "boutique", "jeux"].indexOf(v) < 0) return;
-    var bar = el("div", "next-bar"), b = el("button", "primary big-btn go-next", "👉 Mon étape suivante"); b.type = "button"; b.addEventListener("click", function () { goTo("home"); });
-    bar.appendChild(b); var box = $("view"); box.insertBefore(bar, box.firstChild); if (v === "boutique" || v === "jeux") fitFrame();
+    if (["cartes", "reconnues", "progres", "boutique", "jeux", "horsjeu"].indexOf(v) < 0) return;
+    var bar = el("div", "next-bar"), b = el("button", "primary big-btn go-next", v === "horsjeu" ? "🏠 Mes exercices" : "👉 Mon étape suivante"); b.type = "button"; b.addEventListener("click", function () { goTo("home"); });
+    bar.appendChild(b); var box = $("view"); box.insertBefore(bar, box.firstChild); if (v === "boutique" || v === "jeux" || v === "horsjeu") fitFrame();
   }
 
   /* ===== Boutique et salle d'arcade : espaces PARTAGÉS =====
@@ -556,7 +568,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   $("pl-avatar-box").addEventListener("click", goToAvatar);
   $("me-avatar").addEventListener("click", goToAvatar);
   function zooFrame(box, v) {
-    var f = el("iframe"); f.id = "zoo-frame"; f.title = v === "boutique" ? "Boutique" : "Salle d’arcade";
+    var f = el("iframe"); f.id = "zoo-frame"; f.title = v === "boutique" ? "Boutique" : v === "horsjeu" ? "Mes jeux hors classe" : "Salle d’arcade";
     f.setAttribute("allow", "fullscreen"); f.setAttribute("allowfullscreen", ""); f.src = "zoo-connecte.html?vue=" + v + "&integre=1" + (openAvatarInFrame ? "&avatar=1" : "");
     openAvatarInFrame = false;
     document.body.classList.add("zoo-view"); box.appendChild(f); fitFrame();
@@ -571,6 +583,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   window.addEventListener("message", function (ev) {
     var f = $("zoo-frame"), d = ev.data;
     if (ev.origin !== location.origin || !f || ev.source !== f.contentWindow || !d || d.zooEmbed !== 1) return;
+    if (typeof d.outCredits === "number" && S.outx) S.outx.credits = d.outCredits;
     if (typeof d.coins === "number" && typeof d.credits === "number") { S.coins = d.coins; S.credits = d.credits; renderPanels(); }
     if (typeof d.avatarStyle === "string") renderAvatarStyle(d.avatarStyle);
     if (typeof d.playing === "boolean") { document.body.classList.toggle("zoo-playing", d.playing); if (!d.playing) fitFrame(); }
@@ -612,7 +625,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   /* Accueil hors classe : l’exercice donné par l’enseignant, ou un message s’il n’y en a pas */
   function outHome(box) {
-    var step = mission().next, card = el("div", "card home-hero"), none = "Pas d’exercice pour le moment. Ta mission t’attend en classe.";
+    var step = mission().next, card = el("div", "card home-hero"), X = S.outx, none = X.list.length ? "Bravo ! Tu as fait tes exercices. Ta mission t’attend en classe." : "Pas d’exercice pour le moment. Ta mission t’attend en classe.";
     card.appendChild(el("h2", "", "🏠 Mes exercices"));
     var row = el("div", "home-step"), col = el("div", "home-col"), actions = el("div", "home-act-row"), audio = el("button", "secondary home-say", "🔊");
     audio.type = "button"; audio.setAttribute("aria-label", "Écouter la consigne");
@@ -629,6 +642,48 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       audio.addEventListener("click", function () { say(none); });
     }
     actions.appendChild(audio); col.appendChild(actions); row.appendChild(col); card.appendChild(row); box.appendChild(card);
+    /* déjà faits (à refaire si l’élève veut), autocollants, coin jeux hors classe */
+    var done = X.list.filter(function (x) { return x.done; });
+    if (!done.length && !X.stickers.length && !X.credits) return;
+    var more = el("div", "card out-panel");
+    if (done.length) {
+      more.appendChild(el("h3", "", "✅ Déjà faits"));
+      done.forEach(function (x) {
+        var r = el("div", "out-done-row"), b = el("button", "secondary", "🔁 Refaire"), label = ACT[x.act].icon + " " + E.levelInfo(x.act, x.lv).label; b.type = "button";
+        b.setAttribute("aria-label", "Refaire " + label);
+        b.addEventListener("click", function () { startRound(x.act, x.lv); });
+        r.appendChild(el("span", "", label)); r.appendChild(b); more.appendChild(r);
+      });
+    }
+    if (X.stickers.length || (X.credits && X.rewards)) {
+      if (X.stickers.length) more.appendChild(el("p", "out-count", "🌟 " + X.stickers.length + " autocollant" + (X.stickers.length > 1 ? "s" : "")));
+      if (X.credits && X.rewards) {   /* le bouton de jeu n’existe que s’il reste une partie gagnée hors classe */
+        var gb = el("button", "primary big-btn", "🎮 Mes jeux hors classe (" + X.credits + ")"); gb.type = "button"; gb.id = "out-play";
+        gb.addEventListener("click", function () { goTo("horsjeu"); }); more.appendChild(gb);
+      }
+    }
+    box.appendChild(more);
+  }
+  /* Série d’un exercice hors classe terminée : « Fait hors classe » pour l’enseignant, quel que soit le score. Le serveur décide seul
+     de l’autocollant et de la partie (case de l’enseignant, premier achèvement) ; l’élève joue maintenant ou garde sa partie. */
+  function outDone(act, lv, ok, good, total, card) {
+    var it = S.outx.list.filter(function (x) { return x.act === act && x.lv === lv; })[0];
+    if (!it) return;
+    it.done = true;
+    rpc("student_out_done", { p_token: token, p_id: it.id, p_stats: { ok: !!ok, good: good, total: total } }).then(function (d) {
+      if (!d) return;
+      S.outx.credits = Math.max(0, Number(d.credits) || 0);
+      if (!d.gain) return;
+      S.outx.stickers.push(Number(d.sticker) || 0);
+      if (!document.body.contains(card)) return;
+      var g = el("div", "out-gain"); g.setAttribute("role", "status");
+      g.appendChild(el("span", "out-gain-st", "🌟")); g.appendChild(el("p", "", "Tu gagnes un autocollant et une partie de jeu !"));
+      var r = el("div", "crow"), play = el("button", "primary big-btn", "🎮 Jouer maintenant"), keep = el("button", "secondary big-btn", "Garder ma partie");
+      play.type = keep.type = "button"; play.id = "out-play-now"; keep.id = "out-keep";
+      play.addEventListener("click", function () { goTo("horsjeu"); }); keep.addEventListener("click", function () { goTo("home"); });
+      r.appendChild(play); r.appendChild(keep); g.appendChild(r); card.appendChild(g);
+      if (S.settings.voice !== false) V.speak("Bravo ! Tu gagnes un autocollant et une partie de jeu. Tu peux jouer maintenant ou garder ta partie.");
+    }).catch(function () {});
   }
   /* Le lionceau de l’accueil (lionceau.js), comme dans le Zoo de Lecture : décoratif, jamais en aperçu */
   function cub(card) { try { if (window.ZooCub && card && !previewMode) ZooCub.mount(card, { sid: S.sid }); } catch (e) {} }
@@ -1229,8 +1284,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         if (S.settings.voice !== false) setTimeout(function () { if (document.querySelector(".bstars")) V.speak(say6); }, 400);
         card.appendChild(el("p", "", score));
         var inf = el("p", "msg " + (res.success ? "good" : ""));
-        if (!res.success) inf.textContent = after >= 2 ? "Presque ! Cette étape est déjà maîtrisée, tu peux passer à la suite." : xr ? "Presque ! " + xNeed(xr) + " Tu peux refaire cette série." : "Continue, tu progresses ! Tu peux refaire cette série.";
-        else if (S.out) inf.textContent = "🏠 Bravo ! Tu referas cet exercice en classe pour gagner ton étoile.";
+        if (S.out) inf.textContent = "🏠 Exercice fait ! Ton maître ou ta maîtresse le verra.";
+        else if (!res.success) inf.textContent = after >= 2 ? "Presque ! Cette étape est déjà maîtrisée, tu peux passer à la suite." : xr ? "Presque ! " + xNeed(xr) + " Tu peux refaire cette série." : "Continue, tu progresses ! Tu peux refaire cette série.";
+        else if (S.out) inf.textContent = "🏠 Exercice fait ! Ton maître ou ta maîtresse le verra.";
         else if (S.home) inf.textContent = "🏠 Bravo ! Bel entraînement à la maison.";
         else if (S.noReward || res.coins === null) inf.textContent = "🎉 Réussi !";
         else if (!res.coins) inf.textContent = "🎉 Réussi ! Ta pièce du jour est déjà gagnée, bravo !";
@@ -1251,6 +1307,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
           b("Je réessaie", "primary big-btn", replay);
           b("Ma mission", "secondary big-btn", function () { goTo("home"); });
         }
+        if (S.out) outDone(act2, lv, res.success, g, n, card);
         renderPanels();
         cubReact(res.success);
       }

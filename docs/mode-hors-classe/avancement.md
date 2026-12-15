@@ -52,3 +52,44 @@ Aucune fonction élève existante n’est recréée (versions en ligne incertain
 - Un exercice donné pendant que l’élève est déjà connecté hors classe apparaît au rechargement de sa page.
 - Changement de mode vu avec au plus une minute de retard ; si `student_mode` ne répond pas, la tablette se comporte comme en Mode Maison simple (le serveur protège quand même les écritures).
 - Lecture hors classe : la protection des écrans est côté tablette ; côté serveur, c’est l’absence de toute écriture qui fait foi.
+
+## Lot 2 (15/12/2026) : exercices hors classe, « Fait hors classe », récompenses hors classe
+
+Remplace la règle du lot 1 « les exercices donnés restent jouables hors classe » : **hors classe, seuls les exercices attribués « hors classe » sont proposés**. Les exercices donnés en classe (`settings.assign`, `lab_calc_assignments`) restent des exercices de classe et ne sont plus montrés hors classe.
+
+### Enseignant (Ma classe › fiche d’un élève)
+- Rien dans « Pilotage en direct » ni sur les lignes des élèves.
+- Dans la fiche ouverte, sous « ⚠️ À régler » : petite vignette **« 🏠 Hors classe »**, repliée par défaut, avec un compteur discret « 3 sur 8 faits » seulement s’il y a des exercices (`ZooHorsClasse.studentBox` de hors-classe.js v2, posée par `studentView` de pedagogie.js v95).
+- Au toucher : « Exercices hors classe » = liste (« ⏳ Pas encore fait » / « 🏠 Fait hors classe le … · N fois », « Retirer »), « ➕ Attribuer un exercice hors classe » (Français : J’entends, J’écoute, J’écris, Je lis, Je comprends, Je décompose sur un son, ou Tuiles des sons ; Maths : activité + étape, `CalcTeacher.outKit`, calcul/enseignant.js v74, élèves de CP en calcul) et la case **« Récompenses hors classe »**.
+- **Dix exercices hors classe en cours au plus par élève, français et maths réunis.** À dix, « Attribuer » explique la limite sans rien ajouter ; un dépassement déjà présent (11 ou plus) reste listé, rien n’est effacé.
+- **Case cochée par défaut** : pas de ligne en base = cochée ; seule une valeur enregistrée « décochée » coupe les récompenses. Le mode hors classe lui-même reste désactivé par défaut pour la classe.
+- Jamais « acquis », ni validation : « Fait hors classe » veut seulement dire que l’exercice a été terminé, quel que soit le score.
+
+### Élève (Lecture et Calcul)
+- Accueil hors classe : l’exercice hors classe à faire, « ✅ Déjà faits » (« 🔁 Refaire »), « 🌟 Mes autocollants », bouton de jeu seulement s’il reste une partie.
+- Exercice terminé (même avec des erreurs) : « 🏠 Exercice fait ! Ton maître ou ta maîtresse le verra. » ; le serveur note « fait hors classe ».
+- Case cochée : le **premier** achèvement de chaque exercice donne **un autocollant et une partie de jeu** ; « 🎮 Jouer maintenant » ou « Garder ma partie ». La partie ouvre les huit jeux du Zoo en mode isolé (ni pièce, ni record, ni score envoyé, ni partie de classe dépensée) ; le serveur la consomme une seule fois. Dans le Calcul, les jeux s’ouvrent dans le cadre `zoo-connecte.html?vue=horsjeu&integre=1`.
+- Case décochée : ni autocollant ni partie, et plus d’accès au jeu hors classe ; les autocollants et parties déjà gagnés ne sont pas effacés (ils redeviennent utilisables si la case est recochée). Pas de gain rétroactif : un exercice fait pendant que la case était décochée ne donnera jamais de gain.
+- En classe : rien de tout cela n’existe (ni autocollants, ni partie, ni exercices hors classe) ; aucune pièce, roue, classement ou progression ne passe du hors classe à la classe.
+- Code : `OUTX`, `outLoad`, `outList`, `outNow`, `outMark`, `outGainBox`, `outPanel`, `outGames`, `outLeaveGame` de zoo-connecte.html ; `S.outx`, `outHome`, `outDone` de labo-calcul.html.
+
+### Serveur : migration `20261227_hors_classe_exercices.sql` (**non appliquée**)
+- Tables (RLS, aucun accès direct) : `zoo_out_students` (case par élève), `zoo_out_assign` (exercices, `done_at`, `last_done_at`, `done_count`, `removed_at`), `zoo_out_gains` (un gain au plus par exercice : clé = l’exercice ; `played_at` = partie jouée).
+- Enseignant de la classe ou admin : `teacher_out_get`, `teacher_out_assign`, `teacher_out_remove`, `teacher_out_rewards`. Élève (jeton) : `student_out_state`, `student_out_done` (refusé en classe : `EN_CLASSE`), `student_out_play`.
+- `lab__outside_guard` (calcul) remplacé : hors classe, une série n’est acceptée que pour un exercice attribué hors classe.
+- **Ordre d’application, avec l’accord de Gabriel, avant toute fusion** : `20261225`, `20261226`, puis `20261227` ; pages du lot 2 sans la migration : la vignette n’apparaît pas, rien n’est cassé.
+- **Retour arrière** : supprimer les fonctions `teacher_out_*`, `student_out_*`, `zoo__out_*` et les trois tables `zoo_out_*`, puis recréer `lab__outside_guard` tel que dans `20261226`.
+
+### Tests du lot 2 (profils fictifs, base locale jetable, rien de réel)
+- `node tools/test_hors_classe_exercices.js` : 85 contrôles sur téléphone 375 × 667 (vue principale inchangée, vignette repliée, ouverture, compteur, cas 0 / 10 / 11, case par défaut et gardée après rechargement, Amine avec récompenses, Lucas sans, fin avec erreurs, répétition, six envois simultanés, actualisation, partie jouée une fois ou gardée, jeux refusés sans partie / case décochée / en classe, lea en Calcul avec le cadre des jeux, statut dans la fiche). Captures : `SHOTS=/dossier`.
+- `node tools/test_mode_hors_classe.js` : 95 contrôles du lot 1, adaptés (les exercices sont maintenant attribués hors classe).
+- `sh tools/sql/run_mode_maison_tests.sh` : `test_hors_classe_exercices.sql` (droits, case par défaut, gain unique, partie unique, concurrence, limite de dix, dépassement à 11, retour en classe). `test_mode_hors_classe.sql` vérifie l’état intermédiaire (migrations 25 et 26 seules).
+- Faux serveurs : `FauxMode.out` de tools/fake-mode.js, élève joué par `&hcid=<id>` avec `?classe=c1`, `?horsko=1` = base sans la migration.
+
+### Limites du lot 2
+- « Fait » est déclaré par la tablette (en Lecture, le serveur ne peut pas vérifier que l’exercice a vraiment été joué). Le Calcul, lui, n’accepte que les séries de l’exercice attribué.
+- Un exercice commencé hors classe et fini pendant la classe n’est pas noté (refus `EN_CLASSE`).
+- Lecture hors classe : pas d’imagier, J’infère, J’entends le début / la fin dans l’attribution. Maths hors classe : élèves de CP en calcul seulement (ni GS ni CE1).
+- Les autocollants sont des émojis (20 dessins, `OUT_STICKERS`), sans album illustré.
+- Non vérifié sur une vraie tablette ni un ancien iPad.
+

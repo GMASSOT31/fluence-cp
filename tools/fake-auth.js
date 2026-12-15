@@ -163,6 +163,15 @@
         try { return Promise.resolve({ data: name === "teacher_class_mode_get" ? window.FauxMode.get(a.p_class) : window.FauxMode.set(a.p_class, a.p_patch), error: null }); }
         catch (e) { return Promise.resolve({ data: null, error: { message: e.message || String(e) } }); }
       }
+      /* Exercices et récompenses hors classe (migration 20261227) ; ?horsko=1 : serveur sans cette migration */
+      if (/^teacher_out_(get|assign|remove|rewards)$/.test(name)) {
+        if (/[?&](horsko|modeko)=1/.test(location.search)) return Promise.resolve({ data: null, error: { message: "Could not find the function public." + name } });
+        try {
+          var O = window.FauxMode.out, tme = st.teachers[0], own = function (sid) { var k = st.students.filter(function (x) { return x.id === sid; })[0]; if (!k && /^s\d+$/.test(sid)) return; if (!k || (k.teacher_id !== tme.id && tme.role !== "admin")) throw { message: "Accès refusé" }; };
+          if (name !== "teacher_out_remove") own(a.p_student);
+          return Promise.resolve({ data: name === "teacher_out_get" ? O.view(a.p_student) : name === "teacher_out_assign" ? O.assign(a.p_student, a.p_subject, a.p_spec) : name === "teacher_out_remove" ? O.remove(a.p_id) : O.rewards(a.p_student, a.p_on), error: null });
+        } catch (e) { return Promise.resolve({ data: null, error: { message: e.message || String(e) } }); }
+      }
       /* présence commune (03/12/2026) : &enligne=1 → Alya (p4) et s1 sont sur le Zoo de Calcul */
       if (name === "teacher_students_seen") { var sn = {}, on = /[?&]enligne=1/.test(location.search); (a.p_students || []).forEach(function (id) { if (on && (id === "p4" || id === "s1")) sn[id] = new Date(Date.now() - 30000).toISOString(); }); return Promise.resolve({ data: Object.keys(sn).map(function (id) { return { student_id: id, seen_at: sn[id] }; }), error: null }); }
       if (name === "get_vocabulary_corpora") return Promise.resolve({ data: st.corpora || [], error: null });

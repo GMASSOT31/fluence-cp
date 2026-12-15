@@ -301,6 +301,18 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .home-badge[hidden] { display: none; }
   .home-welcome { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9990; background: #15102bcc; display: flex; align-items: center; justify-content: center; padding: 18px; }
   .home-welcome-card { max-width: 460px; background: #fff; color: #242044; border-radius: 22px; padding: 22px 22px 18px; text-align: center; box-shadow: 0 12px 40px #0006; }
+  .out-panel h3 { margin: 6px 0 8px; font-family: Fredoka, system-ui, sans-serif; font-size: 1.1rem; }
+  .out-done-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .out-done-row span { margin-right: 10px; }
+  .out-stickers { display: flex; flex-wrap: wrap; justify-content: center; margin: 4px 0 10px; font-size: 2rem; line-height: 1.3; }
+  .out-stickers span { margin: 2px 5px; }
+  .out-panel #out-play { display: block; margin: 10px auto 2px; }
+  .out-gain { margin-top: 10px; padding: 12px; border-radius: 16px; background: #fff7d6; color: #3a2c00; text-align: center; }
+  .out-gain-st { display: block; font-size: 3rem; line-height: 1.1; }
+  .out-gain .row { justify-content: center; margin-top: 8px; }
+  .out-games.embed { background: #f4f1ff; }
+  .out-games-grid { display: flex; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+  .out-game { margin: 5px; min-height: 52px; font-size: 1.05rem; }
   .home-welcome-card h2 { margin: 4px 0 10px; font-family: Fredoka, system-ui, sans-serif; }
   .home-welcome-card p { margin: 8px 0; font-size: 1.12rem; line-height: 1.45; }
   .home-welcome-card .row { justify-content: center; margin-top: 14px; }
@@ -2363,6 +2375,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Mode hors classe (docs/mode-hors-classe/) : un Mode Maison où seuls les exercices donnés par l’enseignant sont proposés.
      OUT = vrai : Ma mission, les cartes, la progression, les jeux et la boutique sont en pause ; rien n’est gardé par le serveur
      (un exercice donné fait hors classe reste à faire en classe). OUT_PASS : un exercice donné vient d’être lancé depuis l’accueil. */
+  /* OUTX (migration 20261227) : exercices attribués HORS CLASSE (les exercices donnés en classe attendent le retour en classe),
+     autocollants et parties hors classe. R = avancement de la séance (en mémoire), redo = exercice déjà fait que l’élève refait,
+     ticket = une partie hors classe vient d’être consommée par le serveur (une seule partie de jeu). */
+  var OUTX = { rewards: true, raw: [], stickers: [], credits: 0, R: {}, fresh: {}, redo: null, ticket: false, gainBox: null };
+  var OUT_STICKERS = ["🦁", "🐯", "🦒", "🐘", "🦓", "🐵", "🐼", "🦊", "🐨", "🐢", "🦉", "🐬", "🦋", "🐙", "🦄", "🐧", "🐸", "🐰", "🦔", "🐳"];
   var OUT = false, OUT_PASS = false, OUT_VIEWS = ["lecture", "audition", "dictee", "phono", "decomp", "infer", "xact", "compr", "vocabulaire", "jeu"];
   function homeObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
   /* Réunit une valeur officielle et une valeur d’entraînement : jamais moins que l’officiel
@@ -3055,6 +3072,70 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     $("zoo-top-stats").hidden = !st;
   }
   /* Mode Maison : les jeux déjà débloqués restent ouverts (si l’enseignant n’a pas coupé les récompenses), sans parties ni pièces */
+  /* Sous l’accueil hors classe : les exercices déjà faits (à refaire si l’élève veut), les autocollants, la partie gardée */
+  function outPanel(body, sid) {
+    var list = outList(), done = list.filter(function (x) { return x.done; });
+    if (!done.length && !OUTX.stickers.length && !OUTX.credits) return;
+    var card = el("div", "card out-panel");
+    if (done.length) {
+      card.appendChild(el("h3", "", "✅ Déjà faits"));
+      done.forEach(function (it) {
+        var r = el("div", "out-done-row"), b = el("button", "secondary", "🔁 Refaire"); b.type = "button";
+        r.appendChild(el("span", "", remedLabel(it.a, remedKeys(it.a)[0])));
+        b.setAttribute("aria-label", "Refaire " + remedLabel(it.a, remedKeys(it.a)[0]));
+        b.addEventListener("click", function () { OUTX.redo = it.id; OUTX.R[it.id] = { done: {} }; var n = outNow(); if (n) remedGo(sid, n.a, n.next); });
+        r.appendChild(b); card.appendChild(r);
+      });
+    }
+    if (OUTX.stickers.length) {
+      card.appendChild(el("h3", "", "🌟 Mes autocollants"));
+      var st = el("div", "out-stickers"); st.setAttribute("aria-label", nb(OUTX.stickers.length, "autocollant", "autocollants"));
+      OUTX.stickers.forEach(function (n) { st.appendChild(el("span", "", outSticker(n))); }); card.appendChild(st);
+    }
+    if (OUTX.credits && OUTX.rewards) {
+      var pb = el("button", "primary big-btn", "🎮 Jouer ma partie (" + OUTX.credits + ")"); pb.type = "button"; pb.id = "out-play";
+      pb.addEventListener("click", function () { outGames(); }); card.appendChild(pb);
+    }
+    body.appendChild(card);
+  }
+  /* Le coin jeux hors classe : une partie gagnée hors classe = une partie d’un jeu au choix, sans pièce, sans record, sans rapport
+     avec les parties, les jeux achetés ou le classement de la classe. Le serveur consomme la partie (student_out_play) avant de jouer. */
+  function outGames(embed) {
+    var old = document.getElementById("out-games"); if (old) old.remove();
+    var ov = el("div", "home-welcome out-games" + (embed ? " embed" : "")); ov.id = "out-games"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Mes jeux hors classe");
+    var card = el("div", "home-welcome-card"), msg = el("p", "out-games-msg"); msg.setAttribute("role", "status");
+    card.appendChild(el("h2", "", "🎮 Mes jeux hors classe"));
+    if (OUTX.stickers.length) { var st = el("div", "out-stickers"); OUTX.stickers.forEach(function (n) { st.appendChild(el("span", "", outSticker(n))); }); card.appendChild(st); }
+    var can = OUTX.rewards && OUTX.credits > 0;
+    msg.textContent = can ? "Tu as " + nb(OUTX.credits, "partie", "parties") + ". Choisis un jeu !" : "Tu n’as pas de partie pour le moment. Fais un exercice pour en gagner une.";
+    card.appendChild(msg);
+    var grid = el("div", "out-games-grid");
+    if (can) ["safari", "tiles", "memory", "snake", "flap", "order", "simon", "stack"].forEach(function (id) {
+      var g = gameInfo(id), b = el("button", "secondary out-game", (g.ico || "🎮") + " " + g.name); b.type = "button"; b.dataset.game = id;
+      b.addEventListener("click", function () {
+        if (grid.dataset.busy) return; grid.dataset.busy = "1"; msg.textContent = "Un instant…";
+        cloudClient.rpc("student_out_play", { p_token: cloudToken }).then(function (r) {
+          delete grid.dataset.busy;
+          if (!r || r.error || !r.data || !r.data.ok) { OUTX.credits = 0; msg.textContent = "Tu n’as pas de partie pour le moment."; grid.innerHTML = ""; return; }
+          OUTX.credits = Math.max(0, Number(r.data.credits) || 0); OUTX.ticket = true; ov.remove();
+          if (embed) { try { window.parent.postMessage({ zooEmbed: 1, outCredits: OUTX.credits }, location.origin); } catch (e) {} }   /* le Zoo de Calcul sait tout de suite que la partie est jouée */
+          playGame(id, ses.sid);
+        }, function () { delete grid.dataset.busy; msg.textContent = "Pas de connexion. Réessaie."; });
+      });
+      grid.appendChild(b);
+    });
+    card.appendChild(grid);
+    if (!embed) { var x = el("button", "secondary", can ? "Garder ma partie" : "Fermer"); x.type = "button"; x.addEventListener("click", function () { ov.remove(); if (!$("v-home").hidden) renderHome(); }); card.appendChild(x); }
+    ov.appendChild(card); document.body.appendChild(ov);
+    var f = card.querySelector("button"); if (f) f.focus({ preventScroll: true });
+    if (data.sfx) listenSpeak(msg.textContent);
+  }
+  /* Fin d’une partie hors classe : retour à l’accueil (ou au coin jeux dans le cadre du Zoo de Calcul) */
+  function outLeaveGame() {
+    closeGameResult();
+    if (document.documentElement.classList.contains("embed")) { show("home"); outGames(true); try { window.parent.postMessage({ zooEmbed: 1, outCredits: OUTX.credits }, location.origin); } catch (e) {} }
+    else goTo("home");
+  }
   function homeGames() { return !!(HOME && HOME.reward && !OUT); }
   function homePlaysToday() { var today = new Date().toDateString(); return HOME.log.filter(function (t) { return new Date(t).toDateString() === today; }).length; }
   function homeLimit() { return data.maxPlays > 0 && homePlaysToday() >= data.maxPlays; }
@@ -4311,8 +4392,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       again.addEventListener("click", function () { closeGameResult(); playGame(id, sid); });
       acts.appendChild(again);
     }
-    var back = el("button", "secondary", "Retour aux jeux"); back.type = "button";
-    back.addEventListener("click", function () { closeGameResult(); show("jeux"); });
+    var back = el("button", "secondary", OUT ? "Continuer" : "Retour aux jeux"); back.type = "button";
+    back.addEventListener("click", function () { if (OUT) { outLeaveGame(); return; } closeGameResult(); show("jeux"); });
     acts.appendChild(musicBtn());
     acts.appendChild(back);
     card.appendChild(acts);
@@ -5602,7 +5683,64 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (a.type === "debut" || a.type === "fin") return [a.lvl];
     return a.sons.filter(function (id) { return remedCan(a.type, id, a); });
   }
+  /* Hors classe : la liste vient du serveur (student_out_state), jamais des exercices donnés en classe */
+  function outLoad(d) {
+    if (!d || typeof d !== "object") return;
+    OUTX.rewards = d.rewards !== false; OUTX.credits = Math.max(0, Number(d.credits) || 0);
+    OUTX.stickers = Array.isArray(d.stickers) ? d.stickers.map(Number).filter(function (n) { return n >= 0; }) : [];
+    if (Array.isArray(d.list)) OUTX.raw = d.list.filter(function (x) { return x && x.subject === "lecture" && x.spec && typeof x.spec === "object"; }).slice(0, 3);
+  }
+  function outList() {
+    return OUTX.raw.map(function (x, i) {
+      var spec = {}; Object.keys(x.spec).forEach(function (k) { spec[k] = x.spec[k]; }); spec.ts = 9000000000000 + i;
+      var a = assignClean(spec);
+      return a && a.type !== "vocabulaire" && remedKeys(a).length ? { id: String(x.id), a: a, done: !!x.done || !!OUTX.fresh[x.id] } : null;
+    }).filter(Boolean);
+  }
+  function outNow() {
+    var list = outList(), it = (OUTX.redo && list.filter(function (x) { return x.id === OUTX.redo; })[0]) || list.filter(function (x) { return !x.done; })[0];
+    if (!it) return null;
+    var R = OUTX.R[it.id] || (OUTX.R[it.id] = { done: {} }), next = null, steps = [];
+    remedKeys(it.a).forEach(function (k) {
+      var done = !!R.done[k];
+      if (!done && !next) next = k;
+      steps.push({ k: "remed", id: k, label: remedLabel(it.a, k), st: done ? "done" : (next === k ? "go" : "wait") });
+    });
+    return next ? { a: it.a, R: R, steps: steps, next: next, out: it } : null;
+  }
+  /* Série terminée hors classe : l’étape est faite quel que soit le score ; toutes faites = « Fait hors classe » envoyé au serveur
+     (qui décide seul de l’autocollant et de la partie : case de l’enseignant, premier achèvement). Rien d’autre n’est gardé. */
+  function outMark(type, id) {
+    var cur = outNow(), key = type === "tiles" ? "tiles" : id;
+    if (!cur || cur.a.type !== type || !cur.steps.some(function (x) { return x.id === key && x.st !== "done"; })) return null;
+    cur.R.done[key] = 1;
+    var all = cur.steps.every(function (x) { return x.id === key || x.st === "done"; }), res = { all: all, gained: 0, out: true, p: null };
+    if (all) {
+      var oid = cur.out.id; OUTX.fresh[oid] = 1; OUTX.R[oid] = { done: {} }; OUTX.redo = null;
+      res.p = !cloudClient ? Promise.resolve(null) : cloudClient.rpc("student_out_done", { p_token: cloudToken, p_id: oid, p_stats: { type: type } }).then(function (r) {
+        if (!r || r.error || !r.data) return null;
+        OUTX.credits = Math.max(0, Number(r.data.credits) || 0);
+        if (r.data.gain) OUTX.stickers.push(Number(r.data.sticker) || 0);
+        return r.data;
+      }, function () { return null; });
+    }
+    return res;
+  }
+  function outSticker(n) { return OUT_STICKERS[n % OUT_STICKERS.length]; }
+  /* Le gain hors classe : un autocollant et une partie, à jouer maintenant ou à garder */
+  function outGainBox(box, data2) {
+    var g = el("div", "out-gain"); g.setAttribute("role", "status");
+    g.appendChild(el("span", "out-gain-st", outSticker(Number(data2.sticker) || 0)));
+    g.appendChild(el("p", "", "Tu gagnes un autocollant et une partie de jeu !"));
+    var r = el("div", "row"), play = el("button", "primary big-btn", "🎮 Jouer maintenant"), keep = el("button", "secondary big-btn", "Garder ma partie");
+    play.type = keep.type = "button"; play.id = "out-play-now"; keep.id = "out-keep";
+    play.addEventListener("click", function () { listenStopVoice(); listenFocus(false); goTo("home"); outGames(); });
+    keep.addEventListener("click", function () { listenStopVoice(); listenFocus(false); goTo("home"); });
+    r.appendChild(play); r.appendChild(keep); g.appendChild(r); box.appendChild(g);
+    if (data.sfx) listenSpeak("Bravo ! Tu gagnes un autocollant et une partie de jeu. Tu peux jouer maintenant ou garder ta partie.");
+  }
   function remedNow(sid) {
+    if (OUT) return outNow();
     var R = remedMine(sid), mine = data.assign && data.assign[sid], list = Array.isArray(mine) ? mine : mine ? [mine] : [];
     var queue = OUT ? [] : (noClassVocab[sid] ? [] : data.vocabQueue || []).concat(data.loopVocab[sid] ? [data.loopVocab[sid]] : []);
     function pending(a) {
@@ -5628,6 +5766,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   /* Une série terminée : si elle fait partie de l’exercice donné et qu’elle est réussie, l’étape est faite (toutes faites = exercice réussi, +3 pièces) */
   function remedMark(sid, type, id, ok, correctWords) {
+    if (OUT) return outMark(type, id);
     var cur = remedNow(sid), key = type === "tiles" ? "tiles" : id;
     if (!cur || cur.a.type !== type || (type === "vocabulaire" && cur.next !== key) || !cur.steps.some(function (x) { return x.id === key && x.st !== "done"; })) return null;
     cur.R.tries++;
@@ -5664,6 +5803,16 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function remedShow(card, res, sid) {
     if (!res) return false;
     var box = el("div", "remed-done");
+    if (res.out) {   /* hors classe : « fait », jamais « réussi » ni « acquis » ; le gain éventuel arrive du serveur */
+      box.appendChild(el("p", "", res.all ? "🏠 Exercice fait ! Ton maître ou ta maîtresse le verra." : "🏠 Bien ! Encore un pas dans ton exercice."));
+      card.insertBefore(box, card.children[1] || null);
+      var orow = card.querySelector(".row"); if (!orow) { orow = el("div", "row"); card.appendChild(orow); } orow.innerHTML = "";
+      var onx = missionAct(sid, mission(sid)), ob = el("button", "primary big-btn go-next " + (onx ? actCls(onx) : ""), onx ? onx.btn : "🏠 Mes exercices"); ob.type = "button";
+      ob.addEventListener("click", function () { listenStopVoice(); listenFocus(false); if (onx) onx.go(); else goTo("home"); });
+      orow.appendChild(ob);
+      if (res.p) res.p.then(function (d2) { if (d2 && d2.gain && document.body.contains(box)) outGainBox(box, d2); });
+      return true;
+    }
     box.appendChild(el("p", "", res.all ? "🎯 Bravo ! Tu as réussi l’exercice de ton maître(sse) !" : "🎯 Bien ! Encore un pas dans l’exercice de ton maître(sse)."));
     if (res.gained) listenCoinBox(box, res.gained);
     card.insertBefore(box, card.children[1] || null);
@@ -6802,7 +6951,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     function pathCls(a) { return a.kind ? " " + actCls(a) : ""; }
     var card = el("div", "card home-hero");
     card.appendChild(el("h2", "", "Bonjour " + st.name + " !"));
-    var outNone = OUT ? (data.assign[sid] && data.assign[sid].length ? "Bravo ! Tu as fait tes exercices. Ta mission t’attend en classe." : "Pas d’exercice pour le moment. Ta mission t’attend en classe.") : "";
+    var outNone = OUT ? (outList().length ? "Bravo ! Tu as fait tes exercices. Ta mission t’attend en classe." : "Pas d’exercice pour le moment. Ta mission t’attend en classe.") : "";
     var say = act ? "Bonjour " + st.name + " ! " + act.say : OUT ? "Bonjour " + st.name + " ! " + outNone : "Bravo " + st.name + " ! Tu as terminé tes missions.";
     var row = el("div", "home-step");
     var petWrap = el("button", "home-pet"); petWrap.type = "button"; petWrap.setAttribute("aria-label", "Écouter la consigne");
@@ -6867,6 +7016,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     row.appendChild(col);
     card.appendChild(row);
     body.appendChild(card);
+    if (OUT) outPanel(body, sid);
     /* Lionceau de l’accueil (lionceau.js) : décoratif, une seule animation par élève ; absent = rien ne change */
     try { if (window.ZooCub && !previewMode && !/[?&]integre=1(&|$)/.test(location.search)) ZooCub.mount(card, { sid: sid, wait: data.evos.some(function (v) { return v.sid === sid; }) }); } catch (e) {}
     /* La consigne est lue à voix haute une seule fois à l'arrivée (un CP ne sait pas encore tout lire) ; le gros 🔊 permet de la réécouter. Rien si les bruitages sont coupés. */
@@ -7493,8 +7643,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     } catch (e) {}
   }
   function playGame(gameId, sid) {
-    if (HOME ? (!homeGames() || !arcadeUnlocked(sid, gameId) || homeLimit()) : (!data.reward || !arcadeUnlocked(sid, gameId) || credits(sid) <= 0 || limitReached(sid))) return;
-    if (cloudMode && (cloudConflict || arcadePurchase || arcadeSaveNeedsRetry())) { toast("Attends que ton Zoo soit sauvegardé."); return; }
+    if (OUT) { if (!OUTX.ticket) return; OUTX.ticket = false; OUT_PASS = true; }   /* hors classe : une partie consommée par le serveur = une partie, rien d’autre */
+    else if (HOME ? (!homeGames() || !arcadeUnlocked(sid, gameId) || homeLimit()) : (!data.reward || !arcadeUnlocked(sid, gameId) || credits(sid) <= 0 || limitReached(sid))) return;
+    if (!OUT && cloudMode && (cloudConflict || arcadePurchase || arcadeSaveNeedsRetry())) { toast("Attends que ton Zoo soit sauvegardé."); return; }
     G.objCoin = false;
     if (G.remed) { G.remed = false; $("game-back").textContent = "Retour aux jeux"; }
     if (HOME) { HOME.log.push(Date.now()); if (HOME.log.length > 300) HOME.log = HOME.log.slice(-300); }   /* à la maison : ni partie dépensée, ni compteur officiel */
@@ -7518,7 +7669,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     else if (gameId === "tiles" || gameId === "tiles_e") startTiles(sid, null, gameId);
     else startMemory(sid);
   }
-  $("game-back").addEventListener("click", function () { if (G.remed) goTo("home"); else show("jeux"); });
+  $("game-back").addEventListener("click", function () { if (OUT && !G.remed) outLeaveGame(); else if (G.remed) goTo("home"); else show("jeux"); });
 
 
   /* Safari des animaux : plateforme 2D, clavier et commandes tactiles. */
@@ -9826,7 +9977,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       /* Mode Maison : on travaille sur « officiel + entraînement » ; les pièces, parties, roues, jeux et records restent ceux de l’officiel */
       cloudLoadedMode=typeof result.data.mode==="string"?result.data.mode:"legacy";modeChecked=Date.now();
       /* Mode hors classe : le serveur dit si, dans ce mode maison, seuls les exercices donnés sont permis ; on repart alors de l’officiel seul */
-      if(cloudLoadedMode==="home"){try{var om=await cloudClient.rpc("student_mode",{p_token:cloudToken});OUT=!!(om&&!om.error&&om.data&&om.data.mode==="home"&&om.data.out);}catch(ignored){}}
+      if(cloudLoadedMode==="home"){try{var om=await cloudClient.rpc("student_mode",{p_token:cloudToken});OUT=!!(om&&!om.error&&om.data&&om.data.mode==="home"&&om.data.out);}catch(ignored){}
+        if(OUT){try{var os=await cloudClient.rpc("student_out_state",{p_token:cloudToken});if(os&&!os.error)outLoad(os.data);}catch(ignored){}}}
       var homePra=cloudLoadedMode==="home"?(!OUT&&result.data.practice&&typeof result.data.practice==="object"?result.data.practice:{}):null;
       if(homePra)p=homeMerge(p,homePra);
       cloudVersion=Number(result.data.version)||0;
@@ -9910,11 +10062,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(!HOME)applyRecDecisions(teacherSettings.recDec, st.student_id);   /* lectures validées ou à refaire depuis l'espace enseignant */
       ses.role="student";ses.sid=st.student_id;ses.viaTeacher=false;ses.unlocked=false;ses.teacherAuth=false;
       /* ?vue=boutique|jeux : ouvre directement la boutique ou la salle d’arcade (liens du Zoo de Calcul vers ces espaces partagés) */
-      var wantView=(/[?&]vue=(boutique|jeux)(&|$)/.exec(location.search)||[])[1];
-      setMode();show(wantView||"home");document.documentElement.classList.remove("booting");
+      var wantView=(/[?&]vue=(boutique|jeux|horsjeu)(&|$)/.exec(location.search)||[])[1];
+      var outJeu=wantView==="horsjeu";if(outJeu)wantView=OUT?"":"jeux";   /* ?vue=horsjeu : le coin jeux hors classe, ouvert dans le cadre du Zoo de Calcul */
+      setMode();show(wantView||"home");if(outJeu&&OUT)outGames(document.documentElement.classList.contains("embed"));document.documentElement.classList.remove("booting");
       if(!wantView&&!window.ZOO_DEMO&&window.ZooPortail)ZooPortail.show(data.sfx!==false);
       var modeChanged="";try{modeChanged=sessionStorage.getItem("zoo_mode_change")||"";sessionStorage.removeItem("zoo_mode_change");}catch(ignored){}
-      if(HOME){homeGameMsg();if(!wantView||OUT)homeWelcome(st.student_id,OUT&&modeChanged==="out");}
+      if(HOME){homeGameMsg();if((!wantView||OUT)&&!(outJeu&&OUT))homeWelcome(st.student_id,OUT&&modeChanged==="out");}
       if(wantView==="boutique"&&/[?&]avatar=1(&|$)/.test(location.search))openAvatarPicker();
       var bar=document.createElement("div");
       bar.id="cloud-status";bar.className="cs-ok";bar.style.cssText="position:fixed;bottom:10px;left:10px;z-index:9999;background:#372465;color:white;border-radius:12px;padding:8px 12px;font:13px system-ui;box-shadow:0 3px 12px #0005";

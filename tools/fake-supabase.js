@@ -79,6 +79,10 @@
       if (srv.klass) return window.FauxMode.info(srv.klass);
       var r = { mode: srv.mode, why: srv.mode === "home" ? "hours" : srv.mode === "class" ? "ok" : "none" }; if (srv.mode === "home") r.out = !!srv.out; return r;
     },
+    /* Exercices et récompenses hors classe (migration 20261227, tools/fake-mode.js) ; &hcid=p0 = l'élève p0 de la page enseignant */
+    student_out_state: function () { var v = window.FauxMode.out.state(window.FauxMode.out.sid(srv.me.id), srv.klass || "c1"); if (!srv.klass) v.out = !!srv.out; return v; },
+    student_out_done: function (a) { if (!srv.klass && !srv.out) throw { message: "EN_CLASSE" }; return window.FauxMode.out.done(window.FauxMode.out.sid(srv.me.id), srv.klass || "c1", a.p_id, a.p_stats); },
+    student_out_play: function () { if (!srv.klass && !srv.out) return { ok: false, reason: "class" }; return window.FauxMode.out.play(window.FauxMode.out.sid(srv.me.id), srv.klass || "c1"); },
     student_get_progress_v2: function () {
       var r = { progress: JSON.parse(JSON.stringify(srv.me.progress)), version: srv.version, mode: srv.mode, why: srv.mode === "home" ? "hours" : "ok" };
       srv.loaded = srv.mode;

@@ -104,6 +104,9 @@
        À la maison : les séries vont dans lab.practice (copie de l'officiel), ni pièce ni roue ; lab.me (officiel) ne bouge pas. */
     lab_student_state: function () { needStudent(); var h = lab.mode === "home"; return mix({ progress: h && lab.practice ? homeProg() : myProg(), settings: lab.settings, wheels: h ? 0 : wheelsLeft(), mode: lab.mode, why: h ? "frozen" : lab.mode === "class" ? "schedule" : "none" }); },
     student_mode: function () { needStudent(); if (lab.klass && window.FauxMode) return window.FauxMode.info(lab.klass); var r = { mode: lab.mode, why: lab.mode === "home" ? "frozen" : "none" }; if (lab.mode === "home") r.out = !!lab.out; return r; },
+    student_out_state: function () { needStudent(); var v = window.FauxMode.out.state(window.FauxMode.out.sid("s1"), lab.klass || "c1"); if (!lab.klass) v.out = !!lab.out; return v; },
+    student_out_done: function (a) { needStudent(); if (!lab.out) throw { message: "EN_CLASSE" }; return window.FauxMode.out.done(window.FauxMode.out.sid("s1"), lab.klass || "c1", a.p_id, a.p_stats); },
+    student_out_play: function () { needStudent(); if (!lab.out) return { ok: false, reason: "class" }; return window.FauxMode.out.play(window.FauxMode.out.sid("s1"), lab.klass || "c1"); },
     lab_student_spin_wheel: function () {
       needStudent(); if (lab.mode === "home" || wheelsLeft() <= 0) throw { message: "Aucune roue à tourner" };
       var PLAYS = [1, 0, 2, 1, 0, 3, 1, 2], COINS = [0, 5, 0, 0, 10, 0, 0, 0];   /* mêmes 8 cases que la roue du Zoo de Lecture */
@@ -134,8 +137,8 @@
     },
     lab_student_submit_round: function (a) {
       needStudent();
-      /* hors classe : seule la série de l'exercice donné (pas encore terminé) est acceptée (déclencheur lab__outside_guard) */
-      if (lab.mode === "home" && lab.out && !a.__home && !(lab.assignments.s1 && !lab.assignments.s1.done && lab.assignments.s1.activity === a.p_activity && lab.assignments.s1.level === a.p_level)) { lab.refused++; throw { message: "HORS_CLASSE" }; }
+      /* hors classe : seule une série d'un exercice attribué HORS CLASSE est acceptée (déclencheur lab__outside_guard, migration 20261227) */
+      if (lab.mode === "home" && lab.out && !a.__home && !window.FauxMode.out.calcOk(window.FauxMode.out.sid("s1"), a.p_activity, a.p_level)) { lab.refused++; throw { message: "HORS_CLASSE" }; }
       if (lab.mode === "home" && !a.__home) {   /* la même série, rejouée sur la copie d'entraînement, sans pièce, sans roue, sans exercice donné terminé */
         var keep = { me: lab.me, pending: lab.pending, rewardedToday: lab.rewardedToday, assignments: lab.assignments }, res;
         if (!lab.practice) lab.practice = JSON.parse(JSON.stringify(lab.me));

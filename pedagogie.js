@@ -1861,6 +1861,14 @@
     if (own) remedProps(r).forEach(function (pr) { items.append(remedItem(r, pr)); });
     if (!items.children.length) item("✅ Rien de particulier pour le moment.", "pb-now-ok");
     reg.append(items); side.append(reg);
+    /* ----- Exercices hors classe (hors-classe.js, migration 20261227) : à part des exercices donnés en classe ; rien si le serveur ne les a pas ----- */
+    if (window.ZooHorsClasse && window.ZooHorsClasse.studentBox && C.client && !window.ZOO_DEMO) {
+      var hcK = null; try { hcK = window.CalcTeacher && window.CalcTeacher.outKit ? window.CalcTeacher.outKit(r.s.id) : null; } catch (e) {}
+      side.append(window.ZooHorsClasse.studentBox(C.client, { student: { id: r.s.id, nickname: r.s.nickname }, calcul: hcK, lecture: {
+        types: ["phono", "listen", "write", "read", "compr", "decomp", "tiles"].map(function (t) { return { t: t, label: RT[t] }; }), kinds: RT_KIND,
+        sons: function (t, kind) { return soundsOrder().filter(function (x) { return remedCan(t, x.id, kind); }).map(function (x) { return { id: x.id, label: x.label || x.id }; }); },
+        pairs: TILE_PAIRS.filter(function (p) { return !retiredPair(p); }), label: function (spec) { return asgLabel(spec); } } }));
+    }
     /* ----- tout le reste, sur demande ----- */
     var dk = "det:" + r.s.id, det = mk("div", "pb-c1det"), dbtn = mk("button", "pb-c1fold", (state.folded[dk] ? "▲ Fermer le détail" : "📄 Fiche PDF · détail")); dbtn.type = "button"; dbtn.setAttribute("aria-expanded", String(!!state.folded[dk]));
     dbtn.onclick = function () { state.folded[dk] = !state.folded[dk]; state.detGo = !!state.folded[dk]; draw(); };
