@@ -112,7 +112,10 @@
     assign: function (sid, subject, spec) {
       var d = load(), o = outData(d);
       if (subject !== "lecture" && subject !== "calcul") throw { message: "Matière inconnue" };
-      if (!spec || typeof spec !== "object") throw { message: "Exercice incorrect" };
+      if (!spec || typeof spec !== "object" || Array.isArray(spec) || JSON.stringify(spec).length > 1500) throw { message: "Exercice incorrect" };
+      /* mêmes contrôles que teacher_out_assign (migration 20261227) : toute écriture est validée par le serveur */
+      if (subject === "calcul" && (!/^[a-z_]{1,24}$/.test(String(spec.activity == null ? "" : spec.activity)) || !/^[A-Za-z0-9_-]{1,32}$/.test(String(spec.level == null ? "" : spec.level)))) throw { message: "Exercice incorrect" };
+      if (subject === "lecture" && !/^[a-z]{1,16}$/.test(String(spec.type == null ? "" : spec.type))) throw { message: "Exercice incorrect" };
       if (o.assign.filter(function (a) { return a.student_id === sid && !a.removed_at; }).length >= 10 && !window.FauxMode.outForce) throw { message: "Dix exercices hors classe au plus" };   /* 10 en tout, lecture et calcul réunis (FauxMode.outForce : poser un dépassement déjà présent) */
       o.seq = (o.seq || 0) + 1;
       o.assign.push({ id: "hc" + o.seq, student_id: sid, subject: subject, spec: JSON.parse(JSON.stringify(spec)), created_at: nowDate().toISOString(), removed_at: null, done_at: null, last_done_at: null, done_count: 0 });

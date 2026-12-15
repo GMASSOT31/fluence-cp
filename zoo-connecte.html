@@ -1918,7 +1918,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="ductus.js?v=1"></script>
 <script src="gs-data.js?v=10"></script>
 <script src="gs-carte.js?v=1"></script>
-<script src="gs-lecture.js?v=13"></script>
+<script src="gs-lecture.js?v=14"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
@@ -2430,7 +2430,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      ticket = une partie hors classe vient d’être consommée par le serveur (une seule partie de jeu). */
   var OUTX = { rewards: true, raw: [], stickers: [], credits: 0, R: {}, fresh: {}, redo: null, ticket: false, gainBox: null };
   var OUT_STICKERS = ["🦁", "🐯", "🦒", "🐘", "🦓", "🐵", "🐼", "🦊", "🐨", "🐢", "🦉", "🐬", "🦋", "🐙", "🦄", "🐧", "🐸", "🐰", "🦔", "🐳"];
-  var OUT = false, OUT_PASS = false, OUT_VIEWS = ["lecture", "audition", "dictee", "phono", "decomp", "infer", "xact", "compr", "vocabulaire", "jeu"];
+  var OUT = false, OUT_PASS = false, OUT_VIEWS = ["lecture", "audition", "dictee", "phono", "decomp", "ductus", "infer", "xact", "compr", "vocabulaire", "gs", "jeu"];
   function homeObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
   /* Réunit une valeur officielle et une valeur d’entraînement : jamais moins que l’officiel
      (nombres : le plus grand ; vrai / faux : vrai si l’un des deux ; objets : clé par clé ; listes : réunion ; sinon l’officiel). */
@@ -5680,11 +5680,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      ou tiles = « Tuiles des sons » sur deux écritures confondues (pair = [à toucher, piège], 20 bonnes tuiles, sans partie de jeu ni record).
      Résultat dans progress.remed = { ts, done: { son | "tiles": 1 }, ok: date de réussite, tries, hist: [10 derniers exercices réussis] } : lu par le tableau de bord. */
   var REMED_COINS = 3;
-  var REMED_NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons", vocabulaire: "🖼️ Corpus de vocabulaire" };
+  var REMED_NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons", vocabulaire: "🖼️ Corpus de vocabulaire", gs: "🔤 Je joue avec les lettres" };
   /* « Insérer un exercice précis » (10/12/2026, demandé par Gabriel) : toutes les activités peuvent être données, trois exercices au plus par élève.
      settings.assign[élève] = un exercice (ancien format) ou une liste de 1 à 3 exercices, faits dans l’ordre. Types ajoutés :
      read (sons + kind s | m | t), decomp (sons), infer (theme = thème de ZooInfer, trois histoires), debut / fin (lvl = clé du niveau de ZooExo.XACTS). */
-  function assignList(x) { return (Array.isArray(x) ? x : x ? [x] : []).map(assignClean).filter(Boolean).filter(function (a, i, all) { return all.findIndex(function (b) { return b.ts === a.ts; }) === i; }).slice(0, 3); }
+  function assignList(x) { return (Array.isArray(x) ? x : x ? [x] : []).map(assignClean).filter(Boolean).filter(function (a) { return a.type !== "gs"; }).filter(function (a, i, all) { return all.findIndex(function (b) { return b.ts === a.ts; }) === i; }).slice(0, 3); }
   function remedThemeIds(theme) { var t = ZooInfer.THEMES.filter(function (x) { return x.id === theme; })[0]; return t ? ZooInfer.ITEMS.slice(t.from, t.to).map(function (it) { return it.id; }) : []; }
   function remedXaLevel(act, k) { var L = ZooExo.XACTS[act].levels; for (var i = 0; i < L.length; i++) if (L[i].k === k) return i; return -1; }
   function remedStr(x) { return typeof x === "string" && x.length > 0 && x.length <= 12; }
@@ -5696,6 +5696,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       return p.length === 2 && p[0] !== p[1] ? { type: "tiles", sons: [], pair: p, ts: Number(a.ts) } : null;
     }
     if (a.type === "ductus") { var dl = ZooDuctus.listClean(a.letters).slice(0, 3); return dl.length ? { type: "ductus", sons: [], pair: null, letters: dl, ts: Number(a.ts) } : null; }   /* « Tracer le d » : lettres choisies par l’enseignant, sans lien avec le son en cours */
+    /* lettres du parcours GS (hors classe seulement, 15/12/2026) : une activité (ZooGSData.COMP) et un palier précis ; aucune étape GS n’est validée */
+    if (a.type === "gs") return window.ZooGS && ZooGS.outHas && window.ZooGSData.COMP[a.comp] && typeof a.step === "string" && /^[a-z0-9-]{1,24}$/.test(a.step) ? { type: "gs", sons: [], pair: null, comp: a.comp, step: a.step, ts: Number(a.ts) } : null;
     if (a.type === "infer") return remedThemeIds(a.theme).length ? { type: "infer", sons: [], pair: null, theme: a.theme, ts: Number(a.ts) } : null;
     if (a.type === "debut" || a.type === "fin") return remedXaLevel(a.type, a.lvl) >= 0 ? { type: a.type, sons: [], pair: null, lvl: a.lvl, ts: Number(a.ts) } : null;
     var sons = Array.isArray(a.sons) ? a.sons.filter(remedStr).slice(0, 3) : [];
@@ -5732,6 +5734,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (a.type === "vocabulaire") return "🖼️ " + ZooVocabulary.get(a.corpus).title + " · Bloc " + k.slice(1);
     if (a.type === "tiles") return REMED_NAMES.tiles + " " + q(a.pair[0]) + " et " + q(a.pair[1]);
     if (a.type === "infer") return "🧠 J’infère : j’écoute des histoires";
+    if (a.type === "gs") return REMED_NAMES.gs;
     if (a.type === "ductus") return "✍️ Je trace la lettre " + q(k);
     if (a.type === "debut" || a.type === "fin") return REMED_NAMES[a.type];
     if (a.type === "read") { var rs = soundById(k); return "📖 Je lis " + { s: "les syllabes", m: "les mots", t: "le texte" }[a.kind] + " du son " + q(rs ? rs.label : k); }
@@ -5743,6 +5746,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (a.type === "tiles") return a.pair.some(function (id) { return data.phonemeCatalog.some(function (sound) { return sound.id === id && sound.retired; }); }) ? [] : ["tiles"];
     if (a.type === "vocabulaire") return ZooVocabulary.blocks(ZooVocabulary.get(a.corpus)).map(function (_, i) { return "v" + (i + 1); });
     if (a.type === "infer") return ["infer"];
+    if (a.type === "gs") return ZooGS.outHas(ses.sid, a.comp, a.step) ? [a.step] : [];
     if (a.type === "ductus") return a.letters.filter(ZooDuctus.has);
     if (a.type === "debut" || a.type === "fin") return [a.lvl];
     return a.sons.filter(function (id) { return remedCan(a.type, id, a); });
@@ -5752,13 +5756,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!d || typeof d !== "object") return;
     OUTX.rewards = d.rewards !== false; OUTX.credits = Math.max(0, Number(d.credits) || 0);
     OUTX.stickers = Array.isArray(d.stickers) ? d.stickers.map(Number).filter(function (n) { return n >= 0; }) : [];
-    if (Array.isArray(d.list)) OUTX.raw = d.list.filter(function (x) { return x && x.subject === "lecture" && x.spec && typeof x.spec === "object"; }).slice(0, 3);
+    if (Array.isArray(d.list)) OUTX.raw = d.list.filter(function (x) { return x && x.subject === "lecture" && x.spec && typeof x.spec === "object"; }).slice(0, 40);   /* dix au plus côté serveur ; un dépassement déjà présent reste listé */
   }
   function outList() {
     return OUTX.raw.map(function (x, i) {
       var spec = {}; Object.keys(x.spec).forEach(function (k) { spec[k] = x.spec[k]; }); spec.ts = 9000000000000 + i;
       var a = assignClean(spec);
-      return a && a.type !== "vocabulaire" && remedKeys(a).length ? { id: String(x.id), a: a, done: !!x.done || !!OUTX.fresh[x.id] } : null;
+      return a && remedKeys(a).length ? { id: String(x.id), a: a, done: !!x.done || !!OUTX.fresh[x.id] } : null;
     }).filter(Boolean);
   }
   function outNow() {
@@ -5904,6 +5908,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     else if (a.type === "read") { setPath("read"); openStep(sid, k, a.kind, "mission"); }
     else if (a.type === "decomp") { setPath("write"); DC.pick = k; goTo("decomp"); }
     else if (a.type === "ductus") { setPath("write"); DU.pick = { letters: [k] }; goTo("ductus"); }
+    else if (a.type === "gs") { setPath("listen"); ZooGS.out(sid, a.comp, k); }
     else if (a.type === "infer") {
       /* trois histoires du thème choisi : d’abord celles que l’élève n’a pas encore écoutées */
       var res = inferMine(sid).res, ids = remedThemeIds(a.theme), fresh = ids.filter(function (id) { return res[id] == null; });
@@ -6008,8 +6013,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       save(); renderPanels();
       var card = el("div", "card vocab-screen");
       body.innerHTML = ""; body.appendChild(card);
-      card.appendChild(el("h2", "", res ? (res.all ? "Imagier terminé !" : "Bloc réussi !") : "Encore un essai !"));
+      card.appendChild(el("h2", "", res && res.out ? (res.all ? "Imagier terminé !" : "Bloc terminé !") : res ? (res.all ? "Imagier terminé !" : "Bloc réussi !") : "Encore un essai !"));
       card.appendChild(el("p", "", run.correct + " bonnes réponses sur 6."));
+      if (res && res.out) {   /* hors classe : « fait » quel que soit le score ; ni pièce ni roue ; le gain éventuel (autocollant, partie) vient du serveur */
+        if (res.all) { var ob = el("div", "remed-done"); ob.appendChild(el("p", "", "🏠 Exercice fait ! Ton maître ou ta maîtresse le verra.")); card.appendChild(ob); if (res.p) res.p.then(function (d2) { if (d2 && d2.gain && document.body.contains(ob)) outGainBox(ob, d2); }); }
+        card.appendChild(button(res.all ? "🏠 Mes exercices" : "Bloc suivant", "primary big-btn go-next", function () { if (res.all) goTo("home"); else vocabStart(); }));
+        return;
+      }
       if (res && res.gained) {
         listenCoinBox(card, res.gained);
         if (showEarnedWheel(sid, true, "Bravo pour ton imagier ! " + run.correct + " bonnes réponses sur 6.")) return;
@@ -6043,7 +6053,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function tilesRemedEnd(sid, area, ok, msg, memo) {
     stopGame();
     statExercise(sid, ok);
-    var res = ok ? remedMark(sid, "tiles", "tiles", true) : (remedMark(sid, "tiles", "tiles", false), null);
+    var res = ok || OUT ? remedMark(sid, "tiles", "tiles", ok) : (remedMark(sid, "tiles", "tiles", false), null);   /* hors classe : « fait » quel que soit le score */
     save(); renderPanels();
     $("game-msg").textContent = (ok ? praise() + " ! " : "Bien essayé ! ") + msg + (ok ? "" : " Il en faut " + TILES_GOAL + ".");
     closeGameResult();
@@ -9370,7 +9380,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var words = S.words.slice(), id = uid(), ts = Date.now();
     S.singleRun = null;
     readOnceWin(sid, sound, kind);
-    if (!previewMode) { var rnow = remedNow(sid); if (rnow && rnow.a.type === "read" && rnow.a.kind === kind) remedMark(sid, "read", sound, true); }   /* lecture insérée par l’enseignant : étape faite */
+    var rres = null;
+    if (!previewMode) { var rnow = remedNow(sid); if (rnow && rnow.a.type === "read" && rnow.a.kind === kind) rres = remedMark(sid, "read", sound, true); }   /* lecture insérée par l’enseignant : étape faite */
     var rv = { id: id, sid: sid, sound: sound, kind: kind, ts: ts, secs: secs, single: true };
     if (!previewMode) {
       data.reviews.push(rv);
@@ -9380,6 +9391,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     save();
     $("rec-done-msg").textContent = "Bravo ! Tu as terminé ta lecture.";
     $("rec-done-detail").textContent = "Tu peux passer à la suite.";
+    Array.prototype.forEach.call($("rec-done").querySelectorAll(".out-gain"), function (g) { g.parentNode.removeChild(g); });
+    if (rres && rres.out) {   /* lecture attribuée hors classe : « fait », et le gain éventuel décidé par le serveur */
+      $("rec-done-detail").textContent = rres.all ? "🏠 Exercice fait ! Ton maître ou ta maîtresse le verra." : "🏠 Bien ! Encore un pas dans ton exercice.";
+      if (rres.p) rres.p.then(function (d2) { if (d2 && d2.gain && !$("rec-done").hidden) outGainBox($("rec-done"), d2); });
+    }
     setPhase("recdone");
     if (!run || !run.recorded) return;
     /* Une mesure trop courte ou incertaine laisse le suivi manuel disponible. */
@@ -10177,6 +10193,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       get home() { return !!HOME; }, homeCheer: homeCheer, sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, showEarnedWheel: showEarnedWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
       listenFocus: listenFocus, studentById: studentById, gsActivities: function (sid) { return gsActivities[sid] || null; }, statDay: statDay, statExercise: statExercise,
       /* activités insérées dans la boucle GS : réglage, progression propre de chaque moteur, lancement par le moteur existant (aucune copie) */
+      outMark: function (sid, step) { return OUT ? remedMark(sid, "gs", step, true) : null; }, outShow: function (card, res, sid) { return remedShow(card, res, sid); },
       carte: { list: function (sid) { return gsInserts[sid] || []; },
         prog: function (sid) { return { xact: xaMine(sid), infer: inferMine(sid), ductus: ductusMine(sid) }; },
         cfg: function () { return { xact: xaCfg() }; },
@@ -10473,6 +10490,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 })();
 </script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=29" defer></script>
+<script src="labo-switch.js?v=30" defer></script>
 </body>
 </html>

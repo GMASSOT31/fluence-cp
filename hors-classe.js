@@ -130,7 +130,7 @@
       /* 1. activation */
       var s1 = el("div", "hc-sec"), lab = el("label", "hc-switch"), cb = el("input"); cb.type = "checkbox"; cb.id = "hc-on"; cb.checked = on;
       lab.append(cb, el("span", null, "Activer le mode hors classe pour cette classe"));
-      s1.append(lab, el("p", null, "En dehors des heures de classe et pendant les vacances, vos élèves voient seulement les exercices que vous leur avez donnés (« Insérer un exercice »). Leur mission, leur progression, les jeux et les récompenses attendent le retour en classe, sans rien perdre."));
+      s1.append(lab, el("p", null, "En dehors des heures de classe et pendant les vacances, vos élèves voient seulement les exercices que vous leur avez donnés dans leur fiche (« 🏠 Hors classe »). Leur mission, leur progression, les jeux et les récompenses attendent le retour en classe, sans rien perdre."));
       s1.lastChild.style.margin = "8px 0 0";
       cb.onchange = function () {
         cb.disabled = true;
@@ -237,8 +237,7 @@
      Attributions HORS CLASSE, à part des exercices donnés en classe ; statut « Fait hors classe » (jamais « acquis ») ;
      case « Récompenses hors classe » par élève (cochée tant que l’enseignant ne l’a pas décochée).
      o = { student: {id, nickname}, lecture: kit ou null, calcul: kit ou null }
-       kit lecture : { types: [{t, label}], kinds: {s, m, t}, sons(t, kind) → [{id, label}], pairs: [[a, b]], label(spec) }
-       kit calcul  : { acts: [{id, title, levels: [{id, label}]}], label(spec) } */
+       kit (les deux matières) : { acts: [{ id, title, opt: null | { label, list: [[valeur, nom]] }, targets(valeur) → { label, list: [{ value, label, spec }], none, note } }], label(spec) } */
   var outCache = {};
   function dayTxt(iso) { try { return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(new Date(iso)); } catch (e) { return ""; } }
   function studentBox(client, o) {
@@ -301,36 +300,33 @@
       opts.forEach(function (x) { var op = el("option", null, x[1]); op.value = x[0]; s2.append(op); });
       w.sel = s2; return w;
     }
+    /* Formulaire générique : il ne connaît aucune activité. Tout vient des catalogues (kits) fournis par pedagogie.js (français, registre RT)
+       et calcul/enseignant.js (maths, CalcEngine) : activité, précision éventuelle (opt), puis la cible précise, dont la spec est envoyée telle quelle. */
     function form() {
-      var f = el("div", "hc-out-form"), subj = o.lecture && o.calcul ? sel("Matière", [["lecture", "📖 Français"], ["calcul", "➕ Maths"]]) : null, rest = el("div"), cur = null;
+      var subs = []; if (o.lecture) subs.push(["lecture", "📖 Français"]); if (o.calcul) subs.push(["calcul", "➕ Maths"]);
+      var f = el("div", "hc-out-form"), subj = subs.length > 1 ? sel("Matière", subs) : null, rest = el("div"), cur = null;
       f.append(el("h4", null, "Exercice hors classe pour " + name)); if (subj) f.append(subj); f.append(rest);
       function build() {
-        var su = subj ? subj.sel.value : o.lecture ? "lecture" : "calcul"; rest.replaceChildren();
-        if (su === "calcul") {
-          var ca = sel("Activité", o.calcul.acts.map(function (x) { return [x.id, x.title]; })), cl = el("div");
-          var fill = function () { var act = o.calcul.acts.filter(function (x) { return x.id === ca.sel.value; })[0], l = sel("Étape", act.levels.map(function (x) { return [x.id, x.label]; })); cl.replaceChildren(l); cur = function () { return { activity: act.id, level: l.sel.value }; }; };
-          ca.sel.onchange = fill; rest.append(ca, cl); fill();
-        } else {
-          var la = sel("Activité", o.lecture.types.map(function (x) { return [x.t, x.label]; })), more = el("div");
-          var fillL = function () {
-            var t = la.sel.value; more.replaceChildren();
-            if (t === "tiles") { var pr = sel("Écritures confondues", o.lecture.pairs.map(function (p, i) { return [String(i), p[0] + " / " + p[1]]; })); more.append(pr); cur = function () { return { type: "tiles", pair: o.lecture.pairs[Number(pr.sel.value)].slice(0, 2) }; }; return; }
-            var kd = t === "read" ? sel("Ce qu’il lit", Object.keys(o.lecture.kinds).map(function (k) { return [k, o.lecture.kinds[k]]; })) : null, sw = el("div");
-            var fillS = function () {
-              var kind = kd ? kd.sel.value : undefined, list = o.lecture.sons(t, kind);
-              if (!list.length) { sw.replaceChildren(el("p", "muted", "Aucun son n’a encore cet exercice.")); cur = null; return; }
-              var so = sel("Son", list.map(function (x) { return [x.id, x.label]; })); sw.replaceChildren(so);
-              cur = function () { var a = { type: t, sons: [so.sel.value] }; if (kind) a.kind = kind; return a; };
-            };
-            if (kd) { kd.sel.onchange = fillS; more.append(kd); } more.append(sw); fillS();
+        var kit = o[subj ? subj.sel.value : subs[0][0]], la = sel("Activité", kit.acts.map(function (x) { return [x.id, x.title]; })), more = el("div");
+        rest.replaceChildren(); cur = null;
+        var fillA = function () {
+          var act = kit.acts.filter(function (x) { return x.id === la.sel.value; })[0], op = act.opt ? sel(act.opt.label, act.opt.list) : null, tw = el("div");
+          var fillT = function () {
+            var t = act.targets(op ? op.sel.value : undefined) || {}, list = t.list || [];
+            ok.disabled = !list.length;
+            if (!list.length) { tw.replaceChildren(el("p", "muted hc-out-none", t.none || "Aucun exercice disponible pour cette activité.")); cur = null; return; }
+            var ts = sel(t.label || "Exercice", list.map(function (x, i) { return [x.value != null ? String(x.value) : String(i), x.label]; })); tw.replaceChildren(ts);
+            if (t.note) tw.append(el("small", "hc-out-max", t.note));
+            cur = function () { return list[ts.sel.selectedIndex].spec; };
           };
-          la.sel.onchange = fillL; rest.append(la, more); fillL();
-        }
+          more.replaceChildren(); if (op) { op.sel.onchange = fillT; more.append(op); } more.append(tw); fillT();
+        };
+        la.sel.onchange = fillA; rest.append(la, more); fillA();
       }
-      if (subj) subj.sel.onchange = build; build();
       var acts = el("div", "hc-out-acts"), ok = btn("✅ Attribuer hors classe", "hc-out-ok"), no = btn("Annuler", "secondary");
+      if (subj) subj.sel.onchange = build; build();
       ok.onclick = function () {
-        if (!cur) return; var su = subj ? subj.sel.value : o.lecture ? "lecture" : "calcul";
+        if (!cur) return; var su = subj ? subj.sel.value : subs[0][0];
         ok.disabled = true; send("teacher_out_assign", { p_student: sid, p_subject: su, p_spec: cur() }, "✓ Exercice hors classe attribué à " + name).then(function (d) { if (d) formSlot.replaceChildren(); else ok.disabled = false; });
       };
       no.onclick = function () { formSlot.replaceChildren(); };
