@@ -1,6 +1,6 @@
 # Ductus : « Je trace la lettre » (passation)
 
-État au 15/12/2026 : **PR en brouillon, à valider par Gabriel avant toute publication.** Aucune migration.
+État au 15/12/2026 : **publié (PR #550) avec l’accord de Gabriel, qui a validé le geste des 28 lettres sur la planche (`"valide": true`, `ductus-data.js` v2).** Aucune migration.
 
 ## Ce que c’est
 
@@ -30,7 +30,7 @@ Cas connus, volontairement non tranchés : « y » est proposé à l’étape de
 - Formes : police cursive officielle **Marelle** déjà dans le dépôt (`fonts/marelle/`, OFL). Rien n’est dessiné à la main.
 - Geste (départ, sens, ordre des traits) : points de passage dans **`tools/ductus/lettres.json`** (unité = hauteur du corps de la lettre, depuis la ligne d’écriture).
 - `python3 -I tools/ductus.py --ecrire` refait `ductus-data.js` et la planche de contrôle **`docs/ductus/planche.png`** ; il refuse un point de passage loin de l’encre ou un geste qui couvre moins de 97 % de la lettre. Ne pas modifier `ductus-data.js` à la main.
-- **À valider par Gabriel** : le sens et l’ordre ont été posés d’après le geste scolaire habituel, lettre par lettre, mais aucune lettre n’est encore marquée validée (`"valide": true` dans `lettres.json`). Pour corriger une lettre : changer ses points, relancer le script, regarder la planche.
+- **Validé par Gabriel le 15/12/2026** : le sens et l’ordre des 28 lettres ont été contrôlés sur la planche (`"valide": true` dans `lettres.json`). Pour corriger une lettre : changer ses points, relancer le script, regarder la planche.
 
 ## Tolérance et erreurs
 
@@ -55,5 +55,5 @@ Cas connus, volontairement non tranchés : « y » est proposé à l’étape de
 
 - Vraie tablette, vrai stylet, ancien iPad (iOS 12) : seulement simulés.
 - Voix : remplacée dans les essais automatiques ; à écouter sur un vrai appareil.
-- Justesse pédagogique de chaque geste : planche à relire par Gabriel.
+- Justesse pédagogique de chaque geste : validée par Gabriel sur la planche (15/12/2026), pas encore en traçant sur une vraie tablette.
 - Mode Maison : même règle de récompense que les autres activités, pas d’essai dédié.
