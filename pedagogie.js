@@ -83,7 +83,7 @@
     var loop = pathOf(s, p), plan = p.pathPlan && typeof p.pathPlan === "object" ? p.pathPlan : null;
     var allIds = (C.cfgSounds || []).filter(function (x) { return x && x.id && !x.retired; }).map(function (x) { return x.id; });
     var classOwn = !C.currentUser || !(C.allClasses || []).some(function (c) { return c.id === s.class_id && c.teacher_id !== C.currentUser.id; });
-    var moduleSteps = classOwn && X.defaultPathBySound ? X.defaultPathBySound(window.pedaPaths, s.id, s.class_id) : {};
+    var moduleSteps = classOwn && X.pathBySoundFor ? X.pathBySoundFor(window.pedaPaths, s.id, s.class_id) : classOwn && X.defaultPathBySound ? X.defaultPathBySound(window.pedaPaths, s.id, s.class_id) : {};   /* module de la classe, puis boucle propre à l’élève pour un son (parcours visuel d’une étape) */
     function need(id, act) { return moduleSteps[id] ? moduleSteps[id].indexOf(act) >= 0 : X.pathNeeds ? X.pathNeeds(loop, plan, allIds, id, act) : true; }
     var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C", vocab: "V", decomp: "D", infer: "I", debut: "B", fin: "F", resous: "X1", compare: "X2", place: "X3", ductus: "U" };
     /* « Je trace la lettre » dans la boucle : fait quand les lettres du son sont tracées (progress.ductus.loop) ; pas proposé pour un son sans lettre à tracer (ZooDuctus.forSound) */
@@ -192,7 +192,7 @@
     var canRec = !!cur && !curSent && res.some(function (r) { return r.sound === cur.id && r.src === "train" && !r.void && !r.short && !(Number(r.fraud) > 0) && !(p.readOnce || {})[r.sound + ":" + r.k] && thr[r.k] && (Number(r.mclm) || 0) >= thr[r.k]; });
     var flu = res.filter(function (r) { return !r.void && !r.short && !(Number(r.fraud) > 0) && r.src !== "adj" && r.src !== "train" && Number(r.mclm) > 0; })
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
-    return { s: s, row: row || null, loop: loop, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
+    return { s: s, row: row || null, loop: loop, loopBy: moduleSteps, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asgs: assignmentsOf(s.id), asg: currentAssignment(s.id, p.remed), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
@@ -2024,6 +2024,280 @@
     setTimeout(function () { try { var f = box.querySelector("[data-gsx-focus]") || (ui.focus === "add" && ui.back != null ? box.querySelector('.gsx-add[data-pos="' + ui.back + '"]') : null); if (f && ui.focus) f.focus(); ui.focus = null; ui.back = null; } catch (e) {} }, 0);
     return box;
   }
+  /* ===== Parcours CP visuel et simulateur pas à pas (15/12/2026, première version : UNE étape, le son « m ») =====
+     Dans la fiche d’un élève de CP, le détail de l’étape PV_STEP propose « Modifier » et « Simuler ».
+     - Modifier : la boucle de CET élève pour CE son (settings.paths.bySound.students[élève][son], ZooExo.pathBySoundFor), en cartes reliées,
+       « + » au point d’insertion, Monter / Descendre, aperçu avant un enregistrement explicite (C.stepPathSave n’écrit que cette clé).
+     - Simuler : pas à pas, série réussie ou non, à partir de sa progression du jour.
+     Aucune règle n’est réécrite ici : un cadre invisible ouvre le vrai Zoo en aperçu (zoo-connecte.html?apercu=1, ni compte ni sauvegarde),
+     lui donne une copie de la progression et des réglages, et lit le vrai « Ma mission » (window.ZooSim : load, state, step, avail).
+     La simulation n’écrit rien : ni réglage, ni progression, ni score, ni pièce, ni récompense. */
+  var PV_STEP = "m", PV = { frame: null, api: null, st: "idle" };
+  var PV_ACT = { phono: ["🖼️", "J’entends"], listen: ["👂", "J’écoute"], write: ["✏️", "J’écris"], read: ["📖", "Je lis"], compr: ["🧩", "Je comprends"], vocab: ["🗂️", "J’apprends des mots"], decomp: ["✂️", "Je décompose"], infer: ["🧠", "J’infère"], debut: ["🚀", "J’entends le début"], fin: ["🏁", "J’entends la fin"], ductus: ["✍️", "Je trace la lettre"] };
+  function pvName(a) { var x = PV_ACT[a]; return x ? x[0] + " " + x[1] : a; }
+  function pvCan(r) { var X = exo(); return !!(X.pathBySoundFor && C.simPayload && C.stepPathSave && C.currentUser && r.s.teacher_id === C.currentUser.id && soundsOrder().some(function (x) { return x.id === PV_STEP; })); }
+  /* boucle propre à l’élève pour l’étape (null s’il suit le parcours habituel) et boucle habituelle de l’étape */
+  function pvOwn(sid) { var P = window.pedaPaths, m = P && P.bySound && P.bySound.students && P.bySound.students[sid]; return m && Array.isArray(m[PV_STEP]) ? m[PV_STEP].slice() : null; }
+  function pvBase(r) { var X = exo(), m = X.defaultPathBySound(window.pedaPaths, r.s.id, r.s.class_id)[PV_STEP]; return (m || X.pathFor(window.pedaPaths, r.s.id, r.s.class_id)).slice(); }
+  /* copie des parcours avec, pour cet élève et cette étape seulement, la boucle à essayer (undefined = parcours enregistrés tels quels) */
+  function pvPaths(sid, steps) {
+    var P = JSON.parse(JSON.stringify(window.pedaPaths || {}));
+    if (steps === undefined) return P;
+    if (!P.bySound || !P.bySound.students) P.bySound = { students: {} };
+    var m = P.bySound.students[sid] || (P.bySound.students[sid] = {});
+    if (steps) m[PV_STEP] = steps.slice(); else delete m[PV_STEP];
+    return P;
+  }
+  function pvPayload(r, steps) {
+    var pl = C.simPayload(r.s, r.p || {}, pvPaths(r.s.id, steps));
+    if (!pl.settings.comprehension) pl.comprehension = JSON.parse(JSON.stringify(state.comprCatalog || {}));
+    return pl;
+  }
+  /* le moteur : rendu tout de suite s’il est prêt, sinon null (la fiche est redessinée quand il l’est) */
+  function pvEngine(r, steps) {
+    if (PV.api) { try { PV.api.load(pvPayload(r, steps)); return PV.api; } catch (e) { PV.api = null; PV.st = "error"; if (PV.frame) PV.frame.remove(); PV.frame = null; return null; } }
+    if (PV.st !== "idle") return null;
+    PV.st = "loading";
+    var f = document.createElement("iframe"), first = pvPayload(r, steps);
+    f.className = "pv-frame"; f.title = "Moteur de simulation"; f.tabIndex = -1; f.setAttribute("aria-hidden", "true");
+    f.style.cssText = "position:absolute;left:-9999px;top:0;width:320px;height:480px;border:0;visibility:hidden";
+    var timer = setTimeout(function () { if (PV.api) return; window.removeEventListener("message", rx); f.remove(); PV.frame = null; PV.st = "error"; draw(); }, 20000);
+    function rx(ev) {
+      if (ev.origin !== location.origin || ev.source !== f.contentWindow || !ev.data) return;
+      if (ev.data.zooExercisePreviewReady === true) f.contentWindow.postMessage({ zooExercisePreview: first }, location.origin);
+      else if (ev.data.zooSimReady === true) {
+        clearTimeout(timer); window.removeEventListener("message", rx);
+        try { PV.api = f.contentWindow.ZooSim || null; } catch (e) { PV.api = null; }
+        PV.st = PV.api ? "ready" : "error"; draw();
+      }
+    }
+    window.addEventListener("message", rx);
+    f.src = "zoo-connecte.html?apercu=1&version=2";
+    document.body.append(f); PV.frame = f;
+    return null;
+  }
+  function pvWait(again) {
+    var p = mk("p", "pv-wait", PV.st === "error" ? "Le calcul n’a pas pu se charger. " : "Calcul avec les règles du Zoo…"); p.setAttribute("role", "status");
+    if (PV.st === "error") { var b = mk("button", "secondary", "Réessayer"); b.type = "button"; b.onclick = function () { PV.st = "idle"; again(); }; p.append(b); }
+    return p;
+  }
+  /* En réussissant tout : les séries avant l’étape, puis ce que « Ma mission » propose dans l’étape, puis la suite */
+  function pvWalk(api) {
+    var s = api.state(), start = s, n = 0, before = 0, list = [];
+    while (s.kind && (s.remed || !s.sound || s.sound.id !== PV_STEP) && n++ < 500) { s = api.step(true); before++; }
+    while (s.kind && !s.remed && s.sound && s.sound.id === PV_STEP && n++ < 600) {
+      var last = list[list.length - 1];
+      if (last && last.kind === s.kind && last.sub === s.sub) last.n++; else list.push({ kind: s.kind, btn: s.btn, sub: s.sub, n: 1 });
+      s = api.step(true);
+    }
+    return { start: start, before: before, list: list, after: s };
+  }
+  /* ce que l’activité contient pour ce son (réponses du Zoo : avail) */
+  function pvContent(a, av) {
+    if (!av) return "";
+    var KW = { s: "syllabes", m: "mots", t: "texte" };
+    if (av[a] === false) return "pas d’exercice pour ce son : étape sautée";
+    if (a === "read") return av.kinds.map(function (k) { return KW[k]; }).join(" · ") + " (une lecture chacun)";
+    if (a === "ductus") return (av.letters.length > 1 ? "lettres " : "lettre ") + av.letters.join(", ");
+    if (a === "decomp") return av.words.length ? "mots : " + av.words.join(", ") : "";
+    if (a === "listen") return av.need.listen + " " + plw(av.need.listen, "série à réussir", "séries à réussir");
+    if (a === "write") return av.need.write + " " + plw(av.need.write, "série à réussir", "séries à réussir");
+    if (a === "phono") return "images où l’on entend le son";
+    if (a === "compr") return "mots du son et leurs images";
+    if (a === "infer") return "3 histoires à écouter";
+    if (a === "vocab") return "le prochain imagier de la progression";
+    if (a === "debut" || a === "fin") return "une série, au niveau où il en est";
+    return "";
+  }
+  function pvFocus(box, ui) { setTimeout(function () { try { var f = box.querySelector("[data-pv-focus]"); if (f && ui.focus) f.focus(); ui.focus = null; } catch (e) {} }, 0); }
+  function pvDone(r, a) { var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"], g = (r.grid && r.grid[PV_STEP]) || []; return g[ACTS.indexOf(a)] === true; }
+  /* après un enregistrement : la ligne de l’élève est recalculée avec sa nouvelle boucle (sans relire le serveur) */
+  function pvRefresh(r) {
+    var rows = state.rows || [], i = rows.indexOf(r); if (i < 0) return;
+    var n = analyse(r.s, r.row); n.liveAt = Math.max(n.liveAt || 0, r.liveAt || 0); n.calc = r.calc || null;
+    rows[i] = n; classify(rows);
+  }
+  function pvEditor(r, ui, again) {
+    var X = exo(), sid = r.s.id, name = r.s.nickname, sn = soundName(PV_STEP), box = mk("section", "pv-ed");
+    var own = pvOwn(sid), base = pvBase(r), saved = own || base, draft = ui.draft || (ui.draft = saved.slice()), dirty = draft.join() !== saved.join();
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "Modifier l’étape " + sn + " pour " + name);
+    box.append(mk("h4", "pv-h", "✏️ Modifier l’étape « " + sn + " » pour " + name));
+    box.append(mk("p", "muted pv-scope", "Seulement pour " + name + " et seulement pour le son « " + sn + " ». La classe, les autres élèves et les autres sons ne changent pas. Rien n’est enregistré avant « Enregistrer »."));
+    var api = pvEngine(r, draft.join() === base.join() ? null : draft), av = null, walk = null;
+    if (api) { av = api.avail(PV_STEP); walk = pvWalk(api); }
+    function set(next, focus, say) {
+      var clean = X.pathClean(next) || draft.slice();
+      if (clean.join() !== next.join()) say = "« Je comprends » reste après « Je lis » : l’élève retrouve les images des mots qu’il vient de lire.";
+      ui.draft = clean; ui.add = null; ui.note = say || ""; ui.err = false; ui.focus = focus; again();
+    }
+    var ol = mk("ol", "pv-flow"); ol.setAttribute("aria-label", "Activités de l’étape, dans l’ordre");
+    ol.append(mk("li", "pv-start", "▶ Départ de l’étape « " + sn + " »"));
+    var rest = X.PATH_ACTS.concat(X.PATH_EXTRA).filter(function (a) { return draft.indexOf(a) < 0 && PV_ACT[a]; });
+    function link(pos) {
+      var li = mk("li", "pv-link"), on = ui.add === pos, b = mk("button", "pv-add" + (on ? " on" : ""), "+"); b.type = "button";
+      var spot = pos === 0 ? "au début" : pos >= draft.length ? "à la fin" : "entre « " + PV_ACT[draft[pos - 1]][1] + " » et « " + PV_ACT[draft[pos]][1] + " »";
+      b.title = rest.length ? "Ajouter une activité " + spot : "Toutes les activités sont déjà dans l’étape"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-expanded", String(on)); b.setAttribute("data-pos", String(pos));
+      if (!rest.length) b.disabled = true;
+      if (ui.focus === "add:" + pos) b.setAttribute("data-pv-focus", "1");
+      b.onclick = function () { ui.add = on ? null : pos; ui.note = ""; ui.err = false; ui.focus = on ? "add:" + pos : "pick"; again(); };
+      li.append(mk("span", "pv-line"), b, mk("span", "pv-line"));
+      if (on) {
+        var pick = mk("div", "pv-pick"); pick.setAttribute("role", "group"); pick.setAttribute("aria-label", "Activité à ajouter " + spot);
+        pick.append(mk("strong", null, "Ajouter " + spot + " :"));
+        rest.forEach(function (a, k) {
+          var c = mk("button", "pv-opt"), no = av && av[a] === false; c.type = "button"; c.setAttribute("data-act", a);
+          c.append(mk("b", null, pvName(a)), mk("small", null, pvContent(a, av)));
+          if (no) c.disabled = true;
+          if (ui.focus === "pick" && !pick.querySelector("[data-pv-focus]") && !no) c.setAttribute("data-pv-focus", "1");
+          c.onclick = function () { var next = draft.slice(); next.splice(pos, 0, a); set(next, "card:" + a, "« " + PV_ACT[a][1] + " » est ajoutée " + spot + "."); };
+          pick.append(c);
+        });
+        var cancel = mk("button", "secondary pv-optx", "Ne rien ajouter"); cancel.type = "button"; cancel.onclick = function () { ui.add = null; ui.focus = "add:" + pos; again(); };
+        pick.append(cancel); li.append(pick);
+      }
+      return li;
+    }
+    ol.append(link(0));
+    draft.forEach(function (a, i) {
+      var li = mk("li", "pv-card" + (av && av[a] === false ? " off" : "") + (pvDone(r, a) ? " ok" : "")), txt = mk("div", "pv-ctxt"), tools = mk("div", "pv-tools");
+      li.setAttribute("data-act", a);
+      txt.append(mk("span", "pv-n", String(i + 1)), mk("strong", null, pvName(a)));
+      var ct = pvContent(a, av); if (ct) txt.append(mk("small", null, ct));
+      if (pvDone(r, a)) txt.append(mk("small", "pv-okt", "✓ déjà fait par " + name));
+      function tool(label, title, key, off, fn) {
+        var b = mk("button", "secondary pv-tool", label); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.setAttribute("data-tool", key); b.disabled = !!off;
+        if (ui.focus === key + ":" + a && !off) b.setAttribute("data-pv-focus", "1");
+        b.onclick = fn; tools.append(b); return b;
+      }
+      function move(d) { var next = draft.slice(), j = i + d; next.splice(i, 1); next.splice(j, 0, a); set(next, (d < 0 ? "up:" : "down:") + a, "« " + PV_ACT[a][1] + " » est maintenant en position " + (j + 1) + " sur " + draft.length + "."); }
+      var up = tool("⬆ Monter", "Monter « " + PV_ACT[a][1] + " » d’un rang", "up", i === 0, function () { move(-1); });
+      var dn = tool("⬇ Descendre", "Descendre « " + PV_ACT[a][1] + " » d’un rang", "down", i === draft.length - 1, function () { move(1); });
+      tool("✕ Retirer", draft.length < 2 ? "Une étape garde au moins une activité" : "Retirer « " + PV_ACT[a][1] + " » de cette étape", "rm", draft.length < 2, function () { set(draft.filter(function (x) { return x !== a; }), "add:" + Math.min(i, draft.length - 1), "« " + PV_ACT[a][1] + " » est retirée de cette étape. Les résultats de " + name + " sont gardés."); });
+      /* au bord de la liste, le focus passe à l’autre flèche plutôt que de se perdre */
+      if (ui.focus === "up:" + a && i === 0) dn.setAttribute("data-pv-focus", "1");
+      if (ui.focus === "down:" + a && i === draft.length - 1) up.setAttribute("data-pv-focus", "1");
+      if (ui.focus === "card:" + a) (i > 0 ? up : dn).setAttribute("data-pv-focus", "1");
+      li.append(txt, tools); ol.append(li, link(i + 1));
+    });
+    ol.append(mk("li", "pv-exit", "🏁 Sortie ➜ son suivant"));
+    box.append(ol);
+    var note = mk("p", "msg pv-note" + (ui.err ? " err" : ""), ui.note || ""); note.setAttribute("role", "status"); box.append(note);
+    /* aperçu : calculé par le Zoo avec la progression de l’élève et la boucle affichée */
+    var pv = mk("div", "pv-prev"); pv.setAttribute("aria-live", "polite");
+    pv.append(mk("h5", null, "👀 Ce que " + name + " verra dans « Ma mission »" + (dirty ? " (pas encore enregistré)" : "")));
+    if (!walk) pv.append(pvWait(again));
+    else {
+      var so = soundsOrder().map(function (x) { return x.id; }), behind = walk.before === 0 && walk.list.length && r.next && so.indexOf(r.next.id) > so.indexOf(PV_STEP);
+      if (walk.list.length) {
+        pv.append(mk("p", "pv-when" + (behind ? " warn" : ""), behind ? "⚠️ " + name + " a déjà dépassé ce son : dès sa prochaine connexion, « Ma mission » le ramènera ici pour :" : walk.before === 0 ? "Dès maintenant, pour le son « " + sn + " » :" : "Quand il arrivera au son « " + sn + " » (encore " + walk.before + " " + plw(walk.before, "série à réussir", "séries à réussir") + " avant) :"));
+        var pl = mk("ol", "pv-seq");
+        walk.list.forEach(function (x) { var li = mk("li", null); li.setAttribute("data-kind", x.kind); li.append(mk("strong", null, x.btn || pvName(x.kind))); if (x.sub) li.append(mk("span", null, " · " + x.sub)); if (x.n > 1) li.append(mk("small", null, " · " + x.n + " séries à réussir")); pl.append(li); });
+        pv.append(pl);
+      } else pv.append(mk("p", "pv-when", walk.after.kind || !walk.start.kind ? name + " a déjà fait (ou n’a pas à faire) les activités de cette étape : avec ce réglage, rien ne change pour lui." : "« Ma mission » s’arrête avant ce son pour l’instant."));
+      var seen = {}; walk.list.forEach(function (x) { seen[x.kind] = 1; });
+      var skip = draft.filter(function (a) { return !seen[a]; });
+      if (skip.length && walk.list.length) pv.append(mk("small", "muted pv-skip", "Pas proposé : " + skip.map(function (a) { return PV_ACT[a][1] + (av[a] === false ? " (pas d’exercice pour ce son)" : " (déjà fait ou compté comme fait)"); }).join(" · ")));
+      pv.append(mk("p", "pv-next", "Ensuite : " + (walk.after.kind ? (walk.after.btn || "la suite du parcours") : "plus rien à faire seul pour l’instant")));
+    }
+    box.append(pv);
+    var row = mk("div", "pv-row"), save = mk("button", "primary pv-save", "💾 Enregistrer pour " + name), cancel2 = mk("button", "secondary pv-cancel", "Annuler"); save.type = cancel2.type = "button";
+    save.disabled = !dirty; if (!dirty) save.title = "Aucun changement à enregistrer";
+    save.onclick = function () {
+      var steps = draft.join() === base.join() ? null : draft.slice();
+      if (!C.stepPathSave(sid, PV_STEP, steps)) { ui.note = "Rien n’a été enregistré : cette étape ne peut pas être modifiée pour cet élève."; ui.err = true; again(); return; }
+      ui.tool = null; ui.draft = null; ui.add = null; ui.note = "";
+      ui.flash = steps ? "✓ Étape « " + sn + " » enregistrée pour " + name + " seulement." : "✓ " + name + " reprend le parcours habituel pour le son « " + sn + " ».";
+      pvRefresh(r); again();
+    };
+    cancel2.onclick = function () { ui.tool = null; ui.draft = null; ui.add = null; ui.note = ""; ui.flash = dirty ? "Modification annulée : rien n’a été enregistré." : ""; ui.focus = "open"; again(); };
+    row.append(save, cancel2);
+    if (draft.join() !== base.join()) { var back = mk("button", "secondary pv-usual", "↩ Parcours habituel"); back.type = "button"; back.title = "Remettre les activités habituelles de ce son (à enregistrer ensuite)"; back.onclick = function () { set(base.slice(), "usual", "Les activités habituelles sont remises. Touchez « Enregistrer » pour valider."); }; if (ui.focus === "usual") save.setAttribute("data-pv-focus", "1"); row.append(back); }
+    box.append(row);
+    pvFocus(box, ui);
+    return box;
+  }
+  function pvSim(r, ui, again) {
+    var sid = r.s.id, name = r.s.nickname, sn = soundName(PV_STEP), box = mk("section", "pv-sim"), log = ui.log || (ui.log = []);
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "Simuler l’étape " + sn + " pour " + name);
+    box.append(mk("h4", "pv-h", "▶️ Simuler pour " + name + " · étape « " + sn + " »"));
+    box.append(mk("p", "muted pv-scope", "Point de départ : la progression de " + name + " aujourd’hui et son parcours enregistré. C’est un essai : rien n’est enregistré, ni progression, ni score, ni pièces, ni récompense."));
+    var api = pvEngine(r, undefined);
+    if (!api) { box.append(pvWait(again)); return box; }
+    var s = api.state(), hist = [];
+    log.forEach(function (ok) { var b = s; s = api.step(ok); hist.push({ b: b, ok: ok, same: !!s.kind && s.kind === b.kind && s.level === b.level && !!s.sound && !!b.sound && s.sound.id === b.sound.id && s.btn === b.btn }); });
+    function title(x) { return x.remed ? (x.remed.loop ? "🖼️ Mes mots" : "🎯 Exercice donné par l’enseignant") : "Son « " + (x.sound ? x.sound.label : "") + " »"; }
+    if (hist.length) {
+      var hl = mk("ol", "pv-log"), from = Math.max(0, hist.length - 8); hl.setAttribute("aria-label", "Pas déjà simulés");
+      if (from) hl.append(mk("li", "pv-more", "… " + from + " " + plw(from, "pas", "pas") + " avant"));
+      hist.slice(from).forEach(function (h, k) {
+        var li = mk("li", h.ok ? "ok" : "ko"); li.value = from + k + 1;
+        li.append(mk("span", null, title(h.b) + " · " + (h.b.btn || pvName(h.b.kind)) + (h.b.sub ? " (" + h.b.sub + ")" : "")), mk("strong", null, h.ok ? " ✅ réussi" : " ❌ non réussi"), mk("small", null, h.same ? " ↻ la même activité revient" : " ➜ suite"));
+        hl.append(li);
+      });
+      box.append(hl);
+    }
+    var ms = mk("div", "pv-ms"); ms.setAttribute("aria-live", "polite"); ms.tabIndex = -1; if (ui.focus === "ms") ms.setAttribute("data-pv-focus", "1");
+    var inStep = !!s.kind && !s.remed && !!s.sound && s.sound.id === PV_STEP;
+    if (!s.kind) {
+      ms.append(mk("p", "pv-mst", s.capped ? "⏸️ Plus rien à faire seul pour l’instant" : "🎉 Toutes les missions sont terminées"));
+      ms.append(mk("p", "muted", s.capped ? "« Ma mission » attend que la lecture des sons précédents soit faite." : "L’accueil de " + name + " afficherait : « Tu as terminé tes missions. Bravo ! »"));
+    } else {
+      ms.append(mk("p", "pv-mst", (s.remed ? title(s) : "Ma mission : le son « " + s.sound.label + " »") + (inStep ? " · étape choisie" : "")));
+      var sl = mk("ol", "pv-steps");
+      s.steps.forEach(function (x, i) {
+        var li = mk("li", "st-" + x.st), ic = x.st === "done" ? "✅" : x.st === "medal" ? "⭐" : x.st === "sent" ? "⏳" : x.st === "go" ? "👉" : x.st === "lock" ? "🔒" : String(i + 1);
+        li.append(mk("span", "pv-si", ic), mk("span", null, x.st === "go" ? (s.btn || x.label) : x.label));
+        if (x.st === "go" && s.sub) li.append(mk("small", null, s.sub));
+        if (x.st === "go") li.append(mk("small", "pv-now", "à faire maintenant"));
+        sl.append(li);
+      });
+      ms.append(sl);
+      ms.append(mk("small", "muted pv-fail", s.fail === "again" ? "Si la série n’est pas réussie : la même activité revient." : s.fail === "pass" ? "Si la série n’est pas réussie : le passage compte quand même et l’élève continue (le même niveau reviendra au son suivant)." : "Cette activité ne se rate pas : l’élève réessaie jusqu’au bout. « Non réussi » = il quitte avant la fin, et elle revient."));
+    }
+    box.append(ms);
+    var note = mk("p", "msg pv-note", ui.note || ""); note.setAttribute("role", "status"); box.append(note);
+    var row = mk("div", "pv-row");
+    function act(cls, label, key, off, fn) { var b = mk("button", cls, label); b.type = "button"; b.setAttribute("data-sim", key); b.disabled = !!off; if (ui.focus === key && !off) b.setAttribute("data-pv-focus", "1"); b.onclick = function () { ui.note = ""; fn(); }; row.append(b); return b; }
+    act("primary pv-ok", "✅ Série réussie", "ok", !s.kind, function () { log.push(true); ui.focus = "ok"; again(); });
+    act("secondary pv-ko", "❌ Essai non réussi", "ko", !s.kind, function () { log.push(false); ui.focus = "ko"; again(); });
+    box.append(row);
+    row = mk("div", "pv-row pv-row2");
+    if (s.kind && !inStep) act("secondary", "⏩ Aller à l’étape « " + sn + " »", "goto", false, function () {
+      var n0 = log.length, n = 0, x = s;
+      while (x.kind && (x.remed || !x.sound || x.sound.id !== PV_STEP) && n++ < 500) { log.push(true); x = api.step(true); }
+      if (!(x.kind && !x.remed && x.sound && x.sound.id === PV_STEP)) { log.length = n0; ui.note = name + " a déjà fait cette étape : « Ma mission » n’y revient pas."; }
+      else ui.note = (log.length - n0) + " " + plw(log.length - n0, "série réussie", "séries réussies") + " pour arriver au son « " + sn + " ».";
+      ui.focus = "ok"; again();
+    });
+    act("secondary", "⤺ Pas précédent", "undo", !log.length, function () { log.pop(); ui.focus = log.length ? "undo" : "ok"; again(); });
+    act("secondary", "↩ Recommencer", "reset", !log.length, function () { ui.log = []; ui.focus = "ok"; again(); });
+    act("secondary", "Fermer", "close", false, function () { ui.tool = null; ui.log = []; ui.focus = "open"; again(); });
+    box.append(row);
+    pvFocus(box, ui);
+    return box;
+  }
+  /* les deux actions de l’étape, sous le détail du son dans la fiche */
+  function pvTools(r, sel, again) {
+    var ui = sel.pv || (sel.pv = {}), sid = r.s.id, name = r.s.nickname, wrap = mk("div", "pv"), own = pvOwn(sid);
+    if (own) wrap.append(mk("p", "pv-own", "✏️ Étape modifiée pour " + name + " : " + own.map(function (a) { return PV_ACT[a] ? PV_ACT[a][1] : a; }).join(" › ")));
+    if (ui.flash) { var fl = mk("p", "msg pv-flash", ui.flash); fl.setAttribute("role", "status"); wrap.append(fl); }   /* gardé jusqu’à la prochaine action : un rafraîchissement de la fiche ne l’efface pas */
+    var row = mk("div", "pv-row pv-open");
+    [["edit", "✏️ Modifier"], ["sim", "▶️ Simuler"]].forEach(function (t) {
+      var b = mk("button", (ui.tool === t[0] ? "primary" : "secondary") + " pv-btn", t[1]); b.type = "button"; b.setAttribute("data-pv", t[0]); b.setAttribute("aria-expanded", String(ui.tool === t[0]));
+      b.title = t[0] === "edit" ? "Modifier les activités de cette étape pour " + name : "Voir pas à pas ce que " + name + " ferait";
+      if (ui.focus === "open" && !row.querySelector("[data-pv-focus]")) b.setAttribute("data-pv-focus", "1");
+      b.onclick = function () {
+        if (ui.tool === "edit" && ui.draft && ui.draft.join() !== (own || pvBase(r)).join() && t[0] !== "edit") { ui.note = "Enregistrez ou annulez d’abord la modification en cours."; ui.err = true; again(); return; }
+        ui.tool = ui.tool === t[0] ? null : t[0]; ui.draft = null; ui.add = null; ui.log = []; ui.note = ""; ui.flash = ""; again();
+      };
+      row.append(b);
+    });
+    wrap.append(row);
+    if (ui.tool === "edit") wrap.append(pvEditor(r, ui, again));
+    else if (ui.tool === "sim") wrap.append(pvSim(r, ui, again));
+    else pvFocus(wrap, ui);
+    return wrap;
+  }
   function studentView(r, rows) {
     var w = mk("div", "pb-fiche pb-c1f"), own = C.currentUser && r.s.teacher_id === C.currentUser.id, st = STATUS[r.color] || STATUS.yellow, gs = trackOf(r.s.id) === "gs", nowT = Date.now();
     function again() { draw(); }
@@ -2080,7 +2354,7 @@
       var sid = ids[fsel], gg = (r.grid && r.grid[sid]) || [], ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"];
       var NAMES = ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Mots", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place", "✍️ Je trace"], SK = { phono: "p", listen: "l", write: "w", compr: "c" };
       var snd = (((r.p || {}).stats || {}).snd || {})[sid] || {}, acts = mk("div", "pb-cacts"), tries = triesFor(r, sid), TK = { phono: "phono", listen: "listen", write: "write", compr: "compr" }, anyTry = false;
-      (r.loop && r.loop.length ? r.loop : ACTS.slice(0, 5)).forEach(function (a) {
+      ((r.loopBy && r.loopBy[sid]) || (r.loop && r.loop.length ? r.loop : ACTS.slice(0, 5))).forEach(function (a) {
         var c = ACTS.indexOf(a), v = gg[c]; if (c < 0 || (v !== true && v !== false)) return;
         var e = snd[SK[a]], bad = !v && e && e[0] + e[1] >= 4 && e[1] / (e[0] + e[1]) >= 0.3;
         var ch = chip(NAMES[c] + (v ? " ✓" : bad ? " ✗ " + Math.round(e[1] * 100 / (e[0] + e[1])) + " %" : ""), v ? "v" : bad ? "x" : "");
@@ -2094,6 +2368,11 @@
       });
       fr.body.append(mk("p", "pb-c1sel", "Son « " + soundName(sid) + " »" + (sid === curId ? " · en cours" : r.valid[sid] ? " · validé" : "")));
       if (acts.children.length) fr.body.append(acts);
+      /* parcours visuel et simulateur : première version sur une seule étape (PV_STEP) */
+      if (pvCan(r)) {
+        if (sid === PV_STEP) fr.body.append(pvTools(r, sel, again));
+        else { sel.pv = null; if (ids.indexOf(PV_STEP) >= 0 && ids.indexOf(PV_STEP) < stop) { var pvl = mk("button", "linklike pv-hint", "✏️ Nouveau : modifier ou simuler l’étape « " + soundName(PV_STEP) + " » de " + r.s.nickname); pvl.type = "button"; pvl.onclick = function () { sel.fr = PV_STEP; draw(); }; fr.body.append(pvl); } }
+      }
       if (anyTry) fr.body.append(mk("small", "muted pb-c1more pb-ctryhelp", "Essais = séries terminées jusqu’à la première réussite, sans les séries quittées ni rejouées ensuite. Le son est validé quand toutes ses activités sont faites."));
       if (fsteps.some(function (s) { return s.exp; })) fr.body.append(mk("small", "muted pb-c1more", "Rond en pointillés : où il devrait être à cette date."));
     }

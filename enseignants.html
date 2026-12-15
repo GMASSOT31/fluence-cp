@@ -659,6 +659,28 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
 .pb-cpath{display:flex;align-items:center;overflow-x:auto;padding:8px 4px 10px;scrollbar-width:thin}.pb-cl{flex:none;width:14px;height:5px;background:#dcd8f5}
 .pb-cs{flex:none;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;border:0;font:700 .95rem Fredoka,Figtree,sans-serif;background:#eceaf8;color:#8f93ad;cursor:pointer;box-shadow:none}
 .pb-cs.ok{background:#22a06b;color:#fff}.pb-cs.cur{background:#fff;border:4px solid #e5484d;color:#e5484d;width:56px;height:56px;font-size:1.15rem}.pb-cs.exp{outline:3px dashed #1f2340;outline-offset:3px}.pb-cs.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px #7046ce}.pb-cs.exp.sel{outline:0}
+/* Parcours CP visuel et simulateur pas à pas (fiche élève, une étape) */
+.pv{margin-top:12px;border-top:1.5px dashed #dcd8f5;padding-top:10px}.pv-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pv-row button{min-height:44px}.pv-btn{flex:1 1 140px;font-weight:700}
+.pv-own{margin:0 0 6px;font-size:.84rem;font-weight:700;color:#5b3bb5}.pv-hint{display:block;margin-top:10px;border:0;background:none;padding:6px 0;color:#5b3bb5;font:600 .84rem Figtree,sans-serif;text-decoration:underline;cursor:pointer;text-align:left}
+.pv-ed,.pv-sim{margin-top:6px;border:2px solid #7046ce;border-radius:16px;padding:10px 12px;background:#fbf9ff}.pv-h{margin:0 0 4px;font:700 1.02rem Fredoka,Figtree,sans-serif}.pv-scope{margin:0 0 8px;font-size:.82rem}
+.pv-flow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:stretch;max-width:560px}
+.pv-start,.pv-exit{align-self:center;border-radius:12px;padding:8px 14px;font-weight:700;font-size:.84rem;background:#eceaf8;color:#4a3f8f}.pv-exit{background:#e7f6ef;color:#0b7d5d;border:2px solid #22a06b}
+.pv-link{display:flex;flex-direction:column;align-items:center}.pv-line{width:3px;height:10px;background:#b9aee6}
+.pv-add{width:44px;height:44px;border-radius:50%;border:2px dashed #7046ce;background:#fff;color:#5b3bb5;font:700 1.4rem/1 Figtree,sans-serif;cursor:pointer;padding:0}.pv-add.on{background:#7046ce;color:#fff;border-style:solid}.pv-add:disabled{opacity:.4;cursor:default}
+.pv-pick{align-self:stretch;margin:6px 0;border:2px solid #7046ce;border-radius:14px;background:#fff;padding:10px;display:flex;flex-direction:column;gap:6px}.pv-pick>strong{font-size:.86rem}
+.pv-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;text-align:left;border:1.5px solid #dcd8f5;border-radius:12px;background:#faf9ff;padding:8px 10px;cursor:pointer;color:#222;font:inherit}.pv-opt small{color:#706a60;font-size:.78rem}.pv-opt:disabled{opacity:.5;cursor:default}
+.pv-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border:2px solid #cfc8ee;border-radius:14px;background:#fff;padding:10px 12px}.pv-card.ok{border-color:#22a06b}.pv-card.off{background:#f5f5f7;border-style:dashed}
+.pv-ctxt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0;flex:1 1 200px}.pv-ctxt small{flex-basis:100%;color:#706a60;font-size:.8rem}.pv-ctxt .pv-okt{color:#0b7d5d;font-weight:700}
+.pv-n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#7046ce;color:#fff;font-weight:700;font-size:.8rem}
+.pv-tools{display:flex;flex-wrap:wrap;gap:6px}.pv-tool{min-height:44px;min-width:44px;padding:6px 10px;font-size:.82rem}
+.pv-note{margin:8px 0;min-height:1.2em}.pv-flash{margin:6px 0}.pv-wait{color:#706a60;font-size:.86rem}
+.pv-prev{margin-top:6px;border-radius:14px;background:#fff;border:1.5px solid #dcd8f5;padding:10px 12px}.pv-prev h5{margin:0 0 6px;font:700 .92rem Figtree,sans-serif}.pv-when{margin:0 0 4px;font-size:.86rem}.pv-when.warn{color:#9a4a00;font-weight:700}
+.pv-seq{margin:0 0 6px;padding-left:22px;font-size:.88rem}.pv-seq li{margin:3px 0}.pv-next{margin:6px 0 0;font-size:.84rem;color:#51557a}.pv-skip{display:block}
+.pv-log{margin:6px 0;padding-left:26px;font-size:.82rem;color:#51557a}.pv-log li{margin:2px 0}.pv-log .ok strong{color:#0b7d5d}.pv-log .ko strong{color:#b3261e}.pv-log .pv-more{list-style:none;margin-left:-20px}
+.pv-ms{border-radius:14px;background:#fff;border:2px solid #1f8fff;padding:10px 12px;margin-top:6px}.pv-mst{margin:0 0 6px;font:700 1rem Fredoka,Figtree,sans-serif}
+.pv-steps{list-style:none;margin:0 0 6px;padding:0}.pv-steps li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:5px 8px;border-radius:10px;font-size:.88rem;color:#51557a}.pv-steps .st-go{background:#e6f2ff;color:#123;font-weight:700}.pv-steps small{font-weight:600;color:#51557a}.pv-now{color:#0a62c4!important}
+.pv-si{display:inline-block;min-width:24px;text-align:center}.pv-fail{display:block}.pv-row2 button{font-size:.82rem}
+@media (max-width:600px){.pv-tools{width:100%}.pv-tool{flex:1 1 auto}.pv-row .primary,.pv-row .pv-ko{flex:1 1 100%}}
 .gsx{margin-top:12px;border-top:1.5px dashed #dcd8f5;padding-top:10px}.gsx-h{margin:0 0 2px;font:700 1.02rem Fredoka,Figtree,sans-serif}.gsx h5{margin:10px 0 6px;font:700 .92rem Figtree,sans-serif}
 .gsx-ring{margin:6px 0 2px}.gsx-loop{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 0}
 .gsx-loop>li{display:flex;flex-direction:column;justify-content:center;min-width:0}.gsx-start,.gsx-exit{border-radius:12px;padding:8px 10px;font-weight:700;font-size:.8rem}
@@ -1215,7 +1237,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script src="hors-classe.js?v=2"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=20"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=1"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=10"></script><script src="gs-carte.js?v=1"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=99"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script src="hors-classe.js?v=2"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=21"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=1"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=10"></script><script src="gs-carte.js?v=1"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=100"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -2108,7 +2130,7 @@ async function loadPendingRewards(){const {data,error}=await client.from("studen
 /* ▶️ de « Fluence à mesurer » (Ma classe) : la vraie lecture d’une minute, sur l’ordinateur de l’enseignant ; le score revient par onResult */
 window.ZooReadingRun=(sound,kind,onResult)=>window.ZooExercisePreview("zoo-connecte.html",{type:"exo",sound,kind,settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}},onResult);
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
-window.ZooPedaCtx=()=>({openStudentPath,pathMount,pathClassMode,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+window.ZooPedaCtx=()=>({stepPathSave,simPayload,openStudentPath,pathMount,pathClassMode,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 /* Ma classe › Grand groupe : montrer un exercice au tableau (aperçu sans compte élève, rien n’est enregistré) */
 window.ZooShowExercise=(type,sound)=>window.ZooExercisePreview("zoo-connecte.html",{type,sound,kind:"s",settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}});
@@ -2314,6 +2336,8 @@ function pathAll(steps,all,gs=pathIsGs()){
 function pathsClean(x){
  const o={...emptyPaths(),gs:emptyPaths()};
  const by=ZooExo.pathBySoundClean(x&&x.moduleBySound);if(Object.keys(by).length)o.moduleBySound=by;
+ /* parcours visuel d’une étape : boucle d’UN élève pour UN son (paths.bySound.students[élève][son]) ; clé absente tant qu’aucun élève n’en a */
+ {const src=x&&x.bySound&&x.bySound.students,bs={};if(src&&typeof src==="object"&&!Array.isArray(src))Object.keys(src).slice(0,400).forEach(id=>{const m=ZooExo.pathStepsClean(src[id]);if(Object.keys(m).length)bs[id]=m});if(Object.keys(bs).length)o.bySound={students:bs};}
  for(const [target,raw,gs] of [[o,x,false],[o.gs,x&&x.gs,true]]){
   ["classes","students"].forEach(g=>{const src=raw&&raw[g]&&typeof raw[g]==="object"&&!Array.isArray(raw[g])?raw[g]:{};Object.keys(src).slice(0,400).forEach(id=>{
    const st=ZooExo.pathClean(src[id],gs?ZooGSData.LECTURE_ACTS:undefined);
@@ -2433,7 +2457,28 @@ function calcItemsClean(x){
 }
 function calcItemsOut(){const I=window.pedaCalcItems||{};return Object.keys(I).length?I:undefined}
 function calcPathsOut(){const P=window.pedaCalcPaths||{};return Object.keys(P.classes||{}).length||Object.keys(P.students||{}).length?P:undefined}
-function pathsOut(){const P=window.pedaPaths||{},has=p=>p&&(Object.keys(p.classes||{}).length||Object.keys(p.students||{}).length||(p.inserts&&Object.keys(p.inserts.students||{}).length));return P.moduleBySound&&Object.keys(P.moduleBySound).length||has(P.gs)?P:has(P)?{classes:P.classes,students:P.students}:undefined}
+function pathsOut(){const P=window.pedaPaths||{},has=p=>p&&(Object.keys(p.classes||{}).length||Object.keys(p.students||{}).length||(p.inserts&&Object.keys(p.inserts.students||{}).length));const step=!!(P.bySound&&Object.keys(P.bySound.students||{}).length);return P.moduleBySound&&Object.keys(P.moduleBySound).length||has(P.gs)||step?P:has(P)?{classes:P.classes,students:P.students}:undefined}
+/* Parcours visuel d’une étape (fiche élève › « Modifier ») : n’écrit QUE la boucle de cet élève pour ce son.
+   Ni la classe, ni un autre élève, ni un autre son ; steps = null retire la boucle propre (retour au parcours habituel). */
+function stepPathSave(studentId,soundId,steps){
+ const st=allStudents.find(x=>x.id===studentId&&!x.ghosted_at);
+ if(!st||!currentUser||st.teacher_id!==currentUser.id||!cfgSounds.some(x=>x.id===soundId&&!x.retired))return false;
+ const clean=steps?ZooExo.pathClean(steps):null,P=window.pedaPaths;
+ if(steps&&!clean)return false;
+ if(!P.bySound||!P.bySound.students)P.bySound={students:{}};
+ const mine={...(P.bySound.students[studentId]||{})};
+ if(clean)mine[soundId]=clean;else delete mine[soundId];
+ if(Object.keys(mine).length)P.bySound.students[studentId]=mine;else delete P.bySound.students[studentId];
+ if(!Object.keys(P.bySound.students).length)delete P.bySound;
+ queueSave("pedaSave");return true;
+}
+/* Copie des réglages tels que le Zoo de l’élève les reçoit, pour la simulation (cadre en aperçu, rien n’est enregistré) ; paths = boucle à essayer avant enregistrement */
+function simPayload(st,progress,paths){
+ const vz=window.ZooVocabulary;
+ return JSON.parse(JSON.stringify({type:"sim",student:{id:st.id,name:st.nickname,class_id:st.class_id},progress:progress||{},
+  settings:{...collectSettings(),...exoValues(),comprehension:cfgComprOverride||undefined,paths:paths||pathsOut()||{}},
+  vocab:vz?vz.catalog.map(b=>({id:b.id,title:b.title,revision:b.revision,words:b.words.map(c=>c[0])})):[]}));
+}
 /* boucle d’une classe, ou d’un élève (sans boucle à lui : celle de sa classe) */
 function pathEntry(group,id){
  const e=(pathGroup()[group]||{})[id];if(e)return {steps:e.steps.slice(),all:e.all.slice()};

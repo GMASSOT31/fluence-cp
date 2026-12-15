@@ -1912,7 +1912,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=20"></script>
+<script src="exo-data.js?v=21"></script>
 <script src="inferences.js?v=2"></script>
 <script src="ductus-data.js?v=2"></script>
 <script src="ductus.js?v=1"></script>
@@ -2901,7 +2901,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var ids = function (x) { return Array.isArray(x) ? x.filter(function (v) { return typeof v === "string"; }).slice(0, 300) : []; };
     data.vocabOrder = ids(settings && settings.vocabOrder); data.vocabSkip = ids(settings && settings.vocabSkip);
     var seen = plan ? plan.steps : ZooExo.PATH_ACTS;
-    var oldModules = moduleBySound[sid] || {}, nextModules = ZooExo.defaultPathBySound(ps, sid, cloudClassId);
+    var oldModules = moduleBySound[sid] || {}, nextModules = ZooExo.pathBySoundFor(ps, sid, cloudClassId);   /* module de la classe, puis boucle propre à l’élève pour un son (paths.bySound) */
     var changed = JSON.stringify(pathSteps(sid)) !== JSON.stringify(steps) || JSON.stringify(oldModules) !== JSON.stringify(nextModules);
     if (JSON.stringify(seen) !== JSON.stringify(steps)) {
       data.path[sid] = seen;
@@ -5226,9 +5226,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     statExercise(sid, ok);
     if (ok) dayMark(sid, "l");
     if (ok && !wasDone) {
-      L.passes[id] = (L.passes[id] || 0) + 1;
-      if (L.passes[id] >= listenNeed(id)) {
-        L.done[id] = true; nowDone = true; triesWon(L, id);
+      if (listenWin(sid, id)) {
+        nowDone = true; triesWon(L, id);
         if (data.reward && cfg.coins > 0) { data.coins[sid] = coins(sid) + cfg.coins; gained = cfg.coins; }
         if (data.reward) data.wheels.push({ id: uid(), sid: sid, ts: Date.now() });   /* comme une lecture certifiée */
       }
@@ -5467,7 +5466,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     statDay(sid, 1);
     statExercise(sid, ok);
     if (ok && !wasDone) {
-      P.passes[id] = (P.passes[id] || 0) + 1; P.done[id] = true; nowDone = true; triesWon(P, id);
+      phonoWin(sid, id); nowDone = true; triesWon(P, id);
       if (data.reward && PHONO_COINS > 0) { data.coins[sid] = coins(sid) + PHONO_COINS; gained = PHONO_COINS; }
     }
     var rmd = remedMark(sid, "phono", id, ok);
@@ -5637,7 +5636,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     statDay(sid, 3);
     statExercise(sid, ok);
     if (ok && !wasDone) {
-      C.passes[id] = (C.passes[id] || 0) + 1; C.done[id] = true; nowDone = true; triesWon(C, id);
+      comprWin(sid, id); nowDone = true; triesWon(C, id);
       if (data.reward && COMPR_COINS > 0) { data.coins[sid] = coins(sid) + COMPR_COINS; gained = COMPR_COINS; }
     }
     var rmd = remedMark(sid, "compr", id, ok);
@@ -6065,8 +6064,22 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     acts.appendChild(again); acts.appendChild(back);
     again.focus({ preventScroll: true });
   }
+  /* Ce qu’une série terminée change dans la progression (15/12/2026). Chaque fin de série (listenEnd, dicteeEnd, phonoEnd, comprEnd,
+     decompEnd, ductusEnd, inferEnd, xaEnd, finishSingleReading) passe par ces petites fonctions, et la simulation pas à pas de l’enseignant aussi (simStep) :
+     une seule écriture de chaque règle. Aucune pièce, aucune roue, aucune sauvegarde ici. */
+  function listenWin(sid, id) { var L = listenMine(sid); L.passes[id] = (L.passes[id] || 0) + 1; if (L.passes[id] >= listenNeed(id)) { L.done[id] = true; return true; } return false; }
+  function dicteeWin(sid, id) { var D = dicteeMine(sid); D.passes[id] = (D.passes[id] || 0) + 1; if (D.passes[id] >= data.dicteeCfg.passes) { D.done[id] = true; return true; } return false; }
+  function phonoWin(sid, id) { var P = phonoMine(sid); P.passes[id] = (P.passes[id] || 0) + 1; P.done[id] = true; }
+  function comprWin(sid, id) { var C = comprMine(sid); C.passes[id] = (C.passes[id] || 0) + 1; C.done[id] = true; }
+  function decompWin(sid, id) { decompMine(sid).done[id] = true; }
+  function ductusWin(sid, letters, soundId) { var M = ductusMine(sid); letters.forEach(function (ch) { M.done[ch] = 1; }); if (soundId) M.loop[soundId] = 1; }
+  function inferAnswer(sid, storyId, good) { var M = inferMine(sid); if (M.res[storyId] == null) M.res[storyId] = good ? 1 : 0; }
+  function inferPass(sid, soundId) { if (soundId) inferMine(sid).loop[soundId] = true; }   /* un passage par son, série réussie ou non */
+  function xaPass(sid, act, soundId, levelKey, pass) { var M = xaMine(sid)[act]; if (soundId) M.loop[soundId] = true; if (pass) M.lv[levelKey] = 1; }   /* le passage compte toujours ; le niveau n’est gagné que si la série est réussie */
+  function readOnceWin(sid, soundId, kind) { var done = data.readOnce[sid] || (data.readOnce[sid] = {}); done[soundId + ":" + kind] = true; }   /* une lecture terminée ouvre la suite, quel que soit le score */
   /* Mission : les entraînements ouvrent la suite. L’écoute et la dictée peuvent avancer de deux sons. */
   var MISSION_AHEAD = 2;
+  var MS_NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", vocab: "🖼️ Mes mots", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place" };
   function aheadOK(sid, id) {
     if (!data.lock) return true;
     var av = availSounds(), idx = -1, front = av.length, i;
@@ -6357,11 +6370,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var R = XA.run, sid = R.sid, A = ZooExo.XACTS[R.act], L = A.levels[R.lvl], body = $("xact-body"), cmp = A.math === "cmp", n = cmp ? R.goal : R.list.length, pass = cmp ? (R.ok >= R.goal && R.bad <= R.err) : n - R.ok <= R.err, gained = 0, wheel = false, xrmd = null;
     if (!R.test) {
       var M = xaMine(sid)[R.act], first = pass && !M.lv[L.k];
-      M.tries++; if (R.sound) M.loop[R.sound] = true;
+      M.tries++; xaPass(sid, R.act, R.sound, L.k, pass);
       if (!HOME && (R.act === "debut" || R.act === "fin") && ZooExo.xaRecent) {
         M.hist = ZooExo.xaRecent((M.hist || []).concat({ id: ZooExo.xaSeriesId(R.list), k: L.k, t: Date.now(), ok: pass }));
       }
-      if (pass) M.lv[L.k] = 1;
       statDay(sid, 1); statExercise(sid, pass);
       if (first && data.reward) {   /* niveau réussi pour la première fois : 2 pièces et un tour de roue, comme les autres activités */
         if (XA_COINS > 0) { data.coins[sid] = coins(sid) + XA_COINS; gained = XA_COINS; }
@@ -6453,7 +6465,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (!good) b.classList.add("bad");
         fb.className = "dc-fb " + (good ? "good" : "bad"); fb.textContent = good ? DC_YES[Math.floor(Math.random() * DC_YES.length)] : (it.pic ? "La bonne image est en vert." : "La bonne réponse est en vert.");
         if (good) { R.ok++; if (data.sfx) sfxGood(); } else if (data.sfx) sfxBad();
-        if (!R.test) { var M = inferMine(R.sid); if (M.res[it.id] == null) M.res[it.id] = good ? 1 : 0; save(); }
+        if (!R.test) { inferAnswer(R.sid, it.id, good); save(); }
         listenSpeak(good ? "Bravo !" : (it.pic ? it.t : "La bonne réponse était : " + it.a[it.ok] + "."));
         var nx = dcBtn("primary big-btn go-next go-blue", R.i + 1 < R.list.length ? "Histoire suivante ▶" : "Continuer", function () { listenStopVoice(); R.i++; if (R.i < R.list.length) inferStory(); else inferEnd(); });
         row.insertBefore(nx, row.firstChild);
@@ -6471,7 +6483,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var R = IF.run, sid = R.sid, body = $("infer-body"), n = R.list.length, gained = 0, wheel = false, irmd = null;
     if (!R.test) {
       var M = inferMine(sid), first = R.sound && !M.loop[R.sound];
-      M.tries++; if (R.sound) M.loop[R.sound] = true;
+      M.tries++; inferPass(sid, R.sound);
       statDay(sid, 3); statExercise(sid, R.ok * 2 >= n);
       if (first && data.reward && R.ok * 2 >= n) {   /* au moins la moitié des histoires comprises : 2 pièces et un tour de roue, comme les autres activités */
         if (INFER_COINS > 0) { data.coins[sid] = coins(sid) + INFER_COINS; gained = INFER_COINS; }
@@ -6651,7 +6663,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function decompEnd() {
     decompClear();
     var R = DC.run, sid = R.sid, id = R.sound.id, M = decompMine(sid), first = !M.done[id], gained = 0, body = $("decomp-body");
-    M.tries++; M.err[id] = R.err; M.done[id] = true;
+    M.tries++; M.err[id] = R.err; decompWin(sid, id);
     statDay(sid, 2); statExercise(sid, true);
     if (first && data.reward && DECOMP_COINS > 0) { data.coins[sid] = coins(sid) + DECOMP_COINS; gained = DECOMP_COINS; }
     var wheel = first && data.reward && !previewMode;   /* comme l’écoute et la dictée : un tour de roue quand le son est fait pour la première fois */
@@ -6779,8 +6791,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     /* première fois : pour la boucle, le son n’avait pas encore son tracé ; pour un exercice donné, une lettre jamais tracée */
     var first = R.sound ? !M.loop[R.sound] : R.letters.some(function (ch) { return !M.done[ch]; });
     M.tries++; M.miss = Math.min(99999, M.miss + R.miss);
-    R.letters.forEach(function (ch) { M.done[ch] = 1; });
-    if (R.sound) M.loop[R.sound] = 1;
+    ductusWin(sid, R.letters, R.sound);
     statDay(sid, 2); statExercise(sid, true);
     if (first && data.reward && DUCTUS_COINS > 0) { data.coins[sid] = coins(sid) + DUCTUS_COINS; gained = DUCTUS_COINS; }
     var wheel = first && data.reward && !previewMode;   /* comme les autres activités : un tour de roue la première fois, si les récompenses sont actives */
@@ -6995,9 +7006,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     statExercise(sid, ok);
     if (ok) dayMark(sid, "w");
     if (ok && !wasDone) {
-      D.passes[id] = (D.passes[id] || 0) + 1;
-      if (D.passes[id] >= cfg.passes) {
-        D.done[id] = true; nowDone = true; triesWon(D, id);
+      if (dicteeWin(sid, id)) {
+        nowDone = true; triesWon(D, id);
         if (data.reward && cfg.coins > 0) { data.coins[sid] = coins(sid) + cfg.coins; gained = cfg.coins; }
         if (data.reward) data.wheels.push({ id: uid(), sid: sid, ts: Date.now() });
       }
@@ -7198,7 +7208,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (wheels) col.appendChild(bigRow(act, 0, false));
     if (step) {
       col.appendChild(el("p", "ms-title", ms.kind === "remed" ? (ms.remed.a.loop ? "🖼️ Mes mots : " + ZooVocabulary.get(ms.remed.a.corpus).title : "🎯 L’exercice de ton maître(sse)") : "Ma mission : le son " + q(ms.sound.label)));
-      var NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", vocab: "🖼️ Mes mots", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place" };
+      var NAMES = MS_NAMES;
       ms.steps.forEach(function (x, i) {
         if (x.st === "go") col.appendChild(bigRow(step, i + 1, !!wheels));
         else if (x.st === "done") col.appendChild(smallRow(" done", "✅", x.label || NAMES[x.k], ""));
@@ -9359,8 +9369,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var run = S.singleRun, sid = S.sid, sound = S.sound, kind = S.kind;
     var words = S.words.slice(), id = uid(), ts = Date.now();
     S.singleRun = null;
-    var completed = data.readOnce[sid] || (data.readOnce[sid] = {});
-    completed[sound + ":" + kind] = true;
+    readOnceWin(sid, sound, kind);
     if (!previewMode) { var rnow = remedNow(sid); if (rnow && rnow.a.type === "read" && rnow.a.kind === kind) remedMark(sid, "read", sound, true); }   /* lecture insérée par l’enseignant : étape faite */
     var rv = { id: id, sid: sid, sound: sound, kind: kind, ts: ts, secs: secs, single: true };
     if (!previewMode) {
@@ -10178,40 +10187,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
           else { setPath("listen"); XA.pick = { act: act, sound: key }; goTo("xact"); }
         } } };
   };
-  async function bootCloud(){
-    if(!cloudToken){location.replace("eleve.html?m=session");return;}
-    try {
-      var result=await cloudClient.rpc("student_get_progress_v2",{p_token:cloudToken});
-      if(result.error)throw result.error;
-      var profile=await cloudClient.rpc("student_session_profile",{p_token:cloudToken});
-      if(profile.error)throw profile.error;
-      if(!result.data)throw new Error("Session expirée");
-      var st=profile.data, p=result.data.progress||{};
-      /* Mode Maison : on travaille sur « officiel + entraînement » ; les pièces, parties, roues, jeux et records restent ceux de l’officiel */
-      cloudLoadedMode=typeof result.data.mode==="string"?result.data.mode:"legacy";modeChecked=Date.now();
-      /* Mode hors classe : le serveur dit si, dans ce mode maison, seuls les exercices donnés sont permis ; on repart alors de l’officiel seul */
-      if(cloudLoadedMode==="home"){try{var om=await cloudClient.rpc("student_mode",{p_token:cloudToken});OUT=!!(om&&!om.error&&om.data&&om.data.mode==="home"&&om.data.out);}catch(ignored){}
-        if(OUT){try{var os=await cloudClient.rpc("student_out_state",{p_token:cloudToken});if(os&&!os.error)outLoad(os.data);}catch(ignored){}}}
-      var homePra=cloudLoadedMode==="home"?(!OUT&&result.data.practice&&typeof result.data.practice==="object"?result.data.practice:{}):null;
-      if(homePra)p=homeMerge(p,homePra);
-      cloudVersion=Number(result.data.version)||0;
-      if(window.ZooCub&&!window.ZOO_DEMO&&!/[?&]integre=1(&|$)/.test(location.search))ZooCub.loadOutfit(cloudClient,cloudToken);
-      var requests=await Promise.all([
-        cloudClient.rpc("student_get_teacher_settings",{p_token:cloudToken}),
-        /[?&]integre=1(&|$)/.test(location.search) || window.ZOO_DEMO ? null :
-          Promise.race([
-            Promise.resolve(cloudClient.rpc("get_comprehension_exercises")).catch(function () { return null; }),
-            new Promise(function (resolve) { setTimeout(resolve, 2000); })
-          ]),
-        Promise.resolve(cloudClient.rpc("get_vocabulary_corpora")).catch(function () { return {}; }),
-        Promise.resolve(cloudClient.rpc("student_vocabulary_queue",{p_token:cloudToken})).catch(function () { return {}; })
-      ]);
-      ZooVocabulary.load(requests[2].data, "https://pcxpazpflnlwmhyuozdx.supabase.co");
-      data.vocabQueue = (Array.isArray(requests[3].data) ? requests[3].data : []).map(assignClean).filter(Boolean);
-      var settingsResponse=requests[0], extra=requests[1];
-      if(extra&&!extra.error&&extra.data&&typeof extra.data==="object")comprCustom=extra.data;
-      var teacherSettings=!settingsResponse.error&&settingsResponse.data||{};
-      if(teacherSettings.comprehension&&typeof teacherSettings.comprehension==="object")comprCustom=teacherSettings.comprehension;
+  /* Pose dans « data » la progression et les réglages reçus : la connexion de l’élève (bootCloud) et la simulation pas à pas
+     de l’enseignant (bootSim, aperçu sans compte ni sauvegarde) passent par le même chargement. */
+  function loadStudent(st,p,teacherSettings,homePra,why){
       if(teacherSettings.thr&&typeof teacherSettings.thr==="object")["s","m","t"].forEach(function(k){var n=Number(teacherSettings.thr[k]);if(n>=1&&n<=300)data.thr[k]=n;});
       if(typeof teacherSettings.lock==="boolean")data.lock=teacherSettings.lock;
       if(typeof teacherSettings.reward==="boolean")data.reward=teacherSettings.reward;
@@ -10227,7 +10205,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       p=voy2Fix(p,Number(data.thr.s)||25);
       data.students=[{id:st.student_id,name:st.nickname,avatar:typeof p.avatar==="string"?p.avatar:undefined,avatarStyle:p.avatarStyle,arcadeUnlocked:p.arcadeUnlocked}];
       data.results=Array.isArray(p.results)?cleanFraud(p.results):[];
-      if(homePra)HOME={off:new Set(data.results.filter(function(r){return !r.home;})),reward:true,why:String(result.data.why||""),
+      if(homePra)HOME={off:new Set(data.results.filter(function(r){return !r.home;})),reward:true,why:String(why||""),
         hi:homePra.homeHi&&typeof homePra.homeHi==="object"&&!Array.isArray(homePra.homeHi)?homePra.homeHi:{},
         log:(Array.isArray(homePra.homeLog)?homePra.homeLog:[]).filter(function(t){return typeof t==="number"&&Date.now()-t<86400000*2;}).slice(-300)};
       data.coins={[st.student_id]:Number(p.coins)||0};
@@ -10273,6 +10251,42 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.path={};data.pathPlan={};if(p.pathPlan&&typeof p.pathPlan==="object")data.pathPlan[st.student_id]=ZooExo.pathPlanClean(p.pathPlan);
       applyPhonemeOrder(teacherSettings, st.student_id);
       phonemeChecked = Date.now();
+  }
+  async function bootCloud(){
+    if(!cloudToken){location.replace("eleve.html?m=session");return;}
+    try {
+      var result=await cloudClient.rpc("student_get_progress_v2",{p_token:cloudToken});
+      if(result.error)throw result.error;
+      var profile=await cloudClient.rpc("student_session_profile",{p_token:cloudToken});
+      if(profile.error)throw profile.error;
+      if(!result.data)throw new Error("Session expirée");
+      var st=profile.data, p=result.data.progress||{};
+      /* Mode Maison : on travaille sur « officiel + entraînement » ; les pièces, parties, roues, jeux et records restent ceux de l’officiel */
+      cloudLoadedMode=typeof result.data.mode==="string"?result.data.mode:"legacy";modeChecked=Date.now();
+      /* Mode hors classe : le serveur dit si, dans ce mode maison, seuls les exercices donnés sont permis ; on repart alors de l’officiel seul */
+      if(cloudLoadedMode==="home"){try{var om=await cloudClient.rpc("student_mode",{p_token:cloudToken});OUT=!!(om&&!om.error&&om.data&&om.data.mode==="home"&&om.data.out);}catch(ignored){}
+        if(OUT){try{var os=await cloudClient.rpc("student_out_state",{p_token:cloudToken});if(os&&!os.error)outLoad(os.data);}catch(ignored){}}}
+      var homePra=cloudLoadedMode==="home"?(!OUT&&result.data.practice&&typeof result.data.practice==="object"?result.data.practice:{}):null;
+      if(homePra)p=homeMerge(p,homePra);
+      cloudVersion=Number(result.data.version)||0;
+      if(window.ZooCub&&!window.ZOO_DEMO&&!/[?&]integre=1(&|$)/.test(location.search))ZooCub.loadOutfit(cloudClient,cloudToken);
+      var requests=await Promise.all([
+        cloudClient.rpc("student_get_teacher_settings",{p_token:cloudToken}),
+        /[?&]integre=1(&|$)/.test(location.search) || window.ZOO_DEMO ? null :
+          Promise.race([
+            Promise.resolve(cloudClient.rpc("get_comprehension_exercises")).catch(function () { return null; }),
+            new Promise(function (resolve) { setTimeout(resolve, 2000); })
+          ]),
+        Promise.resolve(cloudClient.rpc("get_vocabulary_corpora")).catch(function () { return {}; }),
+        Promise.resolve(cloudClient.rpc("student_vocabulary_queue",{p_token:cloudToken})).catch(function () { return {}; })
+      ]);
+      ZooVocabulary.load(requests[2].data, "https://pcxpazpflnlwmhyuozdx.supabase.co");
+      data.vocabQueue = (Array.isArray(requests[3].data) ? requests[3].data : []).map(assignClean).filter(Boolean);
+      var settingsResponse=requests[0], extra=requests[1];
+      if(extra&&!extra.error&&extra.data&&typeof extra.data==="object")comprCustom=extra.data;
+      var teacherSettings=!settingsResponse.error&&settingsResponse.data||{};
+      if(teacherSettings.comprehension&&typeof teacherSettings.comprehension==="object")comprCustom=teacherSettings.comprehension;
+      loadStudent(st,p,teacherSettings,homePra,result.data.why);
       if(!HOME)applyRecDecisions(teacherSettings.recDec, st.student_id);   /* lectures validées ou à refaire depuis l'espace enseignant */
       ses.role="student";ses.sid=st.student_id;ses.viaTeacher=false;ses.unlocked=false;ses.teacherAuth=false;
       /* ?vue=boutique|jeux : ouvre directement la boutique ou la salle d’arcade (liens du Zoo de Calcul vers ces espaces partagés) */
@@ -10374,6 +10388,72 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     previewMessage("Cet exercice n’est pas disponible avec cette sélection.");
   }
+  /* ===== Simulation pas à pas pour l’enseignant (15/12/2026, fiche élève › une étape › « Modifier » et « Simuler ») =====
+     La page est ouverte en aperçu (?apercu=1) dans un cadre invisible de l’espace enseignant : ni compte élève, ni client du serveur, save() ne fait rien.
+     Elle reçoit une COPIE de la progression de l’élève et des réglages, la charge comme une vraie connexion (loadStudent), puis répond avec le vrai
+     « Ma mission » (mission, missionAct). Une série simulée passe par les mêmes petites fonctions que les vraies fins de série (listenWin…) :
+     aucune règle n’est réécrite ici. Tout reste dans la mémoire de ce cadre : rien n’est envoyé ni gardé. */
+  var SIM_FRESH = null;
+  function bootSim(pv) {
+    if (SIM_FRESH === null) SIM_FRESH = JSON.stringify(data);
+    var st = { student_id: String(pv.student.id), nickname: String(pv.student.name || "Élève"), class_id: pv.student.class_id || null }, sid = st.student_id;
+    function load(next) {
+      if (next) pv = next;
+      var fresh = JSON.parse(SIM_FRESH), p = JSON.parse(JSON.stringify(pv.progress || {})), cfg = JSON.parse(JSON.stringify(pv.settings || {}));
+      Object.keys(data).forEach(function (k) { delete data[k]; });
+      Object.keys(fresh).forEach(function (k) { data[k] = fresh[k]; });
+      moduleBySound = {}; noClassVocab = {}; gsActivities = {}; gsInserts = {};
+      ZooVocabulary.load(Array.isArray(pv.vocab) ? pv.vocab : [], "https://pcxpazpflnlwmhyuozdx.supabase.co");
+      data.vocabQueue = [];
+      comprCustom = pv.comprehension && typeof pv.comprehension === "object" ? pv.comprehension : {};
+      if (cfg.comprehension && typeof cfg.comprehension === "object") comprCustom = cfg.comprehension;
+      loadStudent(st, p, cfg, null, "");
+      ses.role = "student"; ses.sid = sid;
+      return state();
+    }
+    /* ce que « Ma mission » propose maintenant : mêmes données que l’accueil de l’élève */
+    function state() {
+      var ms = mission(sid), a = missionAct(sid, ms), k = ms.kind || null, rm = k === "remed" ? ms.remed : null;
+      var fail = !k ? null : rm || k === "phono" || k === "listen" || k === "write" || k === "compr" ? "again" : k === "infer" || ZooExo.XACTS[k] ? "pass" : "quit";
+      return {
+        sound: ms.sound ? { id: ms.sound.id, label: ms.sound.label } : null, kind: k, level: ms.level || null, capped: !!ms.capped, medal: ms.medal ? ms.medal.label : null,
+        remed: rm ? { type: rm.a.type, loop: !!rm.a.loop } : null, btn: a ? a.btn : null, sub: a && a.sub ? a.sub : null, fail: fail,
+        steps: ms.steps.map(function (x) { return { k: x.k || null, st: x.st, label: x.label || MS_NAMES[x.k] || "" }; })
+      };
+    }
+    /* une série terminée : réussie (ok) ou non. Renvoie la mission suivante. */
+    function step(ok) {
+      var ms = mission(sid), k = ms.kind, id = ms.sound ? ms.sound.id : null;
+      ok = !!ok;
+      if (!k) return state();
+      if (k === "remed") remedMark(sid, ms.remed.a.type, ms.remed.next, ok);
+      else if (k === "phono") { if (ok) phonoWin(sid, id); }
+      else if (k === "listen") { if (ok) listenWin(sid, id); }
+      else if (k === "write") { if (ok) dicteeWin(sid, id); }
+      else if (k === "compr") { if (ok) comprWin(sid, id); }
+      else if (k === "read") { if (ok) readOnceWin(sid, id, ms.level); }
+      else if (k === "decomp") { if (ok) decompWin(sid, id); }
+      else if (k === "ductus") { if (ok) ductusWin(sid, ductusLetters(id), id); }
+      else if (k === "infer") { ZooInfer.next(inferMine(sid).res, ZooInfer.PER).forEach(function (story) { inferAnswer(sid, story, ok); }); inferPass(sid, id); }
+      else if (ZooExo.XACTS[k]) { var lv = xaTodo(sid, k); if (lv >= 0) xaPass(sid, k, id, ZooExo.XACTS[k].levels[lv].k, ok); }
+      return state();
+    }
+    /* contenu d’un son : ce que chaque activité y propose vraiment (mêmes tests que missionBase) */
+    function avail(id) {
+      var kinds = KINDS.filter(function (k) { return hasContent(id, k.k); }).map(function (k) { return k.k; }), inL = !LISTEN_SKIP[id], out = {};
+      out.phono = inL && phonoHas(id); out.listen = inL; out.write = inL; out.read = kinds.length > 0; out.kinds = kinds;
+      out.compr = kinds.length > 0 && comprHas(id);
+      out.vocab = !!loopMine(sid).vocab[id] || !!loopVocabNext(sid, id);
+      out.decomp = decompHas(id); out.words = decompWords(id).map(function (x) { return x.w; }).slice(0, 4);
+      out.infer = !!inferMine(sid).loop[id] || ZooInfer.next(inferMine(sid).res, 1).length > 0;
+      out.ductus = ductusHas(id); out.letters = ductusLetters(id);
+      Object.keys(ZooExo.XACTS).forEach(function (a) { out[a] = !!xaMine(sid)[a].loop[id] || xaTodo(sid, a) >= 0; });
+      out.need = { listen: listenNeed(id), write: data.dicteeCfg.passes };
+      return out;
+    }
+    window.ZooSim = { load: load, state: state, step: step, avail: avail, loopOf: function (id) { return pathSteps(sid, id).slice(); } };
+    load();
+  }
   function previewMessage(text) {
     show("home");
     var card=el("div","card",text);
@@ -10384,6 +10464,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     window.addEventListener("message",function receive(event) {
       if (event.source!==window.parent || event.origin!==location.origin || !event.data || !event.data.zooExercisePreview) return;
       window.removeEventListener("message",receive);
+      if (event.data.zooExercisePreview.type === "sim") { bootSim(event.data.zooExercisePreview); window.parent.postMessage({zooSimReady:true},location.origin); return; }
       bootExercisePreview(event.data.zooExercisePreview);
       window.parent.postMessage({zooExercisePreviewStarted:true},location.origin);
     });
