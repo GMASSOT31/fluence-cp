@@ -4,7 +4,7 @@
 
 ## Ce que c’est
 
-- **Élève** : « ✍️ Je trace la lettre ». Sur des lignes Seyès : 1) le modèle se trace tout seul (point vert de départ, flèches, ordre des traits), 2) l’élève repasse sur le modèle au doigt, au stylet ou à la souris, 3) il recommence sur des pointillés. La consigne se réécoute (« 🔊 Écouter »), le modèle se revoit (« 👀 Revoir »).
+- **Élève** : « ✍️ Je trace la lettre ». Sur des lignes Seyès : 1) le modèle se trace tout seul (point vert de départ, flèches, ordre des traits), 2) l’élève repasse sur le modèle au doigt, au stylet ou à la souris, 3) il recommence sur des pointillés. La consigne se réécoute (« 🔊 Écouter »), le modèle se revoit (« 👀 Revoir le modèle »).
 - **Enseignant** : Pédagogie › Français › tuile « **Apprendre à écrire les lettres** » (aussi dans la barre de « Contenu des exercices »). C’est la même activité, pas une copie : lettres disponibles, modèle animé, « Essayer comme un élève », et la liste « quelle lettre à quelle étape ».
 - Activité distincte de « J’écris » (dictée avec des lettres à toucher), qui ne change pas.
 
