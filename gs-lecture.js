@@ -136,12 +136,59 @@
     var S = K.suite(list, P, cf, E, mine(sid).suite);
     return S.length ? { suite: S } : null;
   }
-  function cartePlay(sid, now) {
-    var C = ctx();
-    if (now.ins) { C.carte.play(sid, now.ins.ins.act, now.ins.s.key, now.ins.s.letters || null); return; }
+  /* ce que l’activité insérée va jouer : moteur, clé du passage, lettres ; mark = noter l’activité jouée dans « À poursuivre » (tour de rôle) */
+  function carteTarget(sid, now, mark) {
+    if (now.ins) return { act: now.ins.ins.act, key: now.ins.s.key, letters: now.ins.s.letters || null };
     var o = now.suite[0];
-    mine(sid).suite = o.act; C.save();
-    C.carte.play(sid, o.act, "gs:+:" + (o.pal.next + 1), o.letters);
+    if (mark) mine(sid).suite = o.act;
+    return { act: o.act, key: "gs:+:" + (o.pal.next + 1), letters: o.letters };
+  }
+  function cartePlay(sid, now) {
+    var C = ctx(), t = carteTarget(sid, now, true);
+    if (now.suite) C.save();
+    C.carte.play(sid, t.act, t.key, t.letters);
+  }
+  /* ce que l’accueil propose maintenant : une seule décision, lue par l’accueil et par la simulation pas à pas de l’enseignant
+     t = diag (défi des lettres) | wheel | rituel (comptine) | ins | suite (activité insérée) | free (tout est validé) | item (série de lettres) */
+  function nowOf(sid) {
+    var C = ctx(), G = mine(sid), items = pathOf(sid), i = D.pathCurrent(G.lecture, items), wheels = C.data.reward ? C.pendingWheels(sid).length : 0, custom = !!selected(sid), first = !custom && !G.rituel.lecture, testing = !custom && diagnosticNeeded(G);
+    var now = !testing && !wheels && !first ? carteNow(sid) : null;
+    return { items: items, i: i, wheels: wheels, custom: custom, first: first, testing: testing, now: now, t: testing ? "diag" : wheels ? "wheel" : first ? "rituel" : now ? (now.ins ? "ins" : "suite") : i < 0 ? "free" : "item" };
+  }
+  /* fin d’une série de lettres : la règle de validation (ZooGSData.record) et le journal ; partagé par la vraie fin de série et la simulation */
+  function seriesRecord(sid, run, now) {
+    var G = mine(sid), comp = run.comp, list = pathOf(sid).filter(function (item) { return item.comp === comp; }).map(function (item) { return item.step; }), c = cfg();
+    var res = run.free ? { ok: run.good * 100 >= c[comp].seuil * run.qs.length, validated: false } : D.record(G.lecture[comp], list, c, comp, run.good, run.qs.length, run.aid, now);
+    G.series.push({ id: run.id, c: comp, k: run.step.key, q: run.qs.length, g: run.good, th: c[comp].seuil, aid: run.aid, ts: now, ok: res.ok, a: run.answers.join(" ") });
+    G.series = G.series.slice(-60);
+    if (G.diagnostic.done && !selected(sid)) G.diagnostic.check = true;
+    return res;
+  }
+  /* ----- simulation pas à pas de l’enseignant (zoo-connecte.html en aperçu, ZooSim) : rien n’est gardé, ni roue ni récompense ----- */
+  function simState(sid) {
+    var n = nowOf(sid), G = mine(sid), o = { t: n.t, group: null }, C = ctx();
+    if (K && n.items.length) { try { o.group = K.route(n.items, G.lecture, C.carte ? C.carte.list(sid) : [], C.carte.prog(sid), C.carte.cfg(), C.carte.engines()).gid || null; } catch (e) {} }
+    if (n.t === "diag") { o.btn = "🔤 Le défi des lettres"; o.sub = "26 lettres, une fois chacune"; }
+    else if (n.t === "wheel") o.btn = "🎡 Lance ta roue !";
+    else if (n.t === "rituel") { o.btn = "🎵 La comptine des lettres"; o.sub = "écoutée, passée ou « Plus tard »"; }
+    else if (n.t === "ins" || n.t === "suite") { var t = carteTarget(sid, n.now, false), I = K.INFO[t.act]; o.act = t.act; o.btn = I.icon + " " + I.name; o.sub = n.t === "suite" ? "à poursuivre : parcours GS terminé" : "activité insérée dans la boucle"; o.letters = t.letters || null; }
+    else if (n.t === "item") {
+      var it = n.items[n.i], st = G.lecture[it.comp], c = cfg()[it.comp];
+      o.comp = it.comp; o.key = it.step.key; o.btn = "🔤 Je joue avec les lettres"; o.sub = D.COMP[it.comp].court + " · " + it.step.targets.join(" ");
+      o.aid = !!st.aid; o.stars = { have: st.ok, need: c.series, seuil: c.seuil };
+      o.review = !n.custom && !!G.diagnostic.check && Object.keys(G.diagnostic.answers).some(function (L) { return G.diagnostic.answers[L] === 1; });
+    }
+    return o;
+  }
+  function simStep(sid, ok) {
+    var C = ctx(), n = nowOf(sid), G = mine(sid);
+    if (n.t === "diag") { Object.keys(D.LETTER_SAY).forEach(function (L) { if (!Object.prototype.hasOwnProperty.call(G.diagnostic.answers, L)) G.diagnostic.answers[L] = ok ? 1 : 0; }); G.diagnostic.done = true; G.diagnostic.check = true; }
+    else if (n.t === "wheel") C.data.wheels = C.data.wheels.filter(function (w) { return w.sid !== sid; });
+    else if (n.t === "rituel") G.rituel.lecture = Date.now();
+    else if (n.t === "ins" || n.t === "suite") return carteTarget(sid, n.now, true);
+    else if (n.t === "item") { var it = n.items[n.i]; seriesRecord(sid, { comp: it.comp, step: it.step, free: false, aid: !!G.lecture[it.comp].aid, good: ok ? 10 : 0, qs: { length: 10 }, id: "sim" + G.series.length, answers: [] }, Date.now()); }
+    applyPath(sid);
+    return null;
   }
   function diagnosticNeeded(G) {
     return !G.diagnostic.done && (Object.keys(G.diagnostic.answers).length || !G.series.length && !G.rituel.lecture);
@@ -269,11 +316,11 @@
   }
   /* ---------- accueil GS : une seule grande action ---------- */
   function home(body, sid, st) {
-    var C = ctx(), G = mine(sid), items = pathOf(sid), i = D.pathCurrent(G.lecture, items), wheels = C.data.reward ? C.pendingWheels(sid).length : 0, custom = !!selected(sid), first = !custom && !G.rituel.lecture, testing = !custom && diagnosticNeeded(G);
+    var C = ctx(), G = mine(sid), N = nowOf(sid), items = N.items, i = N.i, wheels = N.wheels, first = N.first, testing = N.testing;
     css(); audioLoad();
     var card = C.el("div", "card home-hero");
     card.appendChild(C.el("h2", "", "Bonjour " + st.name + " !"));
-    var key, text, btn, go, now = !testing && !wheels && !first ? carteNow(sid) : null, act = now ? (now.ins ? now.ins.ins.act : now.suite[0].act) : null, info = act ? K.INFO[act] : null;
+    var key, text, btn, go, now = N.now, act = now ? (now.ins ? now.ins.ins.act : now.suite[0].act) : null, info = act ? K.INFO[act] : null;
     if (testing) { audioLoad(); btn = "🔤 Le défi des lettres"; key = null; text = "Écoute le nom de la lettre, puis touche-la."; go = function () { diagnostic(sid, false, true); }; }
     else if (wheels) { btn = "🎡 Lance ta roue !"; key = "c:roue"; text = "Une roue t’attend. Touche le gros bouton pour la lancer."; go = function () { C.openWheel(sid); }; }
     else if (first) { btn = "🎵 La comptine des lettres"; key = "c:rituel"; text = "D’abord, écoute la comptine des lettres. Touche le gros bouton."; go = function () { rituel(sid); }; }
@@ -490,17 +537,14 @@
     later(function () { sayLetter(Q); }, 300);
   }
   function end() {
-    var C = ctx(), sid = R.sid, G = mine(sid), comp = R.comp, list = pathOf(sid).filter(function (item) { return item.comp === comp; }).map(function (item) { return item.step; }), c = cfg(), now = Date.now(), body = C.$("gs-body");
+    var C = ctx(), sid = R.sid, G = mine(sid), comp = R.comp, c = cfg(), now = Date.now(), body = C.$("gs-body");
     var wasFree = !!R.free;
-    var res = R.free ? { ok: R.good * 100 >= c[comp].seuil * R.qs.length, validated: false } : D.record(G.lecture[comp], list, c, comp, R.good, R.qs.length, R.aid, now);
-    G.series.push({ id: R.id, c: comp, k: R.step.key, q: R.qs.length, g: R.good, th: c[comp].seuil, aid: R.aid, ts: now, ok: res.ok, a: R.answers.join(" ") });
-    G.series = G.series.slice(-60);
+    var res = seriesRecord(sid, R, now);
     var wheel = false;
     if (res.ok && C.data.reward && G.rw.indexOf(R.id) < 0) {   /* une seule roue par série réussie (anti-doublon) */
       G.rw.push(R.id); G.rw = G.rw.slice(-100);
       C.data.wheels.push({ id: "gs:" + R.id, sid: sid, ts: now }); wheel = true;
     }
-    if (G.diagnostic.done && !selected(sid)) G.diagnostic.check = true;
     C.statDay(sid, 1); C.statExercise(sid, res.ok);
     C.save(); C.renderPanels();
     C.listenFocus(false);
@@ -531,5 +575,5 @@
     R = null;
   }
   function stop() { clear(); sayAll.tok = null; audioStop(); R = null; if (X) { X.listenStopVoice(); X.listenFocus(false); } }
-  window.ZooGS = { applyPath: applyPath, clean: clean, track: track, home: home, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _audio: A };
+  window.ZooGS = { applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _audio: A };
 })();

@@ -122,7 +122,9 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
       await p.locator(".pb-kid").first().waitFor();
       return p;
     }
-    async function kid(p, name) { if (await p.locator(".pb-fback").count()) await p.locator(".pb-fback").click(); await p.locator(".pb-kid", { hasText: name }).first().click(); await p.locator(".pb-c1reg").waitFor(); }
+    async function kid(p, name) { if (await p.locator(".pb-fback").count()) await p.locator(".pb-fback").click(); await p.locator(".pb-kid", { hasText: name }).first().click(); await p.locator(".pb-c1reg").waitFor(); await editOn(p); }
+    /* parcours visuel universel : les + de la boucle GS s’affichent après « Modifier » (même paire d’actions que les autres parcours) */
+    async function editOn(p) { const m = p.locator('.gsx [data-pv="edit"][aria-expanded="false"]'); if (await m.count()) await m.click(); }
     const settings = p => p.evaluate(() => JSON.parse(JSON.stringify(window.__auth.zooSettings.settings)));
     const loopText = p => p.locator(".gsx-loop > li.gsx-node").evaluateAll(a => a.map(x => (x.classList.contains("ins") ? "+" : "") + x.querySelector("strong").textContent.replace(/^\S+\s/, "")));
 

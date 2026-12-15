@@ -55,4 +55,5 @@ Puis ouvrir dans le navigateur :
 - Ce sont des voix de synthèse : sur de vraies lectures d'enfants, les résultats seront moins bons. Seul un essai en classe dira si l'aide fait gagner du temps.
 - `enseignants-test.html?…&lent=300` : chaque demande au faux serveur attend 300 ms (réseau d’école) ; `window.__calls` liste les demandes (heure, nom). Sert à mesurer la vitesse (voir docs/ma-classe/avancement.md).
 
+- `test_parcours_universel.js` : parcours visuel universel (Lecture GS, Maths CP / GS / CE1) : compare le simulateur de la fiche à la vraie page de l’élève du Zoo de Calcul (`window.__labFixture` du faux serveur du calcul). Voir `docs/parcours-visuel/avancement.md`.
 - `test_parcours_cp_visuel.js` : parcours CP visuel et simulateur pas à pas de la fiche élève (compare le simulateur au vrai « Ma mission » ; `window.__teacherSettingsFixture` du faux serveur élève). Voir `docs/parcours-cp-visuel/avancement.md`.

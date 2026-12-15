@@ -113,6 +113,7 @@ def main():
             # le cadre garde la classe et l'élève fictifs de la page (dans la vraie vie : le même jeton élève)
             page = page.replace('"&integre=1" + (openAvatarInFrame', '"&integre=1" + (location.search.match(/[?&](classe|hcid)=[\\w-]+/g) || []).map(function (x) { return "&" + x.slice(1); }).join("") + (openAvatarInFrame')   # le cadre « boutique / arcade » montre le Zoo branché sur le faux serveur
         write(name.replace(".html", "-test.html"), page)
+    shutil.copy(os.path.join(ROOT, "labo-calcul.html"), os.path.join(OUT, "labo-calcul.html"))   # copie réelle : aperçu et simulateur de l’enseignant (?apercu=1, sans compte ni serveur)
     for name in ["labo-config.js", "labo-switch.js"]:
         if os.path.exists(os.path.join(ROOT, name)):
             shutil.copy(os.path.join(ROOT, name), os.path.join(OUT, name))

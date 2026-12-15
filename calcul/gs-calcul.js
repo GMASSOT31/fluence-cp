@@ -85,9 +85,26 @@
   }
   function items() { return D.calcPath(M.cfg); }
   /* ---------- accueil : une seule grande action ---------- */
+  /* ce que l’accueil GS propose maintenant (lu aussi par la simulation de l’enseignant) ; key = une étape précise du parcours choisi par l’enseignant */
+  function now(key) {
+    var its = items(), i = key ? -1 : D.calcCurrent(M.st, its), wheels = X.wheels(), first = !M.gsr, it = null;
+    if (key) its.forEach(function (x) { if (x.step.key === key) it = x; }); else if (i >= 0) it = its[i];
+    var o = { its: its, i: i, wheels: wheels, first: first, t: !key && wheels ? "wheel" : !key && first ? "rituel" : it ? "item" : "end" };
+    if (o.t === "rituel") o.label = "🎵 La comptine des nombres";
+    if (o.t === "item") { var e = D.calcItem(M.st, it.step.key), c = M.cfg[it.step.comp]; o.item = it; o.key = it.step.key; o.label = "🔢 Je joue avec les nombres"; o.sub = D.calcStepLabel(it.step); o.aid = !!e.aid && !e.val; o.stars = { have: e.val ? c.series : e.ok, need: c.series, seuil: c.seuil }; }
+    return o;
+  }
+  /* simulation de l’enseignant : une série terminée (réussie ou non) avec la règle du serveur recopiée dans ZooGSData.calcRecord ; la comptine ne se rate pas */
+  function simStep(key, ok) {
+    var n = now(key);
+    if (n.t === "rituel") { M.gsr = "sim"; return; }
+    if (n.t !== "item") return;
+    D.calcRecord(M.st, n.key, M.cfg[n.item.step.comp], ok ? 10 : 0, 10, n.aid, new Date().toISOString(), 0);
+    M.gsh.push({ k: n.key, c: ok ? 10 : 0, n: 10, ok: !!ok, aid: n.aid });
+  }
   function home(box) {
     css(); audioLoad(); X.setPath("nombres");
-    var its = items(), i = D.calcCurrent(M.st, its), wheels = X.wheels(), first = !M.gsr, card = el("div", "card home-hero gc-card");
+    var N = now(), its = N.its, i = N.i, wheels = N.wheels, first = N.first, card = el("div", "card home-hero gc-card");
     card.appendChild(el("h2", "", "🎯 Ma mission"));
     var label, key, text, go;
     if (wheels) { label = "🎡 Lance ta roue !"; key = "c:roue"; text = "Une roue t’attend. Touche le gros bouton pour la lancer."; go = function () { X.goTo("roue"); }; }
@@ -365,5 +382,5 @@
   /* aperçu enseignant (Pédagogie › Visualiser) : une série de la 1re étape de l'activité, rien n'est envoyé */
   function preview(comp, settings) { M.cfg = D.calcConfig(settings && settings.gs); M.gsr = "x"; css(); start(comp); }
   function init(ctx) { X = ctx; }
-  window.ZooGSCalc = { init: init, load: load, active: function () { return M.track === "gs"; }, home: home, items: items, progress: function () { return M.st; }, hasRitual: function () { return !!M.gsr; }, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _M: M };
+  window.ZooGSCalc = { init: init, load: load, active: function () { return M.track === "gs"; }, home: home, now: now, simStep: simStep, items: items, progress: function () { return M.st; }, hasRitual: function () { return !!M.gsr; }, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _M: M };
 })();
