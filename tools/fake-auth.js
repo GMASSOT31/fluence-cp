@@ -155,6 +155,14 @@
       getPublicUrl: function (path) { var b = st.voiceFiles && st.voiceFiles[path]; return { data: { publicUrl: b ? URL.createObjectURL(b) : "https://example.invalid/storage/v1/object/public/" + bucket + "/" + path } }; }
     }; } },
     rpc: function (name, a) {
+      /* Mode hors classe (migration 20261225) : réglages par classe, mêmes règles que le serveur (tools/fake-mode.js) ; ?modeko=1 : serveur sans la migration */
+      if (name === "teacher_class_mode_get" || name === "teacher_class_mode_set") {
+        if (/[?&]modeko=1/.test(location.search)) return Promise.resolve({ data: null, error: { message: "Could not find the function public." + name } });
+        var mc = st.classes.filter(function (x) { return x.id === a.p_class; })[0], me = st.teachers[0];
+        if (!mc || (mc.teacher_id !== me.id && me.role !== "admin")) return Promise.resolve({ data: null, error: { message: "Accès refusé" } });
+        try { return Promise.resolve({ data: name === "teacher_class_mode_get" ? window.FauxMode.get(a.p_class) : window.FauxMode.set(a.p_class, a.p_patch), error: null }); }
+        catch (e) { return Promise.resolve({ data: null, error: { message: e.message || String(e) } }); }
+      }
       /* présence commune (03/12/2026) : &enligne=1 → Alya (p4) et s1 sont sur le Zoo de Calcul */
       if (name === "teacher_students_seen") { var sn = {}, on = /[?&]enligne=1/.test(location.search); (a.p_students || []).forEach(function (id) { if (on && (id === "p4" || id === "s1")) sn[id] = new Date(Date.now() - 30000).toISOString(); }); return Promise.resolve({ data: Object.keys(sn).map(function (id) { return { student_id: id, seen_at: sn[id] }; }), error: null }); }
       if (name === "get_vocabulary_corpora") return Promise.resolve({ data: st.corpora || [], error: null });

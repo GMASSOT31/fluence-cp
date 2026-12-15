@@ -48,6 +48,13 @@
   if (lab.ce1Mode && lab.ce1Mode !== "1") ["n10"].concat(lab.ce1Mode === "c6" ? ["c100", "c1", "c2", "c3", "c4", "c5"] : lab.ce1Mode === "c3" ? ["c100", "c1", "c2"] : []).forEach(function (id) { lab.me.levels["nombres:" + id] = { r: 2, q: 20, c: 18, ok: 2 }; });
   function myProg() { return { levels: lab.me.levels, hist: lab.me.hist, nums: lab.me.nums, calcs: lab.me.calcs, gs: lab.me.gs, gsh: lab.me.gsh, gsw: lab.me.gsw, gsr: lab.me.gsr }; }
   lab.mode = opt("maison", "") === "1" ? "home" : opt("maison", "") === "0" ? "class" : "legacy"; lab.practice = null;
+  /* Mode hors classe (migrations 20261225 et 20261226) : ?maison=1&hors=1 (window.__lab.out modifiable), ou ?classe=c1 :
+     le mode vient des réglages de la classe faits dans Ma classe (tools/fake-mode.js, horloge FauxMode.setNow) */
+  lab.out = opt("hors", "") === "1"; lab.klass = opt("classe", "") || null; lab.refused = 0;
+  if (lab.klass && window.FauxMode) {
+    Object.defineProperty(lab, "mode", { get: function () { return window.FauxMode.info(lab.klass).mode; }, set: function () {} });
+    Object.defineProperty(lab, "out", { get: function () { return !!window.FauxMode.info(lab.klass).out; }, set: function () {} });
+  }
   function homeProg() { var p = lab.practice; return { levels: p.levels, hist: p.hist, nums: p.nums, calcs: p.calcs, gs: p.gs, gsh: p.gsh, gsw: lab.me.gsw, gsr: p.gsr }; }
   function pgNow() { return new Date().toISOString().slice(0, 19) + "+00"; }
   /* Copie de public.lab__gs_round : règle des séries d'affilée, aide, une roue par série réussie, pas de pièce */
@@ -96,7 +103,7 @@
     /* Mode Maison (migration 20261218) : ?maison=1 (à la maison), ?maison=0 (classe réglée, en classe) ; window.__lab.mode modifiable en cours d'essai.
        À la maison : les séries vont dans lab.practice (copie de l'officiel), ni pièce ni roue ; lab.me (officiel) ne bouge pas. */
     lab_student_state: function () { needStudent(); var h = lab.mode === "home"; return mix({ progress: h && lab.practice ? homeProg() : myProg(), settings: lab.settings, wheels: h ? 0 : wheelsLeft(), mode: lab.mode, why: h ? "frozen" : lab.mode === "class" ? "schedule" : "none" }); },
-    student_mode: function () { needStudent(); return { mode: lab.mode, why: lab.mode === "home" ? "frozen" : "none" }; },
+    student_mode: function () { needStudent(); if (lab.klass && window.FauxMode) return window.FauxMode.info(lab.klass); var r = { mode: lab.mode, why: lab.mode === "home" ? "frozen" : "none" }; if (lab.mode === "home") r.out = !!lab.out; return r; },
     lab_student_spin_wheel: function () {
       needStudent(); if (lab.mode === "home" || wheelsLeft() <= 0) throw { message: "Aucune roue à tourner" };
       var PLAYS = [1, 0, 2, 1, 0, 3, 1, 2], COINS = [0, 5, 0, 0, 10, 0, 0, 0];   /* mêmes 8 cases que la roue du Zoo de Lecture */
@@ -127,6 +134,8 @@
     },
     lab_student_submit_round: function (a) {
       needStudent();
+      /* hors classe : seule la série de l'exercice donné (pas encore terminé) est acceptée (déclencheur lab__outside_guard) */
+      if (lab.mode === "home" && lab.out && !a.__home && !(lab.assignments.s1 && !lab.assignments.s1.done && lab.assignments.s1.activity === a.p_activity && lab.assignments.s1.level === a.p_level)) { lab.refused++; throw { message: "HORS_CLASSE" }; }
       if (lab.mode === "home" && !a.__home) {   /* la même série, rejouée sur la copie d'entraînement, sans pièce, sans roue, sans exercice donné terminé */
         var keep = { me: lab.me, pending: lab.pending, rewardedToday: lab.rewardedToday, assignments: lab.assignments }, res;
         if (!lab.practice) lab.practice = JSON.parse(JSON.stringify(lab.me));

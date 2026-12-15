@@ -295,6 +295,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   body.no-reward .needs-reward { display: none !important; }
   /* Mode Maison : pastille discrète ; « Jouer » reste (jeux déjà débloqués), la boutique et les pièces sont cachées */
   body.no-reward.home-games .needs-reward[data-go="jeux"] { display: flex !important; }
+  /* Mode hors classe : seul « Mes exercices » reste dans les menus (parcours, cartes, progression, jeux et boutique en pause) */
+  body.mode-out [data-go]:not([data-go="home"]), body.mode-out #pr-next { display: none !important; }
   .home-badge { align-self: center; margin: 0 8px; padding: 6px 12px; border-radius: 999px; background: #fff4c7; color: #5a4300; font: 600 .9rem/1.1 Fredoka, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 6px #0003; }
   .home-badge[hidden] { display: none; }
   .home-welcome { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9990; background: #15102bcc; display: flex; align-items: center; justify-content: center; padding: 18px; }
@@ -2358,6 +2360,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      À la maison, HOME = { off: résultats officiels, reward: réglage de l’enseignant, hi: scores des jeux à la maison, log: parties du jour } ;
      l’élève travaille sur « officiel + entraînement », rien d’officiel ne change, ni pièces, ni roue, ni boutique. */
   var HOME = null, cloudLoadedMode = "legacy", modeChecked = 0, modeChecking = false;
+  /* Mode hors classe (docs/mode-hors-classe/) : un Mode Maison où seuls les exercices donnés par l’enseignant sont proposés.
+     OUT = vrai : Ma mission, les cartes, la progression, les jeux et la boutique sont en pause ; rien n’est gardé par le serveur
+     (un exercice donné fait hors classe reste à faire en classe). OUT_PASS : un exercice donné vient d’être lancé depuis l’accueil. */
+  var OUT = false, OUT_PASS = false, OUT_VIEWS = ["lecture", "audition", "dictee", "phono", "decomp", "infer", "xact", "compr", "vocabulaire", "jeu"];
   function homeObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
   /* Réunit une valeur officielle et une valeur d’entraînement : jamais moins que l’officiel
      (nombres : le plus grand ; vrai / faux : vrai si l’un des deux ; objets : clé par clé ; listes : réunion ; sinon l’officiel). */
@@ -2410,13 +2416,18 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Le mode a-t-il changé depuis le chargement ? (une session dure 7 jours : la tablette de l’école rouverte le soir, ou l’inverse)
      On ne demande qu’à l’accueil, jamais pendant un exercice ; si le mode a changé, la page se recharge sans message. */
   document.addEventListener("visibilitychange", function () { if (!document.hidden && ses.role === "student" && !$("v-home").hidden) modeCheck(); });
+  /* Tablette restée ouverte sur l’accueil : dans une classe qui a des horaires, on redemande le mode toutes les minutes (rien pour les autres classes) */
+  setInterval(function () { if (cloudLoadedMode !== "legacy" && !document.hidden && ses.role === "student" && !$("v-home").hidden) modeCheck(); }, 60000);
   async function modeCheck(force) {
     if (!cloudToken || !cloudStudentId || window.ZOO_DEMO || cloudConflict || modeChecking || (!force && Date.now() - modeChecked < 60000)) return;
     modeChecking = true; modeChecked = Date.now();
     try {
       var r = await cloudClient.rpc("student_mode", { p_token: cloudToken });
       var m = !r.error && r.data && r.data.mode;
-      if (m && (m === "home") !== (cloudLoadedMode === "home")) { await cloudSettle(); location.reload(); }
+      if (m && ((m === "home") !== (cloudLoadedMode === "home") || (m === "home" && !!r.data.out !== OUT))) {
+        try { sessionStorage.setItem("zoo_mode_change", m === "home" && r.data.out ? "out" : m); } catch (e2) {}
+        await cloudSettle(); location.reload();
+      }
     } catch (e) {} finally { modeChecking = false; }
   }
   /* Records de la classe, calculés par le serveur (student_get_class_records) */
@@ -2935,6 +2946,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return readingReady(sid, prev.id) || hasAnyResult(sid, sound);
   }
   function nextStep(sid) {
+    if (OUT) return null;   /* hors classe : le parcours est en pause */
     var st = stepsList();
     for (var i = 0; i < st.length; i++) {
       if (!phonemeSkipped(sid, st[i].sound) && isUnlocked(sid, st[i].sound) && !isPassed(sid, st[i].sound, st[i].kind)) return st[i];
@@ -3030,7 +3042,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     document.body.classList.toggle("no-reward", !data.reward);
     document.body.classList.toggle("mode-home", !!HOME);
     document.body.classList.toggle("home-games", homeGames());
+    document.body.classList.toggle("mode-out", OUT && r === "student");
     $("home-badge").hidden = !(HOME && r === "student");
+    if (OUT) {
+      $("home-badge").lastChild.nodeValue = " Hors classe";
+      Array.prototype.forEach.call(document.querySelectorAll('[data-go="home"] > span:not(.pn-ico)'), function (sp) { if (sp.firstChild && sp.firstChild.nodeType === 3) sp.firstChild.nodeValue = "Mes exercices"; });
+    }
     $("nav").hidden = r !== "teacher";
     var st = r === "student";
     $("panel-left").hidden = !st; $("panel-right").hidden = !st; $("bottom-nav").hidden = !st;
@@ -3038,7 +3055,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     $("zoo-top-stats").hidden = !st;
   }
   /* Mode Maison : les jeux déjà débloqués restent ouverts (si l’enseignant n’a pas coupé les récompenses), sans parties ni pièces */
-  function homeGames() { return !!(HOME && HOME.reward); }
+  function homeGames() { return !!(HOME && HOME.reward && !OUT); }
   function homePlaysToday() { var today = new Date().toDateString(); return HOME.log.filter(function (t) { return new Date(t).toDateString() === today; }).length; }
   function homeLimit() { return data.maxPlays > 0 && homePlaysToday() >= data.maxPlays; }
   var HOME_CHEERS = ["Bravo ! Tu progresses !", "Quel champion !", "Tu seras prêt pour la classe !", "Ton animal est fier de toi !", "Bravo ! Continue comme ça !"];
@@ -3055,13 +3072,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function homeCheer() { return HOME_CHEERS[Math.floor(Math.random() * HOME_CHEERS.length)]; }
   /* Première venue à la maison sur cet appareil : un animal explique, une seule fois */
-  function homeWelcome(sid) {
-    try { if (localStorage.getItem("zoo_maison_vu_" + sid)) return; localStorage.setItem("zoo_maison_vu_" + sid, "1"); } catch (e) {}
+  function homeWelcome(sid, again) {
+    try { if (localStorage.getItem((OUT ? "zoo_horsclasse_vu_" : "zoo_maison_vu_") + sid) && !again) return; localStorage.setItem((OUT ? "zoo_horsclasse_vu_" : "zoo_maison_vu_") + sid, "1"); } catch (e) {}
     var t1 = "Bienvenue ! Entraîne-toi à la maison pour devenir encore plus fort en classe !", t2 = "Ici, tu t’entraînes. En classe, tu pourras gagner tes pièces et tes récompenses.";
-    var ov = el("div", "home-welcome"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Mode Maison");
+    if (OUT) { t1 = "Tu n’es pas en classe. Ici, tu fais seulement les exercices donnés par ton maître ou ta maîtresse."; t2 = "Ta mission, tes jeux et tes pièces t’attendent en classe."; }
+    var ov = el("div", "home-welcome"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", OUT ? "Hors classe" : "Mode Maison");
     var card = el("div", "home-welcome-card");
     var face = el("div", "hw-face", "🦉"); face.setAttribute("aria-hidden", "true"); card.appendChild(face);
-    card.appendChild(el("h2", "", "🏠 Mode Maison"));
+    card.appendChild(el("h2", "", OUT ? "🏠 Hors classe" : "🏠 Mode Maison"));
     card.appendChild(el("p", "", t1)); card.appendChild(el("p", "", t2));
     var say = el("button", "secondary", "🔊 Écouter"); say.type = "button";
     say.addEventListener("click", function () { listenSpeak(t1 + " " + t2, null, true); });
@@ -3129,6 +3147,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     LIVE_VIEW = v;
     if (STUDENT_VIEWS.indexOf(v) >= 0 && ses.role !== "student") v = "login";
     if (TEACHER_VIEWS.indexOf(v) >= 0 && ses.role !== "teacher" && !(v === "ecoute" && ses.role === "student")) v = "login";
+    /* Hors classe : seul l’accueil, et l’écran d’un exercice donné lancé depuis l’accueil ; tout le reste (liens directs compris) ramène à l’accueil */
+    if (OUT && ses.role === "student" && v !== "home" && v !== "login" && !(OUT_PASS && OUT_VIEWS.indexOf(v) >= 0)) v = "home";
+    if (v === "home") OUT_PASS = false;
     if (v !== "ecoute") ses.ear = false;
     if (v !== "lecture" && S.singleRun) { leaveSession(false); }
     if (v !== "lecture" && !ses.viaTeacher) { ses.unlocked = false; ses.evalTarget = null; }
@@ -4379,6 +4400,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function openAvatarPicker() {
     if (ses.role !== "student" || !studentById(ses.sid)) return;
+    if (OUT) { toast("🏠 Tu changeras ton avatar en classe."); return; }
     if (document.getElementById("avatar-overlay")) return;
     var overlay = el("div", "avatar-overlay"); overlay.id = "avatar-overlay";
     var dialog = el("div", "avatar-dialog");
@@ -4569,6 +4591,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function listenLevel(sid) { return listenSounds().filter(function (s) { return listenDone(sid, s.id); }).length; }
   function listenNext(sid) {
+    if (OUT) return null;
     var ls = listenSounds();
     for (var i = 0; i < ls.length; i++) if (listenUnlocked(sid, ls[i].id) && !listenDone(sid, ls[i].id)) return ls[i];
     return null;
@@ -5160,6 +5183,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function dicteeLevel(sid) { return listenSounds().filter(function (s) { return dicteeDone(sid, s.id); }).length; }
   function dicteeNext(sid) {
+    if (OUT) return null;
     var ls = listenSounds();
     for (var i = 0; i < ls.length; i++) if (dicteeUnlocked(sid, ls[i].id) && !dicteeDone(sid, ls[i].id)) return ls[i];
     return null;
@@ -5580,7 +5604,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function remedNow(sid) {
     var R = remedMine(sid), mine = data.assign && data.assign[sid], list = Array.isArray(mine) ? mine : mine ? [mine] : [];
-    var queue = (noClassVocab[sid] ? [] : data.vocabQueue || []).concat(data.loopVocab[sid] ? [data.loopVocab[sid]] : []);
+    var queue = OUT ? [] : (noClassVocab[sid] ? [] : data.vocabQueue || []).concat(data.loopVocab[sid] ? [data.loopVocab[sid]] : []);
     function pending(a) {
       return a && !(!a.collective && (R.individualDone === a.ts || R.indDone.indexOf(a.ts) >= 0)) && !(R.ts === a.ts && R.ok) && !R.hist.some(function (h) { return h.ts === a.ts && h.ok; });
     }
@@ -5658,6 +5682,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   /* Lance l’exercice donné, directement (même sur un son pas encore ouvert : c’est le choix de l’enseignant) */
   function remedGo(sid, a, k) {
+    if (OUT) OUT_PASS = true;
     if (a.type === "vocabulaire") { setPath("listen"); goTo("vocabulaire"); }
     else if (a.type === "phono") { setPath("listen"); PH.pick = k; goTo("phono"); }
     else if (a.type === "compr") { setPath("read"); CP.pick = k; goTo("compr"); }
@@ -5835,6 +5860,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   /* Renvoie { sound, kind: phono|listen|write|read|compr, level, steps: [{k, st: done|go|wait|lock|medal|sent}], medal: premier son lu ⭐ sans médaille, capped } */
   function mission(sid) {
+    if (OUT) {   /* hors classe : pas de mission du parcours, seulement l’exercice donné (ou rien) */
+      var orm = remedNow(sid);
+      return { sound: orm ? soundById(orm.next) || data.sounds[0] || null : null, kind: orm ? "remed" : null, level: null, steps: orm ? orm.steps : [], medal: null, capped: false, remed: orm };
+    }
     var out = missionBase(sid);
     /* étape « Mes mots » de la boucle : l’imagier du son devient l’exercice à faire (après ceux donnés par l’enseignant) */
     var lv = out.kind === "vocab" && out.corpus ? { type: "vocabulaire", corpus: out.corpus, ts: loopTs(out.sound.id, out.corpus), collective: true, loop: out.sound.id } : null;
@@ -6760,7 +6789,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (myNotes.length) { data.notes = data.notes.filter(function (n) { return n.sid !== sid; }); save(); }
     playPendingEvos(sid);
     /* Parcours GS choisi par l’enseignant : accueil propre au GS (gs-lecture.js), une seule grande action */
-    if (window.ZooGS && ZooGS.track(sid, "lecture") === "gs") {
+    if (!OUT && window.ZooGS && ZooGS.track(sid, "lecture") === "gs") {
       ZooGS.applyPath(sid);
       ZooGS.home(body, sid, st);
       try { if (window.ZooCub && !previewMode && !/[?&]integre=1(&|$)/.test(location.search)) ZooCub.mount(body.querySelector(".home-hero"), { sid: sid, wait: data.evos.some(function (v) { return v.sid === sid; }) }); } catch (e) {}
@@ -6773,11 +6802,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     function pathCls(a) { return a.kind ? " " + actCls(a) : ""; }
     var card = el("div", "card home-hero");
     card.appendChild(el("h2", "", "Bonjour " + st.name + " !"));
-    var say = act ? "Bonjour " + st.name + " ! " + act.say : "Bravo " + st.name + " ! Tu as terminé tes missions.";
+    var outNone = OUT ? (data.assign[sid] && data.assign[sid].length ? "Bravo ! Tu as fait tes exercices. Ta mission t’attend en classe." : "Pas d’exercice pour le moment. Ta mission t’attend en classe.") : "";
+    var say = act ? "Bonjour " + st.name + " ! " + act.say : OUT ? "Bonjour " + st.name + " ! " + outNone : "Bravo " + st.name + " ! Tu as terminé tes missions.";
     var row = el("div", "home-step");
     var petWrap = el("button", "home-pet"); petWrap.type = "button"; petWrap.setAttribute("aria-label", "Écouter la consigne");
     var pid = act && act.pet ? act.pet : (nx ? nx.sound : null);
-    if (pid) petWrap.appendChild(buildPet(petState(sid, pid), charFor(pid))); else petWrap.appendChild(el("span", "home-pet-emoji", "🏆"));
+    if (pid) petWrap.appendChild(buildPet(petState(sid, pid), charFor(pid))); else petWrap.appendChild(el("span", "home-pet-emoji", OUT ? "🦉" : "🏆"));
     petWrap.addEventListener("click", function () { listenSpeak(say); });
     row.appendChild(petWrap);
     var col = el("div", "home-col");
@@ -6828,7 +6858,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       col.appendChild(bigRow(act, 0, false));
     } else if (!wheels) {
       var doneRow = el("div", "home-act-row");
-      doneRow.appendChild(el("p", "home-done", "Tu as terminé tes missions. Bravo ! 🎉"));
+      doneRow.appendChild(el("p", "home-done", OUT ? "🏠 " + outNone : "Tu as terminé tes missions. Bravo ! 🎉"));
       doneRow.appendChild(sayBtn(say, "Écouter"));
       col.appendChild(doneRow);
     }
@@ -9795,7 +9825,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var st=profile.data, p=result.data.progress||{};
       /* Mode Maison : on travaille sur « officiel + entraînement » ; les pièces, parties, roues, jeux et records restent ceux de l’officiel */
       cloudLoadedMode=typeof result.data.mode==="string"?result.data.mode:"legacy";modeChecked=Date.now();
-      var homePra=cloudLoadedMode==="home"?(result.data.practice&&typeof result.data.practice==="object"?result.data.practice:{}):null;
+      /* Mode hors classe : le serveur dit si, dans ce mode maison, seuls les exercices donnés sont permis ; on repart alors de l’officiel seul */
+      if(cloudLoadedMode==="home"){try{var om=await cloudClient.rpc("student_mode",{p_token:cloudToken});OUT=!!(om&&!om.error&&om.data&&om.data.mode==="home"&&om.data.out);}catch(ignored){}}
+      var homePra=cloudLoadedMode==="home"?(!OUT&&result.data.practice&&typeof result.data.practice==="object"?result.data.practice:{}):null;
       if(homePra)p=homeMerge(p,homePra);
       cloudVersion=Number(result.data.version)||0;
       if(window.ZooCub&&!window.ZOO_DEMO&&!/[?&]integre=1(&|$)/.test(location.search))ZooCub.loadOutfit(cloudClient,cloudToken);
@@ -9881,7 +9913,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var wantView=(/[?&]vue=(boutique|jeux)(&|$)/.exec(location.search)||[])[1];
       setMode();show(wantView||"home");document.documentElement.classList.remove("booting");
       if(!wantView&&!window.ZOO_DEMO&&window.ZooPortail)ZooPortail.show(data.sfx!==false);
-      if(HOME){homeGameMsg();if(!wantView)homeWelcome(st.student_id);}
+      var modeChanged="";try{modeChanged=sessionStorage.getItem("zoo_mode_change")||"";sessionStorage.removeItem("zoo_mode_change");}catch(ignored){}
+      if(HOME){homeGameMsg();if(!wantView||OUT)homeWelcome(st.student_id,OUT&&modeChanged==="out");}
       if(wantView==="boutique"&&/[?&]avatar=1(&|$)/.test(location.search))openAvatarPicker();
       var bar=document.createElement("div");
       bar.id="cloud-status";bar.className="cs-ok";bar.style.cssText="position:fixed;bottom:10px;left:10px;z-index:9999;background:#372465;color:white;border-radius:12px;padding:8px 12px;font:13px system-ui;box-shadow:0 3px 12px #0005";
