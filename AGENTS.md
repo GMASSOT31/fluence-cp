@@ -6,7 +6,7 @@
 4. Travailler sur une branche `codex/<sujet>` partie du dernier `main`, une PR par changement ; ne jamais toucher aux branches, PR ou changements en cours de l'autre développeur (Claude, branches `claude/…`).
 5. Ne rien fusionner sur `main` et ne rien modifier dans la base Supabase sans l'accord explicite de Gabriel (propriétaire du projet, enseignant, non technique : lui parler en français simple et lui proposer des choix).
 6. Il n'y a ni prévisualisation ni base de test : tester avec les faux serveurs locaux (`tools/`), jamais avec de vraies pages ou de vrais comptes (ils écrivent dans les données réelles des élèves).
-7. Avant de proposer une fusion : intégrer le dernier `main`, relancer `python3 tools/check_syntax.py` et retester le parcours touché.
+7. Avant de proposer une fusion : intégrer le dernier `main`, relancer `python3 tools/check_syntax.py` et retester le parcours touché ; si l’expérience élève change, lancer `node tools/controle_ipad_ios12.js` ([scénario](docs/controle-ipad-ios12.md)).
 8. Mettre `CLAUDE.md` (et le fichier de passation du chantier) à jour si une modification change une règle métier, le back-end ou le déploiement (moins de 200 lignes).
 9. Aucune clé, mot de passe, jeton ni contenu de `.env` dans le dépôt ou les messages (la clé « publishable » Supabase déjà présente est publique).
 10. La base a deux protections à connaître (migrations `20261212`, `20261213`) : un déclencheur sur `teacher_zoo_settings` garde `sounds`, `texts`, `dictee`, `listenCfg`, `comprehension` si un envoi les omet ; la présence des élèves passe par `student_here` / `teacher_students_seen`. Voir `docs/ma-classe/avancement.md`.

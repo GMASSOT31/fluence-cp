@@ -22,6 +22,7 @@ S’applique à toute activité pédagogique nouvelle ou refondue, en français 
 - [ ] Une série réussie passe par la célébration et la roue communes si autorisées ; aucun gain en Maison ou si récompenses gelées, aucune roue sur série non réussie.
 - [ ] L’activité se lance et enregistre une réussite via une attribution ponctuelle **et** via un parcours ; modifier le parcours n’efface rien. Vérifier les niveaux pris en charge.
 - [ ] Modifier une question ou situation en tant qu’enseignant ; vérifier qu’elle arrive dans le jeu élève, puis rétablir le contenu par défaut.
+- [ ] Contrôle iPad iOS 12 : `node tools/controle_ipad_ios12.js --activite "<faux serveur de l’activité>"` passe ; dans la PR, chaque point est marqué simulé, iPad réel ou non vérifié (son, icône d’accueil) ([scénario](controle-ipad-ios12.md)).
 - [ ] Mettre les résultats de cette recette dans la demande de fusion. Signaler les points non vérifiés au lieu de les cocher. Utiliser uniquement des comptes fictifs pour les essais.
 
 Exemple : dans « Où se cache le lionceau ? », la voix présente l’objectif, le plateau anime la recherche d’une case, la bonne réponse révèle le lionceau et la case suivante arrive sans nouveau geste.
