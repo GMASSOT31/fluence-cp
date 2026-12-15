@@ -6298,7 +6298,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (!good) b.classList.add("bad");
         fb.className = "dc-fb " + (good ? "good" : "bad"); fb.textContent = good ? DC_YES[Math.floor(Math.random() * DC_YES.length)] : "La bonne réponse est en vert.";
         if (good) { R.ok++; sfxGood(); } else sfxBad();
-        listenSpeak(it.letters ? (good ? "Bravo !" : it.say + ".") : (good ? "Bravo ! " : "") + it.say + ", " + it.choices[it.ok][1] + ".");
+        /* bonne image : une phrase complète avec les deux mots du contenu (avant : « Bravo ! fille, fusée. », entendu comme si le Zoo appelait l’élève « fille ») */
+        var okWord = it.choices[it.ok][1];
+        listenSpeak(it.letters ? (good ? "Bravo !" : it.say + ".") : good ? "Bravo ! " + it.say.charAt(0).toUpperCase() + it.say.slice(1) + " et " + okWord + " " + (R.act === "fin" ? "finissent" : "commencent") + " par le même son." : it.say + ", " + okWord + ".");
         var nx = dcBtn("primary big-btn go-next go-green", R.i + 1 < R.list.length ? "Mot suivant ▶" : "Continuer", function () { listenStopVoice(); R.i++; if (R.i < R.list.length) xaQuestion(); else xaEnd(); });
         row.insertBefore(nx, row.firstChild);
       });
