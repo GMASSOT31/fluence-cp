@@ -341,7 +341,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="calcul/engine.js?v=16"></script>
 <script src="calcul/echecs.js?v=5"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
-<script src="calcul/voice.js?v=3"></script>
+<script src="calcul/voice.js?v=4"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="calcul/gs-calcul.js?v=5"></script>
 <script src="lionceau.js?v=6"></script>
@@ -1093,7 +1093,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   /* 🧩 Je résous (problème lu deux fois, 6 nombres, jetons pour s’aider) et 📏 Je place (ligne graduée, 6 nombres) */
   function xQuestion() {
-    V.stop(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
     var run = R, it = R.list[R.i], prob = R.act === "resous", box = $("view"), card = el("div", "card calc-card exo"), st = el("div", "stage"), cs = el("div", "choices c6"), btns = [], answered = false, t0 = Date.now(), heard = false, seq = 0;
     clear(box); R.q = it; xTop(card); card.appendChild(st);
     var msg = el("div", "msg"); msg.setAttribute("role", "status");
@@ -1122,7 +1122,14 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         if (good) { R.good++; if (window.ZooFx) { ZooFx.tone(784, 0, 0.09, "triangle", 0.07); ZooFx.tone(1175, 0.08, 0.14, "triangle", 0.07); } }
         msg.className = "msg " + (good ? "good" : "bad"); msg.textContent = good ? "Bravo !" : "La bonne réponse est en vert : " + it.ans + ".";
         var nx = el("button", "primary big-btn go-next", R.i + 1 < R.list.length ? (prob ? "Problème suivant ▶" : "Ligne suivante ▶") : "Continuer"); nx.type = "button";
-        nx.addEventListener("click", function () { if (R !== run) return; V.stop(); R.i++; if (R.i < R.list.length) xQuestion(); else xEnd(); });
+        /* « Ligne suivante » (15/12/2026, iPad figé après une erreur) : un seul passage par bouton, l’écran suivant d’abord,
+           la voix coupée ensuite et une seule fois (avant : coupée par le bouton puis par la question suivante) */
+        var moved = false;
+        nx.addEventListener("click", function () {
+          if (moved || R !== run) return; moved = true; var at = R.i;
+          try { R.i = at + 1; if (R.i < R.list.length) xQuestion(); else xEnd(); }
+          catch (e) { if (R === run && $("view").contains(nx)) { R.i = at; moved = false; } }   /* écran inchangé : le bouton reste utilisable */
+        });
         card.appendChild(nx);
         /* la voix seulement une fois l’écran à jour (anciens iPad : une coupure de voix ne doit jamais retenir la réponse) */
         setTimeout(function () { if (R !== run || R.q !== it) return; if (good) V.stop(); else xSpeak("La bonne réponse était " + it.ans + "."); }, 0);
@@ -1130,6 +1137,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       btns.push(b); cs.appendChild(b);
     });
     card.appendChild(cs); card.appendChild(msg); box.appendChild(card);
+    setTimeout(function () { if (R === run && R.q === it) V.stop(); }, 0);   /* la voix de la question d’avant, une fois l’écran à jour */
     setTimeout(function () { if (R === run && R.q === it && !answered) { heard = true; tell(R.i === 0); } }, 350);
   }
   /* ⚖️ Je compare : deux nombres, toucher le plus grand ; une minute ; réussi avec assez de bonnes réponses et peu d’erreurs */
