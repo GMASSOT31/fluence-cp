@@ -1,6 +1,6 @@
 # Mode hors classe — avancement (passation)
 
-Demande : PR de commande #547 (`docs/studioy/demande-mode-hors-classe-20261215.md`). Branche `claude/studioy-mode-hors-classe`, PR en brouillon. **Rien n’est fusionné, publié ni appliqué à la base.**
+Demande : PR de commande #547 (`docs/studioy/demande-mode-hors-classe-20261215.md`). Branche `claude/studioy-mode-hors-classe`, PR #549. **Publié le 15/12/2026 avec l’accord de Gabriel : migrations `20261225`, `20261226`, `20261227` appliquées dans cet ordre (fonctions en ligne identiques aux fichiers, aucune classe réglée à ce moment-là), puis fusion sur `main`.** Le mode reste éteint tant qu’une classe ne l’active pas.
 
 ## Ce que c’est
 Par classe, l’enseignant indique quand ses élèves sont en classe. En dehors de ces moments, le Zoo (Lecture et Calcul, GS / CP / CE1) ne montre que les exercices déjà donnés à l’élève ; Ma mission, la progression, les cartes, la salle de jeux et la boutique sont en pause ; rien n’est gagné ni validé. Au retour en classe, tout réapparaît tel quel.
@@ -13,7 +13,7 @@ Le hors classe réutilise le **Mode Maison** (`docs/mode-maison/avancement.md`) 
 - fenêtre « 🏠 Régler le mode hors classe » : mode actuel, pourquoi (source : horaires, vacances, exception), prochain changement ; case d’activation (désactivé par défaut pour toutes les classes) ; « Aujourd’hui seulement » (mode classe ou hors classe jusqu’à minuit, heure de Paris) ; heures de classe par jour (plusieurs créneaux) ; vacances datées (reprise automatique le lendemain de la fin).
 - Priorité : exception du jour › vacances › horaires. Heure du serveur, fuseau Europe/Paris ; l’horloge de la tablette ne compte pas. Aucune géolocalisation.
 
-## Serveur (deux migrations, **non appliquées**)
+## Serveur (deux migrations, appliquées le 15/12/2026)
 1. `20261225_mode_hors_classe.sql` : colonnes `zoo_class_mode.outside`, `holidays`, `override`, `override_until` ; `zoo__mode_info` recréée (ajoute `out`, vacances de la classe, exception) ; `zoo__mode_next` (prochain changement) ; `teacher_class_mode_get` / `_set` complétées ; déclencheurs `zoo_outside_keep_practice_*` sur `student_progress` (en hors classe, même l’entraînement de la maison n’est pas écrit).
 2. `20261226_mode_hors_classe_calcul.sql` : déclencheur `lab_calc_outside_guard` sur `lab_calc_rounds` : en hors classe, une série qui n’est pas l’exercice donné est refusée (`HORS_CLASSE`).
 
@@ -73,7 +73,7 @@ Remplace la règle du lot 1 « les exercices donnés restent jouables hors class
 - En classe : rien de tout cela n’existe (ni autocollants, ni partie, ni exercices hors classe) ; aucune pièce, roue, classement ou progression ne passe du hors classe à la classe.
 - Code : `OUTX`, `outLoad`, `outList`, `outNow`, `outMark`, `outGainBox`, `outPanel`, `outGames`, `outLeaveGame` de zoo-connecte.html ; `S.outx`, `outHome`, `outDone` de labo-calcul.html.
 
-### Serveur : migration `20261227_hors_classe_exercices.sql` (**non appliquée**)
+### Serveur : migration `20261227_hors_classe_exercices.sql` (appliquée le 15/12/2026)
 - Tables (RLS, aucun accès direct) : `zoo_out_students` (case par élève), `zoo_out_assign` (exercices, `done_at`, `last_done_at`, `done_count`, `removed_at`), `zoo_out_gains` (un gain au plus par exercice : clé = l’exercice ; `played_at` = partie jouée).
 - Enseignant de la classe ou admin : `teacher_out_get`, `teacher_out_assign`, `teacher_out_remove`, `teacher_out_rewards`. Élève (jeton) : `student_out_state`, `student_out_done` (refusé en classe : `EN_CLASSE`), `student_out_play`.
 - `lab__outside_guard` (calcul) remplacé : hors classe, une série n’est acceptée que pour un exercice attribué hors classe.

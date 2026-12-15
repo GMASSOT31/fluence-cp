@@ -1,5 +1,5 @@
 -- Mode hors classe (demande Studioy #547), étape 1 : réglages par classe et mode effectif.
--- S'appuie sur le socle du Mode Maison (20261215 à 20261218). NON APPLIQUÉE : accord de Gabriel avant toute application.
+-- S'appuie sur le socle du Mode Maison (20261215 à 20261218). Appliquée le 15/12/2026 (accord de Gabriel).
 -- Sans effet pour les classes existantes : aucune ligne dans zoo_class_mode = fonctionnement historique.
 --   outside        : en mode « home », l'élève ne voit que ses exercices attribués hors parcours (mode hors classe)
 --   holidays       : vacances datées de la classe [{"from":"2026-12-19","to":"2027-01-03","label":"Noël"}] (dernier jour compris)

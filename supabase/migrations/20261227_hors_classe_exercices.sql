@@ -1,5 +1,5 @@
 -- Mode hors classe, étape 3 : exercices attribués « hors classe », « Fait hors classe » et récompenses hors classe.
--- NON APPLIQUÉE : accord de Gabriel avant toute application, après 20261225 et 20261226.
+-- Appliquée le 15/12/2026 (accord de Gabriel), après 20261225 et 20261226.
 -- Les exercices donnés en classe (settings.assign en Lecture, lab_calc_assignments en Calcul) restent « En classe » :
 -- ils ne sont plus proposés hors classe. Hors classe, seuls les exercices de zoo_out_assign sont jouables.
 -- Rien ici ne touche à la progression, aux pièces, à la roue, aux parties ni aux records de la classe.

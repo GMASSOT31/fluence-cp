@@ -1,5 +1,5 @@
 -- Mode hors classe (demande Studioy #547), étape 2 : Zoo de Calcul.
--- NON APPLIQUÉE : accord de Gabriel avant toute application, après 20261225_mode_hors_classe.sql.
+-- Appliquée le 15/12/2026 (accord de Gabriel), après 20261225_mode_hors_classe.sql.
 -- En mode « home », le serveur range déjà les séries à part (practice), sans pièce, sans roue et sans terminer
 -- l'exercice donné (20261218). En mode hors classe, il refuse en plus toute série qui n'est pas l'exercice donné
 -- à l'élève : le parcours est en pause, même par un appel direct. Une série refusée n'écrit rien (tout est annulé).
