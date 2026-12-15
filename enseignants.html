@@ -1215,7 +1215,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script src="hors-classe.js?v=2"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=20"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=1"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=10"></script><script src="gs-carte.js?v=1"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=98"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script src="hors-classe.js?v=2"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=20"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=1"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=10"></script><script src="gs-carte.js?v=1"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=99"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -2293,7 +2293,7 @@ const PATH_PLAIN={phono:"J’entends",listen:"J’écoute",write:"J’écris",re
 const PATH_MODELS=[["Complet",["phono","listen","write","read","compr"]],["Oral d’abord",["phono","listen","write"]],["Lecture seule",["read","compr"]]];
 const emptyPaths=()=>({classes:{},students:{}});
 window.pedaPaths={...emptyPaths(),gs:emptyPaths()};
-var pathTarget=null,pathStudent=null,pathDrag=null,pathNote="",pathGrade="cp";
+var pathTarget=null,pathStudent=null,pathDrag=null,pathNote="",pathGrade="cp",pathLock=null;   /* pathLock = élève verrouillé (parcours ouvert depuis sa fiche) */
 function pathIsGs(){return pathGrade==="gs"}
 function pathGroup(){return pathIsGs()?window.pedaPaths.gs:window.pedaPaths}
 function pathBase(){return pathIsGs()?ZooGSData.LECTURE_ACTS:ZooExo.PATH_ACTS}
@@ -2441,6 +2441,8 @@ function pathEntry(group,id){
  return {steps:pathDefaults().slice(),all:pathBase().slice()};
 }
 function pathStore(group,id,all,on){
+ /* parcours d’un élève ouvert depuis sa fiche : on n’écrit que pour cet élève, jamais pour la classe ni pour un autre */
+ if(pathLock&&(group!=="students"||id!==pathLock)){pathNote="Rien n’a été enregistré : ce parcours ne concerne que l’élève choisi.";renderPath();return}
  pathNote="";
  let r=all.indexOf("read"),c=all.indexOf("compr");
  if(on.includes("read")&&on.includes("compr")&&c<r){all.splice(c,1);all.splice(all.indexOf("read")+1,0,"compr");pathNote="« Je comprends » reste après « Je lis » : l’élève retrouve les images des mots qu’il vient de lire.";}
@@ -2530,11 +2532,11 @@ function pathEditor(box,group,id){
   if(sample)details.append(el("p","path-flow-sample",sample.split(/\n/)[0].slice(0,150)));
   const focus={read:"exo",listen:"exoecoute",write:"dictee",decomp:"decomp"}[a];
   if(focus){
-   details.append(btn("Régler les exercices de ce son",()=>{stop();sonSound=u.id;sonFocus=focus;pedaContenu=true;activeSubs.reglages="son";showTab("reglages");document.querySelector('#sonMid [data-focus="'+focus+'"]')?.scrollIntoView({block:"start"})}));
+   if(!pathLock)details.append(btn("Régler les exercices de ce son",()=>{stop();sonSound=u.id;sonFocus=focus;pedaContenu=true;activeSubs.reglages="son";showTab("reglages");document.querySelector('#sonMid [data-focus="'+focus+'"]')?.scrollIntoView({block:"start"})}));
   }else if(a==="ductus"){
    const dl=ZooDuctus.forSound(u.id,window.pedaDuctus);
    details.append(el("p","muted",dl.length?"À cette étape, l’élève trace : "+dl.join(", ")+".":"Pas de lettre évidente pour cette étape : « Je trace la lettre » est sautée, la mission continue."));
-   details.append(btn("Voir ou choisir les lettres",()=>{stop();openDuctus()}));
+   if(!pathLock)details.append(btn("Voir ou choisir les lettres",()=>{stop();openDuctus()}));
   }else if(a==="vocab"){
    details.append(el("p","muted","L’élève reçoit le prochain imagier disponible. L’ordre des imagiers se règle dans Pédagogie → Progressions."));
   }else details.append(el("p","muted","Cette activité suit ses réglages dans Pédagogie. Elle peut être sautée si aucun exercice n’est disponible pour ce son."));
@@ -2568,9 +2570,15 @@ function pathLabel(steps){
 }
 function renderPath(){
  const box=$("pathBody");if(!box)return;
+ if(pathLock)pathView="acts";
  if(pathView==="niveau"){renderLevels();return}
- box.replaceChildren(pathTabs());
+ if(pathLock)box.replaceChildren();else box.replaceChildren(pathTabs());
  const mine=allClasses.filter(c=>!c.ghosted_at&&currentUser&&c.teacher_id===currentUser.id);
+ if(pathLock){   /* élève verrouillé : il doit exister, être actif et dans une de ses classes, sinon rien à modifier (aucun repli sur la classe) */
+  const st=allStudents.find(x=>x.id===pathLock);
+  if(!st||st.ghosted_at||!mine.some(c=>c.id===st.class_id)){const p=document.createElement("p");p.className="msg err";p.setAttribute("role","alert");p.textContent="Cet élève n’est plus disponible : son parcours ne peut pas être modifié ici.";box.append(p);return}
+  pathTarget=st.class_id;pathStudent=st.id;
+ }
  if(!mine.length){const p=document.createElement("p");p.className="muted";p.textContent="Créez d’abord une classe : le parcours se règle classe par classe.";box.append(p);return}
  if(!pathTarget||!mine.some(c=>c.id===pathTarget))pathTarget=mine[0].id;
  const kids=allStudents.filter(x=>x.class_id===pathTarget&&!x.ghosted_at).sort((a,b)=>a.nickname.localeCompare(b.nickname,"fr"));
@@ -2579,9 +2587,9 @@ function renderPath(){
  if(kid)pathGrade=window.pedaTracks?.[kid.id]?.lecture==="gs"?"gs":"cp";
  const cur=pathEntry(group,id),top=document.createElement("div");top.className="path-top";
  const chip=(text,on,fn,label)=>{const b=document.createElement("button");b.type="button";b.className="path-chip";b.textContent=text;b.setAttribute("aria-pressed",String(on));if(label)b.setAttribute("aria-label",label);b.onclick=fn;return b};
- mine.forEach(c=>top.append(chip("Classe "+c.name,c.id===pathTarget&&!kid,()=>{pathTarget=c.id;pathStudent=null;pathNote="";renderPath()})));
+ if(!pathLock)mine.forEach(c=>top.append(chip("Classe "+c.name,c.id===pathTarget&&!kid,()=>{pathTarget=c.id;pathStudent=null;pathNote="";renderPath()})));
  /* un élève en particulier (lot 4) : sa boucle à lui gagne sur celle de la classe */
- if(kids.length){
+ if(kids.length&&!pathLock){
   const sel=document.createElement("select");sel.className="path-kidsel"+(kid?" on":"");sel.id="pathKid";sel.setAttribute("aria-label","Régler le parcours d’un élève");
   const o0=document.createElement("option");o0.value="";o0.textContent="Un élève…";sel.append(o0);
   kids.forEach(x=>{const o=document.createElement("option"),gs=window.pedaTracks?.[x.id]?.lecture==="gs";o.value=x.id;o.textContent=x.nickname+(gs?" · GS":"") + ((gs?window.pedaPaths.gs:window.pedaPaths).students[x.id]?" ★":"");sel.append(o)});
@@ -2699,20 +2707,22 @@ function renderLevels(){
 /* Pilotage du parcours FRANÇAIS = un onglet de Ma classe (10/12/2026, demandé par Gabriel : même comportement que Pilotage en direct, Remédiation…).
    Le panneau #pathPanel (éditeur du parcours) est déplacé dans Ma classe par pedagogie.js : pathMount(classe, élève) le rend et le renvoie. */
 const pathPanelEl=$("pathPanel");var pathMounted=false;
-function pathMount(classId,studentId){
+function pathMount(classId,studentId,lock){
  pathPanelEl.removeAttribute("data-section");pathPanelEl.removeAttribute("data-sub");pathPanelEl.classList.remove("hidden");
+ if(lock&&studentId){pathLock=studentId;pathStudent=studentId;pathTarget=(allStudents.find(x=>x.id===studentId)||{}).class_id||null;pathNote="";pathView="acts";pathMounted=false;studentId=null;classId=null}
+ else if(pathLock){pathLock=null;pathStudent=null;pathNote="";pathMounted=false}   /* retour au pilotage de la classe : l’élève verrouillé ne reste pas sélectionné */
  if(classId&&classId!==pathTarget){pathTarget=classId;pathStudent=null;pathNote="";pathMounted=false}
  if(studentId){pathTarget=(allStudents.find(x=>x.id===studentId)||{}).class_id||pathTarget;pathStudent=studentId;pathNote="";pathView="acts";pathMounted=false}
  const holder=document.createElement("div");holder.append(pathPanelEl);
  if(!pathMounted)setTimeout(()=>{if(holder.isConnected){pathMounted=true;renderPath()}},0);
  return holder;
 }
-function pathClassMode(){pathStudent=null;pathNote="";pathMounted=false}   /* clic sur l’onglet : on règle la classe, plus un élève */
+function pathClassMode(){pathLock=null;pathStudent=null;pathNote="";pathMounted=false}   /* clic sur l’onglet : on règle la classe, plus un élève */
 /* Raccourci depuis la fiche de l’élève : ouvre l’onglet « Pilotage du parcours FRANÇAIS » sur cet élève */
 function openStudentPath(studentId){
  const st=allStudents.find(x=>x.id===studentId);if(!st)return;
- pathStudent=st.id;pathTarget=st.class_id;pathNote="";pathView="acts";pathMounted=false;
- window.ZooPeda.openView("parcours",st.class_id,st.id);
+ pathLock=st.id;pathStudent=st.id;pathTarget=st.class_id;pathNote="";pathView="acts";pathMounted=false;
+ window.ZooPeda.openView("parcours",st.class_id,st.id,true);
  showTab("pedagogie");window.scrollTo({top:0});
 }
 // Adaptateur du parcours guidé Pédagogie. Les éditeurs et sauvegardes historiques restent la référence.
@@ -3830,5 +3840,5 @@ refresh();
 <script src="install.js?v=1" defer></script>
 <script src="labo-config.js?v=1" defer></script>
 <script src="modules-pedagogie.js?v=4" defer></script>
-<script src="labo-switch.js?v=61" defer></script>
+<script src="labo-switch.js?v=62" defer></script>
 </body></html>

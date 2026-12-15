@@ -94,7 +94,7 @@
   }
 
   /* ===== Construction de la page ===== */
-  var nav, bProg, bReg, bEcou, content, wantPath = null, wantView = null, wantItem = null, wantKid = null, pBack = false, regEl = null, embedClass = null;
+  var nav, bProg, bReg, bEcou, content, wantPath = null, wantView = null, wantItem = null, wantKid = null, wantLock = false, pBack = false, regEl = null, embedClass = null;
   function build() {
     nav = $("nav.teacher-nav"); content = $(".teacher-content"); if (!nav || !content) return false;
     bProg = $('[data-tab="pedagogie"]', nav); bReg = $('[data-tab="reglages"]', nav); bEcou = $('[data-tab="ecouter"]', nav);
@@ -1101,7 +1101,7 @@
          steps = activités allumées dans l'ordre, all = ordre d'affichage des trois blocs (les éteints gardent leur place). Enregistré avec les réglages de lecture (queueSave). ===== */
       var PA = E.PATH_ACTS, PX = E.PATH_EXTRA, PNAME = { echecs: "♟️ J’apprends les échecs", nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place" }, PPLAIN = { echecs: "J’apprends les échecs", nombres: "Écouter", addition: "Addition", soustraction: "Soustraction", resous: "Je résous", compare: "Je compare", place: "Je place" };
       var PMODELS = [["Complet", PA.slice()], ["Nombres seuls", ["nombres"]], ["Sans soustraction", ["nombres", "addition"]]];
-      var pathPane = el("div", "cv-parcours"), pClass = null, pKid = null, pNote = "", pView = "acts", pPreviewGrade = "cp", pFlowKey = "", pFlowBand = null, pFlowAct = ""; content.appendChild(pathPane);
+      var pathPane = el("div", "cv-parcours"), pClass = null, pKid = null, pLock = null, pNote = "", pView = "acts", pPreviewGrade = "cp", pFlowKey = "", pFlowBand = null, pFlowAct = ""; content.appendChild(pathPane);
       function pTabs() {
         var t = el("div", "prog-tabs"); t.setAttribute("role", "group"); t.setAttribute("aria-label", "Parcours des élèves");
         [["acts", "🧭 Activités du parcours"], ["niveau", "🎚️ Niveau du parcours"]].forEach(function (x) { var b = el("button", "path-chip", x[1]); b.type = "button"; b.setAttribute("aria-pressed", String(pView === x[0])); b.addEventListener("click", function () { pView = x[0]; pNote = ""; pvMsg = ""; paintPath(); }); t.appendChild(b); });
@@ -1125,6 +1125,8 @@
         return steps.map(function (a) { return PPLAIN[a]; }).join(" › ") + (off.length ? " (sans " + off.map(function (a) { return PPLAIN[a]; }).join(", ") + ")" : "");
       }
       function pStore(group, id, all, on, chess) {
+        /* parcours d'un élève ouvert depuis sa fiche (pLock) : on n'écrit que pour cet élève, jamais pour la classe ni pour un autre */
+        if (pLock && (group !== "students" || id !== pLock)) { pNote = "Rien n’a été enregistré : ce parcours ne concerne que l’élève choisi."; paintPath(); return; }
         chess = E.chessClean(chess || pEntry(group, id).chess, true);
         pNote = "";
         if (on.indexOf("nombres") >= 0 && all.indexOf("nombres") > 0) { all.splice(all.indexOf("nombres"), 1); all.unshift("nombres"); pNote = "« Écouter » reste en premier : un calcul attend que ses nombres soient reconnus."; }
@@ -1136,17 +1138,22 @@
         if (ctx().queueSave) ctx().queueSave("pedaSave"); paintPath();
       }
       function paintPath() {
-        clear(pathPane); pathPane.appendChild(pTabs());
+        clear(pathPane); if (pLock) pView = "acts"; else pathPane.appendChild(pTabs());
         if (pView === "niveau") { var lvl = el("div", "cv-pane"); pathPane.appendChild(lvl); paintLevels(lvl, paintPath); return; }
         var C = ctx(), me = C.currentUser, mine = (C.allClasses || []).filter(function (c) { return !c.ghosted_at && me && c.teacher_id === me.id; });
         pathPane.appendChild(el("p", "muted", "Réglez la boucle d’activités, puis suivez le lionceau à travers les paliers du niveau choisi."));
         if (!mine.length) { pathPane.appendChild(el("p", "muted", "Créez d’abord une classe.")); return; }
+        if (pLock) {   /* élève verrouillé : il doit exister, être actif et dans une de ses classes ; sinon rien à modifier, aucun repli sur la classe */
+          var lst = (C.allStudents || []).filter(function (x) { return x.id === pLock; })[0];
+          if (!lst || lst.ghosted_at || !mine.some(function (c) { return c.id === lst.class_id; })) { var gone = el("p", "msg err", "Cet élève n’est plus disponible : son parcours ne peut pas être modifié ici."); gone.setAttribute("role", "alert"); pathPane.appendChild(gone); return; }
+          pClass = lst.class_id; pKid = lst.id;
+        }
         if (!mine.some(function (c) { return c.id === pClass; })) { pClass = mine[0].id; pKid = null; }
         var kids = (C.allStudents || []).filter(function (x) { return x.class_id === pClass && !x.ghosted_at; }).sort(function (a, b) { return String(a.nickname).localeCompare(b.nickname, "fr"); });
         var kid = pKid && kids.filter(function (x) { return x.id === pKid; })[0]; if (!kid) pKid = null;
         var top = el("div", "path-top");
-        mine.forEach(function (c) { var b = el("button", "path-chip", "Classe " + c.name); b.type = "button"; b.setAttribute("aria-pressed", String(c.id === pClass && !kid)); b.addEventListener("click", function () { pClass = c.id; pKid = null; pNote = ""; paintPath(); }); top.appendChild(b); });
-        if (kids.length) {
+        if (!pLock) mine.forEach(function (c) { var b = el("button", "path-chip", "Classe " + c.name); b.type = "button"; b.setAttribute("aria-pressed", String(c.id === pClass && !kid)); b.addEventListener("click", function () { pClass = c.id; pKid = null; pNote = ""; paintPath(); }); top.appendChild(b); });
+        if (kids.length && !pLock) {
           var sel = el("select", "path-kidsel" + (kid ? " on" : "")), o0 = el("option", "", "Un élève…"); o0.value = ""; sel.appendChild(o0); sel.setAttribute("aria-label", "Régler le parcours d’un élève");
           kids.forEach(function (x) { var o = el("option", "", x.nickname + (paths().students[x.id] ? " ★" : "")); o.value = x.id; sel.appendChild(o); });
           sel.value = kid ? kid.id : ""; sel.addEventListener("change", function () { pKid = sel.value || null; pNote = ""; paintPath(); }); top.appendChild(sel);
@@ -1269,9 +1276,10 @@
           if (!steps.length) lens.appendChild(el("p", "muted", "Cette activité ne propose pas d’exercice à ce palier."));
           steps.forEach(function (st) {
             var editable = ACT[st.act] && (st.act !== "nombres" || previewGrade === "cp");
-            if (editable) lens.appendChild(button("Régler · " + stageLabel(st), function () { openSettings("contenu"); dSel = {act:st.act, id:st.id}; paintItems(); if (itemPane.scrollIntoView) itemPane.scrollIntoView({block:"start"}); }));
+            if (editable && !pLock) lens.appendChild(button("Régler · " + stageLabel(st), function () { openSettings("contenu"); dSel = {act:st.act, id:st.id}; paintItems(); if (itemPane.scrollIntoView) itemPane.scrollIntoView({block:"start"}); }));
             else lens.appendChild(el("p", "", stageLabel(st)));
           });
+          if (pLock) return;   /* réglages communs à toutes les classes : pas depuis le parcours d'un élève */
           if (selectedAct === "nombres" && previewGrade !== "cp") lens.appendChild(button("Régler la progression " + previewGrade.toUpperCase(), function () { pv = previewGrade; openSettings("prog"); }));
           if (!ACT[selectedAct]) lens.appendChild(button("Régler les niveaux et les séries", function () { openSettings("contenu"); var extra = itemPane.querySelector(".cvd-xact"); if (extra) extra.scrollIntoView({block:"start"}); }));
         }
@@ -1300,7 +1308,7 @@
         single.appendChild(el("h3", "", "Exercice ponctuel")); single.appendChild(el("p", "muted", "Il se donne à part dans Ma classe et ne change pas le parcours."));
         [progression,trackBox,prev,lens,more,single].forEach(function (n) { ui.appendChild(n); }); pathPane.appendChild(ui); paint(true);
         /* élèves de la classe qui ont un parcours à eux */
-        var special = kids.filter(function (x) { return paths().students[x.id]; });
+        var special = pLock ? [] : kids.filter(function (x) { return paths().students[x.id]; });
         if (special.length) {
           var sp = el("div", "path-box"), list = el("ul", "cvp-list"); sp.appendChild(el("h3", "", "Élèves avec un parcours à eux"));
           special.forEach(function (x) {
@@ -1327,7 +1335,7 @@
         window.scrollTo(0, 0);
       };
       /* demandé depuis Ma classe (« Pilotage du parcours MATH ») : ouvrir tout de suite le parcours de la classe */
-      if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = wantKid; wantKid = null; wantPath = null; go("parcours"); }
+      if (wantPath) { if (wantPath !== true) pClass = wantPath; pKid = wantKid; pLock = wantLock && wantKid ? wantKid : null; wantKid = null; wantLock = false; wantPath = null; go("parcours"); }
       else if (wantView) { var wv = wantView; wantView = null; if (wantItem) { dSel = wantItem; wantItem = null; } if (wv.indexOf("prog-") === 0) { pv = wv.slice(5); wv = "prog"; } go(wv === "crit" ? "contenu" : wv); if (wv === "crit") setTimeout(function () { var c = $("#calcCrit"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
       function collect() {
         var levels = {}; Object.keys(orders).forEach(function (a) { levels[a] = orders[a].filter(function (id) { return boxes[a][id]; }); if (levels[a].length) levels[a] = levels[a].concat(E.marks(a)); });
@@ -1444,14 +1452,14 @@
 
     /* Ma classe › onglet « Pilotage du parcours MATH » (10/12/2026, demandé par Gabriel : un onglet comme les autres, plus une page à part) :
        l'éditeur du parcours (#calcSettings, vue « parcours ») est déplacé sous les onglets de Ma classe ; il revient à sa place quand on ouvre Pédagogie du Calcul */
-    mountPath: function (classId, kidId) {
+    mountPath: function (classId, kidId, lock) {
       var holder = el("div", "calc-path-embed");
       setTimeout(function () {
         if (!regEl || !holder.isConnected) return;
         regEl.removeAttribute("data-section"); regEl.classList.remove("hidden"); regEl.classList.add("cv-embed");
         holder.appendChild(regEl);
-        var key = (classId || "") + "|" + (kidId || "");
-        if (embedClass !== key || !regEl.firstChild) { embedClass = key; wantPath = classId || true; wantKid = kidId || null; renderSettings(); }
+        var key = (classId || "") + "|" + (kidId || "") + "|" + (lock && kidId ? "lock" : "");
+        if (embedClass !== key || !regEl.firstChild) { embedClass = key; wantPath = classId || true; wantKid = kidId || null; wantLock = !!(lock && kidId); renderSettings(); }
       }, 0);
       return holder;
     },

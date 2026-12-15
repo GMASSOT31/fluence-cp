@@ -295,7 +295,10 @@
     classes.forEach(function (c) { var o = mk("option", null, c.name + (c.teacher_id !== C.currentUser.id ? " (autre enseignant)" : "")); o.value = c.id; sel.append(o); });
     if (C.openClassForm) { var oc = mk("option", null, "＋ Créer une classe…"); oc.value = "__create"; sel.append(oc); }
     sel.value = cls.id;
+    /* parcours d’un élève ouvert depuis sa fiche : pas de changement de classe tant qu’on y est */
+    state.headSel = sel;
     sel.onchange = function () {
+      state.lock = null; if (state.view === "parcours" || state.view === "parcoursmath") state.view = null;
       if (sel.value === "__create") { sel.value = cls.id; C.openClassForm("classes"); return; }
       state.classId = sel.value; state.open = {}; render();
     };
@@ -320,6 +323,7 @@
       if (menu && menu.setAction) menu.setAction(kind, subject, b); else acts.append(b);
     };
     if (menu) tools.append(menu);
+    state.headMenu = menu;
     if (pr) addAct("qr", "fr", pr);
     left.append(tools);
     head.append(when);
@@ -373,8 +377,14 @@
     if (!c) return;
     c.replaceChildren();
     var r = state.focus && rows.find(function (x) { return x.s.id === state.focus; });
-    if (r) { c.append(studentView(r, rows)); return; }
+    var locked = !r && !!(state.lock && (state.view === "parcours" || state.view === "parcoursmath"));
+    if (state.headSel) { state.headSel.disabled = locked; state.headSel.title = locked ? "Revenez à la fiche de l’élève pour changer de classe" : ""; }
+    if (state.headMenu) state.headMenu.style.display = locked ? "none" : "";   /* actions de la classe (⋯) : pas depuis le parcours d’un élève */
+    if (r) { if (state.lock) { state.lock = null; state.kid = null; if (state.view === "parcours" || state.view === "parcoursmath") state.view = null; } c.append(studentView(r, rows)); return; }
     state.focus = null;
+    /* « Changer son parcours » depuis la fiche (15/12/2026) : contexte verrouillé sur cet élève, ni onglets de classe ni sélecteur */
+    if (locked) { state.paint = null; c.append(lockedPath()); return; }
+    state.lock = null;
     /* vues de la classe (lots 4 et 5 du 07/12/2026) : Pilotage (par défaut), Grand groupe */
     var tabs = mk("div", "pb-views"); tabs.setAttribute("role", "tablist");
     /* « Pilotage du parcours FRANÇAIS / MATH » (10/12/2026, demandé par Gabriel) : deux onglets de plus, comme les autres, qui affichent l'éditeur du parcours sous les onglets */
@@ -384,7 +394,7 @@
     views.forEach(function (v) {
       var b = mk("button", "pb-view" + ((state.view || "pilot") === v[0] ? " on" : ""), v[1]); b.type = "button"; b.title = v[2];
       b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String((state.view || "pilot") === v[0]));
-      b.onclick = function () { state.view = v[0]; state.kid = null; if (v[0] === "parcours" && C.pathClassMode) C.pathClassMode(); draw(); }; tabs.append(b);
+      b.onclick = function () { state.view = v[0]; state.kid = null; state.lock = null; if (v[0] === "parcours" && C.pathClassMode) C.pathClassMode(); draw(); }; tabs.append(b);
     });
     c.append(tabs);
     if (state.view === "parcours" && C.pathMount) { state.paint = null; c.append(C.pathMount(state.classId)); return; }
@@ -2130,7 +2140,7 @@
       side.append(asb, pick1);
       var goes = [];
       if (C.pathMount && C.openStudentPath) goes.push(["📖 Parcours français", function () { C.openStudentPath(r.s.id); }]);
-      if (window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(r.s.id, "calcul") === "cp") goes.push(["➕ Parcours maths", function () { openView("parcoursmath", r.s.class_id || state.classId, r.s.id); draw(); window.scrollTo(0, 0); }]);
+      if (window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(r.s.id, "calcul") === "cp") goes.push(["➕ Parcours maths", function () { openView("parcoursmath", r.s.class_id, r.s.id, true); draw(); window.scrollTo(0, 0); }]);
       if (goes.length) {
         var pb = big("b2", "🧭", "Changer son parcours", goes.length > 1 ? "français ou maths" : null), pick2 = mk("div", "pb-c1pick");
         pb.onclick = function () {
@@ -2821,7 +2831,34 @@
 
   /* « Mes classes » › « Voir mes élèves » : ouvrir Ma classe sur cette classe */
   /* ouvre un onglet de la classe (ex. « parcours » depuis la fiche d\u2019un élève) ; l\u2019appelant affiche ensuite Ma classe */
-  function openView(v, classId, kidId) { pick(classId); state.view = v; state.kid = kidId || null; state.focus = null; }
+  function openView(v, classId, kidId, lock) { pick(classId); state.view = v; state.kid = kidId || null; state.lock = lock && kidId ? kidId : null; state.focus = null; }
+  /* Parcours d’UN élève, ouvert depuis sa fiche : tout reste sur lui (Français ⇄ Maths, actualisation, retour) ; l’éditeur reçoit l’élève verrouillé
+     et refuse d’écrire ailleurs. Élève absent, suspendu, d’une autre classe ou d’un autre enseignant : rien d’affiché à modifier, pas de repli sur la classe. */
+  function lockedPath() {
+    var sid = state.lock, w = mk("div", "pb-lockpath"), st = (C.allStudents || []).find(function (s) { return s.id === sid; });
+    var ok = !!(st && !st.ghosted_at && st.class_id === state.classId && C.currentUser && st.teacher_id === C.currentUser.id);
+    var bar = mk("div", "pb-fbar pb-lockbar"), nav = mk("div", "pb-fnav");
+    var back = mk("button", "primary pb-fback", ok ? "⬅️ Fiche de " + st.nickname : "⬅️ Classe"); back.type = "button";
+    back.onclick = function () { state.view = null; state.kid = null; state.lock = null; state.focus = ok ? sid : null; draw(); window.scrollTo(0, 0); };
+    nav.append(back); bar.append(nav); w.append(bar);
+    if (!ok) {
+      var m = mk("p", "msg err pb-lockmsg", "Cet élève n’est plus disponible ici (retiré, suspendu ou changé de classe) : son parcours ne peut pas être modifié depuis cette page."); m.setAttribute("role", "alert");
+      w.append(m); return w;
+    }
+    w.append(mk("h3", "pb-c1h pb-lockh", "🧭 Parcours de " + st.nickname));
+    var subj = [];
+    if (C.pathMount) subj.push(["parcours", "📖 Français"]);
+    if (window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(sid, "calcul") === "cp") subj.push(["parcoursmath", "➕ Maths"]);
+    var tabs = mk("div", "pb-views pb-locktabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Matière du parcours de " + st.nickname);
+    subj.forEach(function (v) {
+      var b = mk("button", "pb-view" + (state.view === v[0] ? " on" : ""), v[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(state.view === v[0])); b.dataset.subject = v[0];
+      b.onclick = function () { state.view = v[0]; state.kid = sid; draw(); }; tabs.append(b);
+    });
+    if (subj.length > 1) w.append(tabs);
+    if (!subj.some(function (v) { return v[0] === state.view; })) { w.append(mk("p", "msg pb-lockmsg", "Ce parcours n’est pas réglable pour " + st.nickname + ".")); return w; }
+    w.append(state.view === "parcours" ? C.pathMount(st.class_id, sid, true) : window.CalcTeacher.mountPath(st.class_id, sid, true));
+    return w;
+  }
   /* Classe sans élève (juste créée, ou vidée) : son code, son QR code et les actions utiles tout de suite.
      Tout vient de la liste des classes déjà chargée : aucune demande au serveur, rien d’enregistré. */
   function classLink(code) { return "https://zoodelecture.fr/eleve.html?code=" + encodeURIComponent(code); }
