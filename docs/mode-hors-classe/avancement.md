@@ -59,8 +59,8 @@ Remplace la règle du lot 1 « les exercices donnés restent jouables hors class
 
 ### Enseignant (Ma classe › fiche d’un élève)
 - Rien dans « Pilotage en direct » ni sur les lignes des élèves.
-- Dans la fiche ouverte, sous « ⚠️ À régler » : petite vignette **« 🏠 Hors classe »**, repliée par défaut, avec un compteur discret « 3 sur 8 faits » seulement s’il y a des exercices (`ZooHorsClasse.studentBox` de hors-classe.js v2, posée par `studentView` de pedagogie.js v95).
-- Au toucher : « Exercices hors classe » = liste (« ⏳ Pas encore fait » / « 🏠 Fait hors classe le … · N fois », « Retirer »), « ➕ Attribuer un exercice hors classe » (Français : J’entends, J’écoute, J’écris, Je lis, Je comprends, Je décompose sur un son, ou Tuiles des sons ; Maths : activité + étape, `CalcTeacher.outKit`, calcul/enseignant.js v74, élèves de CP en calcul) et la case **« Récompenses hors classe »**.
+- Dans la fiche ouverte, sous « ⚠️ À régler » : petite vignette **« 🏠 Hors classe »**, repliée par défaut, avec un compteur discret « 3 sur 8 faits » seulement s’il y a des exercices (`ZooHorsClasse.studentBox` de hors-classe.js v2, posée par `studentView` de pedagogie.js v96).
+- Au toucher : « Exercices hors classe » = liste (« ⏳ Pas encore fait » / « 🏠 Fait hors classe le … · N fois », « Retirer »), « ➕ Attribuer un exercice hors classe » (Français : J’entends, J’écoute, J’écris, Je lis, Je comprends, Je décompose sur un son, ou Tuiles des sons ; Maths : activité + étape, `CalcTeacher.outKit`, calcul/enseignant.js v75, élèves de CP en calcul) et la case **« Récompenses hors classe »**.
 - **Dix exercices hors classe en cours au plus par élève, français et maths réunis.** À dix, « Attribuer » explique la limite sans rien ajouter ; un dépassement déjà présent (11 ou plus) reste listé, rien n’est effacé.
 - **Case cochée par défaut** : pas de ligne en base = cochée ; seule une valeur enregistrée « décochée » coupe les récompenses. Le mode hors classe lui-même reste désactivé par défaut pour la classe.
 - Jamais « acquis », ni validation : « Fait hors classe » veut seulement dire que l’exercice a été terminé, quel que soit le score.
@@ -92,4 +92,7 @@ Remplace la règle du lot 1 « les exercices donnés restent jouables hors class
 - Lecture hors classe : pas d’imagier, J’infère, J’entends le début / la fin dans l’attribution. Maths hors classe : élèves de CP en calcul seulement (ni GS ni CE1).
 - Les autocollants sont des émojis (20 dessins, `OUT_STICKERS`), sans album illustré.
 - Non vérifié sur une vraie tablette ni un ancien iPad.
+
+## Synchronisation avec `main` (15/12/2026)
+`main` (jusqu’à #546, tentatives avant réussite) a été fusionné dans la branche du brouillon, sans réécrire l’historique. Un seul conflit : la ligne des accès de test de `tools/build_test_pages.py` (les accès des deux lots sont gardés : `listenClean` et `getOut`, `getOutx`, `outGames`). Les deux lots avaient donné la version 74 à `calcul/enseignant.js` : nouvelles versions après fusion = pedagogie.js v96, calcul/enseignant.js v75, labo-switch.js v61 (espace enseignant) et v29 (Zoo élève) ; hors-classe.js reste v2. #546 n’apporte aucune migration : l’ordre reste `20261225`, `20261226`, `20261227`.
 
