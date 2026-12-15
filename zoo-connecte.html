@@ -2195,7 +2195,51 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (o.passes && typeof o.passes === "object") Object.keys(o.passes).forEach(function (k) { r.passes[k] = listenInt(o.passes[k], 0, 99, 0); });
     if (o.done && typeof o.done === "object") Object.keys(o.done).forEach(function (k) { if (o.done[k]) r.done[k] = true; });
     r.tries = listenInt(o.tries, 0, 99999, 0);
+    /* tentatives avant réussite (voir triesBegin) : gardées seulement une fois le comptage commencé */
+    if (o.cnt) {
+      r.cnt = 1; r.att = {}; r.first = {}; r.unk = {};
+      ["att", "first"].forEach(function (f) { if (o[f] && typeof o[f] === "object") Object.keys(o[f]).forEach(function (k) { var n = listenInt(o[f][k], 1, 999, 0); if (n) r[f][k] = n; }); });
+      if (o.unk && typeof o.unk === "object") Object.keys(o.unk).forEach(function (k) { if (o.unk[k]) r.unk[k] = true; });
+    }
     return r;
+  }
+  /* Tentatives avant réussite (14/12/2026, demande Studioy #544 ; lu par la fiche de Ma classe, rien n’est montré à l’élève).
+     Pour J’entends, J’écoute, J’écris et Je comprends, le Zoo ne gardait qu’un total de séries terminées pour toute l’activité (tries).
+     On ajoute, par son : att = séries TERMINÉES tant que le son n’est pas validé, first = rang de la série qui l’a validé (elle comprise).
+     Une série quittée ne passe pas ici ; les séries rejouées après la validation ne comptent pas ; aucune réponse n’est journalisée.
+     Au premier passage (cnt), on reprend seulement ce qui est prouvé par les totaux existants :
+       - tries = somme des séries réussies comptées (passes) → aucune série ratée ni rejouée jusque-là : les rangs sont connus ;
+       - sinon, les sons non validés que l’élève a pu déjà essayer (jusqu’à 2 sons après le dernier son touché) sont marqués unk
+         (« Historique incomplet » côté enseignant) ; les sons jamais approchés seront comptés normalement.
+     Pas de comptage en Mode Maison ni en aperçu. */
+  function triesInit(X, sid, need) {
+    if (X.cnt) return;
+    X.cnt = 1; X.att = {}; X.first = {}; X.unk = {};
+    var sum = 0, k;
+    for (k in X.passes) sum += X.passes[k] || 0;
+    if (X.tries === sum) {
+      for (k in X.passes) if (X.passes[k] > 0) { if (!X.done[k]) X.att[k] = X.passes[k]; else if (X.passes[k] >= need(k)) X.first[k] = X.passes[k]; }
+      return;
+    }
+    var seen = {}, snd = statsMine(sid).snd || {};
+    function note(o) { if (o && typeof o === "object") Object.keys(o).forEach(function (id) { seen[String(id).split(":")[0]] = true; }); }
+    [data.listen[sid], data.dictee[sid], data.phono[sid], data.compr[sid]].forEach(function (o) { if (o) { note(o.passes); note(o.done); } });
+    note(snd); note(data.phonemeStarted[sid]); note(data.readOnce[sid]);
+    data.results.forEach(function (r) { if (r && r.sid === sid && r.sound) seen[r.sound] = true; });
+    var ids = data.sounds.map(function (x) { return x.id; }), last = -1;
+    ids.forEach(function (id, i) { if (seen[id]) last = i; });
+    ids.forEach(function (id, i) { if (i <= last + MISSION_AHEAD && !X.done[id]) X.unk[id] = true; });
+    Object.keys(seen).forEach(function (id) { if (ids.indexOf(id) < 0 && !X.done[id]) X.unk[id] = true; });
+  }
+  function triesBegin(X, sid, id, wasDone, need) {
+    if (HOME || previewMode) return;
+    triesInit(X, sid, need);
+    if (!wasDone) X.att[id] = Math.min(999, (X.att[id] || 0) + 1);
+  }
+  function triesWon(X, id) {
+    if (HOME || previewMode || !X.cnt) return;
+    if (!X.unk[id] && X.att[id]) X.first[id] = X.att[id];
+    delete X.att[id]; delete X.unk[id];
   }
 
   /* ---------- Mesures pour l’espace Pédagogie de l’enseignant (progress.stats, JSON libre : aucune migration) ----------
@@ -5057,6 +5101,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var R = LS.run, cfg = data.listenCfg, sid = R.sid, id = R.sound.id, L = listenMine(sid), body = $("audition-body");
     LS.phase = "end";
     var ok = R.failed <= cfg.maxErrors, wasDone = listenDone(sid, id), gained = 0, nowDone = false;
+    triesBegin(L, sid, id, wasDone, listenNeed);
     L.tries++;
     statDay(sid, 1);
     statExercise(sid, ok);
@@ -5064,7 +5109,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (ok && !wasDone) {
       L.passes[id] = (L.passes[id] || 0) + 1;
       if (L.passes[id] >= listenNeed(id)) {
-        L.done[id] = true; nowDone = true;
+        L.done[id] = true; nowDone = true; triesWon(L, id);
         if (data.reward && cfg.coins > 0) { data.coins[sid] = coins(sid) + cfg.coins; gained = cfg.coins; }
         if (data.reward) data.wheels.push({ id: uid(), sid: sid, ts: Date.now() });   /* comme une lecture certifiée */
       }
@@ -5297,11 +5342,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     phonoClear();
     var R = PH.run, sid = R.sid, id = R.sound.id, P = phonoMine(sid), body = $("phono-body");
     var ok = R.failed <= PHONO_ERR, wasDone = phonoDone(sid, id), gained = 0, nowDone = false;
+    triesBegin(P, sid, id, wasDone, function () { return 1; });
     P.tries++;
     statDay(sid, 1);
     statExercise(sid, ok);
     if (ok && !wasDone) {
-      P.passes[id] = (P.passes[id] || 0) + 1; P.done[id] = true; nowDone = true;
+      P.passes[id] = (P.passes[id] || 0) + 1; P.done[id] = true; nowDone = true; triesWon(P, id);
       if (data.reward && PHONO_COINS > 0) { data.coins[sid] = coins(sid) + PHONO_COINS; gained = PHONO_COINS; }
     }
     var rmd = remedMark(sid, "phono", id, ok);
@@ -5466,11 +5512,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var R = CP.run, sid = R.sid, id = R.sound.id, C = comprMine(sid), body = $("compr-body");
     var ok = R.failed <= COMPR_ERR, wasDone = comprDone(sid, id), gained = 0, nowDone = false;
     var n = R.boards.reduce(function (a, b) { return a + b.length; }, 0);
+    triesBegin(C, sid, id, wasDone, function () { return 1; });
     C.tries++;
     statDay(sid, 3);
     statExercise(sid, ok);
     if (ok && !wasDone) {
-      C.passes[id] = (C.passes[id] || 0) + 1; C.done[id] = true; nowDone = true;
+      C.passes[id] = (C.passes[id] || 0) + 1; C.done[id] = true; nowDone = true; triesWon(C, id);
       if (data.reward && COMPR_COINS > 0) { data.coins[sid] = coins(sid) + COMPR_COINS; gained = COMPR_COINS; }
     }
     var rmd = remedMark(sid, "compr", id, ok);
@@ -6609,6 +6656,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function dicteeEnd() {
     var R = DS.run, cfg = data.dicteeCfg, sid = R.sid, id = R.sound.id, D = dicteeMine(sid), body = $("dictee-body");
     var ok = R.failed <= cfg.maxErrors, wasDone = dicteeDone(sid, id), gained = 0, nowDone = false;
+    triesBegin(D, sid, id, wasDone, function () { return cfg.passes; });
     D.tries++;
     statDay(sid, 2);
     statExercise(sid, ok);
@@ -6616,7 +6664,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (ok && !wasDone) {
       D.passes[id] = (D.passes[id] || 0) + 1;
       if (D.passes[id] >= cfg.passes) {
-        D.done[id] = true; nowDone = true;
+        D.done[id] = true; nowDone = true; triesWon(D, id);
         if (data.reward && cfg.coins > 0) { data.coins[sid] = coins(sid) + cfg.coins; gained = cfg.coins; }
         if (data.reward) data.wheels.push({ id: uid(), sid: sid, ts: Date.now() });
       }

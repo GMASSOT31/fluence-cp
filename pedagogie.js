@@ -1150,7 +1150,13 @@
     card.append(acts);
     var det = mk("details", "pb-gsdet"); det.append(mk("summary", null, "Voir le détail"));
     var vals = items.filter(function (x) { return st[x.comp].val[x.step.key]; });
-    if (vals.length) { var ul = mk("ul"); vals.forEach(function (x) { ul.append(mk("li", null, "✅ " + D.stepLabel(x.step, x.comp) + " (" + x.step.targets.join(" ") + ") — " + new Date(st[x.comp].val[x.step.key]).toLocaleDateString("fr-FR"))); }); det.append(ul); }
+    if (vals.length) { var ul = mk("ul"); /* séries terminées jusqu’à la validation : prouvé seulement si le journal des séries (60 dernières) n’a jamais été coupé et contient la série qui a validé */
+      var whole = (Array.isArray(g.series) ? g.series.length : 0) < 60;
+      vals.forEach(function (x) {
+        var at = Number(st[x.comp].val[x.step.key]) || 0, mine = series.filter(function (z) { return (z.c || "cap") === x.comp && z.k === x.step.key; }), n = mine.filter(function (z) { return Number(z.ts) <= at; }).length;
+        var okT = whole && at > 0 && mine.some(function (z) { return Number(z.ts) === at; });
+        ul.append(mk("li", null, "✅ " + D.stepLabel(x.step, x.comp) + " (" + x.step.targets.join(" ") + ") — " + new Date(st[x.comp].val[x.step.key]).toLocaleDateString("fr-FR") + " · " + (okT ? "validée en " + n + " " + plw(n, "série", "séries") : "Historique incomplet")));
+      }); det.append(ul); }
     var last = series.slice(-8).reverse();
     if (last.length) { var ul2 = mk("ul"); last.forEach(function (x) { ul2.append(mk("li", null, (x.ok ? "✓ " : "✗ ") + (D.COMP[x.c || "cap"] || {}).court + " · " + x.g + "/" + x.q + (x.aid ? " avec aide" : "") + " — " + new Date(x.ts).toLocaleDateString("fr-FR") + " " + new Date(x.ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))); }); det.append(mk("p", "muted", "Dernières séries :"), ul2); }
     else det.append(mk("p", "muted", "Aucune série pour l’instant."));
@@ -1651,6 +1657,70 @@
      à gauche une carte par matière (chemin de ronds : vert = fait, rouge = en cours, pointillés = attendu à cette date ; toucher un rond = ses activités ; petite toile à agrandir),
      à droite les deux actions (insérer un exercice, changer le parcours) et « À régler » ; tout le reste derrière « Fiche PDF · détail » */
   function plw(n, one, many) { return n > 1 ? many : one; }
+  /* ===== Tentatives avant réussite (14/12/2026, demande Studioy #544) =====
+     Pour une étape réussie : nombre de séries TERMINÉES jusqu’à la première réussite, celle-ci comprise. Ne comptent ni les réponses dans une série,
+     ni les séries ouvertes puis quittées (jamais enregistrées), ni les séries rejouées après la réussite. Un rang n’est donné que s’il est prouvé
+     par les données gardées ; sinon { unk: true } → « Historique incomplet ». Aucun critère de réussite n’est changé ici.
+     - J’entends, J’écoute, J’écris, Je comprends : rang noté par le Zoo de l’élève (progress.<activité>.first[son], voir triesBegin de zoo-connecte.html).
+       Avant ce compteur, seul le total de l’activité existait : le rang n’est repris que si ce total égale les séries réussies comptées
+       (aucune série ratée ni rejouée) ; { eq: true } = activité comptée faite par équivalence (son médaillé, son écouté), sans série.
+     - Je lis : un rang par niveau (syllabes, mots, texte), relu dans progress.results (toutes les lectures terminées y sont, jamais tronquées) ;
+       { adj: true } = niveau validé par l’enseignant sans lecture. Seuil = objectif actuel (les anciens objectifs ne sont pas gardés). */
+  function ordTxt(n) { return n === 1 ? "1er" : n + "e"; }
+  function tryTxt(t) {
+    if (!t) return "";
+    if (t.unk) return "Historique incomplet";
+    if (t.eq) return "Compté fait sans série";
+    if (t.adj) return "Validé par l’enseignant";
+    if (t.m > 1) return "Validé en " + t.n + " séries (" + t.m + " réussites demandées)";
+    return t.n === 1 ? "Réussi du 1er coup" : "Réussi au " + ordTxt(t.n) + " essai";
+  }
+  function actTry(o, id, need) {
+    o = o && typeof o === "object" ? o : {};
+    var pa = o.passes && typeof o.passes === "object" ? o.passes : {}, own = Math.floor(Number(pa[id]) || 0), done = !!(o.done && o.done[id]) || own >= need;
+    if (!done) return { eq: true };
+    var f = o.cnt && o.first ? Math.floor(Number(o.first[id]) || 0) : 0;
+    if (f >= 1) return { n: f, m: Math.max(1, Math.min(own || 1, f)) };
+    if (!o.cnt && own >= need && own >= 1) {
+      var sum = 0; Object.keys(pa).forEach(function (k) { sum += Math.floor(Number(pa[k]) || 0); });
+      if (Math.floor(Number(o.tries) || 0) === sum) return { n: own, m: own };
+    }
+    return { unk: true };
+  }
+  function readTry(p, id, k, thr) {
+    var all = (Array.isArray(p.results) ? p.results : []).filter(function (x) { return x && x.sound === id && x.k === k; });
+    var once = !!(p.readOnce && p.readOnce[id + ":" + k]), T = 0, win = 0, adj = false;
+    function isOne(x) { return x.reviewId != null && x.id === x.reviewId; }   /* mesure d’une lecture « en un passage » : même tentative que le passage */
+    if (all.some(function (x) { return x.void; })) return { unk: true };     /* niveau retiré par l’enseignant : le critère a été rejoué */
+    if (once) {
+      (Array.isArray(p.reviews) ? p.reviews : []).forEach(function (v) { if (v && v.single && v.sound === id && v.kind === k && Number(v.ts) > 0 && (!T || v.ts < T)) T = Number(v.ts); });
+      all.forEach(function (x) { if (isOne(x) && Number(x.ts) > 0 && (!T || x.ts < T)) T = Number(x.ts); });
+    }
+    all.forEach(function (x) {
+      if (isOne(x) || x.short || Number(x.fraud) > 0 || !(x.src === "adj" || (Number(x.mclm) || 0) >= thr[k])) return;
+      var t = Number(x.ts) || 0; if (!t) { win = -1; return; }
+      if (win >= 0 && (!win || t < win)) { win = t; adj = x.src === "adj"; }
+    });
+    if (win < 0) return { unk: true };
+    var at = T && win ? Math.min(T, win) : T || win;
+    if (!at) return once && !all.length ? { n: 1 } : once ? { unk: true } : null;
+    if (adj && at === win) return { adj: true };
+    if (all.some(function (x) { return !isOne(x) && !(Number(x.ts) > 0); })) return { unk: true };
+    return { n: all.filter(function (x) { return !isOne(x) && x.src !== "adj" && Number(x.ts) < at; }).length + 1 };
+  }
+  function triesFor(r, id) {
+    var p = r.p || {}, order = soundsOrder(), ids = order.map(function (x) { return x.id; }), ir = ids.indexOf("r"), i = ids.indexOf(id), thr = thrOf();
+    var lp = (Number(C.listenPasses) || 2) + (ir >= 0 && i >= ir ? 1 : 0), dp = Number(C.dicteePasses) || 1, out = { phono: actTry(p.phono, id, 1), listen: actTry(p.listen, id, lp), write: actTry(p.dictee, id, dp), compr: actTry(p.compr, id, 1), read: [] };
+    [["s", "syllabes"], ["m", "mots"], ["t", "texte"]].forEach(function (k) { if (C.hasReading(id, k[0])) { var t = readTry(p, id, k[0], thr); if (t) out.read.push({ k: k[0], name: k[1], t: t }); } });
+    return out;
+  }
+  /* une ligne de la fiche pour le rang d’une étape de maths (CalcTeacher.summary → steps[].tr) */
+  function calcTryTxt(t) {
+    if (!t) return "";
+    if (t.unk) return "Historique incomplet";
+    if (t.gs) return "Validée en " + t.n + " " + plw(t.n, "série", "séries");
+    return t.n === 1 ? "Réussi du 1er coup" : "Réussi au " + ordTxt(t.n) + " essai";
+  }
   function pathRow(steps, sel, onSel) {
     var wrap = mk("div", "pb-cpath"), curEl = null;
     steps.forEach(function (s, i) {
@@ -1782,14 +1852,22 @@
       if (stop < ids.length) fr.body.append(mk("small", "muted pb-c1more", "… puis " + (ids.length - stop) + " autres sons"));
       var sid = ids[fsel], gg = (r.grid && r.grid[sid]) || [], ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place"];
       var NAMES = ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Mots", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place"], SK = { phono: "p", listen: "l", write: "w", compr: "c" };
-      var snd = (((r.p || {}).stats || {}).snd || {})[sid] || {}, acts = mk("div", "pb-cacts");
+      var snd = (((r.p || {}).stats || {}).snd || {})[sid] || {}, acts = mk("div", "pb-cacts"), tries = triesFor(r, sid), TK = { phono: "phono", listen: "listen", write: "write", compr: "compr" }, anyTry = false;
       (r.loop && r.loop.length ? r.loop : ACTS.slice(0, 5)).forEach(function (a) {
         var c = ACTS.indexOf(a), v = gg[c]; if (c < 0 || (v !== true && v !== false)) return;
         var e = snd[SK[a]], bad = !v && e && e[0] + e[1] >= 4 && e[1] / (e[0] + e[1]) >= 0.3;
-        acts.append(chip(NAMES[c] + (v ? " ✓" : bad ? " ✗ " + Math.round(e[1] * 100 / (e[0] + e[1])) + " %" : ""), v ? "v" : bad ? "x" : ""));
+        var ch = chip(NAMES[c] + (v ? " ✓" : bad ? " ✗ " + Math.round(e[1] * 100 / (e[0] + e[1])) + " %" : ""), v ? "v" : bad ? "x" : "");
+        /* tentatives avant réussite : une ligne sous l’activité réussie ; « Je lis » = un rang par niveau (jamais un rang unique inventé) */
+        if (v && TK[a]) { var tt = tries[TK[a]]; if (tt) { ch.append(mk("small", "pb-ctry" + (tt.unk ? " unk" : ""), tryTxt(tt))); ch.setAttribute("data-try", a); anyTry = true; } }
+        else if (a === "read") {
+          var rl = tries.read.filter(function (x) { return v || !x.t.unk; });
+          if (rl.length) { ch.append(mk("small", "pb-ctry", rl.map(function (x) { return x.name + " : " + tryTxt(x.t).replace(/^Réussi /, "").toLowerCase(); }).join(" · "))); ch.setAttribute("data-try", a); anyTry = true; }
+        }
+        acts.append(ch);
       });
       fr.body.append(mk("p", "pb-c1sel", "Son « " + soundName(sid) + " »" + (sid === curId ? " · en cours" : r.valid[sid] ? " · validé" : "")));
       if (acts.children.length) fr.body.append(acts);
+      if (anyTry) fr.body.append(mk("small", "muted pb-c1more pb-ctryhelp", "Essais = séries terminées jusqu’à la première réussite, sans les séries quittées ni rejouées ensuite. Le son est validé quand toutes ses activités sont faites."));
       if (fsteps.some(function (s) { return s.exp; })) fr.body.append(mk("small", "muted pb-c1more", "Rond en pointillés : où il devrait être à cette date."));
     }
     if (trackOf(r.s.id) === "cp") {
@@ -1809,9 +1887,12 @@
       if (kstop < ks.length) ma.body.append(mk("small", "muted pb-c1more", "… puis " + (ks.length - kstop) + " autres étapes"));
       var cs = ks[ksel], ca = mk("div", "pb-cacts");
       ma.body.append(mk("p", "pb-c1sel", cs.icon + " " + cs.label + (ksel === kci ? " · en cours" : "")));
-      ca.append(chip(cs.ok ? "Réussie ✓" : cs.q ? "Pas encore réussie" : "Pas commencée", cs.ok ? "v" : cs.q ? "x" : ""));
+      var okc = chip(cs.ok ? "Réussie ✓" : cs.q ? "Pas encore réussie" : "Pas commencée", cs.ok ? "v" : cs.q ? "x" : "");
+      if (cs.ok && cs.tr) { okc.append(mk("small", "pb-ctry" + (cs.tr.unk ? " unk" : ""), calcTryTxt(cs.tr))); okc.setAttribute("data-try", "calc"); }
+      ca.append(okc);
       if (cs.q) { ca.append(chip("Du premier coup : " + Math.round(cs.c * 100 / cs.q) + " %")); ca.append(chip(cs.h ? "Aides : " + cs.h : "Sans aide")); }
       ma.body.append(ca);
+      if (cs.ok && cs.tr) ma.body.append(mk("small", "muted pb-c1more pb-ctryhelp", cs.tr.gs ? "Séries terminées jusqu’à la validation de l’étape (plusieurs réussites de suite demandées en GS)." : "Essais = séries terminées jusqu’à la première série réussie, sans les séries quittées ni rejouées ensuite."));
       if (kc.axes && kc.axes.length >= 3) ma.append(miniWeb(kc.axes, "wma:" + r.s.id));
       main.append(ma);
     }
