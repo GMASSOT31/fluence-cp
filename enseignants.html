@@ -659,6 +659,35 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
 .pb-cpath{display:flex;align-items:center;overflow-x:auto;padding:8px 4px 10px;scrollbar-width:thin}.pb-cl{flex:none;width:14px;height:5px;background:#dcd8f5}
 .pb-cs{flex:none;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;border:0;font:700 .95rem Fredoka,Figtree,sans-serif;background:#eceaf8;color:#8f93ad;cursor:pointer;box-shadow:none}
 .pb-cs.ok{background:#22a06b;color:#fff}.pb-cs.cur{background:#fff;border:4px solid #e5484d;color:#e5484d;width:56px;height:56px;font-size:1.15rem}.pb-cs.exp{outline:3px dashed #1f2340;outline-offset:3px}.pb-cs.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px #7046ce}.pb-cs.exp.sel{outline:0}
+.gsx{margin-top:12px;border-top:1.5px dashed #dcd8f5;padding-top:10px}.gsx-h{margin:0 0 2px;font:700 1.02rem Fredoka,Figtree,sans-serif}.gsx h5{margin:10px 0 6px;font:700 .92rem Figtree,sans-serif}
+.gsx-ring{margin:6px 0 2px}.gsx-loop{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 0}
+.gsx-loop>li{display:flex;flex-direction:column;justify-content:center;min-width:0}.gsx-start,.gsx-exit{border-radius:12px;padding:8px 10px;font-weight:700;font-size:.8rem}
+.gsx-start{background:#eceaf8;color:#4a3f8f}.gsx-exit{background:#e7f6ef;color:#0b7d5d;border:2px solid #22a06b}.gsx-exit small{font-weight:600}
+.gsx-node{border-radius:12px;padding:8px 10px;font-size:.8rem;background:#f3f3f7;color:#51557a;border:2px solid transparent;max-width:210px}.gsx-node small{display:block;font-weight:600;line-height:1.25}
+.gsx-node.ok{background:#e7f6ef;color:#0b7d5d}.gsx-node.cur{background:#fff;border-color:#e5484d;color:#b3272c}.gsx-node.ins{border-style:dashed;border-color:#7046ce;background:#f6f1ff;color:#4a2a9c}
+.gsx-node.ins.ok{background:#e7f6ef;color:#0b7d5d;border-color:#22a06b}.gsx-node.ins.cur{border-style:solid;border-color:#e5484d}.gsx-node.ins.skip{background:#f3f3f7;color:#70748f;border-color:#b9bccf}
+.gsx-rep{font-style:italic}.gsx-rm{margin-top:4px;min-height:32px;padding:2px 8px;font-size:.74rem;align-self:flex-start;background:#fff;border:1.5px solid #c9c4ea;border-radius:9px;color:#4a2a9c;cursor:pointer;box-shadow:none}
+.gsx-arrow{flex-direction:row!important;align-items:center;padding:0 2px;color:#8f93ad}.gsx-ar{font-size:.9rem}
+.gsx-add{width:36px;height:36px;min-height:0;padding:0;margin:0 2px;border-radius:50%;border:2px solid #7046ce;background:#fff;color:#7046ce;font:700 1.25rem/1 Figtree,sans-serif;cursor:pointer;box-shadow:none}
+.gsx-add:hover,.gsx-add.on{background:#7046ce;color:#fff}.gsx-add:disabled{border-color:#d5d6e2;color:#c3c5d4;background:#f6f6fa;cursor:default}
+.gsx-add:focus-visible,.gsx-rm:focus-visible,.gsx-act:focus-visible,.gsx-radio input:focus-visible,.gsx-note:focus-visible{outline:3px solid #1f2340;outline-offset:2px}
+.gsx-back{margin:0 18px;border:2px dashed #b3a8e6;border-top:0;border-radius:0 0 16px 16px;padding:6px 10px 7px;font-size:.76rem;color:#51557a;position:relative}
+.gsx-back:before{content:"▲";position:absolute;left:-8px;top:-9px;font-size:.7rem;color:#8f7fe0}
+.gsx-cond{margin:8px 0 4px;font-size:.8rem;color:#2f6b57;background:#f1faf5;border-radius:10px;padding:7px 10px}.gsx-help{display:block;margin:4px 0}
+.gsx-note{margin:8px 0}.gsx-ed{margin-top:10px;border:2px solid #7046ce;border-radius:16px;padding:10px 12px;background:#fbf9ff}.gsx-ed h5{margin-top:0}
+.gsx-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.gsx-act{text-align:left;border-radius:12px;border:2px solid #dcd8f5;background:#fff;padding:8px 10px;min-height:52px;cursor:pointer;box-shadow:none;color:#1f2340}
+.gsx-act strong,.gsx-act small{display:block}.gsx-act small{font-weight:600;color:#70748f;font-size:.76rem}.gsx-act.on{border-color:#7046ce;background:#efe8ff}.gsx-act:disabled{opacity:.55;cursor:default}
+.gsx-fs{border:0;margin:10px 0 0;padding:0}.gsx-fs legend{font-weight:700;font-size:.88rem;padding:0;margin-bottom:4px}.gsx-radio{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:7px 4px;min-height:40px;cursor:pointer}
+.gsx-radio input{width:20px;height:20px;flex:none}.gsx-radio small{flex-basis:100%;margin-left:28px;color:#70748f;font-size:.76rem}
+.gsx-pv{margin-top:10px;background:#fff;border:1.5px solid #dcd8f5;border-radius:12px;padding:8px 10px}.gsx-ahead{margin:4px 0 6px;padding-left:22px;font-size:.84rem}.gsx-ahead li{margin:5px 0}
+.gsx-ahead small{display:block;color:#51557a;font-size:.76rem;line-height:1.3}.gsx-ahead li.new{background:#f6f1ff;border-radius:8px;padding:3px 6px;outline:2px dashed #7046ce}
+.gsx-ahead li.skip{color:#70748f}.gsx-pre,.gsx-end{margin:4px 0;font-size:.84rem;color:#2f6b57}.gsx-radio span{font-weight:600;font-size:.9rem;flex:1;min-width:0}.gsx .gsx-radio{margin-top:0}.gsx-far{font-size:.82rem;color:#8a5a00;margin:4px 0}
+.gsx-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.gsx-det{margin-top:8px}.gsx-det summary{cursor:pointer;font-weight:700;font-size:.88rem;padding:6px 0}
+.gsx-auto{margin:6px 0 10px}.gsx-auto p{margin:0 0 4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.gsx-count{font-weight:700;color:#4a2a9c;font-size:.84rem}
+.gsx-dots{display:flex;flex-wrap:wrap;gap:4px}.gsx-dots i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#eceaf8;color:#70748f;font:700 .72rem/26px Figtree,sans-serif;text-align:center}
+.gsx-dots.many i{width:22px;height:22px;line-height:22px;font-size:.66rem}.gsx-dots i.ok{background:#22a06b;color:#fff}.gsx-dots i.cur{background:#fff;color:#b3272c;box-shadow:inset 0 0 0 2.5px #e5484d}
+.gsx-suite{margin-top:8px;background:#fff8e6;border:1.5px solid #f0d58a;border-radius:12px;padding:8px 12px}.gsx-suite ol{margin:4px 0;padding-left:22px;font-size:.86rem}.gsx-suite h5{margin-top:0}
+@media(max-width:600px){.gsx-loop{flex-direction:column;gap:0}.gsx-node{max-width:none}.gsx-arrow{justify-content:center;padding:3px 0}.gsx-ar{transform:rotate(90deg)}.gsx-add{width:44px;height:44px}.gsx-back{margin:0 6px}.gsx-acts{grid-template-columns:1fr}}
 .pb-c1sel{margin:8px 0 6px;font-weight:700}.pb-c1more{display:block;margin-top:4px}
 .pb-cacts{display:flex;flex-wrap:wrap;gap:6px}.pb-cact{flex:1 1 110px;text-align:center;border-radius:12px;padding:8px 6px;font-weight:700;font-size:.8rem;background:#f3f3f7;color:#8f93ad}.pb-cact.v{background:#e7f6ef;color:#0b7d5d}.pb-cact.x{background:#fde8e8;color:#c0292e}.pb-ctry{display:block;margin-top:3px;font-weight:600;font-size:.72rem;line-height:1.25;color:#2f6b57}.pb-ctry.unk{color:#8a6d1f;font-style:italic}.pb-ctryhelp{display:block;margin-top:6px}
 .pb-cweb{flex:none;width:210px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;text-align:center;color:inherit}.pb-cweb .pb-web{max-width:none;display:block}.pb-cweb small{display:block;font-size:.7rem;font-weight:400}.pb-cweb.big{width:360px}
@@ -1186,7 +1215,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script src="hors-classe.js?v=2"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=20"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=1"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=10"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=97"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=5"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script src="hors-classe.js?v=2"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=20"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=1"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=10"></script><script src="gs-carte.js?v=1"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=98"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=5"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -2291,6 +2320,8 @@ function pathsClean(x){
    if(st&&(gs||g==="students"||stable(st)!==stable(ZooExo.PATH_ACTS)))target[g][id]={steps:st,all:pathAll(st,src[id]&&src[id].all,gs)};
   })});
  }
+ /* parcours GS à la carte (gs-carte.js) : activités insérées dans la boucle d’un élève ; clé absente tant qu’aucun élève n’en a */
+ const ins=window.ZooGSCarte?ZooGSCarte.clean(x&&x.gs&&x.gs.inserts):null;if(ins&&Object.keys(ins.students).length)o.gs.inserts=ins;
  return o;
 }
 /* Parcours des élèves du Calcul (docs/pedagogie-calcul, lot C) : settings.calcPaths = {classes:{id:{steps, all}}, students:{…}}, réglé dans calcul/enseignant.js (window.pedaCalcPaths) */
@@ -2402,7 +2433,7 @@ function calcItemsClean(x){
 }
 function calcItemsOut(){const I=window.pedaCalcItems||{};return Object.keys(I).length?I:undefined}
 function calcPathsOut(){const P=window.pedaCalcPaths||{};return Object.keys(P.classes||{}).length||Object.keys(P.students||{}).length?P:undefined}
-function pathsOut(){const P=window.pedaPaths||{},has=p=>p&&(Object.keys(p.classes||{}).length||Object.keys(p.students||{}).length);return P.moduleBySound&&Object.keys(P.moduleBySound).length||has(P.gs)?P:has(P)?{classes:P.classes,students:P.students}:undefined}
+function pathsOut(){const P=window.pedaPaths||{},has=p=>p&&(Object.keys(p.classes||{}).length||Object.keys(p.students||{}).length||(p.inserts&&Object.keys(p.inserts.students||{}).length));return P.moduleBySound&&Object.keys(P.moduleBySound).length||has(P.gs)?P:has(P)?{classes:P.classes,students:P.students}:undefined}
 /* boucle d’une classe, ou d’un élève (sans boucle à lui : celle de sa classe) */
 function pathEntry(group,id){
  const e=(pathGroup()[group]||{})[id];if(e)return {steps:e.steps.slice(),all:e.all.slice()};

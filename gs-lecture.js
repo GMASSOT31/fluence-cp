@@ -8,7 +8,7 @@
    Écran : vue « gs » (#gs-body). Voir docs/parcours-gs/avancement.md. */
 (function () {
   "use strict";
-  var D = window.ZooGSData, X = null, R = null, timers = [], GS_AUDIO_V = "3";
+  var D = window.ZooGSData, K = window.ZooGSCarte, X = null, R = null, timers = [], GS_AUDIO_V = "3";
   function ctx() { if (!X) X = window.ZooGSCtx(); return X; }
   function clear() { timers.forEach(clearTimeout); timers = []; }
   function later(f, ms) { timers.push(setTimeout(f, ms)); }
@@ -29,7 +29,7 @@
       ".gs-let.bad{background:#fde3e3;border-color:#c62f4a}.gs-let.bad:after{content:' ✗';font-size:1.6rem;color:#c62f4a}" +
       ".gs-let:disabled{cursor:default}.gs-demo{font-family:Andika,Figtree,sans-serif;font-weight:700;font-size:7rem;line-height:1.1;text-align:center;margin:14px 0;min-height:1.1em}" +
       ".gs-stars{text-align:center;font-size:2.2rem;letter-spacing:6px}.gs-stars .on{color:#f2b705}.gs-stars span{color:#c9cdd6}" +
-      ".gs-small{margin-top:14px;text-align:center}.gs-small button{font-size:1rem;margin:4px}" +
+      ".gs-next{text-align:center;color:var(--muted);font-size:1.05rem;margin:10px 0 0}.gs-small{margin-top:14px;text-align:center}.gs-small button{font-size:1rem;margin:4px}" +
       ".gs-abc{display:flex;flex-wrap:wrap;justify-content:center;margin:6px -3px 12px}.gs-abc span{font-family:Andika,Figtree,sans-serif;font-weight:700;font-size:1.25rem;width:34px;height:40px;line-height:40px;margin:3px;text-align:center;border-radius:10px;background:#eef1f6;color:#8a93a3;transition:background .2s,color .2s}" +
       ".gs-abc span.seen{background:#dff3e8;color:#1d6b45}.gs-abc span.now{background:#2e9b6a;color:#fff}" +
       "@media (prefers-reduced-motion:reduce){.gs-abc span{transition:none}}" +
@@ -104,7 +104,9 @@
     var series = Array.isArray(p.series) ? p.series.filter(function (x) { return x && typeof x.id === "string"; }).slice(-60) : [];
     var rw = Array.isArray(p.rw) ? p.rw.filter(function (x) { return typeof x === "string"; }).slice(-100) : [];
     var rit = {}; if (p.rituel && typeof p.rituel.lecture === "number") rit.lecture = p.rituel.lecture;
-    return { lecture: D.lecState(lec), series: series, rw: rw, rituel: rit, diagnostic: D.diagnosticState(p.diagnostic), pathPlan: D.lecturePlanClean(p.pathPlan) };
+    var out = { lecture: D.lecState(lec), series: series, rw: rw, rituel: rit, diagnostic: D.diagnosticState(p.diagnostic), pathPlan: D.lecturePlanClean(p.pathPlan) };
+    if (K && K.ACTS.indexOf(p.suite) >= 0) out.suite = p.suite;   /* GS terminé : dernière activité autonome jouée (« À poursuivre », à tour de rôle) */
+    return out;
   }
   function mine(sid) { var d = ctx().data; d.gs = d.gs || {}; if (!d.gs[sid]) d.gs[sid] = clean(null); return d.gs[sid]; }
   function track(sid, dom) { var t = ctx().data.tracks && ctx().data.tracks[sid]; return t && t[dom] === "gs" ? "gs" : "cp"; }
@@ -120,6 +122,26 @@
     var st = ctx().studentById(sid), G = mine(sid);
     var items = D.path(cfg(), st ? st.name : "", preview ? null : G.diagnostic, preview ? null : selected(sid));
     return preview ? items : D.lecturePlanItems(items, G.pathPlan && G.pathPlan.from);
+  }
+  /* ---------- parcours à la carte (gs-carte.js) : activités insérées par l’enseignant dans la boucle de l’étape ----------
+     carteNow = ce que l’élève doit faire maintenant : { ins } une activité insérée à cet endroit, { suite } GS terminé et des activités
+     autonomes restent à poursuivre, null = les lettres comme d’habitude. Les moteurs sont ceux du Zoo (ctx().carte.play) : rien n’est copié. */
+  var CARTE_SAY = { debut: "Tu vas écouter un mot et trouver ce qui commence par le même son.", fin: "Tu vas écouter un mot et trouver l’image qui finit par le même son.",
+    infer: "Tu vas écouter des petites histoires et répondre à une question.", ductus: "Tu vas apprendre à tracer une lettre en écriture attachée." };
+  function carteNow(sid) {
+    var C = ctx(), list = K && C.carte ? C.carte.list(sid) : [];
+    if (!list.length) return null;
+    var P = C.carte.prog(sid), cf = C.carte.cfg(), E = C.carte.engines(), R = K.route(pathOf(sid), mine(sid).lecture, list, P, cf, E);
+    if (R.cur >= 0) return R.seq[R.cur].t === "ins" ? { ins: R.seq[R.cur] } : null;
+    var S = K.suite(list, P, cf, E, mine(sid).suite);
+    return S.length ? { suite: S } : null;
+  }
+  function cartePlay(sid, now) {
+    var C = ctx();
+    if (now.ins) { C.carte.play(sid, now.ins.ins.act, now.ins.s.key, now.ins.s.letters || null); return; }
+    var o = now.suite[0];
+    mine(sid).suite = o.act; C.save();
+    C.carte.play(sid, o.act, "gs:+:" + (o.pal.next + 1), o.letters);
   }
   function diagnosticNeeded(G) {
     return !G.diagnostic.done && (Object.keys(G.diagnostic.answers).length || !G.series.length && !G.rituel.lecture);
@@ -251,13 +273,14 @@
     css(); audioLoad();
     var card = C.el("div", "card home-hero");
     card.appendChild(C.el("h2", "", "Bonjour " + st.name + " !"));
-    var key, text, btn, go;
+    var key, text, btn, go, now = !testing && !wheels && !first ? carteNow(sid) : null, act = now ? (now.ins ? now.ins.ins.act : now.suite[0].act) : null, info = act ? K.INFO[act] : null;
     if (testing) { audioLoad(); btn = "🔤 Le défi des lettres"; key = null; text = "Écoute le nom de la lettre, puis touche-la."; go = function () { diagnostic(sid, false, true); }; }
     else if (wheels) { btn = "🎡 Lance ta roue !"; key = "c:roue"; text = "Une roue t’attend. Touche le gros bouton pour la lancer."; go = function () { C.openWheel(sid); }; }
     else if (first) { btn = "🎵 La comptine des lettres"; key = "c:rituel"; text = "D’abord, écoute la comptine des lettres. Touche le gros bouton."; go = function () { rituel(sid); }; }
+    else if (now) { btn = info.icon + " " + info.name; key = null; text = (now.suite ? "Bravo, tu connais toutes les lettres ! " : "") + CARTE_SAY[act] + " Touche le gros bouton."; go = function () { cartePlay(sid, now); }; }
     else if (i < 0) { btn = "🔤 Je m’entraîne avec les lettres"; key = "c:fini"; text = "Bravo, tu connais toutes les lettres ! Tu peux t’entraîner encore."; go = function () { start(sid); }; }
     else { btn = "🔤 Je joue avec les lettres"; key = "c:mission"; text = "Ta mission : " + D.COMP[items[i].comp].mission + ". Touche le gros bouton."; go = function () { start(sid); }; }
-    card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
+    card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "Tu connais toutes les lettres ! ⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
     var b = C.el("button", "primary big-btn go-next", btn); b.type = "button";
     b.addEventListener("click", function () { C.listenStopVoice(); audioStop(); go(); });
     var hear = C.el("button", "listen-play", "🔊"); hear.type = "button"; hear.setAttribute("aria-label", "Écouter la consigne");
@@ -267,6 +290,10 @@
     var small = C.el("div", "gs-small");
     if (!testing && first && !wheels) { var skip = C.el("button", "secondary", "Plus tard"); skip.type = "button"; skip.addEventListener("click", function () { G.rituel.lecture = Date.now(); C.save(); C.goTo("home"); }); small.appendChild(skip); }
     else if (!testing && !first) { var rb = C.el("button", "secondary", "🎵 La comptine des lettres"); rb.type = "button"; rb.addEventListener("click", function () { rituel(sid); }); small.appendChild(rb); }
+    if (now && now.suite) {   /* GS terminé : la suite est annoncée, les lettres restent en entraînement libre (le parcours GS n’est pas rouvert) */
+      if (now.suite.length > 1) card.appendChild(C.el("p", "gs-next", "Ensuite : " + now.suite.slice(1).map(function (o) { return K.INFO[o.act].icon + " " + K.INFO[o.act].name; }).join(", ")));
+      var fb = C.el("button", "secondary", "🔤 Je m’entraîne avec les lettres"); fb.type = "button"; fb.addEventListener("click", function () { C.listenStopVoice(); audioStop(); start(sid, true); }); small.appendChild(fb);
+    }
     if (small.children.length) card.appendChild(small);
     body.appendChild(card);
   }
@@ -306,10 +333,14 @@
     main.onclick = function () { main.hidden = true; say("c:alpha", "Écoute la comptine des lettres !", function () { later(next, 300); }); };
   }
   /* ---------- une série ---------- */
-  function start(sid) {
+  function start(sid, libre) {
     var C = ctx(), G = mine(sid);
     if (!selected(sid) && diagnosticNeeded(G)) { diagnostic(sid, false, true); return; }
     if (!selected(sid) && G.diagnostic.check && diagnostic(sid, true, true)) return;
+    /* à la carte : une activité insérée à cet endroit passe par son moteur ; GS terminé avec des activités à poursuivre → accueil (sauf entraînement libre demandé) */
+    var now = libre ? null : carteNow(sid);
+    if (now && now.ins) { cartePlay(sid, now); return; }
+    if (now) { C.goTo("home"); return; }
     var items = pathOf(sid), i = D.pathCurrent(G.lecture, items), free = i < 0;
     if (!items.length) { var st = C.studentById(sid); items = D.path(cfg(), st ? st.name : "", null, selected(sid)); }
     if (!items.length) return;
@@ -460,6 +491,7 @@
   }
   function end() {
     var C = ctx(), sid = R.sid, G = mine(sid), comp = R.comp, list = pathOf(sid).filter(function (item) { return item.comp === comp; }).map(function (item) { return item.step; }), c = cfg(), now = Date.now(), body = C.$("gs-body");
+    var wasFree = !!R.free;
     var res = R.free ? { ok: R.good * 100 >= c[comp].seuil * R.qs.length, validated: false } : D.record(G.lecture[comp], list, c, comp, R.good, R.qs.length, R.aid, now);
     G.series.push({ id: R.id, c: comp, k: R.step.key, q: R.qs.length, g: R.good, th: c[comp].seuil, aid: R.aid, ts: now, ok: res.ok, a: R.answers.join(" ") });
     G.series = G.series.slice(-60);
@@ -489,7 +521,7 @@
       if (C.showEarnedWheel(sid, true, intro + " " + card.children[1].textContent)) return;
     }
     var row = C.el("div", "row"), main;
-    if (res.ok) { main = C.el("button", "primary big-btn go-next", "Continuer ➜"); main.addEventListener("click", function () { start(sid); }); }
+    if (res.ok) { main = C.el("button", "primary big-btn go-next", "Continuer ➜"); main.addEventListener("click", function () { start(sid, wasFree); }); }
     else { main = C.el("button", "primary big-btn go-next", "🔁 Je réessaie"); main.addEventListener("click", function () { start(sid); }); }
     main.type = "button"; row.appendChild(main); card.appendChild(row);
     var small = C.el("div", "gs-small"), hb = C.el("button", "secondary", "🏠 Accueil"); hb.type = "button";
