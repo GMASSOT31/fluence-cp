@@ -280,7 +280,7 @@
     else if (now) { btn = info.icon + " " + info.name; key = null; text = (now.suite ? "Bravo, tu connais toutes les lettres ! " : "") + CARTE_SAY[act] + " Touche le gros bouton."; go = function () { cartePlay(sid, now); }; }
     else if (i < 0) { btn = "🔤 Je m’entraîne avec les lettres"; key = "c:fini"; text = "Bravo, tu connais toutes les lettres ! Tu peux t’entraîner encore."; go = function () { start(sid); }; }
     else { btn = "🔤 Je joue avec les lettres"; key = "c:mission"; text = "Ta mission : " + D.COMP[items[i].comp].mission + ". Touche le gros bouton."; go = function () { start(sid); }; }
-    card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "Tu connais toutes les lettres ! ⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
+    card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
     var b = C.el("button", "primary big-btn go-next", btn); b.type = "button";
     b.addEventListener("click", function () { C.listenStopVoice(); audioStop(); go(); });
     var hear = C.el("button", "listen-play", "🔊"); hear.type = "button"; hear.setAttribute("aria-label", "Écouter la consigne");
@@ -291,7 +291,7 @@
     if (!testing && first && !wheels) { var skip = C.el("button", "secondary", "Plus tard"); skip.type = "button"; skip.addEventListener("click", function () { G.rituel.lecture = Date.now(); C.save(); C.goTo("home"); }); small.appendChild(skip); }
     else if (!testing && !first) { var rb = C.el("button", "secondary", "🎵 La comptine des lettres"); rb.type = "button"; rb.addEventListener("click", function () { rituel(sid); }); small.appendChild(rb); }
     if (now && now.suite) {   /* GS terminé : la suite est annoncée, les lettres restent en entraînement libre (le parcours GS n’est pas rouvert) */
-      if (now.suite.length > 1) card.appendChild(C.el("p", "gs-next", "Ensuite : " + now.suite.slice(1).map(function (o) { return K.INFO[o.act].icon + " " + K.INFO[o.act].name; }).join(", ")));
+      if (now.suite.length > 1) card.appendChild(C.el("div", "gs-next", "Ensuite : " + now.suite.slice(1).map(function (o) { return K.INFO[o.act].icon + " " + K.INFO[o.act].name; }).join(", ")));
       var fb = C.el("button", "secondary", "🔤 Je m’entraîne avec les lettres"); fb.type = "button"; fb.addEventListener("click", function () { C.listenStopVoice(); audioStop(); start(sid, true); }); small.appendChild(fb);
     }
     if (small.children.length) card.appendChild(small);
