@@ -31,7 +31,7 @@ FLAP_HOOK = ("window.__flap={bird:bird,pipes:pipes,state:function(){return{t:t,d
              "setT:function(v){t=v;bi=FLAP_BANNERS.filter(function(x){return x<=v}).length}};")
 TILES_HOOK = ("window.__tiles={rows:function(){return rows},state:function(){return{t:t,lives:lives,score:score,dead:dead,ended:ended,started:started,model:target.model}},setT:function(v){t=v},setScore:function(v){score=v},finish:finish};")
 HOOK_AT = '  function bootExercisePreview(preview) {'
-HOOK = ("window.__t={getData:function(){return data},listenClean:listenClean,save:save,getHome:function(){return HOME},homeMerge:homeMerge,modeCheck:modeCheck,playGame:playGame,finishScore:finishScore,coins:coins,credits:credits,xaEnd:xaEnd,XA:XA,inferStart:inferStart,xaStart:xaStart,autoAnalyse:autoAnalyse,assignClean:assignClean,phonoEnd:phonoEnd,comprEnd:comprEnd,remedNow:remedNow,remedMark:remedMark,remedGo:remedGo,tilesRemed:tilesRemed,DS:DS,comprStart:comprStart,comprDone:comprDone,comprHas:comprHas,CP:CP,phonoStart:phonoStart,phonoDone:phonoDone,phonoHas:phonoHas,PH:PH,lireLaunch:lireLaunch,show:show,recCount:recCount,soundSent:soundSent,isUnlocked:isUnlocked,getSes:function(){return ses},listenStopVoice:listenStopVoice,mission:mission,missionBase:missionBase,pathSteps:pathSteps,pathNeeds:pathNeeds,refreshPhonemeOrder:refreshPhonemeOrder,getData:function(){return data},aheadOK:aheadOK,ses:ses,nextStep:nextStep,dicteeNext:dicteeNext,dicteeStart:dicteeStart,dicteeEnd:dicteeEnd,enterStudent:enterStudent,data:data,LS:LS,G:G,finishScore:finishScore,winCoin:winCoin,coins:coins,listenEnd:listenEnd,listenStart:listenStart,show:show,listenPick:listenPick,"
+HOOK = ("window.__t={getData:function(){return data},listenClean:listenClean,save:save,getHome:function(){return HOME},getOut:function(){return OUT},getOutx:function(){return OUTX},outGames:outGames,listenStart:listenStart,listenEnd:listenEnd,homeMerge:homeMerge,modeCheck:modeCheck,playGame:playGame,finishScore:finishScore,coins:coins,credits:credits,xaEnd:xaEnd,XA:XA,inferStart:inferStart,xaStart:xaStart,autoAnalyse:autoAnalyse,assignClean:assignClean,phonoEnd:phonoEnd,comprEnd:comprEnd,remedNow:remedNow,remedMark:remedMark,remedGo:remedGo,tilesRemed:tilesRemed,DS:DS,comprStart:comprStart,comprDone:comprDone,comprHas:comprHas,CP:CP,phonoStart:phonoStart,phonoDone:phonoDone,phonoHas:phonoHas,PH:PH,lireLaunch:lireLaunch,show:show,recCount:recCount,soundSent:soundSent,isUnlocked:isUnlocked,getSes:function(){return ses},listenStopVoice:listenStopVoice,mission:mission,missionBase:missionBase,pathSteps:pathSteps,pathNeeds:pathNeeds,refreshPhonemeOrder:refreshPhonemeOrder,getData:function(){return data},aheadOK:aheadOK,ses:ses,nextStep:nextStep,dicteeNext:dicteeNext,dicteeStart:dicteeStart,dicteeEnd:dicteeEnd,enterStudent:enterStudent,data:data,LS:LS,G:G,finishScore:finishScore,winCoin:winCoin,coins:coins,listenEnd:listenEnd,listenStart:listenStart,show:show,listenPick:listenPick,"
         "listenMine:listenMine,listenNeed:listenNeed,pendingWheels:pendingWheels,renderHome:renderHome,renderJeux:renderJeux,"
         "LISTEN_ITEMS:LISTEN_ITEMS,LISTEN_WORDS:LISTEN_WORDS,LISTEN_SYL_CONS:LISTEN_SYL_CONS,LISTEN_SYL_VOW:LISTEN_SYL_VOW,SYL_VOWELS:SYL_VOWELS,SYL_E_WORDS:SYL_E_WORDS,SYL_SAY_FIX:SYL_SAY_FIX,SYL_NO_INVERSE:SYL_NO_INVERSE,LISTEN_SKIP:LISTEN_SKIP,sylOK:sylOK,sylSay:sylSay,sylConsAll:sylConsAll,sylVowSay:sylVowSay,"
         "listenSpeak:listenSpeak,listenSay:listenSay,DS:DS,dicteeNext:dicteeNext,dicteeMine:dicteeMine,openWheel:openWheel,showEvolution:showEvolution,charFor:charFor,uid:uid,saveReview:saveReview,petState:petState,isValid:isValid,confetti:confetti,statDiff:statDiff,statsMine:statsMine,statDay:statDay};")
@@ -49,7 +49,7 @@ def write(name, text):
 def swap_backend(text, fake, token=False):
     v = random.randint(100, 99999)
     tag = ('<script>sessionStorage.setItem("zoo_student_token","tok");</script>' if token else "") + \
-          '<script src="%s?v=%d"></script>' % (fake, v)
+          '<script src="fake-mode.js?v=%d"></script><script src="%s?v=%d"></script>' % (v, fake, v)
     if LOADER.search(text):
         return LOADER.sub(lambda m: tag, text, count=1)
     if CDN in text:
@@ -93,14 +93,14 @@ def main():
     shutil.copytree(os.path.join(ROOT, "fonts"), os.path.join(OUT, "fonts"), dirs_exist_ok=True)   # cursive Marelle du parcours GS
     make_test_voice(os.path.join(OUT, "audio", "test-voix", "on-test.wav"))
     shutil.copytree(os.path.join(ROOT, "vendor", "vosk"), os.path.join(OUT, "vendor", "vosk"), dirs_exist_ok=True)   # aide automatique à l'écoute (?aide=1)
-    for name in ["audio-lecture.js", "aide-ecoute.js", "test-syllabes.html", "reward-wheel.js", "reward-wheel.css", "bilan-projet.js", "stats-projet.json"]:
+    for name in ["audio-lecture.js", "aide-ecoute.js", "test-syllabes.html", "reward-wheel.js", "reward-wheel.css", "bilan-projet.js", "stats-projet.json", "hors-classe.js"]:
         shutil.copy(os.path.join(ROOT, name), os.path.join(OUT, name))
     shutil.copytree(os.path.join(ROOT, "guides"), os.path.join(OUT, "guides"), dirs_exist_ok=True)
     shutil.copy(os.path.join(ROOT, "lionceau.js"), os.path.join(OUT, "lionceau.js"))   # lionceau de l’accueil élève
     shutil.copy(os.path.join(ROOT, "intro-cinematique.js"), os.path.join(OUT, "intro-cinematique.js"))   # introduction cinématique (espace enseignant)
     shutil.copy(os.path.join(ROOT, "intro-eleve.js"), os.path.join(OUT, "intro-eleve.js"))
     shutil.copytree(os.path.join(ROOT, "intro"), os.path.join(OUT, "intro"), dirs_exist_ok=True)
-    for name in ["fake-supabase.js", "fake-auth.js", "fake-labo.js", "fake-labo-fetch.js"]:
+    for name in ["fake-mode.js", "fake-supabase.js", "fake-auth.js", "fake-labo.js", "fake-labo-fetch.js"]:
         shutil.copy(os.path.join(ROOT, "tools", name), os.path.join(OUT, name))
     # Laboratoire de calcul (privé) : pages branchées sur tools/fake-labo.js, plus les fichiers communs
     for name in ["labo-calcul.html"]:
@@ -109,7 +109,9 @@ def main():
             page = page.replace("var ADVANCE_MS = 1100;", "var ADVANCE_MS = 40;")   # tests rapides : passage à la question suivante presque immédiat
             page = page.replace("R = { act: act, lv: id,", "R = window.__R = { act: act, lv: id,")   # tests : la série en cours (bonne réponse de chaque question)
             page = page.replace('R = { x: true, act: "echecs"', 'R = window.__R = { x: true, act: "echecs"')
-            page = page.replace("zoo-connecte.html", "zoo-test.html")   # le cadre « boutique / arcade » montre le Zoo branché sur le faux serveur
+            page = page.replace("zoo-connecte.html", "zoo-test.html")
+            # le cadre garde la classe et l'élève fictifs de la page (dans la vraie vie : le même jeton élève)
+            page = page.replace('"&integre=1" + (openAvatarInFrame', '"&integre=1" + (location.search.match(/[?&](classe|hcid)=[\\w-]+/g) || []).map(function (x) { return "&" + x.slice(1); }).join("") + (openAvatarInFrame')   # le cadre « boutique / arcade » montre le Zoo branché sur le faux serveur
         write(name.replace(".html", "-test.html"), page)
     for name in ["labo-config.js", "labo-switch.js"]:
         if os.path.exists(os.path.join(ROOT, name)):

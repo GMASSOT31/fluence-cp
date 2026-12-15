@@ -1484,6 +1484,13 @@
       });
     },
     /* exercice de calcul donné depuis la fiche de Ma classe : {cur, form()} ; null si ce n’est pas son élève */
+    /* Exercices HORS CLASSE du calcul (fiche de Ma classe, hors-classe.js) : les activités et étapes proposées, et le nom d’un exercice */
+    outKit: function (sid) {
+      var o = view.sum && view.sum[sid];
+      if (!o || o.row.gs || o.row.ce1) return null;
+      return { acts: Object.keys(ACT).map(function (act) { return { id: act, title: ACT[act].icon + " " + ACT[act].title, levels: E.missionLevels(act).map(function (id) { return { id: id, label: E.levelInfo(act, id).label }; }) }; }),
+        label: function (spec) { var li = ACT[spec.activity] && E.levelInfo(spec.activity, spec.level); return li ? ACT[spec.activity].icon + " " + li.label : "➕ Exercice de maths"; } };
+    },
     assign: function (sid, done, close) {
       var o = view.sum && view.sum[sid], C = ctx(), st = (C.allStudents || []).find(function (x) { return x.id === sid; });
       if (!o || !view.assignments || !st || !C.currentUser || st.teacher_id !== C.currentUser.id) return null;
