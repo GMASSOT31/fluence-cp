@@ -1703,7 +1703,7 @@
         if (!regEl || !holder.isConnected) return;
         regEl.removeAttribute("data-section"); regEl.classList.remove("hidden"); regEl.classList.add("cv-embed");
         holder.appendChild(regEl);
-        var key = (classId || "") + "|" + (kidId || "") + "|" + (lock && kidId ? "lock" : "");
+        var key = (classId || "") + "|" + (kidId || "") + "|" + (lock && kidId ? "lock" : "") + "|" + (kidId ? track(kidId) : "");   /* niveau changé depuis la fiche : l’éditeur se redessine */
         if (embedClass !== key || !regEl.firstChild) { embedClass = key; wantPath = classId || true; wantKid = kidId || null; wantLock = !!(lock && kidId); renderSettings(); }
       }, 0);
       return holder;
