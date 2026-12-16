@@ -5,7 +5,7 @@
    Tables de multiplication (15/12/2026) : ?ce1=1 (élève en CE1 : nombres et tables), &tables=2_5_10 (tables choisies par l'enseignant, 0 = aucune),
    &multdonne=x2c (exercice de multiplication donné à l'élève), &scene=4 (scène du puzzle réservée par l'enseignant), &multmem=demo (mémoire des tables déjà remplie).
    La mémoire est dans window.__lab.doc.mult (progression du Zoo de l'élève, sauvegardée par student_save_progress_v2 : contrôle de version, 100 Ko,
-   Mode Maison = copie d'entraînement) ; pannes : __lab.saveFail = n (réseau coupé n fois), __lab.saveConflict = n (un autre appareil a sauvegardé entre-temps) ;
+   Mode Maison = copie d'entraînement) ; pannes : __lab.saveFail = n (réseau coupé n fois), __lab.saveLost = n (progression enregistrée, réponse perdue), __lab.saveConflict = n (un autre appareil a sauvegardé entre-temps) ;
    __lab.teacherExtra = réglages enseignant ajoutés ; window.__labSeed(lab) est appelé avant le démarrage de la page (états sur mesure des tests).
    Expose window.__lab (journal des appels, état). */
 (function () {
@@ -65,7 +65,7 @@
   function pgAt(ms) { return new Date(ms).toISOString().slice(0, 19) + "+00"; }
   /* le reste de la progression du Zoo de l'élève (lecture, présence) : doit revenir tel quel après une sauvegarde de la mémoire des tables */
   lab.doc = { avatar: "🦊", results: [{ sid: "l", lv: 1, mclm: 22 }], listen: { done: ["voy"] }, liveAge: 1200, liveAct: "lecture" };
-  lab.saves = 0; lab.saveFail = 0; lab.saveConflict = 0; lab.walletDrift = 0; lab.practiceDoc = null; lab.teacherExtra = {}; lab.clock = 0;
+  lab.saves = 0; lab.saveFail = 0; lab.saveLost = 0; lab.saveConflict = 0; lab.walletDrift = 0; lab.practiceDoc = null; lab.teacherExtra = {}; lab.clock = 0;
   if (opt("multmem", "") === "demo") {   /* tables de 1, 2, 5 et 10 sues ; quelques calculs vus, un calcul redevenu fragile */
     lab.doc.mult = { v: 1, f: {}, sc: null, done: [], gd: 0 };
     [1, 2, 5, 10].forEach(function (t) { for (var k = 1; k <= 12; k++) { var a = Math.min(t, k), b = Math.max(t, k); lab.doc.mult.f[a + "x" + b] = [2, a === b ? 1 : 3, 0, 4, 0, 20800]; } });
@@ -152,7 +152,9 @@
       var p = JSON.parse(json);
       if (lab.mode === "home") { ["coins", "credits", "wheels", "vouchers", "arcadeUnlocked", "avatarStyle", "hi", "playLog", "evos"].forEach(function (k) { delete p[k]; }); lab.practiceDoc = p; return ++lab.version; }
       if (p.coins !== lab.realWallet.coins || p.credits !== lab.realWallet.credits) lab.walletDrift++;   /* le portefeuille ne doit jamais changer par cette voie */
-      delete p.coins; delete p.credits; lab.doc = p; return ++lab.version;
+      delete p.coins; delete p.credits; lab.doc = p; ++lab.version;
+      if (lab.saveLost > 0) { lab.saveLost--; throw { message: "Failed to fetch" }; }   /* __lab.saveLost = n : la progression est enregistrée, mais la réponse se perd */
+      return lab.version;
     },
     student_get_cub_outfit: function () { needStudent(); return localStorage.getItem("fake-cub-outfit") || "auto"; },
     student_get_teacher_settings: function () { needStudent(); if (lab.teacherFx) return lab.teacherFx; var o = opt("nopin", "0") === "1" ? { sfx: true, pinChange: false } : { sfx: true }; if (opt("parcours", "") || opt("parcourseleve", "")) { o.calcPaths = { classes: {}, students: {} }; if (opt("parcours", "")) o.calcPaths.classes.c1 = { steps: opt("parcours", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; if (opt("parcourseleve", "")) o.calcPaths.students.s1 = { steps: opt("parcourseleve", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; }   /* ?parcours=nombres_addition (classe), &parcourseleve=nombres (élève) */

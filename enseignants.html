@@ -2355,7 +2355,7 @@ function calcPathsClean(x){
  ["classes","students"].forEach(g=>{const src=x&&x[g]&&typeof x[g]==="object"&&!Array.isArray(x[g])?x[g]:{};Object.keys(src).slice(0,400).forEach(id=>{
   const e=src[id]||{};let st=[...new Set((Array.isArray(e.steps)?e.steps:[]).filter(a=>OK.includes(a)))];if(!st.length)return;
   if(st.includes("nombres"))st=["nombres",...st.filter(a=>a!=="nombres")];
-  if(g==="classes"&&st.join()===A.join())return;
+  /* une classe réglée sur « nombres, addition, soustraction » est gardée : dans une classe qui a des CE1, c’est un vrai choix (tables retirées) ; pour une classe de CP, c’est son parcours habituel (CalcEngine.pathFor) */
   const all=Array.isArray(e.all)&&new Set(e.all).size===e.all.length&&e.all.every(a=>OK.includes(a))&&A.every(a=>e.all.includes(a))&&e.all.filter(a=>st.includes(a)).join()===st.join()?e.all.slice():st.concat(A.filter(a=>!st.includes(a)));
   o[g][id]={steps:st,all};
   if(st.includes("echecs")&&Array.isArray(e.chess)){
@@ -3905,5 +3905,5 @@ refresh();
 <script src="install.js?v=1" defer></script>
 <script src="labo-config.js?v=1" defer></script>
 <script src="modules-pedagogie.js?v=5" defer></script>
-<script src="labo-switch.js?v=67" defer></script>
+<script src="labo-switch.js?v=68" defer></script>
 </body></html>

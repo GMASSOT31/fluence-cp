@@ -259,6 +259,10 @@
      o = sens réellement réussis (1 = petit × grand, 2 = grand × petit), fr = 1 si la dernière série a montré une erreur (à revoir),
      k = fois demandé, e = erreurs, d = jour de la dernière série. sc = scène du puzzle, done = dernières séries déjà comptées, gd = dernier exercice donné fait.
      Maîtrisé = n ≥ 2 et les deux sens réussis (un carré n'a qu'un sens) : c'est définitif pour le puzzle, même si le fait redevient fragile. */
+  /* done garde les MULT_DONE dernières séries comptées (16 premiers caractères de leur identifiant) : bien plus que la file de la tablette (20 séries au plus, 14 jours),
+     pour qu'une série renvoyée après une réponse perdue ne soit jamais comptée deux fois */
+  var MULT_DONE = 100;
+  function multRid(id) { return String(id).slice(0, 16); }
   function multKey(a, b) { return a <= b ? a + "x" + b : b + "x" + a; }
   function multBit(a, b) { return a <= b ? 1 : 2; }
   function multClean(mem) {
@@ -271,7 +275,8 @@
       out.f[k] = [num(0, 99), a === b ? num(1, 3) & 1 : num(1, 3), num(2, 1), num(3, 999), num(4, 999), num(5, 99999)];
     });
     if (typeof mem.sc === "number" && mem.sc >= 0 && mem.sc < MULT_SCENES && mem.sc === Math.floor(mem.sc)) out.sc = mem.sc;
-    if (Array.isArray(mem.done)) out.done = mem.done.filter(function (x) { return typeof x === "string" && x.length <= 40; }).slice(-12);
+    if (Array.isArray(mem.done)) mem.done.forEach(function (x) { if (typeof x === "string" && x && x.length <= 40 && out.done.indexOf(multRid(x)) < 0) out.done.push(multRid(x)); });
+    out.done = out.done.slice(-MULT_DONE);
     if (typeof mem.gd === "number" && mem.gd > 0) out.gd = mem.gd;
     return out;
   }
@@ -298,7 +303,8 @@
      Renvoie {mem, fresh: paires maîtrisées par cette série, dup}. */
   function multApply(mem, roundId, answers, day) {
     mem = multClean(mem);
-    if (roundId && mem.done.indexOf(String(roundId)) >= 0) return { mem: mem, fresh: [], dup: true };
+    var rid = roundId ? multRid(roundId) : "";
+    if (rid && mem.done.indexOf(rid) >= 0) return { mem: mem, fresh: [], dup: true };
     var agg = {}, fresh = [];
     (Array.isArray(answers) ? answers : []).forEach(function (x) {
       var a = Math.floor(Number(x && x.a)), b = Math.floor(Number(x && x.b));
@@ -316,7 +322,7 @@
       mem.f[k] = f;
       if (!was && multInfo(mem, g.a, g.b).mastered) fresh.push(k);
     });
-    if (roundId) { mem.done.push(String(roundId).slice(0, 40)); if (mem.done.length > 12) mem.done = mem.done.slice(-12); }
+    if (rid) { mem.done.push(rid); if (mem.done.length > MULT_DONE) mem.done = mem.done.slice(-MULT_DONE); }
     return { mem: mem, fresh: fresh, dup: false };
   }
   /* Fusion de deux copies de la mémoire (copie gardée sur la tablette + copie du serveur) : rien n'est jamais perdu ni défait. */
@@ -329,7 +335,7 @@
     });
     if (out.sc == null) out.sc = y.sc;
     y.done.forEach(function (id) { if (out.done.indexOf(id) < 0) out.done.push(id); });
-    out.done = out.done.slice(-12); out.gd = Math.max(out.gd, y.gd);
+    out.done = out.done.slice(-MULT_DONE); out.gd = Math.max(out.gd, y.gd);
     return out;
   }
 
@@ -625,6 +631,8 @@
     paths = paths && typeof paths === "object" ? paths : {};
     var e = (studentId && paths.students && paths.students[studentId]) || (classId && paths.classes && paths.classes[classId]) || null;
     var steps = e && pathClean(e.steps || e);
+    /* les tables de multiplication sont du CE1 : pour un élève de CP, le bloc est ignoré (un parcours « habituel + tables » reste le parcours habituel, dans l'ordre de la mission) */
+    if (steps && (grade ? grade === "cp" : !keepExplicitDefault) && steps.indexOf(MULT_ACT) >= 0) { steps = steps.filter(function (a) { return a !== MULT_ACT; }); if (!steps.length) steps = null; }
     if (steps && steps.indexOf("echecs") >= 0) steps.chess = chessClean(e.chess, e.chessV === 2);
     var out = steps && (keepExplicitDefault || steps.join() !== PATH_ACTS.join()) ? steps : null;
     /* boucle propre à UN élève pour UN palier (fiche élève › « Modifier », CP seulement) : elle gagne pour ce palier, les autres ne changent pas */

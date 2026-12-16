@@ -199,5 +199,40 @@ var fb = E.multSceneOf(null, null, "élève-1"); ok(fb >= 0 && fb < 15 && fb ===
 ok(E.multGiven({ s1: { id: "x7c", ts: 50 } }, "s1", { gd: 0 }).done === false && E.multGiven({ s1: { id: "x7c", ts: 50 } }, "s1", { gd: 50 }).done === true, "exercice donné : fait quand la mémoire le dit");
 ok(E.multGiven({ s1: { id: "a3", ts: 50 } }, "s1", null) === null && E.multGiven(null, "s1", null) === null && E.multGiven({ s1: { id: "x7c" } }, "s1", null) === null, "exercice donné invalide ignoré");
 
+/* 10. Séries déjà comptées : les 100 dernières (16 premiers caractères de l'identifiant) ; la tablette n'en garde que 20 au plus, 14 jours au plus */
+function rid(i) { return ("0000000" + i).slice(-8) + "-e29b-41d4-a716-446655440000"; }   /* comme crypto.randomUUID() */
+var memW = null, i;
+for (i = 0; i < 101; i++) memW = E.multApply(memW, rid(i), [{ a: 2, b: 3, ok: true }], 200 + i).mem;
+ok(memW.done.length === 100 && memW.done.every(function (x) { return x.length === 16; }), "journal : 100 séries, identifiants courts (" + memW.done.length + ")");
+ok(memW.f["2x3"][3] === 101, "101 séries différentes : 101 comptées (fois demandé)");
+var dupW = E.multApply(memW, rid(1), [{ a: 2, b: 3, ok: true }], 400);
+ok(dupW.dup && dupW.mem.f["2x3"][3] === 101, "série renvoyée parmi les 100 dernières : pas comptée deux fois");
+ok(!E.multApply(memW, rid(0), [{ a: 2, b: 3, ok: true }], 400).dup, "série sortie du journal (la plus ancienne) : n'est plus reconnue");
+/* la file de la tablette (20 séries) renvoyée après 80 autres séries venues d'une autre tablette : rien n'est compté deux fois */
+var memQ = null, queue = [];
+for (i = 0; i < 20; i++) { queue.push(rid(1000 + i)); memQ = E.multApply(memQ, rid(1000 + i), [{ a: 4, b: 5, ok: true }], 300).mem; }
+for (i = 0; i < 80; i++) memQ = E.multApply(memQ, rid(2000 + i), [{ a: 6, b: 7, ok: true }], 301).mem;
+var before = memQ.f["4x5"][0];
+queue.forEach(function (id) { memQ = E.multApply(memQ, id, [{ a: 4, b: 5, ok: true }], 302).mem; });
+ok(before === 20 && memQ.f["4x5"][0] === 20, "20 séries de la file renvoyées après 80 autres : aucune comptée deux fois (" + memQ.f["4x5"][0] + ")");
+/* anciens identifiants entiers (36 caractères) : reconnus par leurs 16 premiers caractères */
+var legacy = E.multClean({ f: { "2x2": [1, 1, 0, 1, 0, 5] }, done: [rid(7), rid(7), "x".repeat(41), 3] });
+ok(legacy.done.length === 1 && legacy.done[0] === rid(7).slice(0, 16) && E.multApply(legacy, rid(7), [{ a: 2, b: 2, ok: true }], 9).dup, "ancien identifiant entier : raccourci, doublons et intrus retirés, série reconnue");
+var mgW = E.multMerge(memW, { done: [rid(5000)] });
+ok(mgW.done.length === 100 && mgW.done[99] === rid(5000).slice(0, 16), "fusion : le journal reste à 100 séries");
+
+/* 11. Bloc des tables dans le parcours d'un élève de CP : ignoré (la mission du CP ne change pas, ordre compris) */
+var PW = { classes: { c: { steps: ["nombres", "addition", "soustraction", "mult"] }, d: { steps: ["nombres", "addition", "mult", "soustraction", "echecs"], chess: ["tour", "roi"], chessV: 2 }, t: { steps: ["mult"] } }, students: {} };
+ok(E.pathFor(PW, "k", "c", false, "cp") === null, "CP : parcours habituel + tables = parcours habituel");
+ok(E.pathFor(PW, "k", "c", false) === null, "CP (aperçu de l'éditeur, sans niveau) : idem");
+ok(E.pathFor(PW, "k", "c", true, "ce1").join() === "nombres,addition,soustraction,mult", "CE1 : le bloc des tables reste");
+var pd = E.pathFor(PW, "k", "d", false, "cp");
+ok(pd && pd.join() === "nombres,addition,soustraction,echecs" && pd.chess.join() === "tour,roi", "CP : bloc retiré, ordre et échecs gardés (" + (pd && pd.join()) + ")");
+ok(E.pathFor(PW, "k", "t", false, "cp") === null, "CP : parcours « tables seules » = mission habituelle");
+function seqOf(path) { var res = {}, out = [], nx; for (var k = 0; k < 500; k++) { nx = E.mission({}, res, path).next; if (!nx) break; out.push(nx.act + ":" + nx.id); res[nx.act + ":" + nx.id] = { ok: 1, r: 1 }; } return out; }
+var sq0 = seqOf(null), sq1 = seqOf(E.pathFor(PW, "k", "c", false, "cp"));
+ok(sq0.length > 20 && sq1.join() === sq0.join(), "CP : même suite d'étapes qu'avec le parcours habituel (" + sq0.length + " étapes)");
+ok(sq0.every(function (k) { return k.indexOf("mult:") !== 0; }), "CP : aucune table dans la mission");
+
 console.log(fails ? fails + " ECHEC(S) sur " + checks : "TOUS LES CONTRÔLES PASSENT (" + checks + ")");
 process.exit(fails ? 1 : 0);

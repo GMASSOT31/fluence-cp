@@ -362,7 +362,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
-<script src="calcul/engine.js?v=19"></script>
+<script src="calcul/engine.js?v=20"></script>
 <script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
@@ -1242,7 +1242,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     return E.MULT.levels.map(function (lv) { return lv.id; }).filter(function (id) { return on.indexOf(id) >= 0 || !!S.levels["mult:" + id] || !!(g && g.id === id); });
   }
   /* File des séries à ranger dans la mémoire des tables : gardée sur la tablette tant que le serveur ne l’a pas reçue (connexion coupée, sauvegarde concurrente) */
-  var multQ = [], multBusy = false, multWait = [];
+  var multQ = [], multBusy = false, multWait = [], MULT_Q_MAX = 20, MULT_Q_DAYS = 14;   /* 20 séries et 14 jours au plus : la mémoire des tables reconnaît les 100 dernières séries comptées */
+  function multQFresh(b) { return b && typeof b.id === "string" && Array.isArray(b.a) && typeof b.d === "number" && multDay() - b.d <= MULT_Q_DAYS; }
   function multQKey() { return "zoo_mult_file_" + S.sid; }
   function multQSave() { try { if (multQ.length) localStorage.setItem(multQKey(), JSON.stringify(multQ)); else localStorage.removeItem(multQKey()); } catch (e) {} }
   function multOne(mem, b) {   /* une série de la file appliquée à une copie de la mémoire (sans effet si elle y est déjà : E.multApply la reconnaît) */
@@ -1253,7 +1254,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   function multBoot() {
     if (!multLive()) return;
-    try { var a = JSON.parse(localStorage.getItem(multQKey()) || "[]"); multQ = (Array.isArray(a) ? a : []).filter(function (b) { return b && typeof b.id === "string" && Array.isArray(b.a); }).slice(-20); } catch (e) { multQ = []; }
+    try { var a = JSON.parse(localStorage.getItem(multQKey()) || "[]"); multQ = (Array.isArray(a) ? a : []).filter(multQFresh).slice(-MULT_Q_MAX); } catch (e) { multQ = []; }
+    multQSave();   /* une série trop ancienne n'est plus renvoyée : elle pourrait être comptée deux fois */
     multQ.forEach(function (b) { S.mult = multOne(S.mult, b).mem; });
   }
   /* Série acceptée par le serveur, en classe : ses réponses entrent dans la mémoire des tables. Renvoie les faits qui viennent d’être maîtrisés (cases à dévoiler). */
@@ -1261,7 +1263,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (!run || !run.m || !multLive() || !res || !res.inserted || res.home) return [];
     var g = multGiven(), b = { id: run.id, a: run.facts, d: multDay(), gd: g && !g.done && g.id === run.lv && res.success ? g.ts : 0, sc: multScene() };
     var out = multOne(S.mult, b); S.mult = out.mem;
-    multQ.push(b); if (multQ.length > 20) multQ = multQ.slice(-20); multQSave();
+    multQ = multQ.filter(multQFresh); multQ.push(b); if (multQ.length > MULT_Q_MAX) multQ = multQ.slice(-MULT_Q_MAX); multQSave();
     return out.fresh;
   }
   function multDone() { var w = multWait; multWait = []; w.forEach(function (f) { try { f(); } catch (e) {} }); }

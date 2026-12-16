@@ -215,15 +215,17 @@ function model() {
         }
         try { Object.defineProperty(window, "speechSynthesis", { value: stub, configurable: true }); } catch (e) {}
         if (a.legacy) { try { delete window.PointerEvent; } catch (e) {} window.PointerEvent = undefined; }
+        if (a.queue) localStorage.setItem("zoo_mult_file_" + a.sid, JSON.stringify(a.queue));   /* séries restées sur la tablette */
         window.__labSeed = function (lab) {
           const me = { student_id: a.sid, class_id: "c1", nickname: a.name };
           window.__labApi.student_session_profile = function () { return me; };
           lab.teacherFx = a.settings; lab.doc = a.doc; lab.version = a.version || 5;
           lab.me.levels = a.lab.levels; lab.me.hist = a.lab.hist; lab.me.nums = a.lab.nums || {}; lab.me.calcs = a.lab.calcs || {};
           if (a.saveFail) lab.saveFail = a.saveFail;
+          if (a.saveLost) lab.saveLost = a.saveLost;
           lab.realWallet = { coins: 0, credits: 0 }; lab.doc.coins = 0; lab.doc.credits = 0;
         };
-      }, { sid, name: sid === "s1" ? "lea" : "leo", settings: o.settings || DB.settings, doc: J(DB.doc[sid]), lab: J(DB.lab[sid]), legacy: !!o.legacy, saveFail: o.saveFail || 0, voice: !!o.voice });
+      }, { sid, name: sid === "s1" ? "lea" : "leo", settings: o.settings || DB.settings, doc: J(o.doc || DB.doc[sid]), lab: J(o.lab || DB.lab[sid]), legacy: !!o.legacy, saveFail: o.saveFail || 0, saveLost: o.saveLost || 0, queue: o.queue || null, voice: !!o.voice });
       await p.goto(url + "/labo-calcul-test.html?" + (o.q || "x=1"));
       await p.locator(".home-next, .big-btn").first().waitFor({ timeout: 20000 });
       await sleep(400);
@@ -463,7 +465,7 @@ function model() {
     const s6 = await serverOf(A);
     sameMastery(s6.doc.mult, Ma, "réponse perdue");
     const k0 = Object.keys(s6.doc.mult.f)[0];
-    assert.ok(s6.doc.mult.done.length <= 12, "journal des séries comptées borné");
+    assert.ok(s6.doc.mult.done.length <= 100 && s6.doc.mult.done.every(x => x.length === 16), "journal des séries comptées borné (100 identifiants courts)");
     ok("réponse du serveur perdue puis « Réessayer » : la série est comptée une fois (" + rl.log[0].lv + ", clé " + k0 + ")");
     await keep(A, "s1");
     assert.deepEqual(A.errs, [], "lea : aucune erreur");
@@ -594,6 +596,20 @@ function model() {
     await pathSaved(T, true);
     assert.deepEqual(await classPath(T), ["nombres", "addition", "soustraction"], "bloc retiré : la classe a un parcours sans tables");
     { const h = await missionWith(await settingsOf(T)); assert.doesNotMatch(h, /Table de/, "bloc retiré : plus de table dans « Ma mission » de lea (" + h + ")"); assert.match(h, /Addition/, "classe CP-CE1 : le parcours enregistré de la classe vaut pour lea (" + h + ")"); }
+    /* page rechargée : le parcours sans tables est relu tel quel, et la sauvegarde suivante le garde (avant : oublié au chargement, puis effacé) */
+    {
+      const T3 = await teacher({ tracks: { s1: "ce1", s2: "ce1" }, settings: await settingsOf(T), docs: { s1: DB.doc.s1, s2: DB.doc.s2 }, labs: { s1: DB.lab.s1, s2: DB.lab.s2 } });
+      assert.deepEqual(await T3.evaluate(() => { const c = window.pedaCalcPaths.classes.c1; return c ? JSON.parse(JSON.stringify(c.steps)) : null; }), ["nombres", "addition", "soustraction"], "page rechargée : le parcours de la classe sans tables est relu");
+      await openClassPath(T3);
+      assert.deepEqual(await blocksOn(T3), ["nombres", "addition", "soustraction"], "page rechargée : l’éditeur montre la classe sans tables");
+      await T3.evaluate(() => { window.__auth.zooSettings.__avant = 1; window.ZooPedaCtx().queueSave("pedaSave"); });   /* une sauvegarde de tous les réglages (le faux serveur remplace l’objet) */
+      await T3.waitForFunction(() => window.__auth.zooSettings && !window.__auth.zooSettings.__avant, null, { timeout: 15000 });
+      assert.deepEqual(await classPath(T3), ["nombres", "addition", "soustraction"], "sauvegarde suivante : la classe reste sans tables");
+      assert.match(await missionWith(await settingsOf(T3)), /Addition/, "page rechargée : lea suit toujours le parcours de la classe, sans table");
+      assert.deepEqual(T3.errors, [], "enseignant (page rechargée) : aucune erreur");
+      await T3.context().close();
+      ok("classe CP-CE1 sans tables : relue après rechargement de la page, gardée par la sauvegarde suivante");
+    }
     await T.locator('#calcSettings [data-add="mult"]').click();
     await pathSaved(T, false);
     assert.match(await missionWith(await settingsOf(T)), /Table de 10/, "bloc remis : retour au parcours habituel, les tables reviennent");
@@ -601,6 +617,26 @@ function model() {
     await pathSaved(T, true);
     assert.deepEqual(await classPath(T), ["nombres", "addition", "mult", "soustraction"], "bloc déplacé : ordre enregistré");
     { const h = await missionWith(await settingsOf(T)); assert.match(h, /Addition|Table de/, "bloc déplacé : « Ma mission » suit l’ordre enregistré (" + h + ")"); }
+    /* un élève de CP de cette classe : le bloc des tables ne le concerne pas (ni montré, ni proposé) ; ses choix ne lui créent pas de parcours à lui pour rien */
+    {
+      const cpKid = await T.evaluate(() => window.ZooPedaCtx().allStudents.filter(x => x.class_id === "c1" && !x.ghosted_at && x.id !== "s1" && x.id !== "s2").map(x => x.id)[0]);
+      const kidPath = () => T.evaluate(id => { const s = ((window.__auth.zooSettings || {}).settings || {}).calcPaths; return s && s.students && s.students[id] ? JSON.parse(JSON.stringify(s.students[id].steps)) : null; }, cpKid);
+      const kidSaved = yes => T.waitForFunction(a => { const s = ((window.__auth.zooSettings || {}).settings || {}).calcPaths; return !!(s && s.students && s.students[a.id]) === a.yes; }, { id: cpKid, yes }, { timeout: 15000 });
+      const sel = T.locator('#calcSettings select[aria-label="Régler le parcours d’un élève"]');
+      await sel.selectOption(cpKid); await T.locator("#calcSettings .path-who").waitFor();
+      assert.deepEqual(await blocksOn(T), ["nombres", "addition", "soustraction"], "élève de CP : le parcours de sa classe, sans le bloc des tables");
+      assert.equal(await T.locator('#calcSettings [data-add="mult"]').count(), 0, "élève de CP : « Multiplication » n’est pas proposée");
+      assert.equal(await T.locator("#calcSettings .path-chip", { hasText: "tables" }).count(), 0, "élève de CP : pas de modèle « Nombres et tables (CE1) »");
+      await T.locator("#calcSettings .path-chip", { hasText: "Sans soustraction" }).click();
+      await kidSaved(true);
+      assert.deepEqual(await kidPath(), ["nombres", "addition"], "élève de CP : un vrai choix est enregistré pour lui, sans tables");
+      await T.locator("#calcSettings .path-chip", { hasText: "Complet" }).click();
+      await kidSaved(false);
+      assert.equal(await kidPath(), null, "élève de CP : « Complet » = le parcours de sa classe, plus de parcours à lui (sans ★)");
+      await sel.selectOption(""); await T.locator("#calcSettings .path-who").waitFor({ state: "detached" });
+      assert.deepEqual(await blocksOn(T), ["nombres", "addition", "mult", "soustraction"], "retour à la classe : son parcours n’a pas bougé");
+      ok("élève de CP d’une classe CP-CE1 : ni bloc ni modèle des tables ; « Sans soustraction » enregistré pour lui, « Complet » le rend à sa classe");
+    }
     await T.locator("#calcSettings .path-chip", { hasText: "Complet" }).click();
     await pathSaved(T, false);
     let after = await settingsOf(T);
@@ -706,6 +742,135 @@ function model() {
       assert.deepEqual(L.errs, [], "Zoo de Lecture : aucune erreur");
       await ctxL.close();
       ok("Zoo de Lecture : une sauvegarde de la Lecture garde la mémoire des tables (et donc le puzzle) telle quelle");
+    }
+
+    console.log("\n=== I. Tables choisies par l’enseignant : ce qui arrive dans « Ma mission » de l’élève ===");
+    {
+      /* leo (CE1) a fini les nombres et les dix tables proposées (réglage de A : sans 11 ni 12) ; on lit son « Ma mission » sur une autre tablette */
+      const ten = [1, 2, 10, 5, 3, 4, 8, 9, 6, 7], lvI = {}, doneI = { ok: 1, r: 1, q: 6, c: 6, last: "2026-11-02T10:00:00+00" };
+      assert.deepEqual(DB.settings.ce1.calcul.mult.tables, ten, "réglage de l’enseignant : dix tables");
+      E.ce1Steps({ mult: { tables: ten } }).forEach(st => { const w = E.wire(st.act, st.id); lvI[w.activity + ":" + w.level] = J(doneI); });
+      const labI = { levels: lvI, hist: [], nums: {}, calcs: {} }, allT = J(DB.settings); delete allT.ce1.calcul.mult;
+      async function missionI(settings) {
+        const cI = await browser.newContext({ viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" });
+        const P = await pupil("s2", { ctx: cI, settings, lab: labI });
+        const txt = (await P.locator("#view .home-hero").innerText()).replace(/\s+/g, " ");
+        assert.deepEqual(P.errs, [], "Ma mission : aucune erreur");
+        await cI.close(); return txt;
+      }
+      const m10 = await missionI(DB.settings);
+      assert.match(m10, /Parcours terminé/, "dix tables faites : parcours terminé (" + m10.slice(0, 80) + ")");
+      assert.doesNotMatch(m10, /Table de 1[12]/, "ni table de 11 ni table de 12");
+      const m12 = await missionI(allT);
+      assert.match(m12, /Table de 11 : de 11 × 1 à 11 × 6/, "toutes les tables rétablies : la table de 11 arrive (" + m12.slice(0, 80) + ")");
+      ok("tables choisies : sans 11 ni 12, « Ma mission » de leo s’arrête après la table de 7 ; toutes les tables rétablies, la table de 11 arrive");
+    }
+
+    console.log("\n=== J. Élève de CP : une table donnée par l’enseignant, puis sa mission de CP ===");
+    {
+      /* leo passe en CP (réglages copiés, sans sa table ni son image) : rien de réservé tant qu’il n’a pas de table ; la table donnée passe en tête, puis le CP reprend */
+      const stCP = J(DB.settings); delete stCP.tracks.s2; delete stCP.multGiven.s2; delete stCP.multScenes.s.s2;
+      const docCP = { avatar: "🐼", results: [{ sid: "l", lv: 1, mclm: 22 }], listen: { done: ["voy"] } }, labCP = { levels: {}, hist: [], nums: {}, calcs: {} };
+      const T2 = await teacher({ tracks: { s1: "ce1" }, settings: stCP, docs: { s1: DB.doc.s1, s2: docCP }, labs: { s1: DB.lab.s1, s2: labCP } });
+      await sleep(1500);
+      assert.equal((await settingsOf(T2)).multScenes.s.s2, undefined, "élève de CP sans table : aucune image réservée");
+      await kid(T2, "leo");
+      await T2.locator(".pb-c1big.b1").click();
+      await T2.locator(".pb-c1pick button", { hasText: "Exercice de maths" }).click();
+      const f2 = T2.locator("form.pb-assign");
+      assert.deepEqual(await f2.locator('select[aria-label="Activité de calcul"] option').evaluateAll(l => l.map(o => o.value)), ["nombres", "addition", "soustraction", "mult", "echecs"], "élève de CP : les activités du CP et la multiplication");
+      await f2.locator('select[aria-label="Activité de calcul"]').selectOption("mult");
+      await f2.locator('select[aria-label="Étape de calcul"]').selectOption("x2a");
+      await f2.locator('button[type="submit"]').click();
+      const S4 = await settingsWhen(T2, s => s.multGiven && s.multGiven.s2 && s.multGiven.s2.id === "x2a" && s.multScenes.s.s2 != null, "table donnée à leo (CP)");
+      assert.notEqual(S4.multScenes.s.s2, S4.multScenes.s.s1, "image de leo (CP) différente de celle de lea");
+      assert.equal(S4.multScenes.s.s1, DB.settings.multScenes.s.s1, "l’image de lea ne change pas");
+      assert.deepEqual(T2.errors, [], "enseignant : aucune erreur");
+      await T2.context().close();
+      const cJ = await browser.newContext({ viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" });
+      const P = await pupil("s2", { ctx: cJ, settings: S4, doc: docCP, lab: labCP });
+      assert.equal(await P.locator(".card", { hasText: "Exercice donné par ton enseignant" }).count(), 1, "CP : la table donnée est annoncée");
+      assert.match(await home(P), /Table de 2/, "CP : la table donnée passe en tête de « Ma mission »");
+      await P.locator(".home-next").first().click({ force: true }); await sleep(400);
+      const rj = await playSeries(P, null);
+      assert.ok(rj.log.length === 6 && rj.log.every(q => q.lv === "x2a"), "CP : « Table de 2 : de 2 × 1 à 2 × 6 » jouée");
+      assert.equal(await toBilan(P), "bilan");
+      await goHome(P); await sleep(600);
+      const sj = await serverOf(P);
+      assert.ok(sj.levels["addition:x2a"] && sj.levels["addition:x2a"].ok >= 1, "CP : la série est rangée « addition:x2a »");
+      assert.ok(sj.doc.mult && sj.doc.mult.gd >= S4.multGiven.s2.ts, "CP : table donnée faite");
+      assert.equal(sj.doc.mult.sc, S4.multScenes.s.s2, "CP : son image est celle réservée pour lui");
+      assert.equal(await P.locator(".card", { hasText: "Exercice donné par ton enseignant" }).count(), 0, "CP : table faite, plus annoncée");
+      const hj = await home(P);
+      assert.doesNotMatch(hj, /Table de|Multiplier/, "CP : sa mission de CP reprend, sans table (" + hj + ")");
+      assert.match(hj, /Écouter|jusqu’à/, "CP : « Ma mission » du CP (" + hj + ")");
+      assert.deepEqual(P.errs, [], "CP : aucune erreur de page");
+      await cJ.close();
+      ok("élève de CP : table donnée depuis sa fiche (image réservée à ce moment-là), jouée en tête de mission, rangée et faite ; puis sa mission de CP, sans table");
+    }
+
+    console.log("\n=== K. File de la tablette : réponse perdue après l’écriture, série trop ancienne ===");
+    {
+      /* une table donnée à lea passe en tête de « Ma mission » : sa série est une série de multiplication */
+      const stK = J(DB.settings); stK.multGiven = Object.assign({}, stK.multGiven, { s1: { id: "x3b", ts: Date.now() } });
+      const f0 = J(DB.doc.s1.mult.f);
+      let K = await pupil("s1", { settings: stK, saveLost: 1 });
+      assert.match(await home(K), /Table de 3/, "table donnée à lea en tête");
+      await K.locator(".home-next").first().click({ force: true }); await sleep(400);
+      const rk = await playSeries(K, null);
+      assert.ok(rk.log.length >= 6 && rk.log.every(q => q.lv === "x3b"), "série de la table de 3 jouée");
+      assert.equal(await toBilan(K), "bilan");
+      await sleep(900);
+      const sk1 = await serverOf(K);
+      const qk = await K.evaluate(() => JSON.parse(localStorage.getItem("zoo_mult_file_s1") || "[]"));
+      assert.equal(qk.length, 1, "réponse perdue : la série attend encore sur la tablette");
+      assert.ok(sk1.doc.mult.done.indexOf(qk[0].id.slice(0, 16)) >= 0, "… alors que le serveur l’a déjà rangée");
+      const asked = {}; rk.log.forEach(q => { const k = Math.min(q.a, q.b) + "x" + Math.max(q.a, q.b); asked[k] = (asked[k] || 0) + 1; });
+      Object.keys(asked).forEach(k => assert.equal(sk1.doc.mult.f[k][3], (f0[k] ? f0[k][3] : 0) + asked[k], "série rangée une fois : " + k));
+      Ma.series(rk.facts);
+      await keep(K, "s1"); await K.close();
+      /* lea revient : la série en attente repart, le serveur la reconnaît, rien n’est compté deux fois */
+      K = await pupil("s1", { settings: stK });
+      await sleep(1500);
+      const sk2 = await serverOf(K);
+      assert.equal(await K.evaluate(() => localStorage.getItem("zoo_mult_file_s1")), null, "file vidée");
+      assert.deepEqual(J(sk2.doc.mult.f), J(sk1.doc.mult.f), "série renvoyée après une réponse perdue : rien n’est compté deux fois");
+      sameMastery(sk2.doc.mult, Ma, "réponse perdue puis renvoi");
+      await keep(K, "s1"); await K.close();
+      ok("sauvegarde faite mais réponse perdue : la série reste sur la tablette, repart au retour de lea et n’est comptée qu’une fois");
+      /* séries restées sur la tablette : celle d’il y a 20 jours n’est plus envoyée (elle pourrait être comptée deux fois), celle d’il y a 2 jours part une fois */
+      const day = Math.floor(Date.now() / DAY), f1 = J(DB.doc.s1.mult.f), askedOf = (f, k) => (f[k] ? f[k][3] : 0);
+      K = await pupil("s1", { settings: stK, queue: [
+        { id: "11111111-aaaa-4aaa-8aaa-000000000001", a: [{ a: 7, b: 8, ok: true }, { a: 8, b: 7, ok: true }], d: day - 20, gd: 0, sc: null },
+        { id: "22222222-bbbb-4bbb-8bbb-000000000002", a: [{ a: 9, b: 11, ok: true }], d: day - 2, gd: 0, sc: null }] });
+      await sleep(1500);
+      const sk3 = await serverOf(K);
+      assert.equal(await K.evaluate(() => localStorage.getItem("zoo_mult_file_s1")), null, "file vidée");
+      assert.equal(askedOf(sk3.doc.mult.f, "7x8"), askedOf(f1, "7x8"), "série de plus de 14 jours : pas envoyée");
+      assert.equal(askedOf(sk3.doc.mult.f, "9x11"), askedOf(f1, "9x11") + 1, "série d’il y a 2 jours : envoyée une fois");
+      Ma.series([{ a: 9, b: 11, clean: true }]);
+      sameMastery(sk3.doc.mult, Ma, "file de la tablette");
+      assert.deepEqual(K.errs, [], "lea : aucune erreur");
+      await keep(K, "s1"); await K.close();
+      ok("série restée 20 jours sur la tablette : abandonnée ; série de 2 jours : envoyée une fois");
+      /* récompenses gelées par l’enseignant (« Activer la roue et les récompenses » décochée) : la série compte, sans roue ni pièce */
+      const stR = J(stK); stR.reward = false; stR.multGiven = Object.assign({}, stR.multGiven, { s1: { id: "x4a", ts: Date.now() } });
+      K = await pupil("s1", { settings: stR });
+      assert.equal(await K.evaluate(() => document.body.classList.contains("no-reward")), true, "récompenses gelées : pièces et jeux cachés");
+      assert.match(await home(K), /Table de 4/, "table donnée en tête");
+      await K.locator(".home-next").first().click({ force: true }); await sleep(400);
+      const rr4 = await playSeries(K, null);
+      assert.ok(rr4.log.length === 6 && rr4.log.every(q => q.lv === "x4a"), "série de la table de 4 jouée");
+      assert.equal(await toBilan(K), "bilan");
+      await sleep(700);
+      assert.ok(!K.seen.includes("roue"), "récompenses gelées : pas de roue (" + K.seen.join(",") + ")");
+      const sk4 = await serverOf(K);
+      assert.ok(sk4.levels["addition:x4a"] && sk4.levels["addition:x4a"].ok >= 1, "récompenses gelées : la série est rangée");
+      assert.ok(!sk4.calls.some(n => /spin|claim_coins/.test(n)), "récompenses gelées : ni roue tournée ni pièce réclamée (" + sk4.calls.join(",") + ")");
+      Ma.series(rr4.facts); sameMastery(sk4.doc.mult, Ma, "récompenses gelées");
+      assert.deepEqual(K.errs, [], "lea : aucune erreur");
+      await keep(K, "s1"); await K.close();
+      ok("récompenses gelées : la série est rangée et le puzzle à jour, sans roue ni pièce");
     }
 
     await tablet.close();

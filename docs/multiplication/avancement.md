@@ -14,7 +14,7 @@ Branche `claude/charming-albattani-l9pt2b`. Demande et accord de publication : G
   - côté enseignant, la même grille sans image, avec trois états écrits en toutes lettres : pas travaillé / à revoir / maîtrisé.
 
 ## Ordre et paliers
-- **Ordre des tables** (validé par Gabriel) : `1, 2, 10, 5, 3, 4, 8, 9, 6, 7, 11, 12`, nombres de 1 à 12 (`CalcEngine.MULT`, `MULT_ORDER`, calcul/engine.js v19).
+- **Ordre des tables** (validé par Gabriel) : `1, 2, 10, 5, 3, 4, 8, 9, 6, 7, 11, 12`, nombres de 1 à 12 (`CalcEngine.MULT`, `MULT_ORDER`, calcul/engine.js v20).
 - **Table de 1** : une seule étape, très courte, « Multiplier par 1 » (`x1`), qui explique le sens de × 1.
 - **Chaque autre table** a six étapes, avec un animal par étape (67 étapes en tout) :
 
@@ -55,7 +55,7 @@ Branche `claude/charming-albattani-l9pt2b`. Demande et accord de publication : G
   - Une entrée par paire non ordonnée.
   - `n` = séries distinctes avec une réponse juste du premier coup et **sans aide** ; `o` = sens déjà réussis (bits) ; `fr` = fragile.
   - `k` / `e` = questions posées / erreurs ; `d` = jour.
-  - `sc` = scène ; `done` = 12 dernières séries déjà comptées ; `gd` = date de l’exercice donné réussi.
+  - `sc` = scène ; `done` = 100 dernières séries déjà comptées (16 premiers caractères de leur identifiant, `MULT_DONE`) ; `gd` = date de l’exercice donné réussi.
 - **Maîtrisé** = 2 séries distinctes justes sans aide.
   - Un calcul qui a son « miroir » (3 × 4 et 4 × 3) doit être réussi dans **les deux sens**.
   - Un carré (5 × 5) se maîtrise dans un seul sens.
@@ -67,15 +67,15 @@ Branche `claude/charming-albattani-l9pt2b`. Demande et accord de publication : G
   - à la fin d’une série réussie, petit puzzle avec les nouvelles cases qui s’allument ;
   - « Mes calculs gagnés » ouvre le grand tableau.
 - **Fil d’attente sur la tablette** : la mémoire est rangée avec la progression du Zoo de l’élève (`student_save_progress_v2`, sous contrôle de version).
-  - Une série pas encore enregistrée (connexion coupée) attend dans `localStorage` (`zoo_mult_file_<élève>`, 20 au plus).
-  - Elle est renvoyée à l’accueil sans jamais compter deux fois (`multApply` reconnaît une série déjà comptée).
+  - Une série pas encore enregistrée (connexion coupée, réponse du serveur perdue) attend dans `localStorage` (`zoo_mult_file_<élève>`, 20 séries et 14 jours au plus).
+  - Elle est renvoyée à l’accueil sans jamais compter deux fois : `multApply` reconnaît les 100 dernières séries comptées, bien plus que la file ne peut en garder. Une série restée plus de 14 jours sur la tablette n’est plus envoyée (elle pourrait sinon être comptée deux fois).
 - **La page Lecture** (`zoo-connecte.html`) garde `progress.mult` tel quel à chaque enregistrement.
 
 ## Les 15 scènes
 - **15 illustrations originales** du lionceau en action, dans `img/pythagore/scene-01.svg` à `scene-15.svg` (312 Ko en tout) : serre, cuisine, plage, espace, bibliothèque, potager, peinture, neige, mer, cirque, camping, concert, montgolfière, cabane, train.
 - **Fabrication** : dessins en SVG produits par script, sans texte, sans image et sans service externe, donc sans dépense.
   - Scripts : `tools/pythagore/scenes/sNN_*.py` + `lib.py`.
-  - Refaire les fichiers : `python3 -I tools/pythagore/fabriquer.py` (`--verifier` compare sans écrire ; vérifié identique au 16/12/2026).
+  - Vérifier que les fichiers sont à jour : `python3 -I tools/pythagore_scenes.py` (vérifié le 16/12/2026 : tout est à jour) ; les refaire : `--ecrire` (ou `--ecrire 3` pour la seule scène 3).
   - Contrôle technique : `python3 -I tools/pythagore/controle.py img/pythagore/scene-*.svg` (balises interdites, poids, couverture des 144 cases, présence du lionceau).
   - Après un changement : augmenter `SCENE_V` dans calcul/mult.js.
 - **Attribution** :
@@ -93,8 +93,10 @@ Branche `claude/charming-albattani-l9pt2b`. Demande et accord de publication : G
   - Le choix des tables est rangé dans `settings.ce1.calcul.mult.tables` ; s’il est absent, toutes les tables sont proposées.
   - La tuile Modules « Multiplication » ouvre Progressions › CE1.
 - **Parcours des élèves (Maths)** :
-  - bloc « ✖️ Multiplication (CE1) » et modèle « Nombres et tables (CE1) » ;
-  - le parcours **par défaut d’une classe** suit ses élèves (`pClassUsual`, calcul/enseignant.js v81) : CP seuls = Nombres, Addition, Soustraction ; CE1 seuls = Nombres, Multiplication ; classe mixte = les quatre.
+  - bloc « ✖️ Multiplication (CE1) » et modèle « Nombres et tables (CE1) », proposés seulement pour une classe qui a des CE1 ou pour un élève de CE1 ; « Complet » y comprend les tables ;
+  - le parcours **par défaut d’une classe** suit ses élèves (`pClassUsual`, calcul/enseignant.js v82) : CP seuls = Nombres, Addition, Soustraction ; CE1 seuls = Nombres, Multiplication ; classe mixte = les quatre ;
+  - un parcours de classe sans tables (« Nombres, Addition, Soustraction » dans une classe qui a des CE1) est gardé tel quel au rechargement de la page (`calcPathsClean` d’enseignants.html ne l’efface plus) ;
+  - **élève de CP ou de GS** : le bloc des tables ne le concerne pas. Il n’apparaît pas dans son parcours et n’est pas proposé ; ses choix sont comparés sans lui (`pNoMult`), donc retirer ou remettre ce bloc dans la classe ne lui crée pas de parcours à lui (★). Côté élève, `CalcEngine.pathFor` l’ignore pour un élève de CP : « habituel + tables » reste le parcours habituel, dans l’ordre de la mission.
 - **Fiche élève** (Ma classe) :
   - carte Maths, repli « ✖️ Table de multiplication · N cases maîtrisées sur 144 · M à revoir » : la grille sans image (`CalcTeacher.multCard`), avec les états en toutes lettres et un repère qui n’est pas en rouge ;
   - « 🎯 Insérer un exercice › Exercice de maths › ✖️ Multiplication » : une étape de table, rangée dans `settings.multGiven[élève] = {id, ts}`. Elle passe en tête de la mission jusqu’à la première série réussie. Un seul exercice de maths par élève : donner une table retire l’exercice du serveur, et inversement ;
@@ -124,16 +126,19 @@ Branche `claude/charming-albattani-l9pt2b`. Demande et accord de publication : G
 ## Tests
 | Essai | Ce qu’il vérifie |
 |---|---|
-| `node tools/test_multiplication_moteur.js` | Moteur : ordre, 67 étapes, séries des 4 paliers, rappels, carrés et deux sens, règle de maîtrise, idempotence, fusion, scènes, tables choisies |
-| `node tools/test_multiplication.js` (port 8853, 22 contrôles, deux élèves fictifs lea et leo sur la même tablette) | Syntaxe : ES2018 pour les pages élèves, ES5 pour calcul/mult.js ; rangement « addition:x… » aller-retour |
+| `node tools/test_multiplication_moteur.js` | Moteur : ordre, 67 étapes, séries des 4 paliers, rappels, carrés et deux sens, règle de maîtrise, idempotence, fusion, scènes, tables choisies ; journal de 100 séries (file de 20 séries renvoyée après 80 autres : rien compté deux fois, anciens identifiants reconnus) ; bloc des tables ignoré pour un élève de CP (même suite d’étapes que le parcours habituel) |
+| `node tools/test_multiplication.js` (port 8853, 28 contrôles, deux élèves fictifs lea et leo sur la même tablette) | Syntaxe : ES2018 pour les pages élèves, ES5 pour calcul/mult.js ; rangement « addition:x… » aller-retour |
 | | A, enseignant : une scène réservée par élève, sans doublon ; tables décochées puis toutes, puis sans 11 ni 12 ; « Visualiser » sans enregistrement ; Contenu des exercices ; table donnée à leo ; l’admin ouvre la classe d’un collègue sans rien réserver ni écrire |
 | | B, lea : × 1 puis les 4 paliers de la table de 2 par « Ma mission » ; une aide ou une erreur ne compte pas ; une case n’est dévoilée qu’après 2 séries distinctes et les deux sens (carré : un seul) |
 | | C, leo : la table donnée passe en tête, faite à la première série réussie ; sa propre scène et sa propre mémoire |
 | | D : après rechargement, mêmes cases et même scène ; une réservation changée ensuite n’a aucun effet ; révision proposée après le délai ; réseau coupé : la série attend sur la tablette, ne part pas chez leo et part une seule fois au retour de lea ; réponse du serveur perdue puis « Réessayer » : comptée une seule fois |
 | | E : mode Maison et Hors classe (table attribuée jouée et marquée faite) sans rien changer à la mémoire, au puzzle ni aux étapes de la classe |
-| | F : fiche de l’enseignant (grille sans image, états écrits, pas de rouge) ; Simuler sans aucun appel d’écriture ; parcours de classe CP-CE1 et CE1 seuls : bloc visible, retiré, remis, déplacé, vérifié dans « Ma mission » de lea |
+| | F : fiche de l’enseignant (grille sans image, états écrits, pas de rouge) ; Simuler sans aucun appel d’écriture ; parcours de classe CP-CE1 et CE1 seuls : bloc visible, retiré, remis, déplacé, vérifié dans « Ma mission » de lea ; classe sans tables relue après rechargement de la page et gardée par la sauvegarde suivante ; élève de CP de la classe : ni bloc ni modèle des tables, « Sans soustraction » enregistré pour lui, « Complet » le rend à sa classe |
 | | G : téléphone 375 × 667 (consigne dite et réécoutée, double toucher compté une fois, « Arrêter » coupe la voix sans rien garder) ; ancien iPad simulé (sans PointerEvent, au doigt) : série réussie puis série ratée sans éclosion ni roue |
 | | H : une sauvegarde de la page Lecture garde la mémoire des tables telle quelle |
+| | I : tables choisies par l’enseignant (sans 11 ni 12) : la mission de leo s’arrête après la dernière table cochée ; toutes rétablies, la table de 11 arrive |
+| | J : leo passé en CP : aucune scène réservée sans table ; la fiche propose les activités du CP et la multiplication ; table donnée (scène réservée à ce moment-là, différente de celle de lea), jouée en tête, faite ; puis sa mission de CP, sans table |
+| | K : sauvegarde faite mais réponse perdue : la série reste sur la tablette, repart au retour de lea, comptée une seule fois ; série restée 20 jours sur la tablette abandonnée, série de 2 jours envoyée une fois |
 
 - **Suite complète de non-régression** relancée (voir la PR pour le détail).
 - **Simulé seulement** : iPad iOS 12 (Chromium sans PointerEvent et syntaxe ES2018 contrôlée), voix de l’appareil (bouchon qui note les phrases), réseau.
@@ -147,6 +152,7 @@ Branche `claude/charming-albattani-l9pt2b`. Demande et accord de publication : G
   - Une petite course reste possible avec la boutique ou les jeux ouverts dans le cadre.
 - **Un seul exercice de maths par élève** (table du serveur).
 - **CE1 déjà avancés** : rattrapage des premières tables avant la suite des nombres (voir plus haut).
+- **Boucles par palier du CE1 enregistrées avant ce lot** (fiche élève › « ✏️ Modifier » d’un palier, publié le 15/12/2026) : elles ne contiennent pas le bloc des tables, donc la table de ce palier n’est pas proposée à cet élève. Pour la lui rendre : rouvrir « ✏️ Modifier » de ce palier et ajouter « ✖️ Multiplication ». Peu d’élèves concernés (un jour d’écart).
 
 ## Migration facultative (non appliquée) : scène réservée par le serveur
 À ne faire que si Gabriel veut une attribution strictement sans doublon, même quand l’élève joue avant l’enseignant. Accord distinct obligatoire.
@@ -165,5 +171,5 @@ Branche `claude/charming-albattani-l9pt2b`. Demande et accord de publication : G
   - volet enseignant c0a3884 ;
   - parcours par défaut des classes avec des CE1 (`pClassUsual`) ;
   - recette de bout en bout (sections A à H) ;
-  - script de fabrication des scènes ;
-  - cette passation.
+  - cette passation ;
+  - relecture contradictoire, quatre corrections : parcours de classe sans tables effacé au rechargement (`calcPathsClean`) ; bloc des tables ignoré pour un élève de CP (`pathFor`, éditeur : `pNoMult`, `ce1Here`) ; journal des séries comptées porté à 100 et file de la tablette limitée à 14 jours ; sections I à K de la recette.

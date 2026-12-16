@@ -1321,7 +1321,17 @@
         return t;
       }
       function paths() { var P = window.pedaCalcPaths; if (!P || !P.classes || !P.students) P = window.pedaCalcPaths = { classes: {}, students: {} }; return P; }
+      /* élève de CP ou de GS : le bloc des tables ne le concerne pas (CalcEngine.pathFor l’ignore pour le CP, la mission de GS aussi) ; il n’apparaît pas dans son parcours */
+      function pNoMult(e) {
+        var steps = e.steps.filter(function (a) { return a !== MULT; }), all = e.all.filter(function (a) { return a !== MULT; });
+        if (!steps.length) { steps = PA.slice(); all = PA.concat(all.filter(function (a) { return PA.indexOf(a) < 0; })); }
+        return { steps: steps, all: all, chess: e.chess };
+      }
       function pEntry(group, id) {
+        var e = pEntryOf(group, id);
+        return group === "students" && track(id) !== "ce1" && (e.steps.indexOf(MULT) >= 0 || e.all.indexOf(MULT) >= 0) ? pNoMult(e) : e;
+      }
+      function pEntryOf(group, id) {
         var e = paths()[group][id]; if (e) return { steps: e.steps.slice(), all: e.all.slice(), chess: E.chessClean(e.chess, e.chessV === 2) };
         if (group === "students") {
           var st = (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0];
@@ -1346,7 +1356,9 @@
         if (on.indexOf("nombres") >= 0 && all.indexOf("nombres") > 0) { all.splice(all.indexOf("nombres"), 1); all.unshift("nombres"); pNote = "« Écouter » reste en premier : un calcul attend que ses nombres soient reconnus."; }
         var steps = all.filter(function (a) { return on.indexOf(a) >= 0; });
         /* une classe revenue à l'ordre habituel, un élève revenu au parcours de sa classe : plus rien à garder */
-        var st = group === "students" ? (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0] : null, ref = st ? (!paths().classes[st.class_id] && track(id) !== "cp" ? { steps: pUsual(id), chess: E.chessClean() } : pEntry("classes", st.class_id)) : { steps: pClassUsual(id), chess: E.chessClean() };
+        var st = group === "students" ? (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0] : null, ref = st ? (!paths().classes[st.class_id] && track(id) !== "cp" ? { steps: pUsual(id), all: pUsual(id), chess: E.chessClean() } : pEntry("classes", st.class_id)) : { steps: pClassUsual(id), chess: E.chessClean() };
+        /* élève de CP ou de GS : comparé sans le bloc des tables (sinon un parcours à lui, inutile, apparaîtrait) */
+        if (st && track(id) !== "ce1") { ref = pNoMult(ref); var lean = pNoMult({ steps: steps, all: all, chess: chess }); steps = lean.steps; all = lean.all; }
         if (steps.join() === ref.steps.join() && (steps.indexOf("echecs") < 0 || chess.join() === ref.chess.join())) delete paths()[group][id];
         else { paths()[group][id] = { steps: steps, all: all.slice() }; if (steps.indexOf("echecs") >= 0) { paths()[group][id].chess = chess; paths()[group][id].chessV = 2; } }
         if (ctx().queueSave) ctx().queueSave("pedaSave"); paintPath();
@@ -1381,7 +1393,8 @@
           pathPane.appendChild(who);
         }
         var models = el("div", "path-top"); models.appendChild(el("span", "path-lab", "Modèles :"));
-        PMODELS.map(function (m) { return m[0] === "Complet" && group === "classes" && pClassCe1(id) ? [m[0], PA.concat([MULT])] : m; }).forEach(function (m) { var b = el("button", "path-chip", m[0]); b.type = "button"; b.setAttribute("aria-pressed", String(m[1].join() === on.join())); b.addEventListener("click", function () { pStore(group, id, m[1].concat(PA.filter(function (a) { return m[1].indexOf(a) < 0; })), m[1].slice()); }); models.appendChild(b); });
+        var ce1Here = kid ? track(kid.id) === "ce1" : pClassCe1(id);   /* les tables ne sont proposées que pour un élève de CE1 ou une classe qui en a */
+        PMODELS.filter(function (m) { return ce1Here || m[1].indexOf(MULT) < 0; }).map(function (m) { return m[0] === "Complet" && ce1Here ? [m[0], PA.concat([MULT])] : m; }).forEach(function (m) { var b = el("button", "path-chip", m[0]); b.type = "button"; b.setAttribute("aria-pressed", String(m[1].join() === on.join())); b.addEventListener("click", function () { pStore(group, id, m[1].concat(PA.filter(function (a) { return m[1].indexOf(a) < 0; })), m[1].slice()); }); models.appendChild(b); });
         pathPane.appendChild(models);
         /* L’éditeur utilise les vrais réglages, tandis que le lionceau suit une simulation qui n’écrit aucun résultat. */
         var previewGrade = kid ? track(kid.id) : pPreviewGrade, timer = null, index = -1, selectedBand = 0, waitStart = true;
@@ -1466,7 +1479,7 @@
           tools.appendChild(remove); card.appendChild(name); card.appendChild(tools); boards.appendChild(card); cards[a] = card;
         });
         more.appendChild(el("h3", "", "Activités à ajouter"));
-        var pool = el("div", "calc-flow-controls"), available = all.filter(function (a) { return on.indexOf(a) < 0; }).concat(PX.concat([MULT]).filter(function (a) { return all.indexOf(a) < 0; }));
+        var pool = el("div", "calc-flow-controls"), available = all.filter(function (a) { return on.indexOf(a) < 0 && (a !== MULT || ce1Here); }).concat(PX.concat(ce1Here ? [MULT] : []).filter(function (a) { return all.indexOf(a) < 0; }));
         available.forEach(function (a) {
           var b = button("+ " + PNAME[a], function () { stop(); pStore(group, id, all.indexOf(a) < 0 ? all.concat([a]) : all.slice(), on.concat([a])); });
           b.dataset.add = a; pool.appendChild(b);
