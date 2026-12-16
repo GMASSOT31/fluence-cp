@@ -1,7 +1,7 @@
 # Tables de multiplication (CE1) et puzzle de Pythagore — avancement et passation
 
 **État au 16/12/2026.** Le lot est fait côté élève et côté enseignant. Il est testé sur les faux serveurs, avec deux élèves fictifs, et n’utilise **aucune migration**.
-Branche `claude/charming-albattani-l9pt2b`. Demande et accord de publication : Gabriel. Fable a fait le moteur, l’écran élève et les 15 scènes, Opus le volet enseignant et la recette.
+Branche `claude/charming-albattani-l9pt2b`, PR #562. Demande et accord de publication : Gabriel. Fable a fait le moteur, l’écran élève et les 15 scènes, Opus le volet enseignant et la recette.
 À lire avec [la passation CE1](../parcours-ce1/avancement.md) et [la charte des activités](../charte-activites.md).
 
 ## En bref
