@@ -41,6 +41,12 @@
   /* Parcours des élèves (lot C) : settings.calcPaths (window.pedaCalcPaths, enregistré avec les réglages de lecture) ; une activité éteinte n'est ni proposée ni comptée */
   function pathOf(s) { return E.pathFor(window.pedaCalcPaths, s.student_id, s.class_id, track(s.student_id) !== "cp", track(s.student_id)); }
   function track(sid) { return (window.ZooPeda && window.ZooPeda.trackOf && window.ZooPeda.trackOf(sid, "calcul")) || "cp"; }
+  /* parcours habituel d’une classe quand rien n’est enregistré : celui du CP ; classe de CE1 seule : les nombres et les tables ; classe CP-CE1 : celui du CP
+     plus le bloc des tables (ignoré par les élèves de CP et de GS). Sert à l’éditeur des parcours et au module des échecs (CalcTeacher.classUsual). */
+  function classUsual(cid) {
+    var k = (ctx().allStudents || []).filter(function (x) { return x.class_id === cid && !x.ghosted_at; }), n = k.filter(function (x) { return track(x.id) === "ce1"; }).length;
+    return !n ? E.PATH_ACTS.slice() : n === k.length ? ["nombres", MULT] : E.PATH_ACTS.concat([MULT]);
+  }
   function nativeSteps(grade) {
     if (grade === "ce1") return E.ce1Steps(ce1All());   /* les nombres jusqu’à 1 000 et, à chaque étape, sa table de multiplication ({act, id, band}) */
     var D = window.ZooGSData;
@@ -1310,10 +1316,7 @@
          Un parcours de classe enregistré vaut pour tous ses élèves (docs/parcours-communs) : dans une classe CP-CE1, retirer les tables
          donne aussi « Addition » et « Soustraction » aux élèves de CE1 ; pour leur retirer seulement les tables : Progressions › CE1. */
       function pClassCe1(cid) { return (ctx().allStudents || []).some(function (x) { return x.class_id === cid && !x.ghosted_at && track(x.id) === "ce1"; }); }
-      function pClassUsual(cid) {
-        var k = (ctx().allStudents || []).filter(function (x) { return x.class_id === cid && !x.ghosted_at; }), n = k.filter(function (x) { return track(x.id) === "ce1"; }).length;
-        return !n ? PA.slice() : n === k.length ? CE1DEF.slice() : PA.concat([MULT]);
-      }
+      function pClassUsual(cid) { return classUsual(cid); }
       var pathPane = el("div", "cv-parcours"), pClass = null, pKid = null, pLock = null, pNote = "", pView = "acts", pPreviewGrade = "cp", pFlowKey = "", pFlowBand = null, pFlowAct = ""; content.appendChild(pathPane);
       function pTabs() {
         var t = el("div", "prog-tabs"); t.setAttribute("role", "group"); t.setAttribute("aria-label", "Parcours des élèves");
@@ -1321,15 +1324,16 @@
         return t;
       }
       function paths() { var P = window.pedaCalcPaths; if (!P || !P.classes || !P.students) P = window.pedaCalcPaths = { classes: {}, students: {} }; return P; }
-      /* élève de CP ou de GS : le bloc des tables ne le concerne pas (CalcEngine.pathFor l’ignore pour le CP, la mission de GS aussi) ; il n’apparaît pas dans son parcours */
-      function pNoMult(e) {
+      /* élève de CP ou de GS : le bloc des tables ne le concerne pas (CalcEngine.pathFor l’ignore pour eux) ; il n’apparaît pas dans son parcours.
+         Un parcours qui n’avait que les tables redevient, comme chez l’élève, le programme habituel de son niveau (GS : les nombres ; CP : le parcours complet). */
+      function pNoMult(e, id) {
         var steps = e.steps.filter(function (a) { return a !== MULT; }), all = e.all.filter(function (a) { return a !== MULT; });
-        if (!steps.length) { steps = PA.slice(); all = PA.concat(all.filter(function (a) { return PA.indexOf(a) < 0; })); }
+        if (!steps.length) { var base = id && track(id) === "gs" ? pUsual(id) : PA.slice(), rest = all; steps = base.slice(); all = base.concat(PA.filter(function (a) { return base.indexOf(a) < 0; }), rest.filter(function (a) { return PA.indexOf(a) < 0 && base.indexOf(a) < 0; })); }
         return { steps: steps, all: all, chess: e.chess };
       }
       function pEntry(group, id) {
         var e = pEntryOf(group, id);
-        return group === "students" && track(id) !== "ce1" && (e.steps.indexOf(MULT) >= 0 || e.all.indexOf(MULT) >= 0) ? pNoMult(e) : e;
+        return group === "students" && track(id) !== "ce1" && (e.steps.indexOf(MULT) >= 0 || e.all.indexOf(MULT) >= 0) ? pNoMult(e, id) : e;
       }
       function pEntryOf(group, id) {
         var e = paths()[group][id]; if (e) return { steps: e.steps.slice(), all: e.all.slice(), chess: E.chessClean(e.chess, e.chessV === 2) };
@@ -1343,9 +1347,12 @@
         var dflt = group === "classes" ? pClassUsual(id) : PA.slice();
         return { steps: dflt, all: dflt.concat(PA.filter(function (a) { return dflt.indexOf(a) < 0; })), chess: E.chessClean() };
       }
-      function pLabel(steps) {
-        var m = PMODELS.filter(function (x) { return x[1].join() === steps.join(); })[0]; if (m) return "modèle « " + m[0] + " »";
-        var off = PA.filter(function (a) { return steps.indexOf(a) < 0; });
+      function pModels(ce1) { return PMODELS.filter(function (m) { return ce1 || m[1].indexOf(MULT) < 0; }).map(function (m) { return m[0] === "Complet" && ce1 ? [m[0], PA.concat([MULT])] : m; }); }
+      function pLabel(steps, ce1) {   /* ce1 : élève de CE1 (son « Complet » comprend les tables) ; sinon le bloc des tables, ignoré, n’est pas nommé */
+        if (!ce1) steps = steps.filter(function (a) { return a !== MULT; });
+        if (!steps.length) return "programme habituel de son niveau";
+        var m = pModels(ce1).filter(function (x) { return x[1].join() === steps.join(); })[0]; if (m) return "modèle « " + m[0] + " »";
+        var off = (ce1 ? PA.concat([MULT]) : PA).filter(function (a) { return steps.indexOf(a) < 0; });
         return steps.map(function (a) { return PPLAIN[a]; }).join(" › ") + (off.length ? " (sans " + off.map(function (a) { return PPLAIN[a]; }).join(", ") + ")" : "");
       }
       function pStore(group, id, all, on, chess) {
@@ -1358,7 +1365,7 @@
         /* une classe revenue à l'ordre habituel, un élève revenu au parcours de sa classe : plus rien à garder */
         var st = group === "students" ? (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0] : null, ref = st ? (!paths().classes[st.class_id] && track(id) !== "cp" ? { steps: pUsual(id), all: pUsual(id), chess: E.chessClean() } : pEntry("classes", st.class_id)) : { steps: pClassUsual(id), chess: E.chessClean() };
         /* élève de CP ou de GS : comparé sans le bloc des tables (sinon un parcours à lui, inutile, apparaîtrait) */
-        if (st && track(id) !== "ce1") { ref = pNoMult(ref); var lean = pNoMult({ steps: steps, all: all, chess: chess }); steps = lean.steps; all = lean.all; }
+        if (st && track(id) !== "ce1") { ref = pNoMult(ref, id); var lean = pNoMult({ steps: steps, all: all, chess: chess }, id); steps = lean.steps; all = lean.all; }
         if (steps.join() === ref.steps.join() && (steps.indexOf("echecs") < 0 || chess.join() === ref.chess.join())) delete paths()[group][id];
         else { paths()[group][id] = { steps: steps, all: all.slice() }; if (steps.indexOf("echecs") >= 0) { paths()[group][id].chess = chess; paths()[group][id].chessV = 2; } }
         if (ctx().queueSave) ctx().queueSave("pedaSave"); paintPath();
@@ -1394,8 +1401,9 @@
         }
         var models = el("div", "path-top"); models.appendChild(el("span", "path-lab", "Modèles :"));
         var ce1Here = kid ? track(kid.id) === "ce1" : pClassCe1(id);   /* les tables ne sont proposées que pour un élève de CE1 ou une classe qui en a */
-        PMODELS.filter(function (m) { return ce1Here || m[1].indexOf(MULT) < 0; }).map(function (m) { return m[0] === "Complet" && ce1Here ? [m[0], PA.concat([MULT])] : m; }).forEach(function (m) { var b = el("button", "path-chip", m[0]); b.type = "button"; b.setAttribute("aria-pressed", String(m[1].join() === on.join())); b.addEventListener("click", function () { pStore(group, id, m[1].concat(PA.filter(function (a) { return m[1].indexOf(a) < 0; })), m[1].slice()); }); models.appendChild(b); });
+        pModels(ce1Here).forEach(function (m) { var b = el("button", "path-chip", m[0]); b.type = "button"; b.setAttribute("aria-pressed", String(m[1].join() === on.join())); b.addEventListener("click", function () { pStore(group, id, m[1].concat(PA.filter(function (a) { return m[1].indexOf(a) < 0; })), m[1].slice()); }); models.appendChild(b); });
         pathPane.appendChild(models);
+        if (!kid && ce1Here) pathPane.appendChild(el("p", "muted path-all", "Ce parcours vaut pour tous les élèves de la classe. Pour choisir seulement les tables du CE1 : Progressions › CE1."));
         /* L’éditeur utilise les vrais réglages, tandis que le lionceau suit une simulation qui n’écrit aucun résultat. */
         var previewGrade = kid ? track(kid.id) : pPreviewGrade, timer = null, index = -1, selectedBand = 0, waitStart = true;
         var flowKey = [group, id, previewGrade].join(":");
@@ -1418,6 +1426,7 @@
           var pos = 0; pStore(group, id, all.map(function (x) { return on.indexOf(x) >= 0 ? ordered[pos++] : x; }), ordered);
         }
         var savedPath = E.pathFor(paths(), kid && kid.id, pClass, previewGrade !== "cp");
+        if (savedPath && previewGrade === "gs" && savedPath.indexOf(MULT) >= 0) { var sChess = savedPath.chess; savedPath = savedPath.filter(function (a) { return a !== MULT; }); if (!savedPath.length) savedPath = null; else if (sChess) savedPath.chess = sChess; }   /* GS : les tables sont passées, comme chez l’élève */
         var seq = rowSteps(previewGrade, savedPath), cpBands = E.paliers(), native = nativeSteps(previewGrade), bands = [];
         if (previewGrade === "cp") {
           var results = {}, simulated = [];
@@ -1549,7 +1558,7 @@
             var l = el("li"), nm = el("button", "path-chip", x.nickname), bk2 = el("button", "secondary", "Revenir à la classe"); nm.type = bk2.type = "button";
             nm.addEventListener("click", function () { pKid = x.id; pNote = ""; paintPath(); window.scrollTo(0, 0); });
             bk2.addEventListener("click", function () { delete paths().students[x.id]; if (C.queueSave) C.queueSave("pedaSave"); paintPath(); });
-            l.appendChild(nm); l.appendChild(el("span", "", pLabel(paths().students[x.id].steps))); l.appendChild(bk2); list.appendChild(l);
+            l.appendChild(nm); l.appendChild(el("span", "", pLabel(paths().students[x.id].steps, track(x.id) === "ce1"))); l.appendChild(bk2); list.appendChild(l);
           });
           sp.appendChild(list); pathPane.appendChild(sp);
         }
@@ -1663,6 +1672,7 @@
 
   window.CalcTeacher = {
     modulesReady: function () { return !!bReg; },
+    classUsual: function (cid) { return classUsual(cid); },   /* parcours habituel d’une classe (module des échecs : ajouter les échecs sans retirer les tables du CE1) */
     moduleSettings: function () { return rpc("lab_teacher_settings_get").then(function (value) { return value || {}; }); },
     moduleStep: function (act, id, on) {
       // Relire la dernière version, ne modifier que la sélection demandée.

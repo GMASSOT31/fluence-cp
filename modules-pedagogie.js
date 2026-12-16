@@ -62,7 +62,9 @@
     var c=cfg(), prior=cls&&c.calcPaths.classes[cls];if(!cls||!c.classes.some(function(x){return x.id===cls;}))return;
     if(!activate&&!chessEntry())return;
     if(!c.canSave)return state("Réglages non chargés. Actualisez la page avant de modifier.",true);
-    var steps=prior?prior.steps.slice():CalcEngine.PATH_ACTS.slice(),all=prior?prior.all.slice():steps.slice();
+    /* sans parcours enregistré : le parcours habituel de la classe (avec les tables si elle a des élèves de CE1), puis les échecs */
+    var usual=window.CalcTeacher&&window.CalcTeacher.classUsual?window.CalcTeacher.classUsual(cls):null;
+    var steps=prior?prior.steps.slice():(Array.isArray(usual)&&usual.length?usual:CalcEngine.PATH_ACTS).slice(),all=prior?prior.all.slice():steps.concat(CalcEngine.PATH_ACTS.filter(function(a){return steps.indexOf(a)<0;}));
     if(steps.indexOf("echecs")<0)steps.push("echecs");if(all.indexOf("echecs")<0)all.push("echecs");
     c.calcPaths.classes[cls]={steps:steps,all:all,chess:list.slice(),chessV:2};c.save();draw();
   }

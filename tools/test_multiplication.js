@@ -637,6 +637,35 @@ function model() {
       assert.deepEqual(await blocksOn(T), ["nombres", "addition", "mult", "soustraction"], "retour à la classe : son parcours n’a pas bougé");
       ok("élève de CP d’une classe CP-CE1 : ni bloc ni modèle des tables ; « Sans soustraction » enregistré pour lui, « Complet » le rend à sa classe");
     }
+    /* relecture : un élève de GS dont le parcours n’avait que les tables suit, chez lui comme dans l’éditeur, le programme habituel de la GS (avant : parcours vide côté élève,
+       « Complet » côté éditeur) ; un élève de CE1 sans tables n’est pas étiqueté « Complet » (au CE1, « Complet » comprend les tables) ; la classe CP-CE1 a sa note */
+    {
+      const others = c1kids.filter(id => id !== "s1" && id !== "s2"), gsKid = others[others.length - 1];
+      const st0 = await settingsOf(T); st0.calcPaths = J(st0.calcPaths || { classes: {}, students: {} }); st0.calcPaths.students = Object.assign({}, st0.calcPaths.students || {}, {
+        [gsKid]: { steps: ["mult"], all: ["mult", "nombres", "addition", "soustraction"] }, s2: { steps: ["nombres", "addition", "soustraction"], all: ["nombres", "addition", "soustraction", "mult"] } });
+      const T4 = await teacher({ tracks: { s1: "ce1", s2: "ce1", [gsKid]: "gs" }, settings: st0, docs: { s1: DB.doc.s1, s2: DB.doc.s2 }, labs: { s1: DB.lab.s1, s2: DB.lab.s2 } });
+      assert.equal(await T4.evaluate(id => window.CalcEngine.pathFor(window.pedaCalcPaths, id, "c1", true, "gs"), gsKid), null, "élève de GS, parcours « tables seules » : programme habituel de la GS chez lui");
+      await openClassPath(T4);
+      assert.equal(await T4.locator("#calcSettings .path-all").count(), 1, "classe CP-CE1 : la note « Ce parcours vaut pour tous les élèves de la classe » est affichée");
+      const names = await T4.evaluate(ids => ids.map(id => window.ZooPedaCtx().allStudents.filter(x => x.id === id)[0].nickname), [gsKid, "s2"]);
+      const labelOf = async n => (await T4.locator("#calcSettings .cvp-list li").filter({ has: T4.getByRole("button", { name: n, exact: true }) }).innerText()).replace(/\s+/g, " ");
+      assert.match(await labelOf(names[0]), /programme habituel de son niveau/, "élève de GS : son parcours « tables seules » est nommé « programme habituel »");
+      const leoLab = await labelOf(names[1]);
+      assert.match(leoLab, /sans Multiplication/, "élève de CE1 sans tables : « sans Multiplication » (" + leoLab + ")"); assert.doesNotMatch(leoLab, /Complet/, "élève de CE1 sans tables : pas « Complet »");
+      const sel4 = T4.locator('#calcSettings select[aria-label="Régler le parcours d’un élève"]');
+      await sel4.selectOption(gsKid); await T4.locator("#calcSettings .path-who").waitFor();
+      assert.deepEqual(await blocksOn(T4), ["nombres"], "élève de GS : l’éditeur montre les nombres seuls, comme chez lui");
+      assert.equal(await T4.locator('#calcSettings [data-add="mult"]').count(), 0, "élève de GS : « Multiplication » n’est pas proposée");
+      assert.equal(await T4.locator("#calcSettings .path-all").count(), 0, "élève choisi : pas de note de classe");
+      assert.doesNotMatch(await T4.locator("#calcSettings .calc-flow").innerText(), /Table de|Multiplier/, "élève de GS : l’aperçu ne passe par aucune table");
+      await sel4.selectOption("s2"); await T4.locator("#calcSettings .path-who", { hasText: names[1] }).waitFor();
+      assert.deepEqual(await blocksOn(T4), ["nombres", "addition", "soustraction"], "élève de CE1 sans tables : ses blocs");
+      assert.equal(await T4.locator("#calcSettings .path-chip", { hasText: "Complet" }).getAttribute("aria-pressed"), "false", "élève de CE1 sans tables : « Complet » n’est pas allumé");
+      assert.equal(await T4.locator('#calcSettings [data-add="mult"]').count(), 1, "élève de CE1 : « Multiplication » peut être remise");
+      assert.deepEqual(T4.errors, [], "enseignant (GS et CE1) : aucune erreur");
+      await T4.context().close();
+      ok("élève de GS au parcours « tables seules » : programme habituel de la GS (chez lui et dans l’éditeur) ; élève de CE1 sans tables : « sans Multiplication », pas « Complet » ; note de la classe CP-CE1");
+    }
     await T.locator("#calcSettings .path-chip", { hasText: "Complet" }).click();
     await pathSaved(T, false);
     let after = await settingsOf(T);
@@ -660,6 +689,26 @@ function model() {
     assert.deepEqual(T.errors, [], "enseignant : aucune erreur");
     ok("parcours de la classe : bloc « ✖️ Multiplication » visible (classe CP-CE1 et classe de CE1), retiré, remis, déplacé ; vérifié dans « Ma mission » de lea");
     await T.context().close();
+    /* 3. module « J’apprends les échecs » (Pédagogie, tuiles) ajouté à une classe CP-CE1 sans parcours enregistré : il part du parcours habituel de la classe,
+       tables comprises (relecture : avant, du parcours du CP seul, et les élèves de CE1 perdaient leurs tables) */
+    {
+      const T5 = await teacher({ tracks: { s1: "ce1", s2: "ce1" }, settings: DB.settings, docs: { s1: DB.doc.s1, s2: DB.doc.s2 }, labs: { s1: DB.lab.s1, s2: DB.lab.s2 } });
+      assert.equal(await classPath(T5), null, "classe CP-CE1 : aucun parcours enregistré au départ");
+      await T5.locator('.teacher-nav [data-tab="reglages"]').click();
+      const pane = T5.locator("#pedaModules");
+      await pane.locator("[data-module=echecs]").click();
+      await pane.getByLabel("Classe du module d’échecs").selectOption("c1");
+      await pane.getByRole("button", { name: "Ajouter le module au parcours de cette classe", exact: true }).click();
+      await T5.waitForFunction(() => { const c = ((((window.__auth.zooSettings || {}).settings || {}).calcPaths) || {}).classes; return !!(c && c.c1 && c.c1.steps.indexOf("echecs") >= 0); }, null, { timeout: 15000 });
+      assert.deepEqual(await classPath(T5), ["nombres", "addition", "soustraction", "mult", "echecs"], "échecs ajoutés : le parcours habituel de la classe CP-CE1, tables comprises");
+      assert.deepEqual(await T5.evaluate(() => JSON.parse(JSON.stringify(window.CalcEngine.pathFor(window.pedaCalcPaths, "s1", "c1", true, "ce1")))), ["nombres", "addition", "soustraction", "mult", "echecs"], "lea (CE1) garde ses tables");
+      assert.match(await missionWith(await settingsOf(T5)), /Addition|Table de/, "échecs ajoutés : « Ma mission » de lea suit le parcours de la classe");
+      /* classe de CE1 seule : le parcours habituel que le module reprendrait = les nombres et les tables */
+      assert.deepEqual(await T5.evaluate(() => { window.ZooPedaCtx().allStudents.filter(x => x.class_id === "c1").forEach(x => { window.pedaTracks[x.id] = { calcul: "ce1" }; }); return window.CalcTeacher.classUsual("c1"); }), ["nombres", "mult"], "classe de CE1 seule : parcours habituel = nombres et tables");
+      assert.deepEqual(T5.errors, [], "enseignant (module des échecs) : aucune erreur");
+      await T5.context().close();
+      ok("module des échecs ajouté à une classe CP-CE1 : les tables du CE1 restent dans le parcours (classe de CE1 seule : nombres et tables)");
+    }
 
     console.log("\n=== G. Téléphone 375 × 667 et ancien iPad (sans PointerEvent, au doigt) ===");
     const phone = await browser.newContext({ viewport: { width: 375, height: 667 }, reducedMotion: "reduce", hasTouch: true, isMobile: true });
@@ -838,21 +887,21 @@ function model() {
       sameMastery(sk2.doc.mult, Ma, "réponse perdue puis renvoi");
       await keep(K, "s1"); await K.close();
       ok("sauvegarde faite mais réponse perdue : la série reste sur la tablette, repart au retour de lea et n’est comptée qu’une fois");
-      /* séries restées sur la tablette : celle d’il y a 20 jours n’est plus envoyée (elle pourrait être comptée deux fois), celle d’il y a 2 jours part une fois */
+      /* séries restées sur la tablette : celle d’il y a 40 jours n’est plus envoyée (au-delà de 30 jours, elle pourrait être comptée deux fois), celle d’il y a 2 jours part une fois */
       const day = Math.floor(Date.now() / DAY), f1 = J(DB.doc.s1.mult.f), askedOf = (f, k) => (f[k] ? f[k][3] : 0);
       K = await pupil("s1", { settings: stK, queue: [
-        { id: "11111111-aaaa-4aaa-8aaa-000000000001", a: [{ a: 7, b: 8, ok: true }, { a: 8, b: 7, ok: true }], d: day - 20, gd: 0, sc: null },
+        { id: "11111111-aaaa-4aaa-8aaa-000000000001", a: [{ a: 7, b: 8, ok: true }, { a: 8, b: 7, ok: true }], d: day - 40, gd: 0, sc: null },
         { id: "22222222-bbbb-4bbb-8bbb-000000000002", a: [{ a: 9, b: 11, ok: true }], d: day - 2, gd: 0, sc: null }] });
       await sleep(1500);
       const sk3 = await serverOf(K);
       assert.equal(await K.evaluate(() => localStorage.getItem("zoo_mult_file_s1")), null, "file vidée");
-      assert.equal(askedOf(sk3.doc.mult.f, "7x8"), askedOf(f1, "7x8"), "série de plus de 14 jours : pas envoyée");
+      assert.equal(askedOf(sk3.doc.mult.f, "7x8"), askedOf(f1, "7x8"), "série de plus de 30 jours : pas envoyée");
       assert.equal(askedOf(sk3.doc.mult.f, "9x11"), askedOf(f1, "9x11") + 1, "série d’il y a 2 jours : envoyée une fois");
       Ma.series([{ a: 9, b: 11, clean: true }]);
       sameMastery(sk3.doc.mult, Ma, "file de la tablette");
       assert.deepEqual(K.errs, [], "lea : aucune erreur");
       await keep(K, "s1"); await K.close();
-      ok("série restée 20 jours sur la tablette : abandonnée ; série de 2 jours : envoyée une fois");
+      ok("série restée 40 jours sur la tablette : abandonnée ; série de 2 jours : envoyée une fois");
       /* récompenses gelées par l’enseignant (« Activer la roue et les récompenses » décochée) : la série compte, sans roue ni pièce */
       const stR = J(stK); stR.reward = false; stR.multGiven = Object.assign({}, stR.multGiven, { s1: { id: "x4a", ts: Date.now() } });
       K = await pupil("s1", { settings: stR });
@@ -866,7 +915,10 @@ function model() {
       assert.ok(!K.seen.includes("roue"), "récompenses gelées : pas de roue (" + K.seen.join(",") + ")");
       const sk4 = await serverOf(K);
       assert.ok(sk4.levels["addition:x4a"] && sk4.levels["addition:x4a"].ok >= 1, "récompenses gelées : la série est rangée");
-      assert.ok(!sk4.calls.some(n => /spin|claim_coins/.test(n)), "récompenses gelées : ni roue tournée ni pièce réclamée (" + sk4.calls.join(",") + ")");
+      /* avant la série, l’arrivée sur un écran reprend les cadeaux du maître (claimGifts, inchangé par ce lot) ; après l’envoi de la série, rien n’est réclamé */
+      const iSub = sk4.calls.lastIndexOf("lab_student_submit_round"), afterSub = sk4.calls.slice(iSub);
+      assert.ok(iSub >= 0 && !sk4.calls.some(n => /spin/.test(n)) && !afterSub.some(n => /claim_coins|claim_credits/.test(n)), "récompenses gelées : ni roue tournée ni pièce de la série réclamée (après l’envoi : " + afterSub.join(",") + ")");
+      assert.doesNotMatch(await K.locator("#view").innerText(), /pièce/i, "récompenses gelées : aucune pièce annoncée au bilan");
       Ma.series(rr4.facts); sameMastery(sk4.doc.mult, Ma, "récompenses gelées");
       assert.deepEqual(K.errs, [], "lea : aucune erreur");
       await keep(K, "s1"); await K.close();

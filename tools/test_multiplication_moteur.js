@@ -233,6 +233,15 @@ function seqOf(path) { var res = {}, out = [], nx; for (var k = 0; k < 500; k++)
 var sq0 = seqOf(null), sq1 = seqOf(E.pathFor(PW, "k", "c", false, "cp"));
 ok(sq0.length > 20 && sq1.join() === sq0.join(), "CP : même suite d'étapes qu'avec le parcours habituel (" + sq0.length + " étapes)");
 ok(sq0.every(function (k) { return k.indexOf("mult:") !== 0; }), "CP : aucune table dans la mission");
+/* GS : même règle (relecture) ; un parcours qui n'avait que les tables redevient le programme habituel de la GS, au lieu d'un parcours vide */
+var PG = { classes: { c: { steps: ["nombres", "addition", "mult", "soustraction"] } }, students: { g: { steps: ["mult"] }, h: { steps: ["nombres", "mult", "echecs"], chess: ["tour"], chessV: 2 } } };
+ok(E.pathFor(PG, "g", "c", true, "gs") === null, "GS : parcours « tables seules » = programme habituel de la GS");
+var pg = E.pathFor(PG, "k", "c", true, "gs");
+ok(pg && pg.join() === "nombres,addition,soustraction", "GS : bloc des tables retiré du parcours de la classe, le reste gardé (" + (pg && pg.join()) + ")");
+var ph = E.pathFor(PG, "h", "c", true, "gs");
+ok(ph && ph.join() === "nombres,echecs" && ph.chess.join() === "tour", "GS : échecs et leur ordre gardés (" + (ph && ph.join()) + ")");
+ok(E.pathFor(PG, "g", "c", true, "ce1").join() === "mult", "CE1 : un parcours « tables seules » reste tel quel");
+ok(E.pathFor(PG, "g", "c", true) .join() === "mult", "sans niveau, aperçu GS ou CE1 (keepExplicitDefault) : le bloc reste ; l'éditeur le retire lui-même pour la GS");
 
 console.log(fails ? fails + " ECHEC(S) sur " + checks : "TOUS LES CONTRÔLES PASSENT (" + checks + ")");
 process.exit(fails ? 1 : 0);

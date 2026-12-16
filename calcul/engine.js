@@ -259,7 +259,7 @@
      o = sens réellement réussis (1 = petit × grand, 2 = grand × petit), fr = 1 si la dernière série a montré une erreur (à revoir),
      k = fois demandé, e = erreurs, d = jour de la dernière série. sc = scène du puzzle, done = dernières séries déjà comptées, gd = dernier exercice donné fait.
      Maîtrisé = n ≥ 2 et les deux sens réussis (un carré n'a qu'un sens) : c'est définitif pour le puzzle, même si le fait redevient fragile. */
-  /* done garde les MULT_DONE dernières séries comptées (16 premiers caractères de leur identifiant) : bien plus que la file de la tablette (20 séries au plus, 14 jours),
+  /* done garde les MULT_DONE dernières séries comptées (16 premiers caractères de leur identifiant) : bien plus que la file de la tablette (20 séries au plus, 30 jours),
      pour qu'une série renvoyée après une réponse perdue ne soit jamais comptée deux fois */
   var MULT_DONE = 100;
   function multRid(id) { return String(id).slice(0, 16); }
@@ -631,8 +631,9 @@
     paths = paths && typeof paths === "object" ? paths : {};
     var e = (studentId && paths.students && paths.students[studentId]) || (classId && paths.classes && paths.classes[classId]) || null;
     var steps = e && pathClean(e.steps || e);
-    /* les tables de multiplication sont du CE1 : pour un élève de CP, le bloc est ignoré (un parcours « habituel + tables » reste le parcours habituel, dans l'ordre de la mission) */
-    if (steps && (grade ? grade === "cp" : !keepExplicitDefault) && steps.indexOf(MULT_ACT) >= 0) { steps = steps.filter(function (a) { return a !== MULT_ACT; }); if (!steps.length) steps = null; }
+    /* les tables de multiplication sont du CE1 : pour un élève de CP ou de GS, le bloc est ignoré (un parcours « habituel + tables » reste le parcours habituel,
+       dans l'ordre de la mission ; un parcours qui n'avait que les tables redevient le programme habituel de son niveau) */
+    if (steps && (grade ? grade !== "ce1" : !keepExplicitDefault) && steps.indexOf(MULT_ACT) >= 0) { steps = steps.filter(function (a) { return a !== MULT_ACT; }); if (!steps.length) steps = null; }
     if (steps && steps.indexOf("echecs") >= 0) steps.chess = chessClean(e.chess, e.chessV === 2);
     var out = steps && (keepExplicitDefault || steps.join() !== PATH_ACTS.join()) ? steps : null;
     /* boucle propre à UN élève pour UN palier (fiche élève › « Modifier », CP seulement) : elle gagne pour ce palier, les autres ne changent pas */

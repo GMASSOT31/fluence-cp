@@ -362,7 +362,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
-<script src="calcul/engine.js?v=20"></script>
+<script src="calcul/engine.js?v=21"></script>
 <script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
@@ -1242,7 +1242,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     return E.MULT.levels.map(function (lv) { return lv.id; }).filter(function (id) { return on.indexOf(id) >= 0 || !!S.levels["mult:" + id] || !!(g && g.id === id); });
   }
   /* File des séries à ranger dans la mémoire des tables : gardée sur la tablette tant que le serveur ne l’a pas reçue (connexion coupée, sauvegarde concurrente) */
-  var multQ = [], multBusy = false, multWait = [], MULT_Q_MAX = 20, MULT_Q_DAYS = 14;   /* 20 séries et 14 jours au plus : la mémoire des tables reconnaît les 100 dernières séries comptées */
+  var multQ = [], multBusy = false, multWait = [], MULT_Q_MAX = 20, MULT_Q_DAYS = 30;   /* 20 séries et 30 jours au plus (deux semaines de vacances comprises) : la mémoire des tables reconnaît les 100 dernières séries comptées */
   function multQFresh(b) { return b && typeof b.id === "string" && Array.isArray(b.a) && typeof b.d === "number" && multDay() - b.d <= MULT_Q_DAYS; }
   function multQKey() { return "zoo_mult_file_" + S.sid; }
   function multQSave() { try { if (multQ.length) localStorage.setItem(multQKey(), JSON.stringify(multQ)); else localStorage.removeItem(multQKey()); } catch (e) {} }
