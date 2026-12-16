@@ -1304,6 +1304,16 @@
       var CE1DEF = ["nombres", MULT];
       var PMODELS = [["Complet", PA.slice()], ["Nombres seuls", ["nombres"]], ["Sans soustraction", ["nombres", "addition"]], ["Nombres et tables (CE1)", CE1DEF.slice()]];
       function pUsual(id) { return track(id) === "ce1" ? CE1DEF.slice() : ["nombres"]; }   /* programme d’un élève de GS ou de CE1 quand rien n’est réglé pour sa classe */
+      /* parcours habituel d’une classe, tel que l’éditeur le montre quand rien n’est enregistré : celui du CP ; classe de CE1 seule : les nombres
+         et les tables (CE1DEF) ; classe CP-CE1 : celui du CP plus le bloc des tables (ignoré par les élèves de CP et de GS).
+         Ainsi le bloc des tables se voit, le retirer enregistre un parcours de classe sans tables, le remettre revient au parcours habituel.
+         Un parcours de classe enregistré vaut pour tous ses élèves (docs/parcours-communs) : dans une classe CP-CE1, retirer les tables
+         donne aussi « Addition » et « Soustraction » aux élèves de CE1 ; pour leur retirer seulement les tables : Progressions › CE1. */
+      function pClassCe1(cid) { return (ctx().allStudents || []).some(function (x) { return x.class_id === cid && !x.ghosted_at && track(x.id) === "ce1"; }); }
+      function pClassUsual(cid) {
+        var k = (ctx().allStudents || []).filter(function (x) { return x.class_id === cid && !x.ghosted_at; }), n = k.filter(function (x) { return track(x.id) === "ce1"; }).length;
+        return !n ? PA.slice() : n === k.length ? CE1DEF.slice() : PA.concat([MULT]);
+      }
       var pathPane = el("div", "cv-parcours"), pClass = null, pKid = null, pLock = null, pNote = "", pView = "acts", pPreviewGrade = "cp", pFlowKey = "", pFlowBand = null, pFlowAct = ""; content.appendChild(pathPane);
       function pTabs() {
         var t = el("div", "prog-tabs"); t.setAttribute("role", "group"); t.setAttribute("aria-label", "Parcours des élèves");
@@ -1320,7 +1330,8 @@
             return pEntry("classes", st.class_id);
           }
         }
-        return { steps: PA.slice(), all: PA.slice(), chess: E.chessClean() };
+        var dflt = group === "classes" ? pClassUsual(id) : PA.slice();
+        return { steps: dflt, all: dflt.concat(PA.filter(function (a) { return dflt.indexOf(a) < 0; })), chess: E.chessClean() };
       }
       function pLabel(steps) {
         var m = PMODELS.filter(function (x) { return x[1].join() === steps.join(); })[0]; if (m) return "modèle « " + m[0] + " »";
@@ -1335,7 +1346,7 @@
         if (on.indexOf("nombres") >= 0 && all.indexOf("nombres") > 0) { all.splice(all.indexOf("nombres"), 1); all.unshift("nombres"); pNote = "« Écouter » reste en premier : un calcul attend que ses nombres soient reconnus."; }
         var steps = all.filter(function (a) { return on.indexOf(a) >= 0; });
         /* une classe revenue à l'ordre habituel, un élève revenu au parcours de sa classe : plus rien à garder */
-        var st = group === "students" ? (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0] : null, ref = st ? (!paths().classes[st.class_id] && track(id) !== "cp" ? { steps: pUsual(id), chess: E.chessClean() } : pEntry("classes", st.class_id)) : { steps: PA, chess: E.chessClean() };
+        var st = group === "students" ? (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0] : null, ref = st ? (!paths().classes[st.class_id] && track(id) !== "cp" ? { steps: pUsual(id), chess: E.chessClean() } : pEntry("classes", st.class_id)) : { steps: pClassUsual(id), chess: E.chessClean() };
         if (steps.join() === ref.steps.join() && (steps.indexOf("echecs") < 0 || chess.join() === ref.chess.join())) delete paths()[group][id];
         else { paths()[group][id] = { steps: steps, all: all.slice() }; if (steps.indexOf("echecs") >= 0) { paths()[group][id].chess = chess; paths()[group][id].chessV = 2; } }
         if (ctx().queueSave) ctx().queueSave("pedaSave"); paintPath();
@@ -1370,7 +1381,7 @@
           pathPane.appendChild(who);
         }
         var models = el("div", "path-top"); models.appendChild(el("span", "path-lab", "Modèles :"));
-        PMODELS.forEach(function (m) { var b = el("button", "path-chip", m[0]); b.type = "button"; b.setAttribute("aria-pressed", String(m[1].join() === on.join())); b.addEventListener("click", function () { pStore(group, id, m[1].concat(PA.filter(function (a) { return m[1].indexOf(a) < 0; })), m[1].slice()); }); models.appendChild(b); });
+        PMODELS.map(function (m) { return m[0] === "Complet" && group === "classes" && pClassCe1(id) ? [m[0], PA.concat([MULT])] : m; }).forEach(function (m) { var b = el("button", "path-chip", m[0]); b.type = "button"; b.setAttribute("aria-pressed", String(m[1].join() === on.join())); b.addEventListener("click", function () { pStore(group, id, m[1].concat(PA.filter(function (a) { return m[1].indexOf(a) < 0; })), m[1].slice()); }); models.appendChild(b); });
         pathPane.appendChild(models);
         /* L’éditeur utilise les vrais réglages, tandis que le lionceau suit une simulation qui n’écrit aucun résultat. */
         var previewGrade = kid ? track(kid.id) : pPreviewGrade, timer = null, index = -1, selectedBand = 0, waitStart = true;

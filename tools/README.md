@@ -19,6 +19,9 @@ Rien ici ne touche à la vraie base Supabase : tout tourne dans le navigateur av
 | `test_classe_vide.js` | Ma classe, classe sans élève : code (copie exacte), QR code, « ⋯ » et ajout d’élèves dès la création, à 375, 768 et 1280 px ; classe aux élèves tous suspendus ; classe remplie inchangée (faux serveur `?teacher=1&vide=1`). |
 | `test_gs_recette.js` | Recette du chantier GS : critères T01–T18 du cahier des charges joués dans Chromium sur les faux serveurs (lance son propre serveur sur le port 8767). `python3 tools/build_test_pages.py && node tools/test_gs_recette.js`. |
 | `test_calcul_engine.js` | Tests Node du moteur de questions (`node tools/test_calcul_engine.js`). |
+| `test_multiplication_moteur.js` | Moteur des tables de multiplication (Node, sans navigateur) : ordre, 67 étapes, séries des 4 paliers et de la révision, rappels, carrés et deux sens, règle de maîtrise du puzzle, idempotence, fusion, scènes. |
+| `test_multiplication.js` | Recette de la multiplication CE1 et du puzzle de Pythagore (22 contrôles, deux élèves fictifs, port 8853) : enseignant (tables, scènes, table donnée, admin), les 4 paliers par « Ma mission », persistance, file de la tablette, idempotence, Maison, Hors classe, Simuler, parcours de classe, téléphone, ancien iPad simulé, page Lecture. Voir `docs/multiplication/avancement.md`. |
+| `pythagore/fabriquer.py` | Refait les 15 scènes du puzzle (`img/pythagore/scene-NN.svg`) à partir de `pythagore/scenes/` ; `--verifier` compare sans écrire. Contrôle : `python3 -I tools/pythagore/controle.py img/pythagore/scene-*.svg`. |
 | `extract_zoo_skin.py` | Fabrique `calcul/zoo-skin.css` (habillage du Zoo de Lecture réutilisé par le labo de calcul) à partir de `zoo-connecte.html`. |
 | `check_syntax.py` | Vérifie la syntaxe JavaScript des pages et scripts (Node si installé, sinon le moteur JavaScript de macOS). |
 | `check-syntax-macos.js` | Petit script utilisé par `check_syntax.py` sur macOS (`osascript -l JavaScript`). |

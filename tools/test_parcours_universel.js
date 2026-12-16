@@ -352,19 +352,23 @@ const J = v => JSON.parse(JSON.stringify(v));
                      { g: "ce1", add: "addition", tp: { levels: { "nombres:n10": lv(1) }, hist: [], nums: {}, calcs: {} }, key: /^ce1:c100$/, first: "Écouter", sc: [false, true, true, false, true, true, true, true] }]) {
       p = await teacher({ track: g.g, tp: g.tp });
       await kid(p, "lea");
+      /* CE1 : Ma classe réserve d’abord l’image du puzzle des tables de lea (réglage de l’enseignant, multScenes) ; on part de là */
+      if (g.g === "ce1") await p.waitForFunction(() => { const s = ((window.__auth.zooSettings || {}).settings || {}).multScenes; return !!(s && s.s && s.s.s1 != null); }, null, { timeout: 15000 });
       const bf = await settingsOf(p), wr = await written(p);
       await maths(p).locator('[data-pv="edit"]').click();
       await p.locator(".pv-seq").waitFor({ timeout: 30000 });
       assert.match(await p.locator(".pv-ed h4").first().innerText(), /Modifier le palier « .+ » pour lea/, g.g + " : titre avec le palier et l’élève");
       const k0 = await cards(p);
-      assert.deepEqual(k0, ["nombres"], g.g + " : sans réglage, le palier n’a que ses nombres");
+      /* CE1 : la table de 1 (« Multiplier par 1 ») est dans le palier des centaines du parcours habituel (tables de multiplication, 16/12/2026) */
+      const base = g.g === "ce1" ? ["nombres", "mult"] : ["nombres"], want2 = ["nombres", g.add].concat(base.slice(1));
+      assert.deepEqual(k0, base, g.g + " : sans réglage, le palier a ses étapes habituelles (" + k0.join(", ") + ")");
       assert.match(await p.locator('.pv-card[data-act="nombres"]').innerText(), new RegExp(g.first), g.g + " : la carte des nombres est nommée");
       assert.equal(await p.locator('.pv-add[data-pos="0"]').count(), 0, g.g + " : rien ne s’insère avant les nombres");
       assert.equal(await p.locator('.pv-opt[data-act="echecs"]').count(), 0);
       await p.locator(".pv-add").first().click();
       assert.equal(await p.locator('.pv-opt[data-act="echecs"]').count(), 0, g.g + " : les échecs ne sont pas proposés par palier (le serveur les vérifie sur le parcours complet)");
       await p.locator('.pv-opt[data-act="' + g.add + '"]').click();
-      assert.deepEqual(await cards(p), ["nombres", g.add], g.g + " : activité ajoutée après les nombres");
+      assert.deepEqual(await cards(p), want2, g.g + " : activité ajoutée après les nombres");
       assert.doesNotMatch(await p.locator('.pv-card[data-act="' + g.add + '"]').innerText(), /sautée/, g.g + " : l’activité ajoutée a des étapes dans ce palier");
       /* Annuler n’écrit rien */
       await p.locator(".pv-cancel").click(); await p.waitForTimeout(1300);
@@ -378,7 +382,7 @@ const J = v => JSON.parse(JSON.stringify(v));
       assert.equal(Object.keys(bs.s1).length, 1, g.g + " : un seul palier écrit");
       const gk = Object.keys(bs.s1)[0];
       assert.match(gk, g.key, g.g + " : clé élève + palier (" + gk + ")");
-      assert.deepEqual(bs.s1[gk], ["nombres", g.add]);
+      assert.deepEqual(bs.s1[gk], want2);
       ["paths", "assign", "sounds", "calcItems", "gs", "ce1"].forEach(k => assert.deepEqual(af[k] || {}, bf[k] || {}, g.g + " : réglage « " + k + " » intact"));
       assert.deepEqual(Object.assign({}, af.tracks, { s1: undefined }), Object.assign({}, bf.tracks, { s1: undefined }), g.g + " : niveaux des autres élèves intacts");   /* le niveau de lea est posé en mémoire par l’essai */
       assert.deepEqual((af.calcPaths || {}).classes || {}, (bf.calcPaths || {}).classes || {}, g.g + " : parcours des classes intacts");
@@ -404,7 +408,7 @@ const J = v => JSON.parse(JSON.stringify(v));
       assert.deepEqual(p.out, [], g.g + " : aucun appel au serveur de données");
       /* retour au parcours habituel : la clé est retirée */
       await maths(p).locator('[data-pv="edit"]').click(); await p.locator(".pv-seq").waitFor();
-      assert.deepEqual(await cards(p), ["nombres", g.add], g.g + " : à la réouverture, la boucle enregistrée");
+      assert.deepEqual(await cards(p), want2, g.g + " : à la réouverture, la boucle enregistrée");
       await p.locator(".pv-usual").click(); await p.locator(".pv-save").click();
       await p.waitForFunction(() => { const s = (window.__auth.zooSettings.settings || {}).calcPaths || {}; return !(s.byStep && s.byStep.students && s.byStep.students.s1); }, null, { timeout: 15000 });
       const en = await settingsOf(p);
