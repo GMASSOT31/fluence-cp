@@ -11,7 +11,9 @@
   var C = window.LABO_CALCUL || {}, E = window.CalcEngine, role = "teacher", mode = "lecture", settings = {}, saved = null, saveTimer = null;
   var ACT = { nombres: { icon: "👂", title: "Écouter" }, addition: { icon: "➕", title: "Addition" }, soustraction: { icon: "➖", title: "Soustraction" } };   /* mêmes mots que chez l’élève */
   /* activités ajoutées au parcours (10/12/2026) : Je résous, Je compare, Je place (CalcEngine.XLEVELS) ; ALL = les trois habituelles + celles-ci, pour le suivi */
-  var XACT = { echecs: { icon: "♟️", title: "J’apprends les échecs" }, resous: { icon: "🧩", title: "Je résous" }, compare: { icon: "⚖️", title: "Je compare" }, place: { icon: "📏", title: "Je place" } }, ALL = {};
+  var XACT = { echecs: { icon: "♟️", title: "J’apprends les échecs" }, resous: { icon: "🧩", title: "Je résous" }, compare: { icon: "⚖️", title: "Je compare" }, place: { icon: "📏", title: "Je place" },
+    /* tables de multiplication du CE1 (CalcEngine.MULT, 16/12/2026) : le serveur les range avec l’addition (niveaux « x… », E.wire / E.unwire / E.clientKey) */
+    mult: { icon: "✖️", title: "Multiplication" } }, ALL = {};
   Object.keys(ACT).concat(Object.keys(XACT)).forEach(function (a) { ALL[a] = ACT[a] || XACT[a]; });
   var COLORS = ["#7960d4", "#3f7fd0", "#2e9b91", "#d48b2d", "#d0508f", "#5b8a2e"];
   var origTitle = null, orig = {};   /* textes et attributs d'origine, pour revenir exactement à la lecture */
@@ -32,11 +34,15 @@
   /* ===== Parcours CE1 du calcul (docs/parcours-ce1) : settings.tracks[élève].calcul = "ce1" ; étapes cochées dans settings.ce1.calcul.nombres (réglages de l'enseignant) ===== */
   function isCe1(sid) { return !!(window.ZooPeda && window.ZooPeda.trackOf && window.ZooPeda.trackOf(sid, "calcul") === "ce1"); }
   function ce1Cfg() { var c = window.pedaCe1Cfg && window.pedaCe1Cfg.calcul; return c && Array.isArray(c.nombres) ? c.nombres : null; }
+  /* réglages complets du calcul en CE1 : {nombres: [étapes cochées], mult: {tables: [tables choisies]}} ; multCfg = les tables (absent = toutes) */
+  function ce1All() { var c = window.pedaCe1Cfg && window.pedaCe1Cfg.calcul; return c && typeof c === "object" && !Array.isArray(c) ? c : null; }
+  function multCfg() { var c = ce1All(); return c && c.mult && typeof c.mult === "object" ? c.mult : null; }
+  var MULT = E.MULT.act;
   /* Parcours des élèves (lot C) : settings.calcPaths (window.pedaCalcPaths, enregistré avec les réglages de lecture) ; une activité éteinte n'est ni proposée ni comptée */
   function pathOf(s) { return E.pathFor(window.pedaCalcPaths, s.student_id, s.class_id, track(s.student_id) !== "cp", track(s.student_id)); }
   function track(sid) { return (window.ZooPeda && window.ZooPeda.trackOf && window.ZooPeda.trackOf(sid, "calcul")) || "cp"; }
   function nativeSteps(grade) {
-    if (grade === "ce1") return E.ce1Levels(ce1Cfg()).map(function (id) { return { act: "nombres", id: id }; });
+    if (grade === "ce1") return E.ce1Steps(ce1All());   /* les nombres jusqu’à 1 000 et, à chaque étape, sa table de multiplication ({act, id, band}) */
     var D = window.ZooGSData;
     if (grade === "gs" && D) return D.calcPath(D.calcConfig(window.pedaGsCfg)).map(function (it) {
       return { act: "gs", id: it.step.key, label: D.calcStepLabel(it.step), band: it.step.range - 1 };
@@ -247,11 +253,16 @@
   function bandsOf(r) { return r.grade === "cp" ? [] : E.gradeBands(r.grade, settings.levels, r.path, window.pedaXact, nativeSteps(r.grade)); }
   /* « Modifier » d’un palier en GS et en CE1 (fiche élève) : même outil que le CP ; paliers = ceux du découpage réel de la mission */
   function bandKit(r, sid) {
-    var P = window.pedaCalcPaths || {}, g = r.grade, plain = E.pathFor({ classes: P.classes, students: P.students }, sid, r.s.class_id, true, g) || ["nombres"],
+    var P = window.pedaCalcPaths || {}, g = r.grade, plain = E.pathFor({ classes: P.classes, students: P.students }, sid, r.s.class_id, true, g) || (g === "ce1" ? ["nombres", MULT] : ["nombres"]),
       bands = bandsOf(r), pals = bands.map(function (b) { return b.key; }), D = window.ZooGSData, nat = nativeSteps(g);
     function base(pal) { var i = pals.indexOf(pal); return plain.filter(function (a) { return a !== "echecs" || i === 0; }); }
     function label(pal) {
-      if (g === "ce1") { var li = nat.some(function (s) { return s.id === pal; }) && E.levelInfo("nombres", pal); return li ? li.label : "Palier " + (pals.indexOf(pal) + 1); }
+      if (g === "ce1") {   /* un palier du CE1 = une étape de nombres et sa table de multiplication (ou la table seule : clé "x7") */
+        var li = nat.some(function (s) { return s.act === "nombres" && s.id === pal; }) && E.levelInfo("nombres", pal), bd = bands[pals.indexOf(pal)], tb = null;
+        if (bd) bd.steps.forEach(function (s) { if (s.act === MULT && tb == null) tb = E.levelInfo(MULT, s.id).table; });
+        if (tb == null && /^x\d{1,2}$/.test(pal)) tb = Number(pal.slice(1));
+        return ((li ? li.label : "") + (li && tb != null ? " · " : "") + (tb != null ? "table de " + tb : "")) || "Palier " + (pals.indexOf(pal) + 1);
+      }
       var n = Number(pal.slice(1)), lo = null, hi = null;
       if (D) D.calcPath(D.calcConfig(window.pedaGsCfg)).forEach(function (it) { if (it.step.range === n && !it.step.eq) { lo = lo == null ? it.step.lo : Math.min(lo, it.step.lo); hi = hi == null ? it.step.hi : Math.max(hi, it.step.hi); } });
       return hi != null ? "nombres de " + lo + " à " + hi : "n° " + n;
@@ -259,7 +270,7 @@
     return { grade: g, names: ALL, pals: pals, base: base,
       own: function (pal) { var m = P.byStep && P.byStep.students && P.byStep.students[sid], l = m && m[g + ":" + pal]; return Array.isArray(l) ? E.stepLoopClean(l, base(pal)) : null; },
       clean: function (pal, list) { return E.stepLoopClean(list, base(pal)); }, label: label,
-      acts: E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs"; }) };
+      acts: E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs"; }).concat(g === "ce1" ? [MULT] : []) };
   }
   function calcSteps(r) {
     var bandKey = {};
@@ -268,25 +279,29 @@
       var gs = st.act === "gs", e = (gs ? (r.p.gs || {})[st.id] : r.lv[st.act + ":" + st.id]) || {},
         li = gs ? null : E.levelInfo(st.act, st.id);
       return { key: st.act + ":" + st.id, act: st.act, pal: r.grade !== "cp" ? bandKey[st.act + ":" + st.id] || null : E.palierOf(st.act, st.id) >= 0 ? E.paliers()[E.palierOf(st.act, st.id)].id : null,
-        icon: gs ? "🔢" : ALL[st.act].icon, label: gs ? st.label : li.label, ok: gs ? !!e.val : e.ok >= 1, q: e.q || 0, c: e.c || 0, h: (e.h || 0) + (e.rp || 0),
-        tr: gs ? gsWin(st.id, e, r.p.gsh) : firstWin(st.act + ":" + st.id, e, r.p.hist) };
+        icon: gs ? "🔢" : ALL[st.act].icon, label: gs ? st.label : li.label, ok: gs ? !!e.val : E.stepDone(r.lv, st.act, st.id), q: e.q || 0, c: e.c || 0, h: (e.h || 0) + (e.rp || 0),
+        /* « Je révise » d’une table : rev = faite sans série réussie (une série jouée suffit), wait = pas encore proposée (3 jours après la table) */
+        rev: st.act === MULT && !(e.ok >= 1) && E.multStepState(r.lv, st.id) === "played", wait: st.act === MULT && E.multStepState(r.lv, st.id) === "wait",
+        tr: gs ? gsWin(st.id, e, r.p.gsh) : firstWin(st.act + ":" + st.id, e, r.hist) };
     });
   }
   function totalSteps(ce1, path, grade) { return rowSteps(grade || (ce1 ? "ce1" : "cp"), path).length; }
   /* Un élève : étapes réussies (dans les étapes proposées), étape où il bloque (3 séries ou plus sans réussite), séries des 7 derniers jours, dernière venue */
   function analyse(s) {
-    var p = s.progress || {}, lv = p.levels || {}, done = 0, won = 0, stuck = null, week = { nombres: 0, addition: 0, soustraction: 0 }, now = Date.now(), grade = track(s.student_id), ce1 = grade === "ce1", path = pathOf(s);
+    /* les tables de multiplication sont rangées par le serveur avec l’addition (« addition:x2a ») : lv et hist portent les clés de l’activité (« mult:x2a ») ; p reste tel que reçu (simulateur) */
+    var p = s.progress || {}, lv = E.clientLevels(p.levels), hist = (Array.isArray(p.hist) ? p.hist : []).map(function (h) { return h && typeof h === "object" && typeof h.k === "string" ? Object.assign({}, h, { k: E.clientKey(h.k) }) : h; });
+    var done = 0, won = 0, stuck = null, week = { nombres: 0, addition: 0, soustraction: 0, mult: 0 }, now = Date.now(), grade = track(s.student_id), ce1 = grade === "ce1", path = pathOf(s);
     rowSteps(grade, path).forEach(function (st) {
       var a = st.act, id = st.id, e = (a === "gs" ? (p.gs || {})[id] : lv[a + ":" + id]) || {};
-      if (a === "gs" ? !!e.val : e.ok >= 1) done++;
+      if (a === "gs" ? !!e.val : E.stepDone(lv, a, id)) done++;
       else if (a !== "gs" && (e.r || 0) >= 3 && !stuck) stuck = { act: a, id: id, r: e.r };
     });
-    (Array.isArray(p.hist) ? p.hist : []).forEach(function (h) { var t = tsOf(h && h.t), a = String(h && h.k || "").split(":")[0]; if (t && now - t < 7 * DAY && week[a] != null) { week[a]++; if (h.ok === true) won++; } });
+    hist.forEach(function (h) { var t = tsOf(h && h.t), a = String(h && h.k || "").split(":")[0]; if (t && now - t < 7 * DAY && week[a] != null) { week[a]++; if (h.ok === true) won++; } });
     var ts = lastTs(p), idle = ts ? Math.floor((now - ts) / DAY) : null, gsWeek = 0;
     (Array.isArray(p.hist) ? p.hist : []).forEach(function (h) { var t = tsOf(h && h.t); if (t && now - t < 7 * DAY && String(h.k || "").indexOf("gs:") === 0) { gsWeek++; if (h.ok === true) won++; } });
     var secs = 0, dys = p.days && typeof p.days === "object" ? p.days : {};   /* temps actif des 7 derniers jours (lab_student_time) */
     for (var di = 0; di < 7; di++) { var dd = new Date(now - di * DAY), dk = dd.getFullYear() + "-" + ("0" + (dd.getMonth() + 1)).slice(-2) + "-" + ("0" + dd.getDate()).slice(-2); secs += Number(dys[dk]) || 0; }
-    var r = { s: s, p: p, secs: secs, lv: lv, done: done, won: won, stuck: stuck, week: week, series: week.nombres + week.addition + week.soustraction, idle: idle, ts: ts,
+    var r = { s: s, p: p, secs: secs, lv: lv, hist: hist, done: done, won: won, stuck: stuck, week: week, series: week.nombres + week.addition + week.soustraction + week.mult, idle: idle, ts: ts,
              nums: Object.keys(p.nums || {}).length, calcs: Object.keys(p.calcs || {}).length, gsWeek: gsWeek, ce1: ce1, path: path, grade: grade };
     /* parcours GS (settings.tracks[élève].calcul = "gs") : avancement sur les paliers GS, jamais comparé aux élèves de CP */
     if (grade === "gs" && !path && window.ZooGSData) {
@@ -457,18 +472,86 @@
     return sec;
   }
   function whenTxt(r) { return r.idle === null ? "jamais venu" : r.idle <= 0 ? "aujourd’hui" : r.idle === 1 ? "hier" : "il y a " + r.idle + " jours"; }
+  /* ===== Tables de multiplication (16/12/2026) : exercice donné, images du puzzle réservées, mémoire des faits =====
+     - settings.multGiven[élève] = {id, ts} : une étape de table donnée à un élève (CP ou CE1), en tête de sa mission jusqu’à une série réussie.
+       Ce sont les réglages de l’enseignant de l’élève (window.pedaMultGiven, enregistrés avec ceux de la lecture) : rien de nouveau côté serveur.
+       Un seul exercice de maths par élève : donner une table retire l’exercice du serveur encore en cours, et inversement.
+     - settings.multScenes = {o: {classe: [ordre des images]}, s: {élève: n° d’image}} : image du puzzle réservée à chaque élève, au hasard dans sa classe,
+       sans doublon tant qu’il reste une image libre. L’image qu’un élève a déjà (progress.mult.sc) ne change jamais ; l’enseignant ne la voit pas.
+     - view.mult[élève] = mémoire des faits (progress.mult, rangée avec la progression du Zoo de Lecture), donnée par Ma classe (pedagogie.js → multFeed). */
+  function sceneOk(n) { return typeof n === "number" && n >= 0 && n < E.MULT.scenes && n === Math.floor(n); }
+  function multMem(sid) { return (view.mult && view.mult[sid]) || null; }
+  function multGivenOf(sid) {
+    var g = E.multGiven(window.pedaMultGiven, sid, multMem(sid));
+    return g ? { activity: MULT, level: g.id, done: g.done, ts: g.ts } : null;
+  }
+  /* l’exercice de maths d’un élève : celui qui est en cours (la table donnée, sinon l’exercice du serveur), sinon le dernier réussi */
+  function exerciseOf(sid) {
+    var a = (view.assignments && view.assignments[sid]) || null, m = multGivenOf(sid);
+    if (m && !m.done) return m;
+    if (a && !a.done) return a;
+    return m && a ? (tsOf(a.assigned_at) > m.ts ? a : m) : m || a;
+  }
+  function exerciseLabel(x) { return ALL[x.activity].icon + " " + ((E.levelInfo(x.activity, x.level) || {}).label || ALL[x.activity].title); }
+  /* image réservée aux élèves d’une de SES classes qui travaillent les tables (parcours CE1, table donnée, image déjà fixée) ; vrai si la réservation a changé */
+  function multReserve(classId) {
+    var C = ctx(), me = C.currentUser && C.currentUser.id, sc = window.pedaMultScenes;
+    if (!me || !classId || !sc || typeof sc !== "object" || Array.isArray(sc) || !view.multFed || !view.multFed[classId]) return false;   /* réglages ou mémoires pas chargés : on ne réserve rien */
+    if (!sc.o || typeof sc.o !== "object" || Array.isArray(sc.o)) sc.o = {};
+    if (!sc.s || typeof sc.s !== "object" || Array.isArray(sc.s)) sc.s = {};
+    var given = window.pedaMultGiven || {};
+    var kids = (C.allStudents || []).filter(function (x) { return x.class_id === classId && x.teacher_id === me && !x.ghosted_at; }).map(function (x) {
+      var m = multMem(x.id); return { id: x.id, sc: m && sceneOk(m.sc) ? m.sc : null, on: track(x.id) === "ce1" || !!given[x.id] || sceneOk(sc.s[x.id]) };
+    }).filter(function (k) { return k.sc != null || k.on; }).sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+    if (!kids.length) return false;
+    var changed = false, order = sc.o[classId], count = {}, taken = [], pending = [];
+    if (!Array.isArray(order) || order.length !== E.MULT.scenes || !order.every(sceneOk)) { order = E.multSceneOrder(Math.random); sc.o[classId] = order; changed = true; }
+    function take(k, n) { count[n] = (count[n] || 0) + 1; taken.push(n); if (sc.s[k.id] !== n) { sc.s[k.id] = n; changed = true; } }
+    kids.forEach(function (k) { if (k.sc != null) take(k, k.sc); });   /* 1. l’image qu’un élève a déjà : jamais changée */
+    kids.forEach(function (k) {                                          /* 2. une réservation sans doublon reste */
+      if (k.sc != null) return;
+      var n = sc.s[k.id];
+      if (sceneOk(n) && !count[n]) take(k, n); else pending.push({ k: k, n: sceneOk(n) ? n : null });
+    });
+    pending.forEach(function (p) {                                       /* 3. nouvel élève : l’image la moins utilisée, dans l’ordre de la classe ; un doublon ne reste que s’il n’y a plus d’image libre */
+      var free = false, i; for (i = 0; i < E.MULT.scenes; i++) if (!count[i]) free = true;
+      take(p.k, p.n != null && !free ? p.n : E.multSceneNext(order, taken));
+    });
+    return changed;
+  }
+  /* donner (id) ou retirer (null) une étape de table à un élève ; vrai si le réglage a changé (il est alors enregistré) */
+  function multGive(sid, id) {
+    var all = window.pedaMultGiven, C = ctx(), now = Date.now();
+    if (!all || typeof all !== "object" || Array.isArray(all)) return false;   /* réglages pas encore chargés : on n’écrit rien */
+    if (id) {
+      if (!E.levelInfo(MULT, id)) return false;
+      Object.keys(all).forEach(function (k) { var g = E.multGiven(all, k, multMem(k)); if (!g || (g.done && now - g.ts > 30 * DAY)) delete all[k]; });   /* ménage : entrées illisibles, exercices faits depuis un mois */
+      all[sid] = { id: id, ts: now };
+      var st = (C.allStudents || []).find(function (x) { return x.id === sid; });
+      if (st) multReserve(st.class_id);
+    } else if (all[sid]) delete all[sid];
+    else return false;
+    if (C.queueSave) C.queueSave("pedaSave");
+    return true;
+  }
   function assignmentEditor(r, current, done, close) {   /* done / close : appelés par la fiche de Ma classe (pedagogie.js) après enregistrement / Annuler */
     var box = el("form", "pb-assign"), title = el("h4", "", "🎯 Exercice pour " + r.s.nickname);
     var activities = el("select"), levels = el("select"), feedback = el("p", "msg");
     activities.setAttribute("aria-label", "Activité de calcul"); levels.setAttribute("aria-label", "Étape de calcul");
     feedback.setAttribute("role", "status");
-    (r.gs || r.ce1 ? [] : Object.keys(ACT)).concat("echecs").forEach(function (act) {
+    /* tables de multiplication : en CP comme en CE1 (pas en GS), toutes les tables, quelle que soit la progression de la classe */
+    (r.gs || r.ce1 ? [] : Object.keys(ACT)).concat(r.gs ? [] : [MULT]).concat("echecs").forEach(function (act) {
       var option = el("option", "", ALL[act].title); option.value = act; activities.appendChild(option);
     });
     if (current) activities.value = current.activity;
     function fill() {
       clear(levels);
-      (activities.value === "echecs" ? ["traversee"] : E.missionLevels(activities.value)).forEach(function (id) {
+      if (activities.value === MULT) E.MULT.order.forEach(function (t) {
+        var grp = el("optgroup"); grp.label = t === 1 ? "Multiplier par 1" : "Table de " + t;
+        E.multStepsOf(t).forEach(function (id) { var o = el("option", "", E.levelInfo(MULT, id).label); o.value = id; grp.appendChild(o); });
+        levels.appendChild(grp);
+      });
+      else (activities.value === "echecs" ? ["traversee"] : E.missionLevels(activities.value)).forEach(function (id) {
         var option = el("option", "", E.levelInfo(activities.value, id).label);
         option.value = id; levels.appendChild(option);
       });
@@ -480,7 +563,13 @@
     cancel.type = remove.type = "button"; give.type = "submit";
     function save(act, level) {
       give.disabled = remove.disabled = cancel.disabled = true;
-      rpc("lab_teacher_assign", { p_student: r.s.student_id, p_activity: act, p_level: level }).then(done || renderProgress).catch(function () {
+      var sid = r.s.student_id, srv = view.assignments && view.assignments[sid], after = done || renderProgress;
+      /* un seul exercice de maths : une table donnée (réglages de l’enseignant) retire l’exercice du serveur encore en cours ; tout autre choix retire la table donnée */
+      (act === MULT ? (srv && !srv.done ? rpc("lab_teacher_assign", { p_student: sid, p_activity: null, p_level: null }) : Promise.resolve(null))
+        : rpc("lab_teacher_assign", { p_student: sid, p_activity: act, p_level: level })).then(function (x) {
+        multGive(sid, act === MULT ? level : null);
+        return after(x);
+      }).catch(function () {
         feedback.textContent = "Impossible d’enregistrer. Réessayez.";
         give.disabled = remove.disabled = cancel.disabled = false;
       });
@@ -516,7 +605,7 @@
     var btns = el("div", "pb-btns"); btns.appendChild(btn);
     var C = ctx(), student = (C.allStudents || []).find(function (s) { return s.id === r.s.student_id; });
     if (view.assignments && student && C.currentUser && student.teacher_id === C.currentUser.id) {
-      var current = view.assignments[r.s.student_id];
+      var current = exerciseOf(r.s.student_id);
       var info = current && E.levelInfo(current.activity, current.level);
       if (info) tags.appendChild(el("span", "pb-tag " + (current.done ? "ok" : "asg"),
         (current.done ? "✅ Exercice réussi · " : "🎯 Exercice donné · ") + info.label));
@@ -538,7 +627,7 @@
   /* Fiche d'un élève (même présentation que la Lecture, 23/11/2026) : en-tête, chiffres clés + toile, « pour lui maintenant », actions, tous les résultats */
   function calcFiche(r, rows, embed) {
     var w = el("div", "pb-fiche"), tot = totalSteps(r.ce1, r.path, r.grade), C = ctx(), student = (C.allStudents || []).find(function (s) { return s.id === r.s.student_id; });
-    var own = view.assignments && student && C.currentUser && student.teacher_id === C.currentUser.id, current = view.assignments ? view.assignments[r.s.student_id] : null;
+    var own = view.assignments && student && C.currentUser && student.teacher_id === C.currentUser.id, current = view.assignments ? exerciseOf(r.s.student_id) : null;
     var order = rows.slice().sort(function (a, b) { return String(a.s.nickname).localeCompare(b.s.nickname); }), i = order.indexOf(r);
     var nav = el("div", "pb-fnav"), back = el("button", "secondary", "← Toute la classe"); back.type = "button";
     back.addEventListener("click", function () { view.focus = null; paintBoard(); });
@@ -563,7 +652,7 @@
     if (r.ce1) chips.appendChild(el("span", "pb-tag pb-gs pb-ce1", "Parcours CE1"));
     tile("🐾", r.done + " / " + tot, "Étapes réussies");
     tile(r.stuck ? "🧱" : "➡️", r.stuck ? "Bloqué" : r.idle === null ? "À commencer" : "En route", r.idle === null ? "Pas encore commencé" : r.stuck ? "Bloqué : " + ALL[r.stuck.act].icon + " " + (E.levelInfo(r.stuck.act, r.stuck.id) || {}).label : "Prochaine étape : " + nextStep(r));
-    tile("📊", String(r.series), "Séries sur 7 jours : 👂 " + r.week.nombres + (r.ce1 ? "" : " · ➕ " + r.week.addition + " · ➖ " + r.week.soustraction));
+    tile("📊", String(r.series), "Séries sur 7 jours : 👂 " + r.week.nombres + (r.ce1 ? "" : " · ➕ " + r.week.addition + " · ➖ " + r.week.soustraction) + (r.ce1 || r.week.mult ? " · ✖️ " + r.week.mult : ""));
     if (!r.ce1) tile("🔢", r.nums + " / 101", "Nombres reconnus du premier coup");
     top.appendChild(tiles);
     if (window.ZooPeda && window.ZooPeda.svgWeb && window.ZooPeda.schoolWeeks) { var web = el("div", "pb-fweb"); web.appendChild(window.ZooPeda.svgWeb(calcAxes(r).list)); web.appendChild(el("small", "muted", "Pointillés verts : attendu à cette date")); top.appendChild(web); }
@@ -691,15 +780,32 @@
   var GOAL = { first: 80, ms: 5000, alone: 90 };
   function ctx() { return window.ZooPedaCtx ? window.ZooPedaCtx() : {}; }
   function ficheOK() { return !!(window.ZooPeda && window.ZooPeda.drawWeb && ctx().pdfMake); }
+  /* Rythme attendu des tables de multiplication. Le module arrive le 16/12/2026, en cours d’année : cette année scolaire-là, les tables sont attendues
+     au fil des semaines d’école qui restent (sinon tous les élèves de CE1 passeraient « en retard » le jour de la publication) ; les années suivantes, sur toute l’année. */
+  var MULT_FROM = new Date(2026, 11, 16).getTime();
+  function schoolYear(t) { var d = new Date(t); return d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; }
+  function multExpected(n, now) {
+    var P = window.ZooPeda, t = now == null ? Date.now() : new Date(now).getTime();
+    if (!(n > 0) || !(t >= MULT_FROM)) return 0;
+    if (schoolYear(t) !== schoolYear(MULT_FROM)) return P.expected(n, t);
+    var w0 = P.schoolWeeks(MULT_FROM), left = P.YEAR_WEEKS - w0;
+    return left > 0 ? Math.round(n * Math.max(0, P.schoolWeeks(t) - w0) / left) : 0;
+  }
+  /* étapes attendues à cette date pour un élève de CE1 : les nombres au rythme de l’année, les tables depuis leur arrivée */
+  function ce1Expected(r, now) {
+    var n = 0, m = 0; rowSteps("ce1", r.path).forEach(function (st) { if (st.act === MULT) m++; else n++; });
+    return window.ZooPeda.expected(n, now) + multExpected(m, now);
+  }
   function calcAxes(r, now) {
     var P = window.ZooPeda, wk = P.schoolWeeks(now), lv = r.lv, q = 0, c = 0, h = 0, ms = [], list = [];
     Object.keys(ALL).forEach(function (a) {
       var ids = stepsOf(a, r.ce1, r.path);
       /* activité éteinte dans le parcours mais déjà pratiquée : ses résultats restent sur la toile (toutes les étapes de l’activité comptent) */
       if (!ids.length && !r.ce1 && !XACT[a]) { var allIds = stepsOf(a, r.ce1); if (allIds.some(function (id) { return (lv[a + ":" + id] || {}).ok >= 1; })) ids = allIds; }
-      var done = ids.filter(function (id) { return (lv[a + ":" + id] || {}).ok >= 1; }).length, exp = P.expected(ids.length, now);
+      var done = ids.filter(function (id) { return E.stepDone(lv, a, id); }).length, exp = a === MULT ? Math.max(multExpected(ids.length, now), done ? 1 : 0) : P.expected(ids.length, now);
       if (!ids.length) { if (!r.ce1 && !XACT[a]) list.push({ name: ALL[a].title, v: null, txt: "pas dans son parcours", off: true }); return; }   /* CE1 : pas encore d'addition ni de soustraction ; activité éteinte dans le parcours de l'élève : ni mesurée ni attendue (comme a.off de pedagogie.js) */
       ids.forEach(function (id) { var e = lv[a + ":" + id]; if (!e || !e.q) return; q += e.q; c += e.c || 0; h += (e.h || 0) + (e.rp || 0); if (e.ms > 0) ms.push(e.ms); });
+      if (!exp) { list.push({ name: ALL[a].title, v: null, txt: "pas encore attendu à cette date", tip: ids.length + " étapes dans l’année", step: true }); return; }   /* tables tout juste arrivées : ni retard ni avance */
       list.push({ name: r.ce1 && a === "nombres" ? "Nombres jusqu’à 1 000" : ALL[a].title, v: Math.round(done * 100 / exp), txt: done + " " + pl(done, "étape", "étapes") + " · " + exp + " " + pl(exp, "attendue", "attendues"), tip: ids.length + " étapes dans l’année", step: true });
     });
     var first = q ? Math.round(c * 100 / q) : null, alone = q ? Math.max(0, 100 - Math.round(h * 100 / q)) : null, med = ms.length ? median(ms) : null;
@@ -729,7 +835,7 @@
     doc.setFontSize(8.5); doc.setTextColor(70); doc.text(T(r.s.nickname), M + 10, 67);
     if (ref) { doc.setLineWidth(0.4); doc.setDrawColor(150); doc.setLineDashPattern([1.2, 1.2], 0); doc.line(M, 71, M + 8, 71); doc.setLineDashPattern([], 0); doc.text(T("Élève moyen (sans absents ni extrêmes)"), M + 10, 72); }
     doc.setLineWidth(0.7); doc.setDrawColor(46, 155, 100); doc.line(M, 76, M + 8, 76); doc.text(T("Attendu à cette date (semaine " + Math.round(ax.wk) + " sur " + P.YEAR_WEEKS + ")"), M + 10, 77);
-    y = 170; doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(30); doc.text(T("Les 6 compétences"), M, y); y += 2;
+    y = 170; doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(30); doc.text(T("Les compétences"), M, y); y += 2;
     ax.list.forEach(function (a, i) {
       y += 7; if (i % 2 === 0) { doc.setFillColor(226, 246, 242); doc.rect(M, y - 4.6, W - 2 * M, 7, "F"); }
       doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(a.v === null ? 150 : 30); doc.text(T(a.name), M + 2, y);
@@ -744,9 +850,9 @@
     }
     var work = [];
     if (r.stuck) work.push("Bloqué : " + ALL[r.stuck.act].title + " · " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || r.stuck.id) + " (" + r.stuck.r + " séries sans réussite)");
-    ax.list.slice(3).forEach(function (a) { if (a.v !== null && a.v < 100) work.push(a.name + " : " + a.txt); });
+    ax.list.filter(function (a) { return !a.step && !a.off; }).forEach(function (a) { if (a.v !== null && a.v < 100) work.push(a.name + " : " + a.txt); });
     if (!work.length) work.push("Rien de particulier.");
-    var act = ["Séries : " + r.series + " (Écouter " + r.week.nombres + " · Addition " + r.week.addition + " · Soustraction " + r.week.soustraction + ")",
+    var act = ["Séries : " + r.series + " (Écouter " + r.week.nombres + (r.ce1 ? "" : " · Addition " + r.week.addition + " · Soustraction " + r.week.soustraction) + (r.ce1 || r.week.mult ? " · Multiplication " + r.week.mult : "") + ")",
       r.nums + " " + pl(r.nums, "nombre reconnu", "nombres reconnus") + " · " + r.calcs + " " + pl(r.calcs, "calcul gagné", "calculs gagnés"),
       r.idle === null ? "Pas encore d'activité" : "Dernière activité : " + whenTxt(r)];
     box(M, "À travailler", work.slice(0, 4)); box(M + colW + 6, "Activité (7 derniers jours)", act);
@@ -809,15 +915,15 @@
     var grid = el("div", "pd-grid");
     Object.keys(ALL).forEach(function (a) {
       var ids = stepsOf(a, ce1, path); if (!ids.length) return;
-      ids = ids.slice(); var done = ids.filter(function (id) { return (lv[a + ":" + id] || {}).ok >= 1; }), tot = Math.max(1, ids.length);
-      var c = el("div", "pd-card"); c.appendChild(el("h5", "", ACT[a].icon + " " + ACT[a].title));
+      ids = ids.slice(); var done = ids.filter(function (id) { return E.stepDone(lv, a, id); }), tot = Math.max(1, ids.length);
+      var c = el("div", "pd-card"); c.appendChild(el("h5", "", ALL[a].icon + " " + ALL[a].title));
       var big = el("div", "pd-big", String(done.length)); big.appendChild(el("small", "", " / " + ids.length + " " + pl(ids.length, "étape réussie", "étapes réussies"))); c.appendChild(big);
       var bar = el("div", "pd-bar"), fill = el("i"); fill.style.width = Math.round(done.length * 100 / tot) + "%"; fill.style.background = "#2e9b91"; bar.appendChild(fill); c.appendChild(bar);
-      var fast = null; done.forEach(function (id) { var an = E.animalOf(a, id); if (an.kmh != null && (!fast || an.kmh > fast.kmh)) fast = an; });
+      var fast = null; done.forEach(function (id) { var an = E.animalOf(a, id); if (an && an.kmh != null && (!fast || an.kmh > fast.kmh)) fast = an; });
       c.appendChild(el("div", "pd-note", fast ? "🐾 Animal le plus rapide : " + fast.e + " " + fast.nom + " (environ " + String(fast.kmh).replace(".", ",") + " km/h)" : done.length ? "" : "Aucun animal éclos pour l’instant"));
       var ul = el("ul", "pd-list hidden");
       ids.forEach(function (id) {
-        var e = lv[a + ":" + id], l = E.levelInfo(a, id), t = (e && e.ok ? l.animal.e : "🥚") + " " + l.label + " : " + statusTxt(e);
+        var e = lv[a + ":" + id], l = E.levelInfo(a, id), t = (e && e.ok && l.animal ? l.animal.e : "🥚") + " " + l.label + " : " + statusTxt(e);
         if (e && e.q) t += " · " + e.r + " " + pl(e.r, "série", "séries") + " · " + Math.round(e.c * 100 / e.q) + " % du premier coup" + (a === "nombres" ? " · " + e.rp + " " + pl(e.rp, "réécoute", "réécoutes") : "") + " · " + e.h + " " + pl(e.h, "aide", "aides");
         ul.appendChild(el("li", "", t));
       });
@@ -1030,6 +1136,68 @@
         tryB.onclick = function () { window.ZooExercisePreview("labo-calcul.html", { act: "echecs", id: id, settings: collect(), items: own }); };
         prev.appendChild(sample); prev.appendChild(other); prev.appendChild(tryB); c3.appendChild(prev); redraw();
       }
+      /* ✖️ Tables de multiplication (CE1, 16/12/2026) : les questions de chaque étape suivent la table (CalcEngine.multRound : rien à saisir) ; on voit ce que
+         l’élève aura, on l’essaie, et on choisit les tables proposées (settings.ce1.calcul.mult.tables, le même réglage que Progressions › CE1).
+         « Toutes les tables » rétablit le programme du Zoo. */
+      var MPART = { u: "Découverte très courte : multiplier par 1 ne change pas le nombre.",
+        a: "La table dans l’ordre, première moitié : l’élève touche le résultat.",
+        b: "La table dans l’ordre, deuxième moitié : l’élève touche le résultat.",
+        c: "La table dans le désordre et dans les deux sens (2 × 7 et 7 × 2) : d’abord les calculs nouveaux ou fragiles, puis deux rappels de tables déjà vues.",
+        d: "Le nombre qui manque, une fois à gauche, une fois à droite : … × 2 = 14, puis 2 × … = 14.",
+        e: "Les deux nombres : l’élève retrouve la multiplication à partir du résultat. L’un des deux nombres est celui de la table ; les deux sens sont acceptés.",
+        r: "Révision proposée quelques jours après la table : calculs mélangés de cette table et des tables déjà vues. Une seule série suffit pour continuer." };
+      function multTablesPut(list) {   /* list = tables proposées (ordre validé) ; null = toutes */
+        var c = window.pedaCe1Cfg || {}, k = Object.assign({}, ce1All() || {});
+        if (list && list.length !== E.MULT.order.length) k.mult = { tables: list }; else delete k.mult;
+        if (Object.keys(k).length) c.calcul = k; else delete c.calcul;
+        window.pedaCe1Cfg = Object.keys(c).length ? c : undefined;
+        if (ctx().queueSave) ctx().queueSave("pedaSave");
+      }
+      function paintMultItems(c2, c3) {
+        var lv0 = E.levelInfo(MULT, dSel.id) || E.MULT.levels[0], t = lv0.table, on = E.multTables(multCfg()), mid = el("div", "cvd-mid cvd-mult");
+        mid.appendChild(el("h3", "", "✖️ " + (t === 1 ? "Multiplier par 1" : "Table de " + t)));
+        mid.appendChild(el("p", "muted", "Pour les élèves du parcours CE1, et en exercice donné à un élève. Les questions suivent la table : rien à saisir."));
+        var steps = el("div", "calc-flow-controls"); steps.setAttribute("role", "group"); steps.setAttribute("aria-label", "Étapes de la table");
+        E.multStepsOf(t).forEach(function (id) {
+          var b = el("button", "path-chip", E.levelInfo(MULT, id).label.replace(/^Table de \d+ : /, "")); b.type = "button"; b.setAttribute("aria-pressed", String(id === lv0.id)); b.dataset.step = id;
+          b.addEventListener("click", function () { dSel = { act: MULT, id: id }; dMsg = ""; paintItems(); }); steps.appendChild(b);
+        });
+        mid.appendChild(steps);
+        mid.appendChild(el("p", "", MPART[lv0.part] || ""));
+        var qs0 = E.multRound(lv0.id, null, Math.random, multCfg()), cases = el("div", "son-cases cvd-mult-qs");
+        qs0.forEach(function (q) { var s = el("span", "son-case", q.text); if (q.bonus) s.title = "Rappel d’une table déjà vue (ne compte pas dans le score)"; cases.appendChild(s); });
+        mid.appendChild(el("p", "muted", "Une série possible (" + qs0.length + " questions) :")); mid.appendChild(cases);
+        var lab = el("label", "cvd-check"), cb = el("input"); cb.type = "checkbox"; cb.checked = on.indexOf(t) >= 0;
+        cb.addEventListener("change", function () {
+          multTablesPut(E.MULT.order.filter(function (n) { return n === t ? cb.checked : on.indexOf(n) >= 0; }));
+          dMsg = cb.checked ? "Cette table est de nouveau proposée." : "Cette table n’est plus proposée. Ce que les élèves ont déjà réussi est gardé."; paintItems();
+        });
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(" Proposer cette table aux élèves du parcours CE1")); mid.appendChild(lab);
+        var msg = el("p", "path-note", dMsg); msg.setAttribute("role", "status"); mid.appendChild(msg);
+        if (on.length !== E.MULT.order.length) {
+          var rst = el("button", "secondary", "↩ Revenir à toutes les tables du Zoo"); rst.type = "button";
+          rst.addEventListener("click", function () { multTablesPut(null); dMsg = "Les douze tables sont proposées."; paintItems(); }); mid.appendChild(rst);
+        }
+        mid.appendChild(el("p", "muted", "Séries courtes, sans chronomètre ; le seuil de réussite est celui de « Réussite d’une série ». Tout s’enregistre automatiquement."));
+        c2.appendChild(mid);
+        var prev = el("div", "son-prev"); prev.appendChild(el("h3", "", "Ce que voit l’élève"));
+        function sample() {
+          var qs = E.multRound(lv0.id, null, Math.random, multCfg()), q = qs[Math.floor(Math.random() * qs.length)], zone = el("div");
+          zone.appendChild(el("p", "", "🔊 L’élève entend : « " + q.say + " »"));
+          zone.appendChild(el("div", "cvd-q", q.text));
+          if (q.choices) {
+            var ch = el("div", "cvd-ch"); q.choices.forEach(function (c) { ch.appendChild(el("span", c === q.answer ? "ok" : "", String(c))); }); zone.appendChild(ch);
+            zone.appendChild(el("p", "muted", "La bonne réponse est en vert (pas pour l’élève)."));
+          } else if (q.type === "pair") zone.appendChild(el("p", "muted", "L’élève touche deux nombres. Réponses acceptées : " + q.a + " × " + q.b + (q.a !== q.b ? " ou " + q.b + " × " + q.a : "") + (q.table ? "" : ", ou toute autre multiplication juste") + "."));
+          else zone.appendChild(el("p", "muted", "L’élève touche le nombre qui manque : " + q.answer + "."));
+          return zone;
+        }
+        var zone = sample(); prev.appendChild(zone);
+        var other = el("button", "secondary", "🎲 Autre exemple"), tryB = el("button", "", "▶ Essayer l’exercice"); other.type = tryB.type = "button";
+        other.addEventListener("click", function () { var z = sample(); zone.replaceWith(z); zone = z; });
+        tryB.addEventListener("click", function () { window.ZooExercisePreview("labo-calcul.html", { act: MULT, id: lv0.id, settings: collect(), mult: multCfg() }); });
+        prev.appendChild(other); prev.appendChild(tryB); c3.appendChild(prev);
+      }
       function paintItems() {
         clear(itemPane);
         var c1 = el("div", "son-col"), c2 = el("div", "son-col"), c3 = el("div", "son-col"), s1 = el("p", "son-step"), s2 = el("p", "son-step"), s3 = el("p", "son-step");
@@ -1056,8 +1224,17 @@
           if (itemsAll()["echecs:" + lv.id]) { var pen = el("i", "", "✏️"); pen.title = "Contenu modifié"; b.appendChild(pen); }
           b.onclick = function () { dSel = { act: "echecs", id: lv.id }; dMsg = ""; paintItems(); }; lst.appendChild(b);
         });
+        lst.appendChild(el("h4", "", "✖️ Tables de multiplication (CE1)"));
+        var tOn = E.multTables(multCfg()), tSel = dSel.act === MULT ? (E.levelInfo(MULT, dSel.id) || {}).table : null;
+        E.MULT.order.forEach(function (t) {
+          var b = el("button", "cvd-item"), off = tOn.indexOf(t) < 0; b.type = "button"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(tSel === t)); b.dataset.table = String(t);
+          b.appendChild(document.createTextNode("✖️")); b.appendChild(el("span", "", (t === 1 ? "Multiplier par 1" : "Table de " + t) + (off ? " (non proposée)" : "")));
+          b.addEventListener("click", function () { dSel = { act: MULT, id: E.multStepsOf(t)[0] }; dMsg = ""; paintItems(); });
+          lst.appendChild(b);
+        });
         c1.appendChild(lst);
         if (dSel.act === "echecs") { paintChessItems(c2, c3); return; }
+        if (dSel.act === MULT) { paintMultItems(c2, c3); return; }
         var act = dSel.act, lv0 = E.levelInfo(act, dSel.id), d = dList(act, dSel.id), list = d.list, mid = el("div", "cvd-mid");
         mid.appendChild(el("h3", "", ACT[act].icon + " " + lv0.label));
         mid.appendChild(el("p", "muted", act === "nombres" ? "Les nombres que l’élève doit reconnaître à l’oreille." : lv0.hole ? "Les calculs à trou : « 3 + 7 » est montré « 3 + ? = 10 »." : "Les calculs proposés à l’élève."));
@@ -1119,8 +1296,12 @@
       window.CalcTeacher.itemsChanged = function () { if (box.isConnected && box.getAttribute("data-cv") === "contenu") paintItems(); };
       /* ===== Parcours des élèves (lot C) : la « boucle par palier ». settings.calcPaths (window.pedaCalcPaths) = {classes:{id:{steps, all}}, students:{…}},
          steps = activités allumées dans l'ordre, all = ordre d'affichage des trois blocs (les éteints gardent leur place). Enregistré avec les réglages de lecture (queueSave). ===== */
-      var PA = E.PATH_ACTS, PX = E.PATH_EXTRA, PNAME = { echecs: "♟️ J’apprends les échecs", nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place" }, PPLAIN = { echecs: "J’apprends les échecs", nombres: "Écouter", addition: "Addition", soustraction: "Soustraction", resous: "Je résous", compare: "Je compare", place: "Je place" };
-      var PMODELS = [["Complet", PA.slice()], ["Nombres seuls", ["nombres"]], ["Sans soustraction", ["nombres", "addition"]]];
+      var PA = E.PATH_ACTS, PX = E.PATH_EXTRA, PNAME = { echecs: "♟️ J’apprends les échecs", nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place", mult: "✖️ Multiplication (CE1)" }, PPLAIN = { echecs: "J’apprends les échecs", nombres: "Écouter", addition: "Addition", soustraction: "Soustraction", resous: "Je résous", compare: "Je compare", place: "Je place", mult: "Multiplication" };
+      /* « mult » = tables de multiplication : le bloc ne joue que pour les élèves du parcours CE1 (les autres le passent). Sans parcours réglé, un élève de CE1 suit
+         les nombres et les tables (CE1DEF) ; dans un parcours réglé, les tables ne sont proposées que si le bloc y est. */
+      var CE1DEF = ["nombres", MULT];
+      var PMODELS = [["Complet", PA.slice()], ["Nombres seuls", ["nombres"]], ["Sans soustraction", ["nombres", "addition"]], ["Nombres et tables (CE1)", CE1DEF.slice()]];
+      function pUsual(id) { return track(id) === "ce1" ? CE1DEF.slice() : ["nombres"]; }   /* programme d’un élève de GS ou de CE1 quand rien n’est réglé pour sa classe */
       var pathPane = el("div", "cv-parcours"), pClass = null, pKid = null, pLock = null, pNote = "", pView = "acts", pPreviewGrade = "cp", pFlowKey = "", pFlowBand = null, pFlowAct = ""; content.appendChild(pathPane);
       function pTabs() {
         var t = el("div", "prog-tabs"); t.setAttribute("role", "group"); t.setAttribute("aria-label", "Parcours des élèves");
@@ -1133,7 +1314,7 @@
         if (group === "students") {
           var st = (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0];
           if (st) {
-            if (!paths().classes[st.class_id] && track(id) !== "cp") return { steps: ["nombres"], all: PA.slice(), chess: E.chessClean() };
+            if (!paths().classes[st.class_id] && track(id) !== "cp") { var us = pUsual(id); return { steps: us, all: us.concat(PA.filter(function (a) { return us.indexOf(a) < 0; })), chess: E.chessClean() }; }
             return pEntry("classes", st.class_id);
           }
         }
@@ -1152,7 +1333,7 @@
         if (on.indexOf("nombres") >= 0 && all.indexOf("nombres") > 0) { all.splice(all.indexOf("nombres"), 1); all.unshift("nombres"); pNote = "« Écouter » reste en premier : un calcul attend que ses nombres soient reconnus."; }
         var steps = all.filter(function (a) { return on.indexOf(a) >= 0; });
         /* une classe revenue à l'ordre habituel, un élève revenu au parcours de sa classe : plus rien à garder */
-        var st = group === "students" ? (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0] : null, ref = st ? (!paths().classes[st.class_id] && track(id) !== "cp" ? { steps: ["nombres"], chess: E.chessClean() } : pEntry("classes", st.class_id)) : { steps: PA, chess: E.chessClean() };
+        var st = group === "students" ? (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0] : null, ref = st ? (!paths().classes[st.class_id] && track(id) !== "cp" ? { steps: pUsual(id), chess: E.chessClean() } : pEntry("classes", st.class_id)) : { steps: PA, chess: E.chessClean() };
         if (steps.join() === ref.steps.join() && (steps.indexOf("echecs") < 0 || chess.join() === ref.chess.join())) delete paths()[group][id];
         else { paths()[group][id] = { steps: steps, all: all.slice() }; if (steps.indexOf("echecs") >= 0) { paths()[group][id].chess = chess; paths()[group][id].chessV = 2; } }
         if (ctx().queueSave) ctx().queueSave("pedaSave"); paintPath();
@@ -1233,7 +1414,12 @@
         function actOf(st) { return st.act === "gs" ? "nombres" : st.act; }
         function bandLabel(b) {
           if (previewGrade === "gs") return "GS · Palier " + (b + 1);
-          var info = previewGrade === "ce1" ? (native[b] && E.levelInfo("nombres", native[b].id)) : (cpBands[b] && E.levelInfo("nombres", cpBands[b].id));
+          if (previewGrade === "ce1") {   /* un palier du CE1 = une étape de nombres et sa table de multiplication */
+            var nb = native.filter(function (x) { return x.band === b; }), num = nb.filter(function (x) { return x.act === "nombres"; })[0], tb = nb.filter(function (x) { return x.act === MULT; })[0];
+            var t1 = num ? E.levelInfo("nombres", num.id).label : "", t2 = tb ? "table de " + E.levelInfo(MULT, tb.id).table : "";
+            return (t1 + (t1 && t2 ? " · " : "") + t2) || "Palier " + (b + 1);
+          }
+          var info = cpBands[b] && E.levelInfo("nombres", cpBands[b].id);
           return info ? info.label : "Palier " + (b + 1);
         }
         seq.forEach(function (st) { var band = bandOf(st); if (bands.indexOf(band) < 0) bands.push(band); });
@@ -1249,7 +1435,8 @@
           progression.appendChild(grades);
         } else progression.appendChild(el("p", "muted", "Niveau de l’élève : " + previewGrade.toUpperCase()));
         progression.appendChild(palier);
-        if (!savedPath && previewGrade !== "cp") progression.appendChild(el("p", "muted", "Sans personnalisation, cet aperçu suit la progression de nombres du " + previewGrade.toUpperCase() + "."));
+        if (!savedPath && previewGrade !== "cp") progression.appendChild(el("p", "muted", previewGrade === "ce1" ? "Sans personnalisation, un élève de CE1 suit les nombres jusqu’à 1 000 et les tables de multiplication : c’est ce que montre cet aperçu." : "Sans personnalisation, cet aperçu suit la progression de nombres du " + previewGrade.toUpperCase() + "."));
+        else if (savedPath && previewGrade === "ce1" && savedPath.indexOf(MULT) < 0) progression.appendChild(el("p", "muted", "Ce parcours n’a pas le bloc « ✖️ Multiplication » : les élèves de CE1 n’y auront pas les tables. Ajoutez-le plus bas pour les garder."));
         var rule = el("p", "muted", "Choisissez un palier. Le lionceau avance dans les étapes réellement proposées.");
         progression.appendChild(rule);
         [play,next,reset].forEach(function (b) { b.disabled = !seq.length; controlsFlow.appendChild(b); });
@@ -1266,7 +1453,7 @@
           tools.appendChild(remove); card.appendChild(name); card.appendChild(tools); boards.appendChild(card); cards[a] = card;
         });
         more.appendChild(el("h3", "", "Activités à ajouter"));
-        var pool = el("div", "calc-flow-controls"), available = all.filter(function (a) { return on.indexOf(a) < 0; }).concat(PX.filter(function (a) { return all.indexOf(a) < 0; }));
+        var pool = el("div", "calc-flow-controls"), available = all.filter(function (a) { return on.indexOf(a) < 0; }).concat(PX.concat([MULT]).filter(function (a) { return all.indexOf(a) < 0; }));
         available.forEach(function (a) {
           var b = button("+ " + PNAME[a], function () { stop(); pStore(group, id, all.indexOf(a) < 0 ? all.concat([a]) : all.slice(), on.concat([a])); });
           b.dataset.add = a; pool.appendChild(b);
@@ -1293,7 +1480,7 @@
             });
             lens.appendChild(chess); return;
           }
-          if (!steps.length) lens.appendChild(el("p", "muted", "Cette activité ne propose pas d’exercice à ce palier."));
+          if (!steps.length) lens.appendChild(el("p", "muted", selectedAct === MULT && previewGrade !== "ce1" ? "Les tables de multiplication sont proposées aux élèves du parcours CE1 : les autres élèves passent ce bloc." : "Cette activité ne propose pas d’exercice à ce palier."));
           steps.forEach(function (st) {
             var editable = ACT[st.act] && (st.act !== "nombres" || previewGrade === "cp");
             if (editable && !pLock) lens.appendChild(button("Régler · " + stageLabel(st), function () { openSettings("contenu"); dSel = {act:st.act, id:st.id}; paintItems(); if (itemPane.scrollIntoView) itemPane.scrollIntoView({block:"start"}); }));
@@ -1301,7 +1488,8 @@
           });
           if (pLock) return;   /* réglages communs à toutes les classes : pas depuis le parcours d'un élève */
           if (selectedAct === "nombres" && previewGrade !== "cp") lens.appendChild(button("Régler la progression " + previewGrade.toUpperCase(), function () { pv = previewGrade; openSettings("prog"); }));
-          if (!ACT[selectedAct]) lens.appendChild(button("Régler les niveaux et les séries", function () { openSettings("contenu"); var extra = itemPane.querySelector(".cvd-xact"); if (extra) extra.scrollIntoView({block:"start"}); }));
+          if (selectedAct === MULT) lens.appendChild(button("Choisir les tables de multiplication", function () { pv = "ce1"; openSettings("prog"); }));
+          else if (!ACT[selectedAct]) lens.appendChild(button("Régler les niveaux et les séries", function () { openSettings("contenu"); var extra = itemPane.querySelector(".cvd-xact"); if (extra) extra.scrollIntoView({block:"start"}); }));
         }
         function paint(keepBand) {
           var st = seq[index], a = st && actOf(st), mark = boards.querySelector(".calc-flow-cub"), before = mark && mark.getBoundingClientRect();
@@ -1501,7 +1689,7 @@
           });
           function sumOne(r, rows) {
             var ax = r.gs ? [] : calcAxes(r, now).list.filter(function (a) { return a.step && a.v !== null && a.v !== undefined; });
-            out[r.s.student_id] = { row: r, rows: rows, secs: r.secs || 0, done: r.gs ? r.gs.sm.done : r.done, total: r.gs ? r.gs.sm.total : totalSteps(r.ce1, r.path, r.grade), gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
+            out[r.s.student_id] = { row: r, rows: rows, secs: r.secs || 0, done: r.gs ? r.gs.sm.done : r.done, total: r.gs ? r.gs.sm.total : totalSteps(r.ce1, r.path, r.grade), exp: r.ce1 && !r.gs ? ce1Expected(r, now) : undefined, gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
               steps: r.gs ? [] : calcSteps(r), frise: calcSteps(r), grade: r.grade, axes: r.gs ? [] : calcAxes(r, now).list,
               where: r.gs ? (r.gs.sm.item ? window.ZooGSData.calcStepLabel(r.gs.sm.item.step) : "parcours GS terminé") : nextStep(r),
               stuck: r.stuck ? ALL[r.stuck.act].icon + " " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || "") : null,
@@ -1516,7 +1704,7 @@
     simKit: function (sid) {
       var o = view.sum && view.sum[sid]; if (!o) return null;
       var r = o.row, a = view.assignments && view.assignments[sid];
-      return { grade: r.grade, progress: r.p, lab: settings, assignment: a && !a.done ? a : null };
+      return { grade: r.grade, progress: r.p, lab: settings, assignment: a && !a.done ? a : null, mult: multMem(sid) };
     },
     stepKit: function (sid) {
       var o = view.sum && view.sum[sid]; if (!o) return null;
@@ -1552,17 +1740,21 @@
           "Les échecs ne sont pas dans le parcours de maths de cet élève. Ajoutez-les d’abord dans Pédagogie › Maths › Parcours des élèves.",
           "Seuls les défis d’échecs de son parcours de maths sont proposés.");
       });
+      /* tables de multiplication : même codage que la série en classe (E.wire) ; hors classe, la série reste à part : ni mémoire des tables ni puzzle */
+      acts.push({ id: MULT, title: ALL[MULT].icon + " " + ALL[MULT].title + " (tables)", opt: null, targets: function () {
+        return { label: "Étape", list: E.MULT.levels.map(function (l) { return { value: l.id, label: l.label, spec: E.wire(MULT, l.id) }; }), note: "Hors classe, la série ne dévoile pas le puzzle de l’élève." };
+      } });
       if (D && D.calcPath) add("gs", "🔢 Je joue avec les nombres (GS)", D.calcPath(gsCfg()).map(function (it) { return { value: it.step.key, label: D.calcStepLabel(it.step), spec: { activity: "gs", level: it.step.key } }; }));
       return { acts: acts, label: function (spec) {
         if (spec && spec.activity === "gs" && D) { var it = D.calcPath(gsCfg()).filter(function (x) { return x.step.key === spec.level; })[0]; return "🔢 " + (it ? D.calcStepLabel(it.step) : "Nombres (GS)"); }
-        var li = spec && ALL[spec.activity] && E.levelInfo(spec.activity, spec.level); return li ? ALL[spec.activity].icon + " " + li.label : "➕ Exercice de maths";
+        var u = spec ? E.unwire(spec.activity, spec.level) : null, li = u && ALL[u.act] && E.levelInfo(u.act, u.id); return li ? ALL[u.act].icon + " " + li.label : "➕ Exercice de maths";
       } };
     },
     assign: function (sid, done, close) {
       var o = view.sum && view.sum[sid], C = ctx(), st = (C.allStudents || []).find(function (x) { return x.id === sid; });
       if (!o || !view.assignments || !st || !C.currentUser || st.teacher_id !== C.currentUser.id) return null;
-      var cur = view.assignments[sid] || null;
-      return { cur: cur, label: cur ? ALL[cur.activity].icon + " " + ((E.levelInfo(cur.activity, cur.level) || {}).label || ALL[cur.activity].title) : null, form: function () { return assignmentEditor(o.row, cur, done, close); } };
+      var cur = exerciseOf(sid);   /* une table de multiplication donnée (réglages) ou l’exercice du serveur */
+      return { cur: cur, label: cur ? exerciseLabel(cur) : null, form: function () { return assignmentEditor(o.row, cur, done, close); } };
     },
     /* Proposition de remédiation de la fiche de Ma classe (14/12/2026) : null, ou { why, title, blocked, give(done) }.
        Seul signal assez précis dans les données du Calcul : une étape (ex. « Pour arriver à 10 ») avec REM séries de suite sans réussite
@@ -1573,7 +1765,7 @@
       var REM = 3, o = view.sum && view.sum[sid], C = ctx(), st = (C.allStudents || []).find(function (x) { return x.id === sid; });
       if (!o || !view.assignments || !st || !C.currentUser || st.teacher_id !== C.currentUser.id) return null;
       var r = o.row; if (r.gs || r.ce1 || r.grade !== "cp") return null;
-      var cur = view.assignments[sid] || null, busy = !!cur && !cur.done, hist = Array.isArray(r.p.hist) ? r.p.hist : [], best = null;
+      var cur = exerciseOf(sid), busy = !!cur && !cur.done, hist = r.hist || [], best = null;
       var next = E.gradeMission(r.grade, settings.levels, r.lv, r.path, window.pedaXact, nativeSteps(r.grade), r.p.gs).next;
       rowSteps(r.grade, r.path).forEach(function (stp) {
         if (!ACT[stp.act] || E.missionLevels(stp.act).indexOf(stp.id) < 0) return;
@@ -1594,16 +1786,34 @@
       var label = ALL[best.act].icon + " " + ((E.levelInfo(best.act, best.id) || {}).label || ALL[best.act].title);
       return { key: "ma", subject: "Maths", title: label,
         why: best.fails + " séries de suite sans réussite à « " + ((E.levelInfo(best.act, best.id) || {}).label || "") + " »" + (best.won ? ", une étape déjà réussie" : "") + " : " + best.good + " " + (best.good > 1 ? "réponses justes" : "réponse juste") + " sur " + best.tot + ".",
-        blocked: busy ? "Un exercice de maths est déjà en cours (" + ALL[cur.activity].icon + " " + ((E.levelInfo(cur.activity, cur.level) || {}).label || ALL[cur.activity].title) + ") : il n’est pas remplacé." : null,
+        blocked: busy ? "Un exercice de maths est déjà en cours (" + exerciseLabel(cur) + ") : il n’est pas remplacé." : null,
         give: function (done) {
           rpc("lab_teacher_assignments").then(function (now) {   /* relu juste avant : jamais de remplacement d’un exercice donné entre-temps */
-            var c2 = now && now[sid];
-            if (c2 && !c2.done) { view.assignments = now; done(true, "Un exercice de maths est déjà en cours pour " + r.s.nickname + " : rien n’a été remplacé.", true); return null; }
+            var c2 = now && now[sid], m2 = multGivenOf(sid);
+            if ((c2 && !c2.done) || (m2 && !m2.done)) { view.assignments = now; done(true, "Un exercice de maths est déjà en cours pour " + r.s.nickname + " : rien n’a été remplacé.", true); return null; }
             return rpc("lab_teacher_assign", { p_student: sid, p_activity: best.act, p_level: best.id }).then(function () {
               done(true, "🎯 Exercice attribué à " + r.s.nickname + " : " + label + ". Il apparaîtra en tête de sa mission de calcul.", true);
             });
           }).catch(function () { done(false, "Impossible d’enregistrer. Réessayez."); });
         } };
+    },
+    /* Ma classe vient de lire la progression des élèves d’une classe (pedagogie.js) : on garde la mémoire des tables de chacun (progress.mult),
+       puis on réserve une image du puzzle aux élèves de SES classes qui travaillent les tables (enregistré avec ses réglages, sans bruit). */
+    multFeed: function (cls, studs, map) {
+      view.mult = view.mult || {}; view.multFed = view.multFed || {};
+      (studs || []).forEach(function (s) { var row = map && map[s.id], p = row && row.progress; view.mult[s.id] = E.multClean(p && p.mult); });
+      if (!cls || !cls.id) return;
+      view.multFed[cls.id] = true;
+      if (multReserve(cls.id) && ctx().queueSave) ctx().queueSave("multSave");
+    },
+    /* Fiche de Ma classe : la table de Pythagore de l’élève vue par l’enseignant : même grille, SANS illustration ; états en toutes lettres et par repères
+       (pas travaillé / à revoir / maîtrisé). null si l’élève n’a ni tables dans son parcours ni fait travaillé. */
+    multCard: function (sid) {
+      var o = view.sum && view.sum[sid], mem = multMem(sid);
+      if (!o || !mem || !window.ZooMult || !window.ZooMult.grid) return null;
+      var r = o.row, inPath = !r.gs && rowSteps(r.grade, r.path).some(function (st) { return st.act === MULT; }), st = E.multStats(mem), g = multGivenOf(sid);
+      if (!inPath && !st.seen && !(g && !g.done)) return null;
+      return { stats: st, tables: E.multTables(multCfg()), inPath: inPath, node: function () { return window.ZooMult.grid({ mem: mem, teacher: true }).node; } };
     },
     fiche: function (sid, redraw) {
       var o = view.sum && view.sum[sid]; if (!o) return null;
