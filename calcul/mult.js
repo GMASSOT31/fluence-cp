@@ -35,6 +35,11 @@
     "@-webkit-keyframes mp-pop{0%{background:#ffe56c;-webkit-transform:scale(1.3)}55%{background:rgba(255,229,108,.55);-webkit-transform:scale(1.12)}100%{background:rgba(255,229,108,0);-webkit-transform:scale(1)}}" +
     "@keyframes mp-pop{0%{background:#ffe56c;transform:scale(1.3)}55%{background:rgba(255,229,108,.55);transform:scale(1.12)}100%{background:rgba(255,229,108,0);transform:scale(1)}}" +
     ".mp.pic-only .mp-c.op .mp-t{visibility:hidden}" +
+    /* petit format (fin de série) : l’image seule, sans les calculs ; un toucher ouvre le grand tableau */
+    ".mp-compact{max-width:300px;margin:4px auto 10px}" +
+    ".mp-compact .mp-c .mp-t{visibility:hidden}" +
+    ".mp-compact .mp-sq{box-shadow:0 2px 10px rgba(23,32,43,.18)}" +
+    "@media (max-height:700px){.mp-compact{max-width:250px}}" +
     ".mp-zoom{min-height:2.7em;margin:8px 0 2px;font:700 1.05rem Figtree,sans-serif}" +
     ".mp-zoom b{display:inline-block;font:700 1.7rem Fredoka,Figtree,sans-serif;margin-right:.35em;white-space:nowrap;vertical-align:middle}" +
     ".mp-eye{margin:4px auto 0;min-height:44px;padding:6px 16px;border-radius:14px;border:2px solid #9aa6c4;background:#fff;color:#172447;font:700 1rem Fredoka,Figtree,sans-serif;cursor:pointer}" +
@@ -61,12 +66,13 @@
     var s = document.createElement("style"); s.id = "mp-css"; s.textContent = CSS; (document.head || document.documentElement).appendChild(s);
   }
 
-  /* Le tableau. opts = {mem, teacher, scene (0–14, élève), fresh: ["3x4", …] paires à dévoiler devant l’élève, onPop(clé), title}
+  /* Le tableau. opts = {mem, teacher, scene (0–14, élève), fresh: ["3x4", …] paires à dévoiler devant l’élève, onPop(clé, rang), title,
+     compact (élève : petit format sans texte, pour la fin de série), onOpen (petit format : un toucher sur le tableau)}
      Renvoie {node, set(mem, fresh), stats()}. */
   function grid(opts) {
     opts = opts || {}; css();
-    var teacher = !!opts.teacher, mem = opts.mem || null, cells = {}, heads = { r: {}, c: {} }, sel = null, timers = [];
-    var box = el("div", "mp" + (teacher ? " mp-teacher" : "")), head = el("p", "mp-head"), bar = el("div", "mp-bar"), fill = el("i"), legend = el("p", "mp-legend");
+    var teacher = !!opts.teacher, compact = !teacher && !!opts.compact, mem = opts.mem || null, cells = {}, heads = { r: {}, c: {} }, sel = null, timers = [];
+    var box = el("div", "mp" + (teacher ? " mp-teacher" : "") + (compact ? " mp-compact" : "")), head = el("p", "mp-head"), bar = el("div", "mp-bar"), fill = el("i"), legend = el("p", "mp-legend");
     var sq = el("div", "mp-sq"), pic = el("div", "mp-pic"), zoom = el("p", "mp-zoom"), eye = el("button", "mp-eye", "🖼️ Voir mon image"), list = el("p", "mp-list");
     zoom.setAttribute("role", "status"); eye.type = "button"; eye.setAttribute("aria-pressed", "false");
     sq.setAttribute("role", "group"); sq.setAttribute("aria-label", teacher ? "Tableau de multiplication de l’élève" : "Mon tableau de multiplication");
@@ -108,7 +114,7 @@
     for (a = 1; a <= MAX; a++) for (b = 1; b <= MAX; b++) (function (x, y) {
       var c = el("button", "mp-c"); c.type = "button"; c.style.left = pct(y); c.style.top = pct(x); c.tabIndex = x === 1 && y === 1 ? 0 : -1;
       c.appendChild(el("span", "mp-t", ""));
-      c.addEventListener("click", function () { show(x, y); });
+      c.addEventListener("click", function () { if (compact) { if (opts.onOpen) opts.onOpen(); } else show(x, y); });
       c.addEventListener("keydown", function (ev) {
         var dx = { ArrowDown: 1, ArrowUp: -1, Down: 1, Up: -1 }[ev.key] || 0, dy = { ArrowRight: 1, ArrowLeft: -1, Right: 1, Left: -1 }[ev.key] || 0, nx = x + dx, ny = y + dy;
         if ((!dx && !dy) || nx < 1 || nx > MAX || ny < 1 || ny > MAX) return;
@@ -141,19 +147,20 @@
       (teacher || reduce ? [] : fresh || []).forEach(function (key) { hold[key] = 1; });
       for (var x = 1; x <= MAX; x++) for (var y = 1; y <= MAX; y++) paintCell(x, y, !!hold[E().multKey(x, y)]);
       header();
-      Object.keys(hold).forEach(function (key, n) {
+      var keys = Object.keys(hold), gap = Math.min(650, Math.max(140, Math.round(3600 / Math.max(1, keys.length))));   /* tout est dévoilé en 4 à 5 secondes au plus */
+      keys.forEach(function (key, n) {
         timers.push(setTimeout(function () {
           if (!document.documentElement.contains(box)) return;
           var ab = key.split("x"), x = +ab[0], y = +ab[1];
           [[x, y], [y, x]].forEach(function (p, j) { if (j && x === y) return; paintCell(p[0], p[1], false); cells[p[0] + "," + p[1]].classList.add("pop"); });
           if (opts.onPop) opts.onPop(key, n);
-        }, 900 + n * 650));
+        }, 900 + n * gap));
       });
     }
     eye.addEventListener("click", function () { var on = box.classList.toggle("pic-only"); eye.setAttribute("aria-pressed", String(on)); eye.textContent = on ? "🔢 Voir mes résultats" : "🖼️ Voir mon image"; });
-    if (teacher) { box.appendChild(legend); } else { bar.appendChild(fill); box.appendChild(head); box.appendChild(bar); }
-    box.appendChild(sq); box.appendChild(zoom);
-    if (teacher) box.appendChild(list); else box.appendChild(eye);
+    if (teacher) { box.appendChild(legend); } else if (!compact) { bar.appendChild(fill); box.appendChild(head); box.appendChild(bar); }
+    box.appendChild(sq);
+    if (!compact) { box.appendChild(zoom); if (teacher) box.appendChild(list); else box.appendChild(eye); }
     zoom.textContent = teacher ? "Touchez une case pour voir le détail d’un calcul." : "Touche une case pour voir son calcul.";
     set(mem, opts.fresh);
     setTimeout(fit, 0); setTimeout(fit, 300); root.addEventListener("resize", onResize);

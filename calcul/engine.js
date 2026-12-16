@@ -189,18 +189,20 @@
   var MULT_LEVELS = [], MULT_BY_ID = {};
   (function () {
     var n = 0;
-    function push(id, table, part, label) {
-      var a = MULT_ANIMALS[n++], lv = { id: id, label: label, mult: true, table: table, part: part, palier: MULT_PALIER[part], animal: { e: a[0], nom: a[1], kmh: null } };
+    /* label = ce qui est écrit ; say = ce que dit la voix (jamais de signe « × » lu par la tablette) */
+    function push(id, table, part, label, say) {
+      var a = MULT_ANIMALS[n++], lv = { id: id, label: label, say: say, mult: true, table: table, part: part, palier: MULT_PALIER[part], animal: { e: a[0], nom: a[1], kmh: null } };
       MULT_LEVELS.push(lv); MULT_BY_ID[id] = lv;
     }
     MULT_ORDER.forEach(function (t) {
-      if (t === 1) { push("x1", 1, "u", "Multiplier par 1"); return; }
-      push("x" + t + "a", t, "a", "Table de " + t + " : de " + t + MX + "1 à " + t + MX + "6");
-      push("x" + t + "b", t, "b", "Table de " + t + " : de " + t + MX + "7 à " + t + MX + "12");
-      push("x" + t + "c", t, "c", "Table de " + t + " : dans le désordre");
-      push("x" + t + "d", t, "d", "Table de " + t + " : le nombre qui manque");
-      push("x" + t + "e", t, "e", "Table de " + t + " : les deux nombres");
-      push("x" + t + "r", t, "r", "Table de " + t + " : je révise");
+      var w = words(t);
+      if (t === 1) { push("x1", 1, "u", "Multiplier par 1", "Multiplier par un."); return; }
+      push("x" + t + "a", t, "a", "Table de " + t + " : de " + t + MX + "1 à " + t + MX + "6", "La table de " + w + ", de " + w + " fois un à " + w + " fois six.");
+      push("x" + t + "b", t, "b", "Table de " + t + " : de " + t + MX + "7 à " + t + MX + "12", "La table de " + w + ", de " + w + " fois sept à " + w + " fois douze.");
+      push("x" + t + "c", t, "c", "Table de " + t + " : dans le désordre", "La table de " + w + ", dans le désordre.");
+      push("x" + t + "d", t, "d", "Table de " + t + " : le nombre qui manque", "La table de " + w + " : le nombre qui manque.");
+      push("x" + t + "e", t, "e", "Table de " + t + " : les deux nombres", "La table de " + w + " : les deux nombres.");
+      push("x" + t + "r", t, "r", "Table de " + t + " : je révise", "La table de " + w + " : je révise.");
     });
   })();
   /* tables proposées : réglage de l'enseignant settings.ce1.calcul.mult = {tables: [2, 5, 10…]} ; absent = toutes ; liste vide = aucune.

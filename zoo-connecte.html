@@ -2397,6 +2397,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     tracks: {},   /* parcours choisi par l’enseignant (settings.tracks) : { lecture: "gs"|"cp" } — jamais enregistré dans la progression */
     gsCfg: null,   /* réglages GS de l’enseignant (settings.gs) */
     xact: {}, xactCfg: null,   /* « J’entends le début / la fin » : { debut:{lv, loop, tries}, fin:{…} } par élève ; réglages de l’enseignant */
+    mult: {},   /* tables de multiplication du Zoo de Calcul (puzzle de Pythagore) : mémoire de l’élève, seulement transportée ici (jamais lue ni modifiée) */
     infer: {}, inferCfg: { items: {} },   /* « J’infère » : { res, loop, tries } par élève ; textes modifiés par l’enseignant */
     ductus: {}, ductusCfg: { items: {} },   /* « Je trace la lettre » : { done, loop, tries, miss } par élève ; lettres choisies par l’enseignant pour un son */
     decomp: {}, decompCfg: { items: {} },   /* « Je décompose » : { done, err, tries, intro } par élève ; mots réglés par l’enseignant */
@@ -2604,6 +2605,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       ductus:data.ductus[sid]||undefined,
       infer:data.infer[sid]||undefined,
       xact:data.xact[sid]||undefined,
+      mult:data.mult[sid]||undefined,
       gs:data.gs[sid]||{},
       compr:data.compr[sid]||{},
       remed:data.remed[sid]||{},
@@ -10243,6 +10245,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.ductus={};data.ductus[st.student_id]=ZooDuctus.progressClean(p.ductus);data.ductusCfg=ZooDuctus.cfgClean(teacherSettings.ductus);
       data.infer={};data.infer[st.student_id]=ZooInfer.progressClean(p.infer);data.inferCfg=ZooInfer.clean(teacherSettings.infer);
       data.xact={};data.xact[st.student_id]=ZooExo.xaProgClean(p.xact);data.xactCfg=ZooExo.xaCfgClean(teacherSettings.xact);
+      data.mult={};if(p.mult&&typeof p.mult==="object"&&!Array.isArray(p.mult))data.mult[st.student_id]=p.mult;   /* écrite par le Zoo de Calcul : gardée telle quelle à chaque sauvegarde */
       data.gs={};if(window.ZooGS)data.gs[st.student_id]=ZooGS.clean(p.gs);
       data.tracks={};{var trk=teacherSettings.tracks&&typeof teacherSettings.tracks==="object"?teacherSettings.tracks[st.student_id]:null;if(trk&&typeof trk==="object")data.tracks[st.student_id]={lecture:trk.lecture==="gs"?"gs":"cp"};}
       data.gsCfg=teacherSettings.gs&&typeof teacherSettings.gs==="object"?teacherSettings.gs:null;
