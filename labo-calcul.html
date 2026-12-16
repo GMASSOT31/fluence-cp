@@ -362,7 +362,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
-<script src="calcul/engine.js?v=21"></script>
+<script src="calcul/engine.js?v=22"></script>
 <script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
@@ -443,7 +443,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var p = r[2] && r[2].progress; if (p && typeof p.avatar === "string" && p.avatar) S.avatar = p.avatar;
         if (p && p.avatarStyle && Array.isArray(p.avatarStyle.owned) && p.avatarStyle.owned.indexOf(p.avatarStyle.active) >= 0) renderAvatarStyle(p.avatarStyle.active);
         if (p) { S.coins = Math.max(0, Math.floor(Number(p.coins) || 0)); S.credits = Math.max(0, Math.floor(Number(p.credits) || 0)); }
-        S.mult = E.multClean(p && p.mult);   /* mémoire des tables (puzzle de Pythagore) : rangée avec la progression du Zoo de Lecture, lue ici */
+        S.mult = E.multClean(p && p.mult); multSeen = S.mult.c;   /* mémoire des tables (puzzle de Pythagore) : rangée avec la progression du Zoo de Lecture, lue ici */
         setRoute(r[0].progress, r[3], r[1] && r[1].student_id, r[1] && r[1].class_id, r[4]);
         /* « Activer la roue et les récompenses » décoché par l’enseignant (03/12/2026) : comme en Lecture, ni roue, ni pièces, ni jeux, ni boutique */
         /* Mode Maison (09/12/2026, décidé par le serveur) : entraînement seulement, ni pièce ni roue ni boutique ; les jeux restent ouverts (sans pièce) si l’enseignant les autorise */
@@ -1242,12 +1242,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     return E.MULT.levels.map(function (lv) { return lv.id; }).filter(function (id) { return on.indexOf(id) >= 0 || !!S.levels["mult:" + id] || !!(g && g.id === id); });
   }
   /* File des séries à ranger dans la mémoire des tables : gardée sur la tablette tant que le serveur ne l’a pas reçue (connexion coupée, sauvegarde concurrente) */
-  var multQ = [], multBusy = false, multWait = [], MULT_Q_MAX = 20, MULT_Q_DAYS = 30;   /* 20 séries et 30 jours au plus (deux semaines de vacances comprises) : la mémoire des tables reconnaît les 100 dernières séries comptées */
-  function multQFresh(b) { return b && typeof b.id === "string" && Array.isArray(b.a) && typeof b.d === "number" && multDay() - b.d <= MULT_Q_DAYS; }
+  var multQ = [], multBusy = false, multWait = [], multSeen = 0, MULT_Q_MAX = 20, MULT_Q_DAYS = 30;   /* 20 séries et 30 jours au plus (deux semaines de vacances comprises) */
+  /* multSeen = compteur des séries comptées (mem.c) lu sur le serveur : chaque série de la file le garde (c), pour n’être jamais comptée deux fois (E.multApply) */
+  function multQFresh(b) { return b && typeof b.id === "string" && Array.isArray(b.a) && typeof b.d === "number" && typeof b.c === "number" && multDay() - b.d <= MULT_Q_DAYS; }
   function multQKey() { return "zoo_mult_file_" + S.sid; }
   function multQSave() { try { if (multQ.length) localStorage.setItem(multQKey(), JSON.stringify(multQ)); else localStorage.removeItem(multQKey()); } catch (e) {} }
   function multOne(mem, b) {   /* une série de la file appliquée à une copie de la mémoire (sans effet si elle y est déjà : E.multApply la reconnaît) */
-    var out = E.multApply(mem, b.id, b.a, b.d), sc = Number(b.sc);
+    var out = E.multApply(mem, b.id, b.a, b.d, b.c), sc = Number(b.sc);
     if (out.mem.sc == null && b.sc != null && sc >= 0 && sc < E.MULT.scenes && sc === Math.floor(sc)) out.mem.sc = sc;   /* la scène de l’élève est fixée à sa première série, pour toujours */
     if (Number(b.gd) > out.mem.gd) out.mem.gd = Number(b.gd);
     return out;
@@ -1261,32 +1262,36 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* Série acceptée par le serveur, en classe : ses réponses entrent dans la mémoire des tables. Renvoie les faits qui viennent d’être maîtrisés (cases à dévoiler). */
   function multKeep(run, res) {
     if (!run || !run.m || !multLive() || !res || !res.inserted || res.home) return [];
-    var g = multGiven(), b = { id: run.id, a: run.facts, d: multDay(), gd: g && !g.done && g.id === run.lv && res.success ? g.ts : 0, sc: multScene() };
+    var g = multGiven(), b = { id: run.id, a: run.facts, d: multDay(), c: multSeen, gd: g && !g.done && g.id === run.lv && res.success ? g.ts : 0, sc: multScene() };
     var out = multOne(S.mult, b); S.mult = out.mem;
     multQ = multQ.filter(multQFresh); multQ.push(b); if (multQ.length > MULT_Q_MAX) multQ = multQ.slice(-MULT_Q_MAX); multQSave();
     return out.fresh;
   }
   function multDone() { var w = multWait; multWait = []; w.forEach(function (f) { try { f(); } catch (e) {} }); }
-  /* Envoi de la file : on relit la progression de l’élève, on y rejoue les séries en attente, on la renvoie (contrôle de version du serveur ; 4 essais).
+  /* Envoi de la file : on relit la progression de l’élève, on retire de la file les séries que le serveur a déjà, on y rejoue les autres,
+     on la renvoie (contrôle de version du serveur ; 4 essais), puis on relit pour confirmer (3 tours au plus) : la file n’est vidée qu’à la relecture,
+     car une sauvegarde faite au moment où la classe passe en mode Maison est rangée à part par le serveur (practice), sans erreur.
      Le reste de la progression (lecture, pièces, jeux) repart tel quel ; liveAge / liveAct vidés : cette sauvegarde ne dit pas « en train de lire ». */
-  function multFlush(done) {
+  function multFlush(done, round) {
     if (done) multWait.push(done);
     if (multBusy) return;
     if (!multLive() || !multQ.length) { multDone(); return; }
     multBusy = true; claiming++;
-    var tries = 0;
-    function end(again) { multBusy = false; claiming--; if (again) multFlush(); else multDone(); }
+    var tries = 0; round = round || 0;
+    function end(again) { multBusy = false; claiming--; if (again && round < 2) multFlush(null, round + 1); else multDone(); }
     function attempt() {
-      var sent = multQ.slice();
       rpc("student_get_progress_v2", { p_token: token }).then(function (r) {
         if (!r || r.mode === "home") return null;   /* la classe est finie : la file attend le retour en classe */
         var p = r.progress && typeof r.progress === "object" && !Array.isArray(r.progress) ? r.progress : {}, mem = E.multClean(p.mult);
+        multSeen = Math.max(multSeen, mem.c);   /* lu sur le serveur, avant d’y ajouter la file */
+        multQ = multQ.filter(function (b) { return !E.multApply(mem, b.id, b.a, b.d, b.c).dup; }); multQSave();   /* déjà rangées (ou trop anciennes) : retirées */
+        var sent = multQ.slice();
+        if (!sent.length) return null;
         sent.forEach(function (b) { mem = multOne(mem, b).mem; });
         p.mult = mem; p.liveAge = null; p.liveAct = null;
-        return rpc("student_save_progress_v2", { p_token: token, p_progress: p, p_version: Number(r.version) || 0 }).then(function () { return sent; });
-      }).then(function (ok) {
-        if (ok) { multQ = multQ.filter(function (b) { return !ok.some(function (x) { return x.id === b.id; }); }); multQSave(); }
-        end(!!ok && multQ.length > 0);
+        return rpc("student_save_progress_v2", { p_token: token, p_progress: p, p_version: Number(r.version) || 0 }).then(function () { return true; });
+      }).then(function (saved) {
+        end(!!saved);   /* enregistrée : on relit pour retirer de la file les séries bien rangées */
       }, function (err) {
         if (/SYNC_CONFLICT/.test(String((err && err.message) || err)) && ++tries < 4) { setTimeout(attempt, 250 * tries); return; }
         end(false);   /* pas de réseau : la file reste sur la tablette, elle repartira à la prochaine série ou à la prochaine ouverture */
@@ -1564,6 +1569,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   function claimGifts(force) {
     modeCheck(); if (S.home) return;   /* à la maison, les cadeaux attendent le retour en classe */
+    if (S.noReward !== false) return;   /* récompenses désactivées par l’enseignant (ou réglages pas encore lus) : rien n’est réclamé ni annoncé ; les pièces attendent sur le serveur que la case soit recochée */
     if (!token || giftsBusy || claiming || (!force && Date.now() - giftsAt < 10000)) return;
     giftsBusy = true; giftsAt = Date.now();
     rpc("student_get_progress_v2", { p_token: token }).then(function (r) { return rpc("student_claim_coins", { p_token: token, p_version: r.version }); })
@@ -1604,9 +1610,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       var act = R.act, lv = R.lv, key = act + ":" + lv, before = (S.levels[key] || {}).ok || 0;
       /* La série était DÉJÀ enregistrée (réponse perdue puis « Réessayer ») : le serveur ne renvoie alors ni résultat ni niveau. On relit l'état réel au lieu de croire à un échec. */
       if (res.inserted === false && !res.level) {
+        var r0 = (S.levels[key] || {}).r || 0;
         rpc("lab_student_state", { p_token: token }).then(function (st) {
-          load(st); var a2 = (S.levels[key] || {}).ok || 0;
-          finishDone({ inserted: true, reconciled: true, success: a2 > before, coins: null, shared: false, level: S.levels[key] }, before);
+          load(st); var a2 = (S.levels[key] || {}).ok || 0, r2 = (S.levels[key] || {}).r || 0;
+          /* classe passée en mode Maison, ou séries officielles de l’étape inchangées : la série a pu être rangée à part (practice) ; elle n’entre pas dans le puzzle */
+          var away = st.mode === "home" || !(r2 > r0); if (away) modeAt = 0;   /* le mode est revérifié au prochain écran */
+          if (st.mode === "home") { S.noReward = true; document.body.classList.add("no-reward"); }   /* à la maison : ni pièce ni roue dès maintenant */
+          finishDone({ inserted: true, reconciled: true, success: a2 > before, coins: null, shared: false, level: S.levels[key], home: away }, before);
         }).catch(function () { finishDone(res, before); });
         return;
       }

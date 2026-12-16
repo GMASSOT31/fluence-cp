@@ -238,7 +238,7 @@
     return m[7] === "-" ? ms + off : ms - off;
   }
   /* « Je révise » : "played" = déjà jouée une fois (elle ne retient jamais l'élève), "wait" = pas encore l'heure (palier 4 de la table pas réussi,
-     ou réussi depuis moins de MULT_REVIEW_DAYS jours), "due" = à proposer ; "" pour toute autre étape. */
+     ou dernière série de ce palier il y a moins de MULT_REVIEW_DAYS jours : rejouer le palier 4 repousse la révision), "due" = à proposer ; "" pour toute autre étape. */
   function multStepState(progress, id, now) {
     var lv = MULT_BY_ID[id]; if (!lv || lv.part !== "r") return "";
     progress = progress || {};
@@ -259,14 +259,16 @@
      o = sens réellement réussis (1 = petit × grand, 2 = grand × petit), fr = 1 si la dernière série a montré une erreur (à revoir),
      k = fois demandé, e = erreurs, d = jour de la dernière série. sc = scène du puzzle, done = dernières séries déjà comptées, gd = dernier exercice donné fait.
      Maîtrisé = n ≥ 2 et les deux sens réussis (un carré n'a qu'un sens) : c'est définitif pour le puzzle, même si le fait redevient fragile. */
-  /* done garde les MULT_DONE dernières séries comptées (16 premiers caractères de leur identifiant) : bien plus que la file de la tablette (20 séries au plus, 30 jours),
-     pour qu'une série renvoyée après une réponse perdue ne soit jamais comptée deux fois */
+  /* done garde les MULT_DONE dernières séries comptées (16 premiers caractères de leur identifiant) et c compte toutes les séries comptées depuis le début.
+     Une série de la file de la tablette porte le compteur lu sur le serveur avant qu'elle soit jouée (seen) : si moins de MULT_DONE séries ont été comptées
+     depuis, elle serait encore dans done si elle avait déjà été comptée, donc la reconnaître est sûr ; sinon elle n'est plus appliquée (elle a pu être comptée
+     puis sortir du journal). Ainsi une série renvoyée après une réponse perdue n'est jamais comptée deux fois, quel que soit le délai. */
   var MULT_DONE = 100;
   function multRid(id) { return String(id).slice(0, 16); }
   function multKey(a, b) { return a <= b ? a + "x" + b : b + "x" + a; }
   function multBit(a, b) { return a <= b ? 1 : 2; }
   function multClean(mem) {
-    var out = { v: 1, f: {}, sc: null, done: [], gd: 0 };
+    var out = { v: 1, f: {}, sc: null, done: [], gd: 0, c: 0 };
     if (!mem || typeof mem !== "object" || Array.isArray(mem)) return out;
     if (mem.f && typeof mem.f === "object") Object.keys(mem.f).forEach(function (k) {
       var m = /^(\d{1,2})x(\d{1,2})$/.exec(k), v = mem.f[k]; if (!m || !Array.isArray(v)) return;
@@ -278,6 +280,7 @@
     if (Array.isArray(mem.done)) mem.done.forEach(function (x) { if (typeof x === "string" && x && x.length <= 40 && out.done.indexOf(multRid(x)) < 0) out.done.push(multRid(x)); });
     out.done = out.done.slice(-MULT_DONE);
     if (typeof mem.gd === "number" && mem.gd > 0) out.gd = mem.gd;
+    if (typeof mem.c === "number" && mem.c > 0) out.c = Math.min(1e9, Math.floor(mem.c));   /* séries comptées depuis le début */
     return out;
   }
   function multInfo(mem, a, b) {
@@ -300,11 +303,15 @@
   }
   /* Une série terminée : answers = [{a, b, ok, aid}] (a × b dans le sens affiché ou écrit ; ok = juste du premier coup ; aid = « Je m'aide » ouvert).
      Une série ne compte qu'une fois (roundId gardé dans done) ; plusieurs bonnes réponses au même fait dans la série ne comptent que pour une série.
-     Renvoie {mem, fresh: paires maîtrisées par cette série, dup}. */
-  function multApply(mem, roundId, answers, day) {
+     seen (série de la file de la tablette) = compteur c lu sur le serveur avant la série : MULT_DONE séries comptées depuis = impossible de savoir si elle
+     l'a déjà été, elle n'est pas appliquée (old). Une série plus ancienne que la dernière série d'un fait l'ajoute aux comptes sans changer son jour ni sa fragilité.
+     Renvoie {mem, fresh: paires maîtrisées par cette série, dup, old}. */
+  function multApply(mem, roundId, answers, day, seen) {
     mem = multClean(mem);
     var rid = roundId ? multRid(roundId) : "";
     if (rid && mem.done.indexOf(rid) >= 0) return { mem: mem, fresh: [], dup: true };
+    if (typeof seen === "number" && isFinite(seen) && mem.c - Math.max(0, Math.floor(seen)) >= MULT_DONE) return { mem: mem, fresh: [], dup: true, old: true };
+    var dd = Math.max(0, Math.floor(Number(day) || 0));
     var agg = {}, fresh = [];
     (Array.isArray(answers) ? answers : []).forEach(function (x) {
       var a = Math.floor(Number(x && x.a)), b = Math.floor(Number(x && x.b));
@@ -317,12 +324,12 @@
       var g = agg[k], f = (mem.f[k] || [0, 0, 0, 0, 0, 0]).slice(), was = multInfo(mem, g.a, g.b).mastered;
       f[3] = Math.min(999, f[3] + g.n); f[4] = Math.min(999, f[4] + g.e);
       if (g.clean) { f[0] = Math.min(99, f[0] + 1); f[1] |= g.bits; }
-      if (g.e) f[2] = 1; else if (g.clean) f[2] = 0;
-      f[5] = Math.max(0, Math.floor(Number(day) || 0));
+      if (dd >= f[5]) { if (g.e) f[2] = 1; else if (g.clean) f[2] = 0; f[5] = dd; }   /* série renvoyée en retard : ni le jour ni la fragilité ne reculent */
       mem.f[k] = f;
       if (!was && multInfo(mem, g.a, g.b).mastered) fresh.push(k);
     });
     if (rid) { mem.done.push(rid); if (mem.done.length > MULT_DONE) mem.done = mem.done.slice(-MULT_DONE); }
+    mem.c = Math.min(1e9, mem.c + 1);
     return { mem: mem, fresh: fresh, dup: false };
   }
   /* Fusion de deux copies de la mémoire (copie gardée sur la tablette + copie du serveur) : rien n'est jamais perdu ni défait. */
@@ -335,7 +342,7 @@
     });
     if (out.sc == null) out.sc = y.sc;
     y.done.forEach(function (id) { if (out.done.indexOf(id) < 0) out.done.push(id); });
-    out.done = out.done.slice(-MULT_DONE); out.gd = Math.max(out.gd, y.gd);
+    out.done = out.done.slice(-MULT_DONE); out.gd = Math.max(out.gd, y.gd); out.c = Math.max(out.c, y.c);
     return out;
   }
 

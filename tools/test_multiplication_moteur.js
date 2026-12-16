@@ -152,11 +152,13 @@ ok(d1.dup && JSON.stringify(d1.mem) === JSON.stringify(E.multClean(mem)), "séri
 /* réponses invalides ignorées, mémoire nettoyée */
 ok(Object.keys(E.multApply(null, "z", [{ a: 0, b: 4, ok: true }, { a: 13, b: 2, ok: true }, null, { a: "x" }], 1).mem.f).length === 0, "facteurs hors 1–12 ignorés");
 var dirty = E.multClean({ f: { "3x4": [5, 3, 0, 9, 1, 50], "4x3": [9, 3, 0, 1, 0, 1], "0x1": [1], "3x13": [1, 1, 0, 1, 0, 1], bad: 3, "2x2": [3, 3, 1, 2, 0, 9] }, sc: 99, done: [1, "a"], gd: "x" });
-ok(Object.keys(dirty.f).join() === "3x4,2x2" && dirty.f["2x2"][1] === 1 && dirty.sc === null && dirty.done.join() === "a" && dirty.gd === 0, "mémoire nettoyée : " + JSON.stringify(dirty));
-ok(JSON.stringify(E.multClean(null)) === '{"v":1,"f":{},"sc":null,"done":[],"gd":0}' && JSON.stringify(E.multClean([1])) === JSON.stringify(E.multClean("x")), "mémoire vide");
+ok(Object.keys(dirty.f).join() === "3x4,2x2" && dirty.f["2x2"][1] === 1 && dirty.sc === null && dirty.done.join() === "a" && dirty.gd === 0 && dirty.c === 0, "mémoire nettoyée : " + JSON.stringify(dirty));
+ok(JSON.stringify(E.multClean(null)) === '{"v":1,"f":{},"sc":null,"done":[],"gd":0,"c":0}' && JSON.stringify(E.multClean([1])) === JSON.stringify(E.multClean("x")), "mémoire vide");
+ok(E.multClean({ c: -5 }).c === 0 && E.multClean({ c: 3.7 }).c === 3 && E.multClean({ c: "12" }).c === 0 && E.multClean({ c: 2e12 }).c === 1e9 && E.multClean({ c: NaN }).c === 0, "compteur des séries nettoyé");
 /* fusion : rien n’est jamais perdu */
 var mg = E.multMerge({ f: { "3x4": [2, 1, 0, 3, 0, 10] }, sc: 4, done: ["a"] }, { f: { "3x4": [1, 2, 1, 2, 1, 12], "2x2": [1, 1, 0, 1, 0, 3] }, sc: 9, done: ["b"], gd: 5 });
 ok(mg.f["3x4"].join() === "2,3,1,3,1,12" && mg.f["2x2"] && mg.sc === 4 && mg.done.join() === "a,b" && mg.gd === 5, "fusion : " + JSON.stringify(mg));
+ok(E.multMerge({ c: 7 }, { c: 3 }).c === 7 && E.multMerge({ c: 2 }, { c: 9 }).c === 9, "fusion : le compteur des séries ne recule jamais");
 /* priorité aux faits fragiles et nouveaux dans les séries, rappels des fragiles */
 var memF = E.multApply(null, "a", [{ a: 7, b: 8, ok: false }, { a: 3, b: 9, ok: false }, { a: 7, b: 2, ok: true }], 1).mem, hit = 0, rec = 0;
 for (s = 0; s < 60; s++) {
@@ -199,7 +201,7 @@ var fb = E.multSceneOf(null, null, "élève-1"); ok(fb >= 0 && fb < 15 && fb ===
 ok(E.multGiven({ s1: { id: "x7c", ts: 50 } }, "s1", { gd: 0 }).done === false && E.multGiven({ s1: { id: "x7c", ts: 50 } }, "s1", { gd: 50 }).done === true, "exercice donné : fait quand la mémoire le dit");
 ok(E.multGiven({ s1: { id: "a3", ts: 50 } }, "s1", null) === null && E.multGiven(null, "s1", null) === null && E.multGiven({ s1: { id: "x7c" } }, "s1", null) === null, "exercice donné invalide ignoré");
 
-/* 10. Séries déjà comptées : les 100 dernières (16 premiers caractères de l'identifiant) ; la tablette n'en garde que 20 au plus, 14 jours au plus */
+/* 10. Séries déjà comptées : les 100 dernières (16 premiers caractères de l'identifiant) ; la tablette n'en garde que 20 au plus, 30 jours au plus */
 function rid(i) { return ("0000000" + i).slice(-8) + "-e29b-41d4-a716-446655440000"; }   /* comme crypto.randomUUID() */
 var memW = null, i;
 for (i = 0; i < 101; i++) memW = E.multApply(memW, rid(i), [{ a: 2, b: 3, ok: true }], 200 + i).mem;
@@ -220,6 +222,30 @@ var legacy = E.multClean({ f: { "2x2": [1, 1, 0, 1, 0, 5] }, done: [rid(7), rid(
 ok(legacy.done.length === 1 && legacy.done[0] === rid(7).slice(0, 16) && E.multApply(legacy, rid(7), [{ a: 2, b: 2, ok: true }], 9).dup, "ancien identifiant entier : raccourci, doublons et intrus retirés, série reconnue");
 var mgW = E.multMerge(memW, { done: [rid(5000)] });
 ok(mgW.done.length === 100 && mgW.done[99] === rid(5000).slice(0, 16), "fusion : le journal reste à 100 séries");
+/* compteur des séries comptées (c) : +1 par série comptée, rien pour une série reconnue */
+ok(memW.c === 101 && dupW.mem.c === 101, "compteur : 101 séries comptées, la série reconnue ne compte pas (" + memW.c + ")");
+ok(E.multApply(null, "", [{ a: 2, b: 3, ok: true }], 1).mem.c === 1, "série sans identifiant : comptée une fois");
+/* série de la file portant le compteur lu avant elle (seen) */
+var oldW = E.multApply(memW, rid(6000), [{ a: 2, b: 3, ok: true }], 400, 1);
+ok(oldW.dup && oldW.old && JSON.stringify(oldW.mem) === JSON.stringify(E.multClean(memW)), "100 séries comptées depuis la série : plus appliquée, mémoire inchangée");
+var okW = E.multApply(memW, rid(6001), [{ a: 2, b: 3, ok: true }], 400, 2);
+ok(!okW.dup && okW.mem.c === 102 && okW.mem.f["2x3"][3] === 102, "99 séries comptées depuis : appliquée (elle serait encore dans le journal si elle avait été comptée)");
+ok(!E.multApply(memW, rid(6002), [{ a: 2, b: 3, ok: true }], 400, 500).dup, "compteur lu plus grand que celui de la mémoire (mémoire remise à zéro) : appliquée");
+ok(E.multApply(memW, rid(6002), [{ a: 2, b: 3, ok: true }], 400, -3).old && !E.multApply(memW, rid(6002), [{ a: 2, b: 3, ok: true }], 400).dup, "compteur négatif = 0 (prudence) ; sans compteur : seul le journal décide");
+/* le cas de la relecture : une série comptée par le serveur dont la réponse s'est perdue, renvoyée après 100 autres séries (autre tablette) */
+var memR = E.multApply(null, rid(10), [{ a: 8, b: 9, ok: true }], 300).mem, seenR = 0;   /* la tablette A avait lu c = 0 avant de jouer la série */
+memR = E.multApply(memR, rid(77), [{ a: 8, b: 9, ok: true }], 300, seenR).mem;   /* série X : comptée, réponse perdue */
+for (i = 0; i < 100; i++) memR = E.multApply(memR, rid(3000 + i), [{ a: 2, b: 5, ok: true }], 305).mem;   /* tablette B */
+var nR = memR.f["8x9"][0], againR = E.multApply(memR, rid(77), [{ a: 8, b: 9, ok: true }], 300, seenR);
+ok(memR.done.indexOf(rid(77).slice(0, 16)) < 0 && againR.dup && againR.old && againR.mem.f["8x9"][0] === nR, "série X sortie du journal puis renvoyée : reconnue par le compteur, pas comptée deux fois");
+/* série en retard jamais comptée, dans la fenêtre : appliquée sans faire reculer le jour ni la fragilité */
+var memL = E.multApply(null, rid(20), [{ a: 3, b: 4, ok: true }], 110).mem, seenL = memL.c;
+memL = E.multApply(memL, rid(21), [{ a: 3, b: 4, ok: true }], 112).mem;   /* série du jour 112, autre tablette */
+var lateL = E.multApply(memL, rid(22), [{ a: 3, b: 4, ok: false }, { a: 6, b: 6, ok: true }], 111, seenL);   /* série du jour 111, restée sur la tablette */
+ok(!lateL.dup && lateL.mem.f["3x4"][3] === 3 && lateL.mem.f["3x4"][4] === 1 && lateL.mem.f["3x4"][2] === 0 && lateL.mem.f["3x4"][5] === 112, "série en retard : comptée (demandé 3, 1 erreur) sans rendre fragile un fait réussi après, jour gardé (" + lateL.mem.f["3x4"] + ")");
+ok(lateL.mem.f["6x6"][5] === 111 && lateL.mem.f["6x6"][0] === 1, "série en retard : un fait jamais vu prend son jour");
+var sameL = E.multApply(memL, rid(23), [{ a: 3, b: 4, ok: false }], 112, seenL).mem;
+ok(sameL.f["3x4"][2] === 1, "même jour : l'erreur rend le fait fragile");
 
 /* 11. Bloc des tables dans le parcours d'un élève de CP : ignoré (la mission du CP ne change pas, ordre compris) */
 var PW = { classes: { c: { steps: ["nombres", "addition", "soustraction", "mult"] }, d: { steps: ["nombres", "addition", "mult", "soustraction", "echecs"], chess: ["tour", "roi"], chessV: 2 }, t: { steps: ["mult"] } }, students: {} };

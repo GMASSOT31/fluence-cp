@@ -5,7 +5,7 @@
    Tables de multiplication (15/12/2026) : ?ce1=1 (élève en CE1 : nombres et tables), &tables=2_5_10 (tables choisies par l'enseignant, 0 = aucune),
    &multdonne=x2c (exercice de multiplication donné à l'élève), &scene=4 (scène du puzzle réservée par l'enseignant), &multmem=demo (mémoire des tables déjà remplie).
    La mémoire est dans window.__lab.doc.mult (progression du Zoo de l'élève, sauvegardée par student_save_progress_v2 : contrôle de version, 100 Ko,
-   Mode Maison = copie d'entraînement) ; pannes : __lab.saveFail = n (réseau coupé n fois), __lab.saveLost = n (progression enregistrée, réponse perdue), __lab.saveConflict = n (un autre appareil a sauvegardé entre-temps) ;
+   Mode Maison = copie d'entraînement) ; pannes : __lab.saveFail = n (réseau coupé n fois), __lab.saveLost = n (progression enregistrée, réponse perdue), __lab.saveConflict = n (un autre appareil a sauvegardé entre-temps) ; __lab.homeAtSave = n (la classe passe en mode Maison juste avant la sauvegarde : rangée à part, sans erreur) ;
    __lab.teacherExtra = réglages enseignant ajoutés ; window.__labSeed(lab) est appelé avant le démarrage de la page (états sur mesure des tests).
    Expose window.__lab (journal des appels, état). */
 (function () {
@@ -144,6 +144,7 @@
     /* comme le vrai : tout le document d'un bloc, refusé si la version a changé ; à la maison, seule la copie d'entraînement est écrite (sans les clés du portefeuille) */
     student_save_progress_v2: function (a) {
       needStudent(); lab.saves++;
+      if (lab.homeAtSave > 0) { lab.homeAtSave--; lab.mode = "home"; }
       if (lab.saveFail > 0) { lab.saveFail--; throw { message: "Failed to fetch" }; }
       var json = JSON.stringify(a.p_progress || null);
       if (!a.p_progress || typeof a.p_progress !== "object" || Array.isArray(a.p_progress) || json.length > 100000) throw { message: "Progression invalide" };

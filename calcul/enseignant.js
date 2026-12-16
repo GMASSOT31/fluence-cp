@@ -812,8 +812,9 @@
       var done = ids.filter(function (id) { return E.stepDone(lv, a, id); }).length, exp = a === MULT ? Math.max(multExpected(ids.length, now), done ? 1 : 0) : P.expected(ids.length, now);
       if (!ids.length) { if (!r.ce1 && !XACT[a]) list.push({ name: ALL[a].title, v: null, txt: "pas dans son parcours", off: true }); return; }   /* CE1 : pas encore d'addition ni de soustraction ; activité éteinte dans le parcours de l'élève : ni mesurée ni attendue (comme a.off de pedagogie.js) */
       ids.forEach(function (id) { var e = lv[a + ":" + id]; if (!e || !e.q) return; q += e.q; c += e.c || 0; h += (e.h || 0) + (e.rp || 0); if (e.ms > 0) ms.push(e.ms); });
-      if (!exp) { list.push({ name: ALL[a].title, v: null, txt: "pas encore attendu à cette date", tip: ids.length + " étapes dans l’année", step: true }); return; }   /* tables tout juste arrivées : ni retard ni avance */
-      list.push({ name: r.ce1 && a === "nombres" ? "Nombres jusqu’à 1 000" : ALL[a].title, v: Math.round(done * 100 / exp), txt: done + " " + pl(done, "étape", "étapes") + " · " + exp + " " + pl(exp, "attendue", "attendues"), tip: ids.length + " étapes dans l’année", step: true });
+      var core = a === "nombres" || a === "addition" || a === "soustraction" || a === MULT;   /* progression du niveau (la fiche PDF ne les reprend pas dans « À travailler ») */
+      if (!exp) { list.push({ name: ALL[a].title, v: null, txt: "pas encore attendu à cette date", tip: ids.length + " étapes dans l’année", step: true, core: core }); return; }   /* tables tout juste arrivées : ni retard ni avance */
+      list.push({ name: r.ce1 && a === "nombres" ? "Nombres jusqu’à 1 000" : ALL[a].title, v: Math.round(done * 100 / exp), txt: done + " " + pl(done, "étape", "étapes") + " · " + exp + " " + pl(exp, "attendue", "attendues"), tip: ids.length + " étapes dans l’année", step: true, core: core });
     });
     var first = q ? Math.round(c * 100 / q) : null, alone = q ? Math.max(0, 100 - Math.round(h * 100 / q)) : null, med = ms.length ? median(ms) : null;
     var fraction = wk / P.YEAR_WEEKS;
@@ -857,7 +858,7 @@
     }
     var work = [];
     if (r.stuck) work.push("Bloqué : " + ALL[r.stuck.act].title + " · " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || r.stuck.id) + " (" + r.stuck.r + " séries sans réussite)");
-    ax.list.filter(function (a) { return !a.step && !a.off; }).forEach(function (a) { if (a.v !== null && a.v < 100) work.push(a.name + " : " + a.txt); });
+    ax.list.filter(function (a) { return !a.core && !a.off; }).forEach(function (a) { if (a.v !== null && a.v < 100) work.push(a.name + " : " + a.txt); });   /* comme avant les tables : activités ajoutées (Je résous…, échecs) et qualité */
     if (!work.length) work.push("Rien de particulier.");
     var act = ["Séries : " + r.series + " (Écouter " + r.week.nombres + (r.ce1 ? "" : " · Addition " + r.week.addition + " · Soustraction " + r.week.soustraction) + (r.ce1 || r.week.mult ? " · Multiplication " + r.week.mult : "") + ")",
       r.nums + " " + pl(r.nums, "nombre reconnu", "nombres reconnus") + " · " + r.calcs + " " + pl(r.calcs, "calcul gagné", "calculs gagnés"),
