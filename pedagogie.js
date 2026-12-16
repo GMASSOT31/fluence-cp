@@ -1134,6 +1134,31 @@
     });
     return box;
   }
+  /* « Niveau du parcours » d’UNE matière, pour la fiche et le parcours verrouillé d’un élève : seulement les niveaux prêts
+     de cette matière (pas de CE1 en français), seulement cet élève (settings.tracks[élève][matière], même enregistrement que trackBox) ;
+     l’autre matière, les autres élèves, le réglage de la classe, les progrès et les parcours personnalisés ne sont pas touchés. */
+  function levelPick(r, dom, after) {
+    if (window.ZooPedaCtx) C = window.ZooPedaCtx();
+    var own = C.currentUser && r.s.teacher_id === C.currentUser.id, cur = trackOf(r.s.id, dom), name = dom === "calcul" ? "maths" : "français";
+    var box = mk("div", "pb-lvl"), lab = mk("span", "pb-lvl-l", "Niveau du parcours"), grp = mk("div", "pb-lvl-g");
+    box.dataset.dom = dom; grp.setAttribute("role", "group"); grp.setAttribute("aria-label", "Niveau du parcours de " + name + " de " + r.s.nickname);
+    [["gs", "GS"], ["cp", "CP"], ["ce1", "CE1"]].forEach(function (o) {
+      if (!READY[dom][o[0]]) return;
+      var b = mk("button", "pb-lvl-b" + (cur === o[0] ? " on" : ""), o[1]); b.type = "button"; b.dataset.level = o[0];
+      b.setAttribute("aria-pressed", String(cur === o[0]));
+      if (!own) { b.disabled = true; b.title = "Seul l’enseignant de la classe peut changer le niveau"; }
+      b.onclick = function () {
+        if (cur === o[0] || !own) return;
+        setTrack(r.s.id, dom, o[0]);
+        if (C.queueSave) C.queueSave("pedaSave");
+        var text = "Niveau du parcours de " + name + " de " + r.s.nickname + " : " + o[1] + ". Ses résultats et son autre matière sont gardés.";
+        if (after) after(text); else { state.flash = { id: r.s.id, text: text, err: false }; render(); }
+      };
+      grp.append(b);
+    });
+    box.append(lab, grp);
+    return box;
+  }
   function gsReadingRoute(r, g) {
     var D = window.ZooGSData, cfg = D.config(window.pedaGsCfg), diagnostic = D.diagnosticState(g.diagnostic), st = D.lecState(g.lecture);
     var paths = window.pedaPaths && window.pedaPaths.gs;
@@ -2517,10 +2542,11 @@
       if (jd.open) main.append(jd); else fr.body.append(jd);
     }
     if (wl.length >= 3) fr.append(miniWeb(wl, "wfr:" + r.s.id));
+    fr.body.insertBefore(levelPick(r, "lecture"), fr.body.children[1] || null);
     main.append(fr);
     /* ----- Maths (si le module Calcul connaît l'élève) ----- */
     var kc = state.calc && state.calc[r.s.id];
-    if (kc && kc.gs && !(kc.frise && kc.frise.length)) { var mg = card("➕ Maths", "parcours GS"); mg.body.append(mk("p", "pb-c1sel", kc.started ? "A commencé son parcours de calcul." : "Pas encore commencé.")); main.append(mg); }
+    if (kc && kc.gs && !(kc.frise && kc.frise.length)) { var mg = card("➕ Maths", "parcours GS"); mg.body.append(mk("p", "pb-c1sel", kc.started ? "A commencé son parcours de calcul." : "Pas encore commencé.")); mg.body.insertBefore(levelPick(r, "calcul"), mg.body.children[1] || null); main.append(mg); }
     else if (kc && ((kc.steps && kc.steps.length) || kc.gs)) {
       var ks = kc.gs ? kc.frise : kc.steps, kci = -1; ks.forEach(function (s, k) { if (kci < 0 && !s.ok && !s.wait) kci = k; });   /* une révision de table pas encore à l’heure (wait) n’est pas l’étape en cours */
       var kei = kc.gs ? -1 : Math.min(ks.length - 1, typeof kc.exp === "number" ? kc.exp : expected(kc.total, nowT)), kstop = Math.min(ks.length, Math.max(kci, kei, 0) + 3), ksel = typeof sel.ma === "number" && sel.ma < kstop ? sel.ma : kci >= 0 ? Math.min(kci, kstop - 1) : kstop - 1;
@@ -2549,8 +2575,10 @@
         ma.body.append(md);
       }
       if (kc.axes && kc.axes.length >= 3) ma.append(miniWeb(kc.axes, "wma:" + r.s.id));
+      ma.body.insertBefore(levelPick(r, "calcul"), ma.body.children[1] || null);
       main.append(ma);
     }
+    else if (calcOn()) { var m0 = card("➕ Maths", "pas encore de résultats"); m0.body.append(levelPick(r, "calcul")); main.append(m0); }
     /* ----- colonne de droite : les deux actions ----- */
     function big(cls, ico, title, sub) { var b = mk("button", "pb-c1big " + cls); b.type = "button"; var t = mk("span", "pb-c1bt", title); if (sub) t.append(mk("small", null, sub)); b.append(mk("span", "pb-c1bi", ico), t); return b; }
     if (own) {
@@ -2568,7 +2596,7 @@
       side.append(asb, pick1);
       var goes = [];
       if (C.pathMount && C.openStudentPath) goes.push(["📖 Parcours français", function () { C.openStudentPath(r.s.id); }]);
-      if (window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(r.s.id, "calcul") === "cp") goes.push(["➕ Parcours maths", function () { openView("parcoursmath", r.s.class_id, r.s.id, true); draw(); window.scrollTo(0, 0); }]);
+      if (window.CalcTeacher && window.CalcTeacher.mountPath) goes.push(["➕ Parcours maths", function () { openView("parcoursmath", r.s.class_id, r.s.id, true); draw(); window.scrollTo(0, 0); }]);
       if (goes.length) {
         var pb = big("b2", "🧭", "Changer son parcours", goes.length > 1 ? "français ou maths" : null), pick2 = mk("div", "pb-c1pick");
         pb.onclick = function () {
@@ -3305,7 +3333,7 @@
     w.append(mk("h3", "pb-c1h pb-lockh", "🧭 Parcours de " + st.nickname));
     var subj = [];
     if (C.pathMount) subj.push(["parcours", "📖 Français"]);
-    if (window.CalcTeacher && window.CalcTeacher.mountPath && trackOf(sid, "calcul") === "cp") subj.push(["parcoursmath", "➕ Maths"]);
+    if (window.CalcTeacher && window.CalcTeacher.mountPath) subj.push(["parcoursmath", "➕ Maths"]);
     var tabs = mk("div", "pb-views pb-locktabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Matière du parcours de " + st.nickname);
     subj.forEach(function (v) {
       var b = mk("button", "pb-view" + (state.view === v[0] ? " on" : ""), v[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(state.view === v[0])); b.dataset.subject = v[0];
@@ -3313,6 +3341,10 @@
     });
     if (subj.length > 1) w.append(tabs);
     if (!subj.some(function (v) { return v[0] === state.view; })) { w.append(mk("p", "msg pb-lockmsg", "Ce parcours n’est pas réglable pour " + st.nickname + ".")); return w; }
+    /* niveau du parcours de la matière affichée, pour cet élève seulement ; l’éditeur se redessine au bon niveau */
+    var lr = { s: st }, ld = state.view === "parcours" ? "lecture" : "calcul";
+    w.append(levelPick(lr, ld, function (text) { state.lockMsg = text; draw(); }));
+    if (state.lockMsg) { var lm = mk("p", "msg pb-lockmsg", state.lockMsg); lm.setAttribute("role", "status"); w.append(lm); state.lockMsg = null; }
     w.append(state.view === "parcours" ? C.pathMount(st.class_id, sid, true) : window.CalcTeacher.mountPath(st.class_id, sid, true));
     return w;
   }
