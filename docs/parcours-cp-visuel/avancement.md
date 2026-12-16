@@ -1,5 +1,7 @@
 # Parcours CP visuel et simulateur pas à pas (passation)
 
+> **Depuis le 15/12/2026 (soir)** : les deux boutons existent sur **chaque son** et sur les autres parcours (GS, maths). Lire [le parcours visuel universel](../parcours-visuel/avancement.md) ; `PV_STEP` et le lien « Nouveau : modifier ou simuler l’étape m » n’existent plus. Le reste de cette page (règles, stockage du français) reste vrai.
+
 État au 15/12/2026 : **première version, sur UNE étape du parcours de lecture CP : le son « m »**. Demandé par Gabriel, publication directe après tests. Aucune migration. Essayé seulement avec des élèves fictifs sur les faux serveurs.
 
 ## Ce que c’est

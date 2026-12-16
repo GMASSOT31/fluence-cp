@@ -33,7 +33,7 @@
   function isCe1(sid) { return !!(window.ZooPeda && window.ZooPeda.trackOf && window.ZooPeda.trackOf(sid, "calcul") === "ce1"); }
   function ce1Cfg() { var c = window.pedaCe1Cfg && window.pedaCe1Cfg.calcul; return c && Array.isArray(c.nombres) ? c.nombres : null; }
   /* Parcours des élèves (lot C) : settings.calcPaths (window.pedaCalcPaths, enregistré avec les réglages de lecture) ; une activité éteinte n'est ni proposée ni comptée */
-  function pathOf(s) { return E.pathFor(window.pedaCalcPaths, s.student_id, s.class_id, track(s.student_id) !== "cp"); }
+  function pathOf(s) { return E.pathFor(window.pedaCalcPaths, s.student_id, s.class_id, track(s.student_id) !== "cp", track(s.student_id)); }
   function track(sid) { return (window.ZooPeda && window.ZooPeda.trackOf && window.ZooPeda.trackOf(sid, "calcul")) || "cp"; }
   function nativeSteps(grade) {
     if (grade === "ce1") return E.ce1Levels(ce1Cfg()).map(function (id) { return { act: "nombres", id: id }; });
@@ -244,11 +244,31 @@
     var n = r - (H.length - 1 - at);
     return n >= 1 ? { n: n, gs: true } : { unk: true };
   }
+  function bandsOf(r) { return r.grade === "cp" ? [] : E.gradeBands(r.grade, settings.levels, r.path, window.pedaXact, nativeSteps(r.grade)); }
+  /* « Modifier » d’un palier en GS et en CE1 (fiche élève) : même outil que le CP ; paliers = ceux du découpage réel de la mission */
+  function bandKit(r, sid) {
+    var P = window.pedaCalcPaths || {}, g = r.grade, plain = E.pathFor({ classes: P.classes, students: P.students }, sid, r.s.class_id, true, g) || ["nombres"],
+      bands = bandsOf(r), pals = bands.map(function (b) { return b.key; }), D = window.ZooGSData, nat = nativeSteps(g);
+    function base(pal) { var i = pals.indexOf(pal); return plain.filter(function (a) { return a !== "echecs" || i === 0; }); }
+    function label(pal) {
+      if (g === "ce1") { var li = nat.some(function (s) { return s.id === pal; }) && E.levelInfo("nombres", pal); return li ? li.label : "Palier " + (pals.indexOf(pal) + 1); }
+      var n = Number(pal.slice(1)), lo = null, hi = null;
+      if (D) D.calcPath(D.calcConfig(window.pedaGsCfg)).forEach(function (it) { if (it.step.range === n && !it.step.eq) { lo = lo == null ? it.step.lo : Math.min(lo, it.step.lo); hi = hi == null ? it.step.hi : Math.max(hi, it.step.hi); } });
+      return hi != null ? "nombres de " + lo + " à " + hi : "n° " + n;
+    }
+    return { grade: g, names: ALL, pals: pals, base: base,
+      own: function (pal) { var m = P.byStep && P.byStep.students && P.byStep.students[sid], l = m && m[g + ":" + pal]; return Array.isArray(l) ? E.stepLoopClean(l, base(pal)) : null; },
+      clean: function (pal, list) { return E.stepLoopClean(list, base(pal)); }, label: label,
+      acts: E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs"; }) };
+  }
   function calcSteps(r) {
+    var bandKey = {};
+    bandsOf(r).forEach(function (b) { b.steps.forEach(function (st) { bandKey[st.act + ":" + st.id] = b.key; }); });
     return rowSteps(r.grade, r.path).map(function (st) {
       var gs = st.act === "gs", e = (gs ? (r.p.gs || {})[st.id] : r.lv[st.act + ":" + st.id]) || {},
         li = gs ? null : E.levelInfo(st.act, st.id);
-      return { icon: gs ? "🔢" : ALL[st.act].icon, label: gs ? st.label : li.label, ok: gs ? !!e.val : e.ok >= 1, q: e.q || 0, c: e.c || 0, h: (e.h || 0) + (e.rp || 0),
+      return { key: st.act + ":" + st.id, act: st.act, pal: r.grade !== "cp" ? bandKey[st.act + ":" + st.id] || null : E.palierOf(st.act, st.id) >= 0 ? E.paliers()[E.palierOf(st.act, st.id)].id : null,
+        icon: gs ? "🔢" : ALL[st.act].icon, label: gs ? st.label : li.label, ok: gs ? !!e.val : e.ok >= 1, q: e.q || 0, c: e.c || 0, h: (e.h || 0) + (e.rp || 0),
         tr: gs ? gsWin(st.id, e, r.p.gsh) : firstWin(st.act + ":" + st.id, e, r.p.hist) };
     });
   }
@@ -1482,7 +1502,7 @@
           function sumOne(r, rows) {
             var ax = r.gs ? [] : calcAxes(r, now).list.filter(function (a) { return a.step && a.v !== null && a.v !== undefined; });
             out[r.s.student_id] = { row: r, rows: rows, secs: r.secs || 0, done: r.gs ? r.gs.sm.done : r.done, total: r.gs ? r.gs.sm.total : totalSteps(r.ce1, r.path, r.grade), gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
-              steps: r.gs ? [] : calcSteps(r), axes: r.gs ? [] : calcAxes(r, now).list,
+              steps: r.gs ? [] : calcSteps(r), frise: calcSteps(r), grade: r.grade, axes: r.gs ? [] : calcAxes(r, now).list,
               where: r.gs ? (r.gs.sm.item ? window.ZooGSData.calcStepLabel(r.gs.sm.item.step) : "parcours GS terminé") : nextStep(r),
               stuck: r.stuck ? ALL[r.stuck.act].icon + " " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || "") : null,
               avg: ax.length ? Math.round(ax.reduce(function (t, a) { return t + Math.min(150, a.v); }, 0) / ax.length) : null };
@@ -1490,6 +1510,25 @@
         });
         view.sum = out; return out;
       });
+    },
+    /* Parcours visuel de la fiche (pedagogie.js) : ce qu’il faut au simulateur (copie de la progression et des réglages du Calcul, rien n’est écrit)
+       et, en CP, les boucles par palier : base = activités du parcours pour ce palier, own = boucle propre à l’élève (calcPaths.byStep). */
+    simKit: function (sid) {
+      var o = view.sum && view.sum[sid]; if (!o) return null;
+      var r = o.row, a = view.assignments && view.assignments[sid];
+      return { grade: r.grade, progress: r.p, lab: settings, assignment: a && !a.done ? a : null };
+    },
+    stepKit: function (sid) {
+      var o = view.sum && view.sum[sid]; if (!o) return null;
+      if (o.row.grade !== "cp") return bandKit(o.row, sid);
+      var r = o.row, P = window.pedaCalcPaths || {}, plain = E.pathFor({ classes: P.classes, students: P.students }, sid, r.s.class_id, false, "cp"), pals = E.paliers();
+      function idx(pal) { for (var i = 0; i < pals.length; i++) if (pals[i].id === pal) return i; return -1; }
+      function base(pal) { var i = idx(pal), b = (plain || E.PATH_ACTS).filter(function (a) { return a !== "echecs" || i === 0; }); return b.slice(); }
+      return { grade: "cp", names: ALL, pals: pals.map(function (x) { return x.id; }), base: base,
+        own: function (pal) { var m = P.byStep && P.byStep.students && P.byStep.students[sid], l = m && m["cp:" + pal]; return Array.isArray(l) ? E.stepLoopClean(l, base(pal)) : null; },
+        clean: function (pal, list) { return E.stepLoopClean(list, base(pal)); },
+        label: function (pal) { var li = E.levelInfo("nombres", pal); return li ? li.label : pal; },
+        acts: E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs"; }) };
     },
     /* exercice de calcul donné depuis la fiche de Ma classe : {cur, form()} ; null si ce n’est pas son élève */
     /* Exercices HORS CLASSE du calcul (fiche de Ma classe, hors-classe.js) : les activités et étapes proposées, et le nom d’un exercice */

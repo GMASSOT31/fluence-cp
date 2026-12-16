@@ -86,15 +86,17 @@ function ok(label) { checks++; console.log("  ✓ " + label); }
     assert.equal(await p.locator('[data-pv="edit"]').count(), 1, "« Modifier » sur l’étape m");
     assert.equal(await p.locator('[data-pv="sim"]').count(), 1, "« Simuler » sur l’étape m");
     await p.locator(".pb-cpath .pb-cs").nth(2).click();
-    assert.equal(await p.locator('[data-pv="edit"], [data-pv="sim"]').count(), 0, "pas d’action sur une autre étape");
-    await p.locator(".pv-hint").click();
-    await p.locator('[data-pv="sim"]').waitFor();
-    ok("fiche : frise gardée, « Modifier » et « Simuler » seulement dans le détail de l’étape « m »");
+    assert.equal(await p.locator('.pb-c1main [data-fam="lcp"] [data-pv="edit"], .pb-c1main [data-fam="lcp"] [data-pv="sim"]').count(), 2, "mêmes actions sur une autre étape (parcours visuel universel)");
+    assert.equal(await p.locator(".pv-hint").count(), 0, "plus de lien vers une étape pilote");
+    await p.locator(".pb-cpath .pb-cs").nth(6).click();
+    await p.locator('[data-pv="sim"]').first().waitFor();
+    ok("fiche : frise gardée, « Modifier » et « Simuler » dans le détail de chaque étape");
     await p.locator(".pb-fback").click();
     await kid(p, "Mostafa");   /* p3, en GS dans ce jeu d’essai */
-    assert.equal(await p.locator(".pv").count(), 0, "élève de GS : rien de nouveau");
+    assert.equal(await p.locator('.pv[data-fam="lcp"]').count(), 0, "élève de GS : pas l’éditeur du CP");
     assert.ok(await p.locator(".gsx").count() >= 1, "élève de GS : « Son parcours » GS toujours là");
-    ok("GS : fiche inchangée");
+    assert.equal(await p.locator('.gsx .pv[data-fam="lgs"] [data-pv]').count(), 2, "élève de GS : Modifier et Simuler dans « Son parcours »");
+    ok("GS : « Son parcours » gardé, avec les deux mêmes actions");
     await p.locator(".pb-fback").click();
 
     /* ---------- 3. Simuler = le vrai « Ma mission » (comparaison pas à pas avec le Zoo de l’élève) ---------- */

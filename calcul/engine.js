@@ -621,19 +621,67 @@
     return out;
   }
   /* parcours d'un élève : le sien, sinon celui de sa classe ; null = mission habituelle */
-  function pathFor(paths, studentId, classId, keepExplicitDefault) {
+  function pathFor(paths, studentId, classId, keepExplicitDefault, grade) {
     paths = paths && typeof paths === "object" ? paths : {};
     var e = (studentId && paths.students && paths.students[studentId]) || (classId && paths.classes && paths.classes[classId]) || null;
     var steps = e && pathClean(e.steps || e);
     if (steps && steps.indexOf("echecs") >= 0) steps.chess = chessClean(e.chess, e.chessV === 2);
-    return steps && (keepExplicitDefault || steps.join() !== PATH_ACTS.join()) ? steps : null;
+    var out = steps && (keepExplicitDefault || steps.join() !== PATH_ACTS.join()) ? steps : null;
+    /* boucle propre à UN élève pour UN palier (fiche élève › « Modifier », CP seulement) : elle gagne pour ce palier, les autres ne changent pas */
+    var by = grade === "cp" ? byStepFor(paths, studentId, out || PATH_ACTS) : null;
+    if (by) { if (!out) { out = PATH_ACTS.slice(); out.plain = true; } out.by = by; }
+    /* GS et CE1 : même réglage, par palier du niveau (clés "gs:r2", "ce1:c100") ; sans parcours réglé, les autres paliers gardent le programme du niveau
+       (GS : les nombres ; CE1 : les nombres et les tables de multiplication) */
+    var usual = grade === "ce1" ? ["nombres", MULT_ACT] : ["nombres"];
+    var bb = grade === "gs" || grade === "ce1" ? bandLoopsFor(paths, studentId, grade, out || usual) : null;
+    if (bb) { if (!out) { out = usual; out.plain = true; } out.byBand = bb; }
+    return out;
+  }
+  /* settings.calcPaths.byStep = { students: { élève: { "cp:palier": [activités] } } } ; nettoyé ici pour l'élève et l'enseignant.
+     Les échecs ne se règlent que dans le parcours complet (le serveur vérifie ce parcours) : ils gardent leur place dans le palier qui les porte. */
+  function stepLoopClean(list, base) {
+    var st = pathClean(list); if (!st) return null;
+    var chess = (base || []).indexOf("echecs") >= 0;
+    st = st.filter(function (a) { return a !== "echecs"; });
+    if (chess) st.splice(Math.min(st.length, Math.max(0, (Array.isArray(list) ? list : []).indexOf("echecs"))), 0, "echecs");
+    if ((base || []).indexOf("nombres") >= 0 && st.indexOf("nombres") < 0) st.unshift("nombres");   /* « Écouter » ouvre le palier : un calcul attend ses nombres */
+    var i = st.indexOf("nombres"); if (i > 0) { st.splice(i, 1); st.unshift("nombres"); }
+    return st.length ? st : null;
+  }
+  function bandLoopsFor(paths, studentId, grade, base) {
+    var src = paths && paths.byStep && paths.byStep.students && studentId && paths.byStep.students[studentId], out = null;
+    if (!src || typeof src !== "object") return null;
+    Object.keys(src).forEach(function (k) {
+      var m = /^(gs|ce1):([a-z0-9]{1,8})$/.exec(k), st = m && m[1] === grade && Array.isArray(src[k]) ? stepLoopClean(src[k], base) : null;
+      if (st) { out = out || {}; out[m[2]] = st; }
+    });
+    return out;
+  }
+  function byStepFor(paths, studentId, base) {
+    var src = paths && paths.byStep && paths.byStep.students && studentId && paths.byStep.students[studentId], out = null;
+    if (!src || typeof src !== "object") return null;
+    paliers().forEach(function (pal, pi) {
+      var st = Array.isArray(src["cp:" + pal.id]) ? stepLoopClean(src["cp:" + pal.id], pi === 0 ? base : base.filter(function (a) { return a !== "echecs"; })) : null;
+      if (st) { out = out || {}; out[pal.id] = st; }
+    });
+    return out;
+  }
+  /* activités d'un palier : la boucle propre à l'élève pour ce palier, sinon celles du parcours */
+  function loopAt(path, pal) { return (path.by && path.by[pal.id]) || path; }
+  function palierOf(act, id) {
+    var pals = paliers();
+    if (XLEVELS[act]) return act === "echecs" ? 0 : xPalier(levelInfo(act, id).cap);
+    for (var i = 0; i < pals.length; i++) if (pals[i].steps.some(function (st) { return st.act === act && st.id === id; })) return i;
+    return -1;
   }
   /* étapes de la mission dans l'ordre d'un parcours : palier après palier, activité après activité */
   function pathSteps(path) {
     if (!path) return MISSION_STEPS;
     var out = [];
     paliers().forEach(function (pal, pi) {
-      path.forEach(function (a) {
+      var own = path.by && path.by[pal.id];
+      if (!own && path.plain) { pal.steps.forEach(function (st) { out.push(st); }); return; }   /* palier non modifié d'un parcours habituel : l'ordre de la mission */
+      (own || path).forEach(function (a) {
         if (a === "echecs") { if (pi === 0) chessClean(path.chess, true).forEach(function (id) { out.push({ act: a, id: id }); }); }
         else if (XLEVELS[a]) XLEVELS[a].forEach(function (lv) { if (xPalier(lv.cap) === pi) out.push({ act: a, id: lv.id }); });
         else pal.steps.forEach(function (st) { if (st.act === a) out.push(st); });
@@ -642,6 +690,10 @@
     return out;
   }
   function missionLevels(activity, enabled, path, xcfg) {
+    if (path && path.by) {   /* boucles par palier : une étape est proposée si son palier porte l'activité */
+      var pals = paliers(), base = activity === "echecs" ? (path.indexOf("echecs") >= 0 ? chessClean(path.chess, true) : []) : XLEVELS[activity] ? xLevels(activity, xcfg) : missionLevels(activity, enabled, null, xcfg);
+      return base.filter(function (id) { var pi = palierOf(activity, id); return pi >= 0 && loopAt(path, pals[pi]).indexOf(activity) >= 0; });
+    }
     if (XLEVELS[activity]) return path && path.indexOf(activity) >= 0 ? (activity === "echecs" ? chessClean(path.chess, true) : xLevels(activity, xcfg)) : [];
     if (path && path.indexOf(activity) < 0) return [];
     var configured = Array.isArray(enabled) && enabled.length > 0;
@@ -671,7 +723,7 @@
     var knowsTo16 = range(0, 16).every(function (n) { return known[n]; });
     function ready(step) {
       if (step.act === "nombres" || XLEVELS[step.act]) return true;   /* une activité ajoutée est déjà rangée dans le palier de ses nombres */
-      if (path && path.indexOf("nombres") < 0) return true;   /* « Écouter » éteint par l'enseignant : les calculs n'attendent plus les nombres */
+      if (path && (path.by ? !pathSteps(path).some(function (x) { return x.act === "nombres"; }) : path.indexOf("nombres") < 0)) return true;   /* « Écouter » éteint par l'enseignant : les calculs n'attendent plus les nombres */
       if (step.act === "soustraction" && !knowsTo16) return false;
       var level = levelInfo(step.act, step.id), low = level.minChoice || 0;
       var needed = range(low, level.cap);
@@ -695,7 +747,26 @@
     if (grade !== "gs" && grade !== "ce1") return pathSteps(path).filter(function (step) { return missionLevels(step.act, (settings || {})[step.act], path, xcfg).indexOf(step.id) >= 0; });
     native = native || [];
     if (!path) return native.slice();
-    var cpBands = paliers(), byBand = [], bands = 0, steps = [];
+    var steps = [];
+    gradeBands(grade, settings, path, xcfg, native).forEach(function (b) { steps = steps.concat(b.steps); });
+    return steps;
+  }
+  /* paliers d'un parcours GS ou CE1 : [{ key, steps }] dans l'ordre ; key = "r2" (GS, nombres jusqu'à…) ou l'étape de nombres du CE1 ("c100").
+     Un palier suit sa boucle propre (path.byBand[key], fiche élève › « Modifier ») sinon celle du parcours. */
+  function gradeBands(grade, settings, path, xcfg, native) {
+    native = native || [];
+    var keys = {}, hasMult = false;   /* CE1 : un palier porte la clé de son étape de nombres ("c100") ; un palier qui n'a qu'une table, celle de sa table ("x7") */
+    native.forEach(function (step, i) {
+      var band = step.band == null ? i : step.band;
+      if (step.act === MULT_ACT) { hasMult = true; if (keys[band] == null) keys[band] = { id: "x" + levelInfo(MULT_ACT, step.id).table, weak: true }; }
+      else if (keys[band] == null || keys[band].weak) keys[band] = { id: step.id };
+    });
+    function keyOf(i) { return grade === "gs" ? "r" + (i + 1) : keys[i] ? keys[i].id : "b" + i; }
+    var cpBands = paliers(), byBand = [], bands = 0, out = [], own = (path && path.byBand) || null;
+    if (!path) { path = hasMult ? ["nombres", MULT_ACT] : ["nombres"]; }
+    var acts = path.slice();
+    if (own) Object.keys(own).forEach(function (k) { own[k].forEach(function (a) { if (acts.indexOf(a) < 0) acts.push(a); }); });
+    acts.chess = path.chess;   /* liste neutre (sans boucle par palier) pour lire les étapes de chaque activité */
     function add(band, act, step) {
       if (!byBand[band]) byBand[band] = {};
       if (!byBand[band][act]) byBand[band][act] = [];
@@ -704,17 +775,21 @@
     /* étapes du niveau : les nombres (GS, CE1) dans le bloc « Écouter », les tables de multiplication du CE1 dans le bloc « Multiplication » */
     native.forEach(function (step, i) {
       var slot = step.act === MULT_ACT ? MULT_ACT : "nombres";
-      if (path.indexOf(slot) >= 0) add(step.band == null ? i : step.band, slot, step);
+      if (acts.indexOf(slot) >= 0) add(step.band == null ? i : step.band, slot, step);
     });
-    path.filter(function (act) { return act !== "nombres" && act !== MULT_ACT; }).forEach(function (act) {
-      var ids = missionLevels(act, (settings || {})[act], path, xcfg);
+    acts.filter(function (act) { return act !== "nombres" && act !== MULT_ACT; }).forEach(function (act) {
+      var ids = missionLevels(act, (settings || {})[act], acts, xcfg);
       ids.forEach(function (id) {
         var band = act === "echecs" ? 0 : XLEVELS[act] ? xPalier(levelInfo(act, id).cap) : cpBands.findIndex(function (p) { return p.steps.some(function (step) { return step.act === act && step.id === id; }); });
         add(Math.max(0, band), act, { act: act, id: id });
       });
     });
-    for (var i = 0; i < bands; i++) path.forEach(function (act) { if (byBand[i] && byBand[i][act]) steps = steps.concat(byBand[i][act]); });
-    return steps;
+    for (var i = 0; i < bands; i++) {
+      var b = { key: keyOf(i), steps: [] };
+      ((own && own[b.key]) || path).forEach(function (act) { if (byBand[i] && byBand[i][act]) b.steps = b.steps.concat(byBand[i][act]); });
+      out.push(b);
+    }
+    return out;
   }
   function gradeMission(grade, settings, progress, path, xcfg, native, gsProgress, now) {
     if (grade !== "gs" && grade !== "ce1") return mission(settings, progress, path, xcfg);
@@ -901,7 +976,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, gradeSteps: gradeSteps, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
+    mission: mission, gradeSteps: gradeSteps, gradeBands: gradeBands, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     MULT: { act: MULT_ACT, order: MULT_ORDER, max: MULT_MAX, levels: MULT_LEVELS, scenes: MULT_SCENES, base: MULT_BASE, reviewDays: MULT_REVIEW_DAYS },
     multTables: multTables, multStepsOf: multStepsOf, multLevels: multLevels, ce1Steps: ce1Steps, wire: wire, unwire: unwire, clientKey: clientKey, clientLevels: clientLevels, stamp: stamp,

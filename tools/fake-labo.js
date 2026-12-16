@@ -87,6 +87,10 @@
     return mix({ inserted: true, coins: 0, success: res.ok, validated: res.validated, gs: lab.me.gs[lvl], wheels: wheelsLeft() });
   }   /* une roue à la 1re étoile, une à la 2e (migration 20261129) */
   function wheelsLeft() { return Math.max(0, earnedWheels() - lab.wheelsUsed); }
+  /* window.__labFixture = { me, settings, teacher, assignments } (posé avant le chargement) : état de départ d’un élève fictif, pour comparer
+     la page de l’élève au simulateur de la fiche (tools/test_parcours_universel.js) ; teacher = réglages de l’enseignant reçus par l’élève */
+  var fx = window.__labFixture;
+  if (fx) { Object.keys(fx.me || {}).forEach(function (k) { lab.me[k] = fx.me[k]; }); if (fx.settings) lab.settings = fx.settings; if (fx.assignments) lab.assignments = fx.assignments; lab.teacherFx = fx.teacher || null; }
   lab.wheelsUsed = earnedWheels() - (/[?&]wheel=1/.test(q) ? 1 : 0);   /* roues déjà gagnées au chargement = considérées comme utilisées (comme la migration) ; ?wheel=1 : une roue à tourner */
   if (/[?&]slice=(\d)/.test(q)) lab.nextSlice = +RegExp.$1;
   function err(m) { return { message: m, code: "42501" }; }
@@ -151,7 +155,7 @@
       delete p.coins; delete p.credits; lab.doc = p; return ++lab.version;
     },
     student_get_cub_outfit: function () { needStudent(); return localStorage.getItem("fake-cub-outfit") || "auto"; },
-    student_get_teacher_settings: function () { needStudent(); var o = opt("nopin", "0") === "1" ? { sfx: true, pinChange: false } : { sfx: true }; if (opt("parcours", "") || opt("parcourseleve", "")) { o.calcPaths = { classes: {}, students: {} }; if (opt("parcours", "")) o.calcPaths.classes.c1 = { steps: opt("parcours", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; if (opt("parcourseleve", "")) o.calcPaths.students.s1 = { steps: opt("parcourseleve", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; }   /* ?parcours=nombres_addition (classe), &parcourseleve=nombres (élève) */
+    student_get_teacher_settings: function () { needStudent(); if (lab.teacherFx) return lab.teacherFx; var o = opt("nopin", "0") === "1" ? { sfx: true, pinChange: false } : { sfx: true }; if (opt("parcours", "") || opt("parcourseleve", "")) { o.calcPaths = { classes: {}, students: {} }; if (opt("parcours", "")) o.calcPaths.classes.c1 = { steps: opt("parcours", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; if (opt("parcourseleve", "")) o.calcPaths.students.s1 = { steps: opt("parcourseleve", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; }   /* ?parcours=nombres_addition (classe), &parcourseleve=nombres (élève) */
       if (opt("contenu", "0") === "1") o.calcItems = { "nombres:n0": { nums: [4, 5] }, "addition:a0": { calcs: ["2+2", "1+3"] } };   /* ?contenu=1 : contenu modifié par l'enseignant */
       if (window.__chessContentFixture) o.calcItems = window.__chessContentFixture;
       if (lab.gsMode) o.tracks = { s1: { calcul: "gs" } }; if (lab.ce1Mode) o.tracks = { s1: { calcul: "ce1" } }; if (lab.gsCfg) o.gs = lab.gsCfg; if (opt("sansrecompense", "0") === "1") o.reward = false;
