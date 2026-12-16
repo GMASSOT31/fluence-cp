@@ -12,7 +12,9 @@
     {id:"addition",ico:"➕",name:"Apprendre à additionner",desc:"Des petits calculs aux techniques plus avancées.",math:true},
     {id:"soustraction",ico:"➖",name:"Apprendre à soustraire",desc:"Retirer, comparer et calculer.",math:true},
     {id:"resous",ico:"🧩",name:"Apprendre à résoudre des problèmes",desc:"Choisir la bonne opération selon la situation.",math:true},
-    {id:"echecs",ico:"♟️",name:"J’apprends les échecs",desc:"Du lionceau sur l’échiquier au cavalier.",math:true}
+    {id:"echecs",ico:"♟️",name:"J’apprends les échecs",desc:"Du lionceau sur l’échiquier au cavalier.",math:true},
+    /* tables de multiplication du CE1 (16/12/2026) : ouvre directement le choix des tables (Progressions › CE1), où l’on peut aussi les visualiser */
+    {id:"mult",ico:"✖️",name:"Apprendre les tables de multiplication",desc:"Au CE1 : les tables de 1 à 12, puis le puzzle du lionceau.",math:true,open:function(){stop();window.CalcTeacher.moduleOpen("prog-ce1");}}
   ];
   var view=1, active=null, grade="cp", stage="", cls="", timer=0, frame=-1, notice="", error=false, busy=false, math=null, used=null;
   var vocabRequested=false, mathRequested=false;
@@ -26,7 +28,7 @@
   function pickModule(t){active=t;grade="cp";stage="";cls="";math=null;mathRequested=false;used=null;go(2);
     if(t.id==="lire")cfg().ensureWorked().then(function(s){if(active===t){used=s;draw();}}).catch(function(){if(active===t){state("Impossible de vérifier quels sons ont déjà commencé.",true);}});
   }
-  function tile(t){var b=newEl("button","zm-card");b.type="button";b.dataset.module=t.id;b.append(newEl("span","zm-ico",t.ico),newEl("b","",t.name),newEl("small","",t.desc));b.onclick=function(){if(t.direct&&cfg().direct)cfg().direct(t.id);else pickModule(t);};return b;}
+  function tile(t){var b=newEl("button","zm-card");b.type="button";b.dataset.module=t.id;b.append(newEl("span","zm-ico",t.ico),newEl("b","",t.name),newEl("small","",t.desc));b.onclick=function(){if(t.open)t.open();else if(t.direct&&cfg().direct)cfg().direct(t.id);else pickModule(t);};return b;}
   function hero(label,title,body){var n=newEl("div","zm-hero");n.append(newEl("small","zm-kicker",label),newEl("h3","",title),newEl("p","zm-copy",body));return n;}
   function chips(items, current, onPick, aria){var rail=newEl("div","zm-rail");rail.setAttribute("role","group");rail.setAttribute("aria-label",aria||"Étapes de la progression");
     items.forEach(function(s,i){var b=button("",function(){onPick(s.id);});b.dataset.id=s.id;b.setAttribute("aria-selected",String(s.id===current));b.setAttribute("role","option");b.append(newEl("span","zm-num",""+(i+1)),document.createTextNode(s.title));rail.append(b);});rail.setAttribute("role","listbox");return rail;}

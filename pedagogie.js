@@ -1411,6 +1411,7 @@
       if (E.MULT) {
         host.append(mk("h4", "ce1-mult-h", "✖️ Tables de multiplication — tables proposées"));
         host.append(mk("p", "muted", "Ordre des tables : × 1 (très court : multiplier par 1), puis 2, 10, 5, 3, 4, 8, 9, 6, 7, 11 et 12. Pour chaque table : la table dans l’ordre (en deux courtes séries), dans le désordre, le nombre qui manque, les deux nombres, puis une révision quelques jours plus tard. Séries de 6 à 8 questions, sans chronomètre ; une erreur revient plus tard dans la série. Chaque case du tableau de multiplication de l’élève se dévoile quand le calcul est su : deux réponses justes sans aide, dans deux séries différentes."));
+        host.append(mk("p", "muted", "Sans parcours de maths réglé, les élèves de CE1 ont les tables. Si un parcours est réglé pour leur classe ou pour eux (Ma classe › Pilotage du parcours MATH), ajoutez-y le bloc « ✖️ Multiplication »."));
         var tl = mk("div", "ce1-tables"); tl.setAttribute("role", "group"); tl.setAttribute("aria-label", "Tables de multiplication proposées");
         allT.forEach(function (t) {
           var lab = mk("label", "ce1-table"), cb = mk("input"); cb.type = "checkbox"; cb.checked = onT.indexOf(t) >= 0; cb.setAttribute("data-table", String(t));

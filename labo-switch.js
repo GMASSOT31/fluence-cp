@@ -35,7 +35,8 @@
     /* Espace enseignant : le calcul s'intègre au menu de la page (bascule Lecture | Calcul), module chargé seulement pour un compte autorisé */
     function loadTeacher(a) {
       function add(src, cb) { var s = document.createElement("script"); s.src = src; s.onload = cb; document.head.appendChild(s); }
-      add("calcul/engine.js?v=19", function () { add("calcul/enseignant.js?v=79", function () { try { window.CalcTeacher.init(a); } catch (e) {} }); });
+      /* calcul/mult.js : la table de Pythagore de l’élève dans sa fiche (sans illustration côté enseignant) ; elle ne sert qu’à l’affichage */
+      add("calcul/engine.js?v=19", function () { add("calcul/mult.js?v=1", function () {}); add("calcul/enseignant.js?v=80", function () { try { window.CalcTeacher.init(a); } catch (e) {} }); });
     }
     /* Enseignant sans accès : un bouton pour le demander à l'administrateur (au-dessus du menu) */
     function showRequest(a) {

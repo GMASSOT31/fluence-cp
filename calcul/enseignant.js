@@ -544,6 +544,7 @@
       var option = el("option", "", ALL[act].title); option.value = act; activities.appendChild(option);
     });
     if (current) activities.value = current.activity;
+    if (!activities.value && activities.options.length) activities.selectedIndex = 0;   /* activité de l’exercice en cours absente de la liste (élève passé en GS entre-temps) */
     function fill() {
       clear(levels);
       if (activities.value === MULT) E.MULT.order.forEach(function (t) {
@@ -923,7 +924,8 @@
       c.appendChild(el("div", "pd-note", fast ? "🐾 Animal le plus rapide : " + fast.e + " " + fast.nom + " (environ " + String(fast.kmh).replace(".", ",") + " km/h)" : done.length ? "" : "Aucun animal éclos pour l’instant"));
       var ul = el("ul", "pd-list hidden");
       ids.forEach(function (id) {
-        var e = lv[a + ":" + id], l = E.levelInfo(a, id), t = (e && e.ok && l.animal ? l.animal.e : "🥚") + " " + l.label + " : " + statusTxt(e);
+        var e = lv[a + ":" + id], l = E.levelInfo(a, id), rv = a === MULT && !(e && e.ok >= 1) && E.multStepState(lv, id) === "played";
+        var t = (e && e.ok && l.animal ? l.animal.e : rv ? "✓" : "🥚") + " " + l.label + " : " + (rv ? "révision faite" : statusTxt(e));
         if (e && e.q) t += " · " + e.r + " " + pl(e.r, "série", "séries") + " · " + Math.round(e.c * 100 / e.q) + " % du premier coup" + (a === "nombres" ? " · " + e.rp + " " + pl(e.rp, "réécoute", "réécoutes") : "") + " · " + e.h + " " + pl(e.h, "aide", "aides");
         ul.appendChild(el("li", "", t));
       });
