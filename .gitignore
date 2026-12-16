@@ -2,3 +2,5 @@ tools/test-site/
 __pycache__/
 .DS_Store
 tmp_audio/
+tools/pythagore/png/
+__pycache__/
