@@ -338,7 +338,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
-<script src="calcul/engine.js?v=16"></script>
+<script src="calcul/engine.js?v=17"></script>
+<script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=4"></script>
@@ -361,7 +362,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     /* activités ajoutées au parcours par l’enseignant (10/12/2026) : questions et règles dans exo-data.js (ZooExo.XACTS), niveaux et animaux dans calcul/engine.js (XLEVELS) */
     resous: { icon: "🧩", title: "Je résous", sub: "J’écoute un problème et je trouve le bon nombre", say: "J’écoute un problème et je touche le bon nombre." },
     compare: { icon: "⚖️", title: "Je compare", sub: "Je touche le plus grand des deux nombres", say: "Je touche le plus grand des deux nombres, le plus vite possible." },
-    place: { icon: "📏", title: "Je place", sub: "Je trouve le nombre sur la ligne", say: "Je trouve le nombre montré par la flèche sur la ligne." }
+    place: { icon: "📏", title: "Je place", sub: "Je trouve le nombre sur la ligne", say: "Je trouve le nombre montré par la flèche sur la ligne." },
+    /* tables de multiplication du CE1 (15/12/2026) : étapes, questions et règle de maîtrise dans calcul/engine.js (MULT), puzzle dans calcul/mult.js */
+    mult: { icon: "✖️", title: "Multiplication", sub: "J’apprends les tables de multiplication", say: "J’apprends les tables de multiplication." }
   };
   var XACTS = ["resous", "compare", "place", "echecs"], X = window.ZooExo;
   function xCfgRaw() { return previewExercise ? previewExercise.xact : S.teacher && S.teacher.xact; }
@@ -416,6 +419,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var p = r[2] && r[2].progress; if (p && typeof p.avatar === "string" && p.avatar) S.avatar = p.avatar;
         if (p && p.avatarStyle && Array.isArray(p.avatarStyle.owned) && p.avatarStyle.owned.indexOf(p.avatarStyle.active) >= 0) renderAvatarStyle(p.avatarStyle.active);
         if (p) { S.coins = Math.max(0, Math.floor(Number(p.coins) || 0)); S.credits = Math.max(0, Math.floor(Number(p.credits) || 0)); }
+        S.mult = E.multClean(p && p.mult);   /* mémoire des tables (puzzle de Pythagore) : rangée avec la progression du Zoo de Lecture, lue ici */
         S.assignment = r[4];
         /* parcours GS du calcul (settings.tracks[élève].calcul = "gs", choisi par l'enseignant) : l'accueil et les séries sont ceux de calcul/gs-calcul.js */
         S.teacher = r[3] || {}; S.sid = r[1] && r[1].student_id;
@@ -432,7 +436,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         if (GSC) GSC.load(r[0].progress, S.teacher, S.sid);   /* avant la liste hors classe : les paliers GS dépendent des réglages de l’enseignant */
         var ox = r[6] && typeof r[6] === "object" ? r[6] : {};
         S.outx = { rewards: ox.rewards !== false, credits: Math.max(0, Number(ox.credits) || 0), stickers: Array.isArray(ox.stickers) ? ox.stickers : [],
-          list: (Array.isArray(ox.list) ? ox.list : []).filter(function (x) { return x && x.subject === "calcul" && x.spec && outKnown(x.spec.activity, x.spec.level); }).map(function (x) { return { id: String(x.id), act: x.spec.activity, lv: x.spec.level, done: !!x.done }; }) };
+          list: (Array.isArray(ox.list) ? ox.list : []).filter(function (x) { return x && x.subject === "calcul" && x.spec; })
+            .map(function (x) { var u = E.unwire(x.spec.activity, x.spec.level); return { id: String(x.id), act: u.act, lv: u.id, done: !!x.done }; })   /* une table est rangée par le serveur comme une étape d’addition « x… » */
+            .filter(function (x) { return outKnown(x.act, x.lv); }) };
         if (S.out) {
           document.body.classList.remove("home-games"); $("home-badge").lastChild.nodeValue = " Hors classe";
           Array.prototype.forEach.call(document.querySelectorAll('[data-go="home"] > span:not(.pn-ico)'), function (sp) { sp.textContent = "Mes exercices"; });
@@ -450,13 +456,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   function load(st) {
     var p = st.progress || {};
-    S.levels = p.levels || {}; S.nums = p.nums || {}; S.calcs = p.calcs || {};
+    S.levels = E.clientLevels(p.levels); S.nums = p.nums || {}; S.calcs = p.calcs || {};
     S.settings = st.settings || {}; S.wheels = Math.max(0, Math.floor(Number(st.wheels) || 0));
   }
-  function ce1Cfg() { var c = S.teacher && S.teacher.ce1 && S.teacher.ce1.calcul; return c && Array.isArray(c.nombres) ? c.nombres : null; }
+  function ce1Cfg() { return (S.teacher && S.teacher.ce1 && S.teacher.ce1.calcul) || null; }   /* {nombres: étapes proposées, mult: {tables}} ; absent = tout le programme */
   function grade() { return S.ce1 ? "ce1" : GSC && GSC.active() ? "gs" : "cp"; }
   function nativeSteps() {
-    if (S.ce1) return E.ce1Levels(ce1Cfg()).map(function (id) { return { act: "nombres", id: id }; });
+    if (S.ce1) return E.ce1Steps(ce1Cfg());   /* nombres jusqu’à 1 000 et tables de multiplication, en alternance */
     if (grade() === "gs") return GSC.items().map(function (it) { return { act: "gs", id: it.step.key, label: window.ZooGSData.calcStepLabel(it.step), band: it.step.range - 1 }; });
     return [];
   }
@@ -478,10 +484,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function mission() {
     /* hors classe : le parcours est en pause, seul l’exercice donné (pas encore terminé) est proposé */
     if (S.out) { var oa = S.outx.list.filter(function (x) { return !x.done; })[0]; return { next: oa ? { act: oa.act, id: oa.lv, assigned: true } : null, replay: S.outx.list.map(function (x) { return { act: x.act, id: x.lv }; }), blocked: false, out: true }; }
-    var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress()), a = S.assignment;
+    var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress(), Date.now()), a = S.assignment, mg = multGiven();
     if (a && !a.done && E.levelInfo(a.activity, a.level)) {
       route.next = { act: a.activity, id: a.level, assigned: true };
-    }
+    } else if (mg && !mg.done) route.next = { act: "mult", id: mg.id, assigned: true };   /* table donnée par l’enseignant (réglage multGiven) : en tête jusqu’à la première série réussie */
     return route;
   }
   function refreshAssignment() {

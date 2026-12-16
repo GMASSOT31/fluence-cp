@@ -162,6 +162,306 @@
     return { next: next, replay: replay, blocked: false };
   }
 
+  /* ===== CE1 : tables de multiplication et table de Pythagore (15/12/2026, docs/multiplication/avancement.md) =====
+     Ordre validé par Gabriel : 1 (très bref : le sens de « × 1 »), 2, 10, 5, 3, 4, 8, 9, 6, 7, 11, 12 ; facteurs de 1 à 12.
+     Quatre paliers par table : 1 = dans l'ordre (la table entière, en deux séries de six : a puis b), 2 = dans le désordre (c),
+     3 = le nombre qui manque, d'un côté ou de l'autre (d), 4 = les deux nombres à partir du produit (e) ; r = « Je révise », une série mélangée
+     proposée quelques jours après la table, jamais bloquante. Séries courtes : 6 questions comptées + 2 rappels au plus (jamais comptés).
+     Côté serveur, ces étapes sont rangées sous l'activité « addition » (lab_student_submit_round n'accepte qu'une liste fixe d'activités ;
+     leurs identifiants commencent par « x », ce qu'aucune étape d'addition ne fait) : wire() / unwire() traduisent aux frontières. Aucune migration.
+     Mémoire des faits (maîtrise, puzzle) : progress.mult du Zoo de l'élève, voir multClean / multApply. */
+  var MULT_ACT = "mult", MULT_MAX = 12, MULT_ORDER = [1, 2, 10, 5, 3, 4, 8, 9, 6, 7, 11, 12];
+  var MULT_PALIER = { u: 1, a: 1, b: 1, c: 2, d: 3, e: 4, r: 5 }, MULT_BASE = 6, MULT_BONUS = 2, MULT_REVIEW = 8, MULT_REVIEW_DAYS = 3, MULT_SCENES = 15;
+  var MX = " × ";
+  /* un animal par étape (comme partout dans le Zoo de Calcul) */
+  var MULT_ANIMALS = [["🐤", "le poussin"],
+    ["🐰", "le lapereau"], ["🐹", "le hamster"], ["🐱", "le chaton"], ["🐶", "le chiot"], ["🐷", "le porcelet"], ["🐮", "le veau"],
+    ["🐴", "le poulain"], ["🐵", "le ouistiti"], ["🐯", "le bébé tigre"], ["🦄", "la licorne"], ["🐩", "le caniche"], ["🐗", "le sanglier"],
+    ["🐏", "le bélier"], ["🐂", "le bœuf"], ["🐁", "la souris blanche"], ["🐀", "le rat"], ["🦃", "le dindon"], ["🐔", "la poule rousse"],
+    ["🐦", "le moineau"], ["🕊️", "la colombe"], ["🦎", "le lézard"], ["🐍", "le serpent"], ["🐲", "le dragon"], ["🐉", "le grand dragon"],
+    ["🦕", "le diplodocus"], ["🦖", "le tyrannosaure"], ["🐡", "le poisson-globe"], ["🐚", "le bigorneau"], ["🦞", "le homard"], ["🦐", "la crevette"],
+    ["🦑", "le calmar"], ["🦗", "le criquet"], ["🕷️", "l’araignée"], ["🦂", "le scorpion"], ["🐥", "le caneton"], ["🐭", "le souriceau"],
+    ["🦔", "le hérisson"], ["🐿️", "l’écureuil"], ["🦝", "le raton laveur"], ["🦡", "le blaireau"], ["🦊", "le renard"], ["🐺", "le loup"],
+    ["🦌", "le cerf"], ["🦙", "le lama"], ["🐪", "le dromadaire"], ["🐫", "le chameau"], ["🦓", "le zèbre"], ["🦒", "la girafe"],
+    ["🐨", "le koala"], ["🐼", "le panda"], ["🦘", "le kangourou"], ["🐒", "le singe"], ["🦍", "le gorille"], ["🐘", "l’éléphant"],
+    ["🐬", "le dauphin"], ["🐙", "la pieuvre"], ["🦈", "le requin"], ["🐋", "la baleine"], ["🦅", "l’aigle"], ["🦉", "le hibou"],
+    ["🐆", "le léopard"], ["🐅", "le tigre"], ["🐻", "l’ours"], ["🦏", "le rhinocéros"], ["🦛", "l’hippopotame"], ["🦁", "le lion"]];
+  var MULT_LEVELS = [], MULT_BY_ID = {};
+  (function () {
+    var n = 0;
+    function push(id, table, part, label) {
+      var a = MULT_ANIMALS[n++], lv = { id: id, label: label, mult: true, table: table, part: part, palier: MULT_PALIER[part], animal: { e: a[0], nom: a[1], kmh: null } };
+      MULT_LEVELS.push(lv); MULT_BY_ID[id] = lv;
+    }
+    MULT_ORDER.forEach(function (t) {
+      if (t === 1) { push("x1", 1, "u", "Multiplier par 1"); return; }
+      push("x" + t + "a", t, "a", "Table de " + t + " : de " + t + MX + "1 à " + t + MX + "6");
+      push("x" + t + "b", t, "b", "Table de " + t + " : de " + t + MX + "7 à " + t + MX + "12");
+      push("x" + t + "c", t, "c", "Table de " + t + " : dans le désordre");
+      push("x" + t + "d", t, "d", "Table de " + t + " : le nombre qui manque");
+      push("x" + t + "e", t, "e", "Table de " + t + " : les deux nombres");
+      push("x" + t + "r", t, "r", "Table de " + t + " : je révise");
+    });
+  })();
+  /* tables proposées : réglage de l'enseignant settings.ce1.calcul.mult = {tables: [2, 5, 10…]} ; absent = toutes ; liste vide = aucune.
+     L'ordre reste toujours l'ordre validé. */
+  function multTables(cfg) {
+    var t = cfg && typeof cfg === "object" && Array.isArray(cfg.tables) ? cfg.tables.map(Number) : null;
+    return MULT_ORDER.filter(function (n) { return !t || t.indexOf(n) >= 0; });
+  }
+  function multStepsOf(table) { return MULT_LEVELS.filter(function (lv) { return lv.table === table; }).map(function (lv) { return lv.id; }); }
+  function multLevels(cfg) { var on = multTables(cfg); return MULT_LEVELS.filter(function (lv) { return on.indexOf(lv.table) >= 0; }).map(function (lv) { return lv.id; }); }
+  /* Programme du CE1 : la révision des nombres jusqu'à 99, puis à chaque étape de nombres sa table (une « bande » = une étape de nombres + une table).
+     cfg = settings.ce1.calcul de l'enseignant : {nombres: [étapes cochées], mult: {tables: […]}}. */
+  function ce1Steps(cfg) {
+    cfg = cfg && typeof cfg === "object" && !Array.isArray(cfg) ? cfg : {};
+    var nums = ce1Levels(cfg.nombres), tables = multTables(cfg.mult), out = [], k;
+    nums.forEach(function (id, i) {
+      out.push({ act: "nombres", id: id, band: i });
+      if (i >= 1 && tables[i - 1] != null) multStepsOf(tables[i - 1]).forEach(function (sid) { out.push({ act: MULT_ACT, id: sid, band: i }); });
+    });
+    for (k = Math.max(0, nums.length - 1); k < tables.length; k++) multStepsOf(tables[k]).forEach(function (sid) { out.push({ act: MULT_ACT, id: sid, band: k + 1 }); });
+    return out;
+  }
+  /* activité et niveau tels que le serveur les range, et retour */
+  function wire(act, id) { return { activity: act === MULT_ACT ? "addition" : act, level: id }; }
+  function unwire(activity, level) { return activity === "addition" && /^x\d/.test(String(level)) ? { act: MULT_ACT, id: String(level) } : { act: activity, id: level }; }
+  function clientKey(key) { var s = String(key), i = s.indexOf(":"), u; if (i < 0) return s; u = unwire(s.slice(0, i), s.slice(i + 1)); return u.act + ":" + u.id; }
+  function clientLevels(levels) { var out = {}; Object.keys(levels || {}).forEach(function (k) { out[clientKey(k)] = levels[k]; }); return out; }
+  /* heure d'une série rangée par le serveur (« 2026-11-18T10:00:00+00 » : Date.parse ne le lit pas partout) */
+  function stamp(t) {
+    var s = String(t || ""), m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.\d+)?(?:Z|([+-])(\d\d)(?::?(\d\d))?)?$/.exec(s);
+    if (!m) return NaN;
+    var ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]), off = m[7] ? (+m[8] * 60 + (+m[9] || 0)) * 60000 : 0;
+    return m[7] === "-" ? ms + off : ms - off;
+  }
+  /* « Je révise » : "played" = déjà jouée une fois (elle ne retient jamais l'élève), "wait" = pas encore l'heure (palier 4 de la table pas réussi,
+     ou réussi depuis moins de MULT_REVIEW_DAYS jours), "due" = à proposer ; "" pour toute autre étape. */
+  function multStepState(progress, id, now) {
+    var lv = MULT_BY_ID[id]; if (!lv || lv.part !== "r") return "";
+    progress = progress || {};
+    if ((progress[MULT_ACT + ":" + id] || {}).r >= 1) return "played";
+    var anchor = progress[MULT_ACT + ":x" + lv.table + "e"] || {};
+    if (!(anchor.ok >= 1)) return "wait";
+    var t = stamp(anchor.last);
+    if (isNaN(t)) return "due";
+    return (now == null ? Date.now() : now) - t >= MULT_REVIEW_DAYS * 86400000 ? "due" : "wait";
+  }
+  /* étape faite pour la mission : réussie une fois, ou (révision des tables) jouée une fois */
+  function stepDone(progress, act, id) {
+    return ((progress || {})[act + ":" + id] || {}).ok >= 1 || (act === MULT_ACT && multStepState(progress, id) === "played");
+  }
+
+  /* ----- Mémoire des faits : progress.mult = {v, f: {"3x4": [n, o, fr, k, e, d]}, sc, done, gd} -----
+     Une seule entrée par paire mathématique (3 × 4 et 4 × 3 : clé "3x4") : n = séries DISTINCTES avec une réponse juste du premier coup et sans aide,
+     o = sens réellement réussis (1 = petit × grand, 2 = grand × petit), fr = 1 si la dernière série a montré une erreur (à revoir),
+     k = fois demandé, e = erreurs, d = jour de la dernière série. sc = scène du puzzle, done = dernières séries déjà comptées, gd = dernier exercice donné fait.
+     Maîtrisé = n ≥ 2 et les deux sens réussis (un carré n'a qu'un sens) : c'est définitif pour le puzzle, même si le fait redevient fragile. */
+  function multKey(a, b) { return a <= b ? a + "x" + b : b + "x" + a; }
+  function multBit(a, b) { return a <= b ? 1 : 2; }
+  function multClean(mem) {
+    var out = { v: 1, f: {}, sc: null, done: [], gd: 0 };
+    if (!mem || typeof mem !== "object" || Array.isArray(mem)) return out;
+    if (mem.f && typeof mem.f === "object") Object.keys(mem.f).forEach(function (k) {
+      var m = /^(\d{1,2})x(\d{1,2})$/.exec(k), v = mem.f[k]; if (!m || !Array.isArray(v)) return;
+      var a = +m[1], b = +m[2]; if (a < 1 || b > MULT_MAX || a > b) return;
+      function num(i, cap) { var x = Math.floor(Number(v[i])); return x > 0 ? Math.min(cap, x) : 0; }
+      out.f[k] = [num(0, 99), a === b ? num(1, 3) & 1 : num(1, 3), num(2, 1), num(3, 999), num(4, 999), num(5, 99999)];
+    });
+    if (typeof mem.sc === "number" && mem.sc >= 0 && mem.sc < MULT_SCENES && mem.sc === Math.floor(mem.sc)) out.sc = mem.sc;
+    if (Array.isArray(mem.done)) out.done = mem.done.filter(function (x) { return typeof x === "string" && x.length <= 40; }).slice(-12);
+    if (typeof mem.gd === "number" && mem.gd > 0) out.gd = mem.gd;
+    return out;
+  }
+  function multInfo(mem, a, b) {
+    var f = (mem && mem.f && mem.f[multKey(a, b)]) || [0, 0, 0, 0, 0, 0], sq = a === b;
+    return { n: f[0], o: f[1], fragile: !!f[2], asked: f[3], errors: f[4], day: f[5], seen: f[3] > 0,
+      side: !!(f[1] & multBit(a, b)), mirror: sq ? !!(f[1] & 1) : !!(f[1] & (3 - multBit(a, b))),
+      mastered: f[0] >= 2 && (sq ? true : f[1] === 3) };
+  }
+  /* état pour l'enseignant : "none" = pas travaillé, "ok" = maîtrisé, "review" = à revoir (vu sans être encore sûr, ou redevenu fragile) */
+  function multState(mem, a, b) { var i = multInfo(mem, a, b); return !i.seen ? "none" : i.mastered && !i.fragile ? "ok" : "review"; }
+  function multStats(mem) {
+    var out = { pairs: 0, cells: 0, seen: 0, review: 0, total: MULT_MAX * MULT_MAX }, a, b, i;
+    for (a = 1; a <= MULT_MAX; a++) for (b = a; b <= MULT_MAX; b++) {
+      i = multInfo(mem, a, b);
+      if (i.seen) out.seen += a === b ? 1 : 2;
+      if (i.mastered) { out.pairs++; out.cells += a === b ? 1 : 2; }
+      if (i.seen && (!i.mastered || i.fragile)) out.review += a === b ? 1 : 2;
+    }
+    return out;
+  }
+  /* Une série terminée : answers = [{a, b, ok, aid}] (a × b dans le sens affiché ou écrit ; ok = juste du premier coup ; aid = « Je m'aide » ouvert).
+     Une série ne compte qu'une fois (roundId gardé dans done) ; plusieurs bonnes réponses au même fait dans la série ne comptent que pour une série.
+     Renvoie {mem, fresh: paires maîtrisées par cette série, dup}. */
+  function multApply(mem, roundId, answers, day) {
+    mem = multClean(mem);
+    if (roundId && mem.done.indexOf(String(roundId)) >= 0) return { mem: mem, fresh: [], dup: true };
+    var agg = {}, fresh = [];
+    (Array.isArray(answers) ? answers : []).forEach(function (x) {
+      var a = Math.floor(Number(x && x.a)), b = Math.floor(Number(x && x.b));
+      if (!(a >= 1 && a <= MULT_MAX && b >= 1 && b <= MULT_MAX)) return;
+      var k = multKey(a, b), g = agg[k] || (agg[k] = { a: Math.min(a, b), b: Math.max(a, b), n: 0, e: 0, clean: 0, bits: 0 });
+      g.n++;
+      if (!x.ok) g.e++; else if (!x.aid) { g.clean = 1; g.bits |= multBit(a, b); }
+    });
+    Object.keys(agg).forEach(function (k) {
+      var g = agg[k], f = (mem.f[k] || [0, 0, 0, 0, 0, 0]).slice(), was = multInfo(mem, g.a, g.b).mastered;
+      f[3] = Math.min(999, f[3] + g.n); f[4] = Math.min(999, f[4] + g.e);
+      if (g.clean) { f[0] = Math.min(99, f[0] + 1); f[1] |= g.bits; }
+      if (g.e) f[2] = 1; else if (g.clean) f[2] = 0;
+      f[5] = Math.max(0, Math.floor(Number(day) || 0));
+      mem.f[k] = f;
+      if (!was && multInfo(mem, g.a, g.b).mastered) fresh.push(k);
+    });
+    if (roundId) { mem.done.push(String(roundId).slice(0, 40)); if (mem.done.length > 12) mem.done = mem.done.slice(-12); }
+    return { mem: mem, fresh: fresh, dup: false };
+  }
+  /* Fusion de deux copies de la mémoire (copie gardée sur la tablette + copie du serveur) : rien n'est jamais perdu ni défait. */
+  function multMerge(x, y) {
+    x = multClean(x); y = multClean(y);
+    var out = multClean(x);
+    Object.keys(y.f).forEach(function (k) {
+      var p = out.f[k], q = y.f[k];
+      out.f[k] = !p ? q.slice() : [Math.max(p[0], q[0]), p[1] | q[1], p[5] > q[5] ? p[2] : q[5] > p[5] ? q[2] : Math.max(p[2], q[2]), Math.max(p[3], q[3]), Math.max(p[4], q[4]), Math.max(p[5], q[5])];
+    });
+    if (out.sc == null) out.sc = y.sc;
+    y.done.forEach(function (id) { if (out.done.indexOf(id) < 0) out.done.push(id); });
+    out.done = out.done.slice(-12); out.gd = Math.max(out.gd, y.gd);
+    return out;
+  }
+
+  /* ----- Questions ----- */
+  function multSay(a, b) { return (a === 1 ? "une" : words(a)) + " fois " + words(b); }
+  /* propositions d'un produit : le voisin dans la table (le plus fréquent), l'addition à la place de la multiplication, « × 1 = 1 », ± 10, ± 1 */
+  function multDistractors(a, b, k, rng) {
+    var p = a * b, g1 = [], g2 = [], g3 = [], g4 = [], g5 = [], i;
+    function ad(list, v) { if (v > 0 && v !== p && list.indexOf(v) < 0) list.push(v); }
+    ad(g1, a * (b + 1)); ad(g1, a * (b - 1)); ad(g1, (a + 1) * b); ad(g1, (a - 1) * b);
+    ad(g2, a + b); if (a === 1 || b === 1) ad(g2, 1);
+    ad(g3, p + 10); ad(g3, p - 10); ad(g3, p + 1); ad(g3, p - 1); ad(g3, p + 2); ad(g3, p - 2);
+    ad(g4, a * (b + 2)); ad(g4, a * (b - 2)); ad(g4, (a + 2) * b); ad(g4, (a - 2) * b);
+    for (i = 1; i <= MULT_MAX; i++) { ad(g5, a * i); ad(g5, b * i); }
+    var groups = [shuffle(g1, rng), shuffle(g2, rng), shuffle(g3, rng), shuffle(g4, rng), shuffle(g5, rng)], order = [0, 1, 0, 2, 3, 4], out = [], guard = 0;
+    while (out.length < k && guard++ < 200) {
+      var g = groups[order[guard % order.length]];
+      while (g.length && out.indexOf(g[0]) >= 0) g.shift();
+      if (g.length) out.push(g.shift());
+    }
+    return out;
+  }
+  function multProd(a, b, table, rng, bonus) {
+    var p = a * b;
+    return { type: "prod", a: a, b: b, p: p, table: table, answer: p, choices: shuffle([p].concat(multDistractors(a, b, 3, rng)), rng),
+      text: a + MX + b + " = …", ask: "Touche le résultat.", say: multSay(a, b) + " ?", bonus: !!bonus, key: "p" + a + "x" + b };
+  }
+  /* le nombre qui manque : miss = "a" (… × b = p) ou "b" (a × … = p) */
+  function multHole(a, b, miss, table, bonus) {
+    var p = a * b, W = words;
+    return { type: "hole", a: a, b: b, p: p, table: table, miss: miss, answer: miss === "a" ? a : b,
+      text: (miss === "a" ? "…" : a) + MX + (miss === "b" ? "…" : b) + " = " + p, ask: "Touche le nombre qui manque.",
+      say: miss === "b" ? (a === 1 ? "Une" : cap(W(a))) + " fois combien font " + W(p) + " ?" : "Combien de fois " + W(b) + " font " + W(p) + " ?",
+      bonus: !!bonus, key: "h" + a + "x" + b + miss };
+  }
+  /* les deux nombres : pendant une table (table > 0), l'un des deux est celui de la table, et c'est dit ; en révision mélangée (table = 0), toute paire juste de 1 à 12 */
+  function multPair(a, b, table, bonus) {
+    var p = a * b, W = words;
+    return { type: "pair", a: a, b: b, p: p, table: table, answer: null, text: "…" + MX + "… = " + p,
+      ask: table ? "Touche les deux nombres. L’un des deux est " + table + "." : "Touche les deux nombres.",
+      say: "Quelle multiplication fait " + W(p) + " ?" + (table ? " L’un des deux nombres est " + W(table) + "." : ""), bonus: !!bonus, key: "d" + p + "t" + table };
+  }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  /* réponse à « les deux nombres » : ok = juste ; off = produit juste mais sans le nombre de la table (ni juste ni faux : on le dit gentiment) */
+  function multCheck(q, x, y) {
+    x = Math.floor(Number(x)); y = Math.floor(Number(y));
+    var valid = x >= 1 && x <= MULT_MAX && y >= 1 && y <= MULT_MAX && x * y === q.p;
+    var ok = valid && (!q.table || x === q.table || y === q.table);
+    return { ok: ok, off: valid && !ok };
+  }
+  /* les n faits à demander d'abord : fragiles, puis jamais vus, puis vus sans être maîtrisés, puis les moins demandés (recall : les jamais vus passent en dernier) */
+  function multPick(list, mem, n, rng, recall) {
+    var scored = shuffle(list, rng).map(function (f, i) {
+      var inf = multInfo(mem, f.a, f.b);
+      return { f: f, i: i, k: inf.asked, r: inf.fragile ? 0 : !inf.seen ? (recall ? 7 : 1) : !inf.mastered ? 2 + Math.min(2, inf.n) : 6 };
+    });
+    scored.sort(function (x, y) { return x.r - y.r || x.k - y.k || x.i - y.i; });
+    return scored.slice(0, n).map(function (x) { return x.f; });
+  }
+  /* sens à montrer pour le fait t × k : celui qui n'a pas encore été réussi ; sinon un sur deux */
+  function multSide(mem, t, k, i) {
+    if (t === k) return [t, k];
+    var inf = multInfo(mem, t, k);
+    if (inf.side && !inf.mirror) return [k, t];
+    if (inf.mirror && !inf.side) return [t, k];
+    return i % 2 ? [t, k] : [k, t];
+  }
+  /* Une série de l'étape `id` : mem = mémoire de l'élève (null en aperçu : tirage simple), cfg = settings.ce1.calcul.mult de l'enseignant.
+     Les questions « bonus » (rappels) sont à la fin et ne comptent jamais dans le résultat de la série. */
+  function multRound(id, mem, rng, cfg) {
+    var lv = MULT_BY_ID[id]; if (!lv) throw new Error("niveau inconnu : mult:" + id);
+    mem = multClean(mem);
+    var T = lv.table, part = lv.part, qs = [], used = {}, on = multTables(cfg), before = on.slice(0, Math.max(0, on.indexOf(T)));
+    if (on.indexOf(T) < 0) before = MULT_ORDER.slice(0, MULT_ORDER.indexOf(T)).filter(function (t) { return on.indexOf(t) >= 0; });
+    function facts(tables) {
+      var seen = {}, out = [];
+      tables.forEach(function (t) { range(1, MULT_MAX).forEach(function (k) { var key = multKey(t, k); if (!seen[key] && !used[key]) { seen[key] = 1; out.push({ a: t, b: k }); } }); });
+      return out;
+    }
+    function take(list) { list.forEach(function (f) { used[multKey(f.a, f.b)] = 1; }); return list; }
+    if (part === "u") {
+      shuffle(range(2, MULT_MAX), rng).slice(0, MULT_BASE).forEach(function (k, j) { qs.push(j % 2 ? multProd(k, 1, 1, rng) : multProd(1, k, 1, rng)); });
+      return qs;
+    }
+    if (part === "a" || part === "b") {
+      range(part === "a" ? 1 : 7, part === "a" ? 6 : 12).forEach(function (k) { qs.push(multProd(T, k, T, rng)); });
+      return qs;
+    }
+    if (part === "r") {
+      var mine = take(multPick(facts([T]), mem, 3, rng, true)), rest = take(multPick(facts(before.concat([T])), mem, MULT_REVIEW - mine.length, rng, true));
+      var kinds = ["prod", "hole", "prod", "pair", "hole", "prod", "pair", "prod"], asked = {};
+      shuffle(mine.concat(rest), rng).forEach(function (f, j) {
+        var s = multSide(mem, f.a, f.b, j), kind = kinds[j % kinds.length];
+        if (kind === "pair") { if (asked[f.a * f.b]) kind = "hole"; else asked[f.a * f.b] = 1; }   /* jamais deux fois « les deux nombres » pour le même produit */
+        qs.push(kind === "prod" ? multProd(s[0], s[1], 0, rng) : kind === "hole" ? multHole(s[0], s[1], j % 4 < 2 ? "b" : "a", 0) : multPair(s[0], s[1], 0));
+      });
+      return qs;
+    }
+    shuffle(take(multPick(facts([T]), mem, MULT_BASE, rng)), rng).forEach(function (f, j) {
+      var s = multSide(mem, T, f.b, j);
+      qs.push(part === "c" ? multProd(s[0], s[1], T, rng) : part === "d" ? multHole(s[0], s[1], s[0] === T ? "b" : "a", T) : multPair(T, f.b, T));
+    });
+    /* rappels : les faits fragiles d'abord (toutes tables déjà vues), puis, au palier 2, des faits des tables d'avant */
+    var fragile = [];
+    Object.keys(mem.f).forEach(function (key) { var ab = key.split("x"); if (mem.f[key][2] && !used[key]) fragile.push({ a: +ab[0], b: +ab[1] }); });
+    var bonus = take(shuffle(fragile, rng).slice(0, MULT_BONUS));
+    if (part === "c" && bonus.length < MULT_BONUS) bonus = bonus.concat(take(multPick(facts(before), mem, MULT_BONUS - bonus.length, rng, true)));
+    bonus.forEach(function (f, j) {
+      var s = multSide(mem, f.a, f.b, j);
+      qs.push(part === "c" ? multProd(s[0], s[1], 0, rng, true) : multHole(s[0], s[1], j % 2 ? "a" : "b", 0, true));
+    });
+    return qs;
+  }
+  /* ----- Scènes du puzzle : 15 illustrations ; chaque classe a son ordre au hasard, sans doublon tant qu'il en reste ----- */
+  function multHash(s) { var h = 2166136261, i; s = String(s || ""); for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function sceneOk(n) { return typeof n === "number" && n >= 0 && n < MULT_SCENES && n === Math.floor(n); }
+  /* scène d'un élève : celle qu'il a déjà (mémoire), sinon celle que l'enseignant lui a réservée, sinon une scène tirée de son identifiant */
+  function multSceneOf(mem, reserved, sid) { return mem && sceneOk(mem.sc) ? mem.sc : sceneOk(reserved) ? reserved : multHash(sid) % MULT_SCENES; }
+  function multSceneOrder(rng) { return shuffle(range(0, MULT_SCENES - 1), rng); }
+  /* prochaine scène d'une classe : la première de son ordre parmi les moins utilisées (taken = scènes déjà prises, avec répétitions) */
+  function multSceneNext(order, taken) {
+    var ord = (Array.isArray(order) ? order : []).filter(sceneOk), count = {}, best = null;
+    range(0, MULT_SCENES - 1).forEach(function (n) { if (ord.indexOf(n) < 0) ord.push(n); });
+    (Array.isArray(taken) ? taken : []).forEach(function (n) { if (sceneOk(n)) count[n] = (count[n] || 0) + 1; });
+    ord.forEach(function (n) { if (best == null || (count[n] || 0) < (count[best] || 0)) best = n; });
+    return best;
+  }
+  /* exercice de multiplication donné par l'enseignant à un élève : settings.multGiven[élève] = {id, ts} ; fait quand la mémoire de l'élève le dit (gd ≥ ts) */
+  function multGiven(all, sid, mem) {
+    var g = all && typeof all === "object" && sid ? all[sid] : null;
+    if (!g || typeof g !== "object" || !MULT_BY_ID[g.id] || !(Number(g.ts) > 0)) return null;
+    return { id: g.id, ts: Number(g.ts), done: !!(mem && mem.gd >= Number(g.ts)) };
+  }
+
   /* ===== Niveaux : calculer ===== */
   /* aid : see = les animaux sont dessinés · mental = il faut calculer dans sa tête (la bande des nombres reste disponible) */
   function nbSum(a, b) { return { a: a, b: b, answer: a + b }; }
@@ -313,7 +613,7 @@
   }
   function pathClean(steps) {
     var out = [];
-    (Array.isArray(steps) ? steps : []).forEach(function (a) { if ((PATH_ACTS.indexOf(a) >= 0 || PATH_EXTRA.indexOf(a) >= 0) && out.indexOf(a) < 0) out.push(a); });
+    (Array.isArray(steps) ? steps : []).forEach(function (a) { if ((PATH_ACTS.indexOf(a) >= 0 || PATH_EXTRA.indexOf(a) >= 0 || a === MULT_ACT) && out.indexOf(a) < 0) out.push(a); });
     if (!out.length) return null;
     var i = out.indexOf("nombres"); if (i > 0) { out.splice(i, 1); out.unshift("nombres"); }
     return out;
@@ -399,8 +699,12 @@
       if (!byBand[band][act]) byBand[band][act] = [];
       byBand[band][act].push(step); bands = Math.max(bands, band + 1);
     }
-    if (path.indexOf("nombres") >= 0) native.forEach(function (step, i) { add(step.band == null ? i : step.band, "nombres", step); });
-    path.filter(function (act) { return act !== "nombres"; }).forEach(function (act) {
+    /* étapes du niveau : les nombres (GS, CE1) dans le bloc « Écouter », les tables de multiplication du CE1 dans le bloc « Multiplication » */
+    native.forEach(function (step, i) {
+      var slot = step.act === MULT_ACT ? MULT_ACT : "nombres";
+      if (path.indexOf(slot) >= 0) add(step.band == null ? i : step.band, slot, step);
+    });
+    path.filter(function (act) { return act !== "nombres" && act !== MULT_ACT; }).forEach(function (act) {
       var ids = missionLevels(act, (settings || {})[act], path, xcfg);
       ids.forEach(function (id) {
         var band = act === "echecs" ? 0 : XLEVELS[act] ? xPalier(levelInfo(act, id).cap) : cpBands.findIndex(function (p) { return p.steps.some(function (step) { return step.act === act && step.id === id; }); });
@@ -410,13 +714,19 @@
     for (var i = 0; i < bands; i++) path.forEach(function (act) { if (byBand[i] && byBand[i][act]) steps = steps.concat(byBand[i][act]); });
     return steps;
   }
-  function gradeMission(grade, settings, progress, path, xcfg, native, gsProgress) {
+  function gradeMission(grade, settings, progress, path, xcfg, native, gsProgress, now) {
     if (grade !== "gs" && grade !== "ce1") return mission(settings, progress, path, xcfg);
     progress = progress || {}; gsProgress = gsProgress || {};
     var next = null, replay = [];
     gradeSteps(grade, settings, path, xcfg, native).forEach(function (step) {
-      if (step.act === "gs" ? (gsProgress[step.id] || {}).val : (progress[step.act + ":" + step.id] || {}).ok >= 1) replay.push(step);
-      else if (!next) next = step;
+      if (step.act === "gs" ? (gsProgress[step.id] || {}).val : (progress[step.act + ":" + step.id] || {}).ok >= 1) { replay.push(step); return; }
+      if (step.act === MULT_ACT) {
+        /* « Je révise » : une série jouée suffit pour continuer (jamais de boucle bloquante) ; pas encore l'heure = la mission continue sans elle */
+        var st = multStepState(progress, step.id, now);
+        if (st === "played") { replay.push(step); return; }
+        if (st === "wait") return;
+      }
+      if (!next) next = step;
     });
     return { next: next, replay: replay, blocked: false };
   }
@@ -470,6 +780,7 @@
     var list = LEVELS[activity] || [], i;
     for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     if (activity === "nombres") for (i = 0; i < CE1_NOMBRES.length; i++) if (CE1_NOMBRES[i].id === id) return CE1_NOMBRES[i];
+    if (activity === MULT_ACT) return MULT_BY_ID[id] || null;
     list = XLEVELS[activity] || [];
     for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
@@ -590,6 +901,10 @@
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
     mission: mission, gradeSteps: gradeSteps, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
+    MULT: { act: MULT_ACT, order: MULT_ORDER, max: MULT_MAX, levels: MULT_LEVELS, scenes: MULT_SCENES, base: MULT_BASE, reviewDays: MULT_REVIEW_DAYS },
+    multTables: multTables, multStepsOf: multStepsOf, multLevels: multLevels, ce1Steps: ce1Steps, wire: wire, unwire: unwire, clientKey: clientKey, clientLevels: clientLevels, stamp: stamp,
+    multStepState: multStepState, stepDone: stepDone, multKey: multKey, multClean: multClean, multInfo: multInfo, multState: multState, multStats: multStats, multApply: multApply, multMerge: multMerge,
+    multRound: multRound, multCheck: multCheck, multDistractors: multDistractors, multSceneOf: multSceneOf, multSceneOrder: multSceneOrder, multSceneNext: multSceneNext, multGiven: multGiven,
     LEVELS: LEVELS, DEFAULT_LEVELS: DEFAULT_LEVELS, levelInfo: levelInfo, levelsOf: levelsOf, marks: marks, animalOf: animalOf, visibleLevels: visibleLevels, topAnimal: topAnimal, makeRound: makeRound, suggestLevel: suggestLevel, status: status
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.CalcEngine;
