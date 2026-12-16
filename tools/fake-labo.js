@@ -2,6 +2,11 @@
    autorisation, interrupteur, tours idempotents, pièces de test calculées côté « serveur », plafond de 10 séries récompensées par jour.
    Monnaie commune : activée par défaut (?shared=0 la coupe → pièces de test). Options d'URL : ?who=ok (élève autorisé, défaut) | refuse (élève non autorisé) | none (pas de jeton) ; ?off=1 (interrupteur serveur coupé) ;
    ?role=admin (défaut) | teacher (autorisé) | refuse (enseignant non autorisé) | out (non connecté) ; ?lost=1 (la 1re série est enregistrée mais la réponse se perd) ; ?nopin=1 (l'enseignant interdit le changement de code) ; ?wheel=1 (une roue à tourner) ; ?slice=6 (la roue tombe sur la case 6) ; ?egg=addition:a7 (retire la réussite de cette étape) ; ?order=1 (ordre n3, n1, n2, n4) ; ?seed=gap (trou dans l'ordre + réussite hors périmètre) ; ?all=1 (toutes les étapes ouvertes et réussies, pour tester les aides) ; ?req=1 (une demande d'enseignant en attente chez l'admin) ; ?asked=1 (l'enseignant a déjà demandé) ; ?fail=1 (le rangement d'une série échoue une fois).
+   Tables de multiplication (15/12/2026) : ?ce1=1 (élève en CE1 : nombres et tables), &tables=2_5_10 (tables choisies par l'enseignant, 0 = aucune),
+   &multdonne=x2c (exercice de multiplication donné à l'élève), &scene=4 (scène du puzzle réservée par l'enseignant), &multmem=demo (mémoire des tables déjà remplie).
+   La mémoire est dans window.__lab.doc.mult (progression du Zoo de l'élève, sauvegardée par student_save_progress_v2 : contrôle de version, 100 Ko,
+   Mode Maison = copie d'entraînement) ; pannes : __lab.saveFail = n (réseau coupé n fois), __lab.saveLost = n (progression enregistrée, réponse perdue), __lab.saveConflict = n (un autre appareil a sauvegardé entre-temps) ; __lab.homeAtSave = n (la classe passe en mode Maison juste avant la sauvegarde : rangée à part, sans erreur) ;
+   __lab.teacherExtra = réglages enseignant ajoutés ; window.__labSeed(lab) est appelé avant le démarrage de la page (états sur mesure des tests).
    Expose window.__lab (journal des appels, état). */
 (function () {
   var q = location.search, opt = function (k, d) { var m = new RegExp("[?&]" + k + "=(\\w+)").exec(q); return m ? m[1] : d; };
@@ -57,6 +62,15 @@
   }
   function homeProg() { var p = lab.practice; return { levels: p.levels, hist: p.hist, nums: p.nums, calcs: p.calcs, gs: p.gs, gsh: p.gsh, gsw: lab.me.gsw, gsr: p.gsr }; }
   function pgNow() { return new Date().toISOString().slice(0, 19) + "+00"; }
+  function pgAt(ms) { return new Date(ms).toISOString().slice(0, 19) + "+00"; }
+  /* le reste de la progression du Zoo de l'élève (lecture, présence) : doit revenir tel quel après une sauvegarde de la mémoire des tables */
+  lab.doc = { avatar: "🦊", results: [{ sid: "l", lv: 1, mclm: 22 }], listen: { done: ["voy"] }, liveAge: 1200, liveAct: "lecture" };
+  lab.saves = 0; lab.saveFail = 0; lab.saveLost = 0; lab.saveConflict = 0; lab.walletDrift = 0; lab.practiceDoc = null; lab.teacherExtra = {}; lab.clock = 0;
+  if (opt("multmem", "") === "demo") {   /* tables de 1, 2, 5 et 10 sues ; quelques calculs vus, un calcul redevenu fragile */
+    lab.doc.mult = { v: 1, f: {}, sc: null, done: [], gd: 0 };
+    [1, 2, 5, 10].forEach(function (t) { for (var k = 1; k <= 12; k++) { var a = Math.min(t, k), b = Math.max(t, k); lab.doc.mult.f[a + "x" + b] = [2, a === b ? 1 : 3, 0, 4, 0, 20800]; } });
+    lab.doc.mult.f["3x4"] = [1, 1, 0, 2, 1, 20800]; lab.doc.mult.f["3x3"] = [1, 1, 0, 1, 0, 20800]; lab.doc.mult.f["2x7"] = [3, 3, 1, 6, 2, 20801];
+  }
   /* Copie de public.lab__gs_round : règle des séries d'affilée, aide, une roue par série réussie, pas de pièce */
   function gsRound(a) {
     var lvl = a.p_level, s = a.p_stats || {}, now = pgNow();
@@ -126,12 +140,33 @@
       var n = lab.pendingCredits; lab.pendingCredits = 0; lab.realWallet.credits += n; lab.version++; return { claimed: n, credits: lab.realWallet.credits, version: lab.version };
     },
     student_session_profile: function () { needStudent(); return { student_id: "s1", class_id: "c1", nickname: /[?&]name=(\w+)/.test(q) ? RegExp.$1 : "Léa" }; },
-    student_get_progress_v2: function () { needStudent(); return { progress: { avatar: "🦊", coins: lab.realWallet.coins, credits: lab.realWallet.credits }, version: lab.version }; },
+    student_get_progress_v2: function () { needStudent(); return { progress: Object.assign({}, lab.doc, { coins: lab.realWallet.coins, credits: lab.realWallet.credits }), version: lab.version, mode: lab.mode === "home" ? "home" : "class" }; },
+    /* comme le vrai : tout le document d'un bloc, refusé si la version a changé ; à la maison, seule la copie d'entraînement est écrite (sans les clés du portefeuille) */
+    student_save_progress_v2: function (a) {
+      needStudent(); lab.saves++;
+      if (lab.homeAtSave > 0) { lab.homeAtSave--; lab.mode = "home"; }
+      if (lab.saveFail > 0) { lab.saveFail--; throw { message: "Failed to fetch" }; }
+      var json = JSON.stringify(a.p_progress || null);
+      if (!a.p_progress || typeof a.p_progress !== "object" || Array.isArray(a.p_progress) || json.length > 100000) throw { message: "Progression invalide" };
+      if (lab.saveConflict > 0) { lab.saveConflict--; lab.version++; throw { message: "SYNC_CONFLICT" }; }
+      if (a.p_version !== lab.version) throw { message: "SYNC_CONFLICT" };
+      var p = JSON.parse(json);
+      if (lab.mode === "home") { ["coins", "credits", "wheels", "vouchers", "arcadeUnlocked", "avatarStyle", "hi", "playLog", "evos"].forEach(function (k) { delete p[k]; }); lab.practiceDoc = p; return ++lab.version; }
+      if (p.coins !== lab.realWallet.coins || p.credits !== lab.realWallet.credits) lab.walletDrift++;   /* le portefeuille ne doit jamais changer par cette voie */
+      delete p.coins; delete p.credits; lab.doc = p; ++lab.version;
+      if (lab.saveLost > 0) { lab.saveLost--; throw { message: "Failed to fetch" }; }   /* __lab.saveLost = n : la progression est enregistrée, mais la réponse se perd */
+      return lab.version;
+    },
     student_get_cub_outfit: function () { needStudent(); return localStorage.getItem("fake-cub-outfit") || "auto"; },
     student_get_teacher_settings: function () { needStudent(); if (lab.teacherFx) return lab.teacherFx; var o = opt("nopin", "0") === "1" ? { sfx: true, pinChange: false } : { sfx: true }; if (opt("parcours", "") || opt("parcourseleve", "")) { o.calcPaths = { classes: {}, students: {} }; if (opt("parcours", "")) o.calcPaths.classes.c1 = { steps: opt("parcours", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; if (opt("parcourseleve", "")) o.calcPaths.students.s1 = { steps: opt("parcourseleve", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; }   /* ?parcours=nombres_addition (classe), &parcourseleve=nombres (élève) */
       if (opt("contenu", "0") === "1") o.calcItems = { "nombres:n0": { nums: [4, 5] }, "addition:a0": { calcs: ["2+2", "1+3"] } };   /* ?contenu=1 : contenu modifié par l'enseignant */
       if (window.__chessContentFixture) o.calcItems = window.__chessContentFixture;
-      if (lab.gsMode) o.tracks = { s1: { calcul: "gs" } }; if (lab.ce1Mode) o.tracks = { s1: { calcul: "ce1" } }; if (lab.gsCfg) o.gs = lab.gsCfg; if (opt("sansrecompense", "0") === "1") o.reward = false; return o; },
+      if (lab.gsMode) o.tracks = { s1: { calcul: "gs" } }; if (lab.ce1Mode) o.tracks = { s1: { calcul: "ce1" } }; if (lab.gsCfg) o.gs = lab.gsCfg; if (opt("sansrecompense", "0") === "1") o.reward = false;
+      if (opt("tables", "")) o.ce1 = { calcul: { mult: { tables: opt("tables", "").split("_").map(Number).filter(Boolean) } } };   /* tables de multiplication choisies par l'enseignant */
+      if (opt("multdonne", "")) o.multGiven = { s1: { id: opt("multdonne", ""), ts: 1000 } };
+      if (opt("scene", "")) o.multScenes = { s: { s1: +opt("scene", "") } };
+      for (var extra in lab.teacherExtra) o[extra] = lab.teacherExtra[extra];
+      return o; },
     student_change_pin: function (a) { needStudent(); return a.p_old_pin === "1234" ? { ok: true } : { ok: false, code: "bad_pin" }; },
     student_claim_coins: function (a) {
       needStudent(); if (lab.mode === "home") return { claimed: 0, home: true, version: lab.version };
@@ -180,8 +215,8 @@
       if (coins && lab.shared) lab.pending = Math.min(lab.pending + coins, 10000); else lab.me.coins += coins;
       var key = a.p_activity + ":" + a.p_level, c = lab.me.levels[key] || {}, s = a.p_stats || {};
       lab.me.levels[key] = { r: (c.r || 0) + 1, q: (c.q || 0) + a.p_total, c: (c.c || 0) + a.p_correct, rp: (c.rp || 0) + (s.replays || 0), h: (c.h || 0) + (s.helps || 0), ms: s.ms || 0,
-        ok: (c.ok || 0) + (ok ? 1 : 0), best: Math.max(c.best || 0, Math.floor(a.p_correct * 100 / a.p_total)), last: "2026-11-12T10:00:00+01:00" };
-      lab.me.hist.push({ k: key, c: a.p_correct, n: a.p_total, ok: ok });
+        ok: (c.ok || 0) + (ok ? 1 : 0), best: Math.max(c.best || 0, Math.floor(a.p_correct * 100 / a.p_total)), last: /^x\d/.test(a.p_level) ? pgAt(lab.clock || Date.now()) : "2026-11-12T10:00:00+01:00" };   /* tables de multiplication : la vraie heure (révision proposée après 3 jours) */
+      lab.me.hist.push({ t: pgAt(lab.clock || Date.now()), k: key, c: a.p_correct, n: a.p_total, ok: ok });
       /* collections : comme le serveur — au plus p_correct éléments, nombres 0–100, calculs « a+b » / « a-b » cohérents avec l'activité */
       if (Array.isArray(s.nums) && s.nums.length <= a.p_correct && a.p_activity === "nombres") s.nums.forEach(function (n) { if (Number.isInteger(n) && n >= 0 && n <= 100) lab.me.nums[n] = Math.min((lab.me.nums[n] || 0) + 1, 99); });
       if (Array.isArray(s.calcs) && s.calcs.length <= a.p_correct && a.p_activity !== "nombres") s.calcs.forEach(function (k) { var m = /^(\d{1,3})([+-])(\d{1,3})$/.exec(k); if (m && (m[2] === "+") === (a.p_activity === "addition") && Object.keys(lab.me.calcs).length < 400) lab.me.calcs[k] = Math.min((lab.me.calcs[k] || 0) + 1, 99); });
@@ -245,6 +280,7 @@
     lab_admin_set_enabled: function (a) { needAdmin(); lab.enabled = !!a.p_enabled; return null; }
   };
   window.__labApi = api;   /* l'API factice peut aussi servir à d'autres faux serveurs (page enseignant : tools/fake-labo-fetch.js) */
+  if (typeof window.__labSeed === "function") { window.__labSeed(lab); if (!lab.keepWheels) lab.wheelsUsed = earnedWheels() - (/[?&]wheel=1/.test(q) ? 1 : 0); }   /* état sur mesure d'un test, posé avant le démarrage de la page (ses réussites ne donnent pas de roue en attente, sauf lab.keepWheels) */
   var user = role === "out" ? null : { id: "t1", email: "enseignant@test.invalid" };
   if (!window.__labNoClient) window.supabase = { createClient: function () { return {
     rpc: function (name, args) {

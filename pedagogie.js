@@ -349,6 +349,8 @@
     if (q.error) { box.append(mk("p", "msg err", "Impossible de charger les résultats : " + (q.error.message || ""))); return; }
     state.loadedAt = Date.now(); when.textContent = "À jour à " + hhmm(new Date());
     var map = {}; (q.data || []).forEach(function (r) { map[r.student_id] = r; });
+    /* tables de multiplication : la mémoire des faits est rangée avec la progression du Zoo (progress.mult) ; le module Calcul en a besoin */
+    if (window.CalcTeacher && window.CalcTeacher.multFeed) { try { window.CalcTeacher.multFeed(cls, studs, map); } catch (e) { if (window.console) console.warn("Tables de multiplication : mémoire non transmise", e); } }
     var rows = studs.map(function (s) { return analyse(s, map[s.id]); });
     rows.forEach(function (r) { var t = reads[3][r.s.id]; if (t > (r.liveAt || 0)) r.liveAt = t; });
     classify(rows);
@@ -973,7 +975,7 @@
         else if (trackOf(r.s.id) === "gs") kb.append(mk("span", "pb-kwhere", "📖 Parcours GS · les lettres"));
         else kb.append(kbar("📖", "Lecture", r.nValid, r.total, expected(r.total, nowB), whereText(r), "sons validés"));
         if (r.calc) {
-          if (r.calc.total) kb.append(kbar("➕", r.calc.gs ? "Calcul (parcours GS)" : "Calcul", r.calc.done, r.calc.total, expected(r.calc.total, nowB), "prochaine étape : " + r.calc.where, "étapes réussies"));
+          if (r.calc.total) kb.append(kbar("➕", r.calc.gs ? "Calcul (parcours GS)" : "Calcul", r.calc.done, r.calc.total, typeof r.calc.exp === "number" ? r.calc.exp : expected(r.calc.total, nowB), "prochaine étape : " + r.calc.where, "étapes réussies"));
           else kb.append(mk("span", "pb-kwhere", "➕ " + r.calc.where));
         }
         var vc = vocabCount(r.p || {});
@@ -1356,24 +1358,34 @@
     paint();
   }
   /* ===== Réglages du parcours CE1 du CALCUL (Pédagogie du Calcul › Les exercices › « Du parcours de CE1 ») : settings.ce1.calcul.nombres = étapes cochées
-     (absent = toutes) ; la révision « jusqu'à 99 » est toujours proposée (déjà réussie au CP = pas refaite). Enregistré tout seul (docs/parcours-ce1). ===== */
+     (absent = toutes) ; la révision « jusqu'à 99 » est toujours proposée (déjà réussie au CP = pas refaite). Enregistré tout seul (docs/parcours-ce1).
+     Tables de multiplication (16/12/2026) : settings.ce1.calcul.mult = {tables: [2, 5, 10…]} (absent = les douze ; liste vide = pas de multiplication) ;
+     l’ordre reste toujours l’ordre validé (CalcEngine.MULT.order). Les deux réglages vivent côte à côte : changer l’un ne touche pas l’autre. ===== */
   function ce1CalcSettings(host) {
     if (window.ZooPedaCtx) C = window.ZooPedaCtx();
     var E = window.CalcEngine; if (!host) return;
     host.replaceChildren();
     if (!E || !E.CE1) { host.append(mk("p", "muted", "Réglages indisponibles : actualisez la page.")); return; }
     var all = E.CE1.nombres.map(function (l) { return l.id; }), msg = mk("p", "msg"), save = mk("p", "save-state"); msg.setAttribute("role", "status"); save.id = "ce1CalcSave"; save.setAttribute("role", "status");
-    function cur() { var c = window.pedaCe1Cfg && window.pedaCe1Cfg.calcul && window.pedaCe1Cfg.calcul.nombres; c = Array.isArray(c) ? c.filter(function (id) { return all.indexOf(id) >= 0; }) : []; return c.length ? c : all.slice(); }
-    function put(list) {
-      var c = window.pedaCe1Cfg || {};
-      if (!list || list.length === all.length) delete c.calcul; else c.calcul = { nombres: list };
+    var allT = E.MULT ? E.MULT.order.slice() : [];
+    function calc() { var c = window.pedaCe1Cfg && window.pedaCe1Cfg.calcul; return c && typeof c === "object" && !Array.isArray(c) ? c : {}; }
+    function cur() { var c = calc().nombres; c = Array.isArray(c) ? c.filter(function (id) { return all.indexOf(id) >= 0; }) : []; return c.length ? c : all.slice(); }
+    function curT() { return E.MULT ? E.multTables(calc().mult) : []; }   /* tables proposées, dans l’ordre validé */
+    /* nums / tables : listes complètes, ou null = tout ; on ne garde que ce qui s’écarte du programme complet */
+    function store(nums, tables) {
+      var c = window.pedaCe1Cfg || {}, k = {};
+      if (nums && nums.length !== all.length) k.nombres = nums;
+      if (tables && tables.length !== allT.length) k.mult = { tables: tables };
+      if (Object.keys(k).length) c.calcul = k; else delete c.calcul;
       window.pedaCe1Cfg = Object.keys(c).length ? c : undefined;
       if (C.queueSave) C.queueSave("ce1CalcSave");
     }
+    function put(list) { store(list, curT()); }
+    function putT(list) { store(cur(), list); }
     function paint() {
-      var keep = msg.textContent, on = cur();
+      var keep = msg.textContent, on = cur(), onT = curT();
       host.replaceChildren();
-      host.append(mk("p", "muted", "Pour les élèves en parcours CE1 de calcul. 👂 Écouter jusqu’à 1 000 : la voix dit un nombre, l’élève touche son écriture en chiffres parmi 6. Programme de CE1 : « La centaine est abordée dès le début de la période 1 » ; « Au plus tard en période 2, les élèves travaillent avec des quantités et des nombres allant jusqu’à mille. » Les additions, soustractions et tables de multiplication du CE1 arrivent ensuite."));
+      host.append(mk("p", "muted", "Pour les élèves en parcours CE1 de calcul. 👂 Écouter jusqu’à 1 000 : la voix dit un nombre, l’élève touche son écriture en chiffres parmi 6. Programme de CE1 : « La centaine est abordée dès le début de la période 1 » ; « Au plus tard en période 2, les élèves travaillent avec des quantités et des nombres allant jusqu’à mille. » ✖️ Les tables de multiplication viennent à leur tour, une table après chaque étape de nombres. Les additions et soustractions du CE1 arrivent ensuite."));
       var ol = mk("ol", "calc-order"), rev = E.levelInfo("nombres", E.CE1.review), li0 = mk("li", "calc-step"), l0 = mk("label"), c0 = mk("input");
       c0.type = "checkbox"; c0.checked = true; c0.disabled = true; l0.append(c0, document.createTextNode(" " + rev.animal.e + " Révision : " + rev.label + " (toujours proposée, sautée si déjà réussie au CP)")); li0.append(l0); ol.append(li0);
       E.CE1.nombres.forEach(function (lv) {
@@ -1394,7 +1406,37 @@
       pv.append(sel, vb); host.append(pv);
       var rs = mk("button", "secondary", "↩️ Toutes les étapes"); rs.type = "button";
       rs.onclick = function () { put(null); paint(); msg.textContent = "Toutes les étapes sont proposées. Les résultats des élèves sont gardés."; };
-      host.append(rs, msg, save);
+      host.append(rs);
+      /* ----- ✖️ Tables de multiplication : les tables proposées (ordre validé), l’aperçu d’une étape, le retour à toutes les tables ----- */
+      if (E.MULT) {
+        host.append(mk("h4", "ce1-mult-h", "✖️ Tables de multiplication — tables proposées"));
+        host.append(mk("p", "muted", "Ordre des tables : × 1 (très court : multiplier par 1), puis 2, 10, 5, 3, 4, 8, 9, 6, 7, 11 et 12. Pour chaque table : la table dans l’ordre (en deux courtes séries), dans le désordre, le nombre qui manque, les deux nombres, puis une révision quelques jours plus tard. Séries de 6 à 8 questions, sans chronomètre ; une erreur revient plus tard dans la série. Chaque case du tableau de multiplication de l’élève se dévoile quand le calcul est su : deux réponses justes sans aide, dans deux séries différentes."));
+        host.append(mk("p", "muted", "Sans parcours de maths réglé, les élèves de CE1 ont les tables. Si un parcours est réglé pour leur classe ou pour eux (Ma classe › Pilotage du parcours MATH), ajoutez-y le bloc « ✖️ Multiplication »."));
+        var tl = mk("div", "ce1-tables"); tl.setAttribute("role", "group"); tl.setAttribute("aria-label", "Tables de multiplication proposées");
+        allT.forEach(function (t) {
+          var lab = mk("label", "ce1-table"), cb = mk("input"); cb.type = "checkbox"; cb.checked = onT.indexOf(t) >= 0; cb.setAttribute("data-table", String(t));
+          cb.onchange = function () { putT(allT.filter(function (n) { return n === t ? cb.checked : onT.indexOf(n) >= 0; })); msg.textContent = ""; paint(); };
+          lab.append(cb, document.createTextNode(" " + (t === 1 ? "× 1" : "Table de " + t))); tl.append(lab);
+        });
+        host.append(tl);
+        var idsT = E.multLevels(calc().mult);
+        host.append(mk("p", "pb-gssum", onT.length ? "Avec ces réglages : " + onT.length + " " + plw(onT.length, "table", "tables") + ", " + idsT.length + " étapes de multiplication. Les tables décochées ne sont plus proposées ; ce que les élèves ont déjà réussi est gardé." : "Aucune table cochée : pas de multiplication dans le parcours de CE1."));
+        if (idsT.length) {
+          var pvT = mk("div", "exercise-preview-actions"), selT = mk("select"); selT.setAttribute("aria-label", "Étape de multiplication à visualiser");
+          onT.forEach(function (t) {
+            var grp = document.createElement("optgroup"); grp.label = t === 1 ? "Multiplier par 1" : "Table de " + t;
+            E.multStepsOf(t).forEach(function (id) { grp.append(new Option(E.levelInfo(E.MULT.act, id).label, id)); });
+            selT.append(grp);
+          });
+          var vbT = mk("button", null, "Visualiser"); vbT.type = "button";
+          vbT.onclick = function () { if (window.ZooExercisePreview) window.ZooExercisePreview("labo-calcul.html", { act: E.MULT.act, id: selT.value, mult: calc().mult || null, settings: { questions: 10, pass: 80, voice: true } }); };
+          pvT.append(selT, vbT); host.append(pvT);
+        }
+        var rsT = mk("button", "secondary", "↩️ Toutes les tables"); rsT.type = "button";
+        rsT.onclick = function () { putT(null); paint(); msg.textContent = "Toutes les tables sont proposées. Les résultats des élèves sont gardés."; };
+        host.append(rsT);
+      }
+      host.append(msg, save);
       msg.textContent = keep;
     }
     paint();
@@ -2120,7 +2162,7 @@
       return P;
     }
     var A = { eng: "calc", fam: "c" + kit.grade, maths: true,
-      payload: function (steps) { var pl = C.simPayload(r.s, kit.progress || {}, null, paths(steps)); pl.lab = pvCopy(kit.lab); pl.assignment = kit.assignment ? pvCopy(kit.assignment) : null; return pl; } };
+      payload: function (steps) { var pl = C.simPayload(r.s, kit.progress || {}, null, paths(steps)); pl.lab = pvCopy(kit.lab); pl.assignment = kit.assignment ? pvCopy(kit.assignment) : null; pl.mult = kit.mult ? pvCopy(kit.mult) : null; return pl; } };
     if (!pal) {
       A.id = cs.key; A.title = "étape « " + cs.label + " »"; A.the = "l’" + A.title; A.to = "à l’" + A.title;
       A.inStep = function (s) { return !!s.kind && !s.assigned && s.step === cs.key; };
@@ -2480,14 +2522,14 @@
     var kc = state.calc && state.calc[r.s.id];
     if (kc && kc.gs && !(kc.frise && kc.frise.length)) { var mg = card("➕ Maths", "parcours GS"); mg.body.append(mk("p", "pb-c1sel", kc.started ? "A commencé son parcours de calcul." : "Pas encore commencé.")); main.append(mg); }
     else if (kc && ((kc.steps && kc.steps.length) || kc.gs)) {
-      var ks = kc.gs ? kc.frise : kc.steps, kci = -1; ks.forEach(function (s, k) { if (kci < 0 && !s.ok) kci = k; });
-      var kei = kc.gs ? -1 : Math.min(ks.length - 1, expected(kc.total, nowT)), kstop = Math.min(ks.length, Math.max(kci, kei, 0) + 3), ksel = typeof sel.ma === "number" && sel.ma < kstop ? sel.ma : kci >= 0 ? Math.min(kci, kstop - 1) : kstop - 1;
+      var ks = kc.gs ? kc.frise : kc.steps, kci = -1; ks.forEach(function (s, k) { if (kci < 0 && !s.ok && !s.wait) kci = k; });   /* une révision de table pas encore à l’heure (wait) n’est pas l’étape en cours */
+      var kei = kc.gs ? -1 : Math.min(ks.length - 1, typeof kc.exp === "number" ? kc.exp : expected(kc.total, nowT)), kstop = Math.min(ks.length, Math.max(kci, kei, 0) + 3), ksel = typeof sel.ma === "number" && sel.ma < kstop ? sel.ma : kci >= 0 ? Math.min(kci, kstop - 1) : kstop - 1;
       var ma = card("➕ Maths", (kc.gs ? "parcours GS · " : "") + kc.done + " " + plw(kc.done, "étape", "étapes") + " sur " + kc.total + (kc.started ? " · " + ((STATUS[kc.color] || STATUS.yellow)[1]).toLowerCase() : " · pas commencé"));
       ma.body.append(pathRow(ks.slice(0, kstop).map(function (s, k) { return { txt: s.icon, title: s.label, st: s.ok ? "ok" : k === kci ? "cur" : "todo", exp: k === kei && !s.ok }; }), ksel, function (k) { sel.ma = k; draw(); }));
       if (kstop < ks.length) ma.body.append(mk("small", "muted pb-c1more", "… puis " + (ks.length - kstop) + " autres étapes"));
       var cs = ks[ksel], ca = mk("div", "pb-cacts");
       ma.body.append(mk("p", "pb-c1sel", cs.icon + " " + cs.label + (ksel === kci ? " · en cours" : "")));
-      var okc = chip(cs.ok ? "Réussie ✓" : cs.q ? "Pas encore réussie" : "Pas commencée", cs.ok ? "v" : cs.q ? "x" : "");
+      var okc = chip(cs.rev ? "Révision faite ✓" : cs.ok ? "Réussie ✓" : cs.wait ? "⏳ Proposée quelques jours après la table" : cs.q ? "Pas encore réussie" : "Pas commencée", cs.ok ? "v" : cs.q ? "x" : "");
       if (cs.ok && cs.tr) { okc.append(mk("small", "pb-ctry" + (cs.tr.unk ? " unk" : ""), calcTryTxt(cs.tr))); okc.setAttribute("data-try", "calc"); }
       ca.append(okc);
       if (cs.q) { ca.append(chip("Du premier coup : " + Math.round(cs.c * 100 / cs.q) + " %")); ca.append(chip(cs.h ? "Aides : " + cs.h : "Sans aide")); }
@@ -2497,6 +2539,15 @@
       var pvM = pvCalc(r, cs);
       if (pvM) ma.body.append(pvTools(pvM, r, pvUi(sel, "pvm", pvM), again));
       if (cs.ok && cs.tr) ma.body.append(mk("small", "muted pb-c1more pb-ctryhelp", cs.tr.gs ? "Séries terminées jusqu’à la validation de l’étape (plusieurs réussites de suite demandées en GS)." : "Essais = séries terminées jusqu’à la première série réussie, sans les séries quittées ni rejouées ensuite."));
+      /* table de Pythagore de l’élève, vue par l’enseignant : même grille, sans l’illustration (CalcTeacher.multCard) */
+      var mc = window.CalcTeacher.multCard ? window.CalcTeacher.multCard(r.s.id) : null;
+      if (mc) {
+        var md = mk("details", "pb-fold pb-mult"), mfill = function () { if (md.open && md.children.length < 2) md.append(mc.node()); };
+        md.append(mk("summary", null, "✖️ Table de multiplication · " + mc.stats.cells + " " + plw(mc.stats.cells, "case maîtrisée", "cases maîtrisées") + " sur " + mc.stats.total + (mc.stats.review ? " · " + mc.stats.review + " à revoir" : "")));
+        md.open = !!state.folded["mp:" + r.s.id];
+        md.addEventListener("toggle", function () { state.folded["mp:" + r.s.id] = md.open; mfill(); }); mfill();
+        ma.body.append(md);
+      }
       if (kc.axes && kc.axes.length >= 3) ma.append(miniWeb(kc.axes, "wma:" + r.s.id));
       main.append(ma);
     }

@@ -53,7 +53,7 @@
   .hw-face { font-size: 3.6rem; line-height: 1; }   /* Mode Maison : écran de bienvenue (le reste du style vient de zoo-skin.css) */
   body.mode-student .bottom-nav [data-go="boutique"], body.mode-student .bottom-nav [data-go="cartes"], body.mode-student .bottom-nav [data-go="reconnues"], body.mode-student .bottom-nav [data-go="progres"] { display: none; }
   body.gs-track [data-go="cartes"], body.gs-track [data-go="reconnues"], body.gs-track [data-go="progres"] { display: none !important; }
-  body.ce1-track [data-go="reconnues"] { display: none !important; }   /* parcours CE1 : pas encore de calculs */   /* parcours GS : ces écrans sont ceux du CP */
+  body.ce1-track [data-go="reconnues"] { display: none !important; }   /* parcours CE1 sans table de multiplication : pas de calculs */   /* parcours GS : ces écrans sont ceux du CP */
   #panel-right .panel-nav.big.nombres-cta { font-size: 1.12rem; padding: 20px 14px; }
   @media (max-width: 880px) { body.calc #panel-left { display: none; } }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(30px); opacity: 0; pointer-events: none; z-index: 70; background: #1b2433; color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 700; transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
@@ -198,6 +198,30 @@
   .xa-dots { display: flex; flex-wrap: wrap; justify-content: center; max-width: 360px; margin: 0 auto 10px; } .xa-dot { width: 28px; height: 28px; margin: 3px; border-radius: 50%; border: 2px solid #9aa6c4; background: #fff; padding: 0; cursor: pointer; } .xa-dot.on { background: #f5b82e; border-color: #c98a00; }
   .xa-tip { margin: 6px 0 2px; font-size: .95rem; color: var(--muted); } .xa-score { font-weight: 700; min-height: 1.4em; margin: 4px 0; }
   body[data-path="soustraction"], .go-soustraction { --go1: #f472b6; --go2: #db2777; --go-bd: #be185d; --go-glow: 219, 39, 119; --go-glow2: 244, 114, 182; --go-pale: #fff0f7; }
+  /* tables de multiplication du CE1 : turquoise ; calcul à trous (cases à remplir), pavé des nombres de 1 à 12 */
+  body[data-path="mult"], .go-mult { --go1: #2cc4b4; --go2: #0f8f85; --go-bd: #0b6f67; --go-glow: 15, 143, 133; --go-glow2: 44, 196, 180; --go-pale: #e3faf6; }
+  .mult-eq { white-space: nowrap; } .mult-eq > * { display: inline-block; vertical-align: middle; margin: 0 .12em; }
+  .mult-slot { min-width: 1.55em; padding: 0 .12em; border: 0; border-bottom: 6px solid var(--calc); border-radius: 12px 12px 4px 4px; background: var(--calc-l); color: #12302f; font: inherit; line-height: 1.25; text-align: center; }
+  button.mult-slot { cursor: pointer; -webkit-appearance: none; appearance: none; }
+  .mult-slot.cur { box-shadow: 0 0 0 3px var(--calc); }
+  .mult-slot.ok { background: #d9f1e5; border-color: #17794f; color: #17794f; box-shadow: none; }
+  .mult-slot.no { background: #fbd9d5; border-color: #b3261e; color: #b3261e; box-shadow: none; animation: cshake .35s; }
+  .mult-tag { display: inline-block; margin: 0 0 4px; padding: 2px 12px; border-radius: 999px; background: var(--calc-l); color: #12302f; font-weight: 800; font-size: .95rem; }
+  .choices.c12 { grid-template-columns: repeat(6, 1fr); max-width: 660px; gap: 8px; }
+  .choices.c12 .choice { min-height: 62px; font-size: 1.9rem; border-width: 3px; border-radius: 16px; }
+  .choice.hintk { border-color: #17794f; box-shadow: 0 0 0 4px #bfe8d3; }
+  .dot.bonus { border-radius: 4px; }
+  .mult-line b { text-align: center; } .mult-line b small { display: block; font: 700 .62em Figtree, sans-serif; color: var(--muted); }
+  .mult-line b.hop { -webkit-animation: mult-hop .45s ease both; animation: mult-hop .45s ease both; }
+  @-webkit-keyframes mult-hop { 0% { opacity: .2; -webkit-transform: translateY(8px); } 60% { opacity: 1; -webkit-transform: translateY(-6px); } 100% { opacity: 1; -webkit-transform: none; } }
+  @keyframes mult-hop { 0% { opacity: .2; transform: translateY(8px); } 60% { opacity: 1; transform: translateY(-6px); } 100% { opacity: 1; transform: none; } }
+  .mult-say { min-height: 44px; margin: 0 0 0 8px; padding: 4px 12px; vertical-align: middle; }
+  .mult-demo .exo-ask { min-height: 3.3em; } .mult-demo .mult-go { display: block; margin: 12px auto 0; }
+  .mult-new { margin: 8px 0 4px; } .mult-new .msg { margin: 0 0 4px; }
+  @media (max-width: 600px) { .choices.c12 { grid-template-columns: repeat(4, 1fr); } .choices.c12 .choice { min-height: 56px; font-size: 1.7rem; } }
+  @media (min-width: 1400px) { body.listen-focus .choices.c12 { max-width: 1100px; } body.listen-focus .choices.c12 .choice { min-height: max(62px, min(9vh, 110px)); font-size: max(1.9rem, min(48px, 5vh)); } }
+  @media (min-width: 601px) and (max-width: 1399px) and (min-height: 900px) { body.listen-focus .exo .choices.c12 { max-width: 760px; gap: 10px; } body.listen-focus .exo .choices.c12 .choice { min-height: 92px; font-size: 2.6rem; } }
+  @media (prefers-reduced-motion: reduce) { .mult-slot.no, .mult-line b.hop { -webkit-animation: none; animation: none; } }
   .go-next { background: linear-gradient(135deg, var(--go1), var(--go2)) !important; color: #fff !important; border-color: var(--go-bd) !important; text-shadow: 0 1px 2px rgba(0,0,0,.25); animation: go-pulse 1.4s ease-in-out infinite; }
   .go-next:disabled { animation: none; opacity: .6; }
   .go-next.go-calm { animation: none; opacity: .85; }   /* les autres parcours : visibles mais calmes */
@@ -338,7 +362,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
-<script src="calcul/engine.js?v=18"></script>
+<script src="calcul/engine.js?v=22"></script>
+<script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=4"></script>
@@ -361,7 +386,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     /* activités ajoutées au parcours par l’enseignant (10/12/2026) : questions et règles dans exo-data.js (ZooExo.XACTS), niveaux et animaux dans calcul/engine.js (XLEVELS) */
     resous: { icon: "🧩", title: "Je résous", sub: "J’écoute un problème et je trouve le bon nombre", say: "J’écoute un problème et je touche le bon nombre." },
     compare: { icon: "⚖️", title: "Je compare", sub: "Je touche le plus grand des deux nombres", say: "Je touche le plus grand des deux nombres, le plus vite possible." },
-    place: { icon: "📏", title: "Je place", sub: "Je trouve le nombre sur la ligne", say: "Je trouve le nombre montré par la flèche sur la ligne." }
+    place: { icon: "📏", title: "Je place", sub: "Je trouve le nombre sur la ligne", say: "Je trouve le nombre montré par la flèche sur la ligne." },
+    /* tables de multiplication du CE1 (15/12/2026) : étapes, questions et règle de maîtrise dans calcul/engine.js (MULT), puzzle dans calcul/mult.js */
+    mult: { icon: "✖️", title: "Multiplication", sub: "J’apprends les tables de multiplication", say: "J’apprends les tables de multiplication." }
   };
   var XACTS = ["resous", "compare", "place", "echecs"], X = window.ZooExo;
   function xCfgRaw() { return previewExercise ? previewExercise.xact : S.teacher && S.teacher.xact; }
@@ -416,6 +443,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var p = r[2] && r[2].progress; if (p && typeof p.avatar === "string" && p.avatar) S.avatar = p.avatar;
         if (p && p.avatarStyle && Array.isArray(p.avatarStyle.owned) && p.avatarStyle.owned.indexOf(p.avatarStyle.active) >= 0) renderAvatarStyle(p.avatarStyle.active);
         if (p) { S.coins = Math.max(0, Math.floor(Number(p.coins) || 0)); S.credits = Math.max(0, Math.floor(Number(p.credits) || 0)); }
+        S.mult = E.multClean(p && p.mult); multSeen = S.mult.c;   /* mémoire des tables (puzzle de Pythagore) : rangée avec la progression du Zoo de Lecture, lue ici */
         setRoute(r[0].progress, r[3], r[1] && r[1].student_id, r[1] && r[1].class_id, r[4]);
         /* « Activer la roue et les récompenses » décoché par l’enseignant (03/12/2026) : comme en Lecture, ni roue, ni pièces, ni jeux, ni boutique */
         /* Mode Maison (09/12/2026, décidé par le serveur) : entraînement seulement, ni pièce ni roue ni boutique ; les jeux restent ouverts (sans pièce) si l’enseignant les autorise */
@@ -428,7 +456,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         if (GSC) GSC.load(r[0].progress, S.teacher, S.sid);   /* avant la liste hors classe : les paliers GS dépendent des réglages de l’enseignant */
         var ox = r[6] && typeof r[6] === "object" ? r[6] : {};
         S.outx = { rewards: ox.rewards !== false, credits: Math.max(0, Number(ox.credits) || 0), stickers: Array.isArray(ox.stickers) ? ox.stickers : [],
-          list: (Array.isArray(ox.list) ? ox.list : []).filter(function (x) { return x && x.subject === "calcul" && x.spec && outKnown(x.spec.activity, x.spec.level); }).map(function (x) { return { id: String(x.id), act: x.spec.activity, lv: x.spec.level, done: !!x.done }; }) };
+          list: (Array.isArray(ox.list) ? ox.list : []).filter(function (x) { return x && x.subject === "calcul" && x.spec; })
+            .map(function (x) { var u = E.unwire(x.spec.activity, x.spec.level); return { id: String(x.id), act: u.act, lv: u.id, done: !!x.done }; })   /* une table est rangée par le serveur comme une étape d’addition « x… » */
+            .filter(function (x) { return outKnown(x.act, x.lv); }) };
         if (S.out) {
           document.body.classList.remove("home-games"); $("home-badge").lastChild.nodeValue = " Hors classe";
           Array.prototype.forEach.call(document.querySelectorAll('[data-go="home"] > span:not(.pn-ico)'), function (sp) { sp.textContent = "Mes exercices"; });
@@ -436,8 +466,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var modeChanged = ""; try { modeChanged = sessionStorage.getItem("zoo_mode_change") || ""; sessionStorage.removeItem("zoo_mode_change"); } catch (e) {}
         $("home-badge").hidden = !S.home; if (S.home) homeWelcome(S.sid, S.out && modeChanged === "out");
         document.body.classList.toggle("gs-track", !!GSC && GSC.active() && !S.path);
-        document.body.classList.toggle("ce1-track", S.ce1 && !S.path);
+        document.body.classList.toggle("ce1-track", S.ce1 && !S.path && !enabledLevels("mult").length);   /* CE1 sans table de multiplication : pas de « Mes calculs gagnés » */
+        multBoot();
         start();
+        multFlush();   /* séries de multiplication restées en attente sur cette tablette (connexion coupée) */
         if (window.ZooPortail) ZooPortail.show(S.teacher.sfx !== false);
       });
     }).catch(function () { gate("Un petit souci de connexion. Réessaie dans un instant.", { href: "labo-calcul.html", label: "Réessayer" }); });
@@ -457,13 +489,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   function load(st) {
     var p = st.progress || {};
-    S.levels = p.levels || {}; S.nums = p.nums || {}; S.calcs = p.calcs || {};
+    S.levels = E.clientLevels(p.levels); S.nums = p.nums || {}; S.calcs = p.calcs || {};
     S.settings = st.settings || {}; S.wheels = Math.max(0, Math.floor(Number(st.wheels) || 0));
   }
-  function ce1Cfg() { var c = S.teacher && S.teacher.ce1 && S.teacher.ce1.calcul; return c && Array.isArray(c.nombres) ? c.nombres : null; }
+  function ce1Cfg() { return (S.teacher && S.teacher.ce1 && S.teacher.ce1.calcul) || null; }   /* {nombres: étapes proposées, mult: {tables}} ; absent = tout le programme */
   function grade() { return S.ce1 ? "ce1" : GSC && GSC.active() ? "gs" : "cp"; }
   function nativeSteps() {
-    if (S.ce1) return E.ce1Levels(ce1Cfg()).map(function (id) { return { act: "nombres", id: id }; });
+    if (S.ce1) return E.ce1Steps(ce1Cfg());   /* nombres jusqu’à 1 000 et tables de multiplication, en alternance */
     if (grade() === "gs") return GSC.items().map(function (it) { return { act: "gs", id: it.step.key, label: window.ZooGSData.calcStepLabel(it.step), band: it.step.range - 1 }; });
     return [];
   }
@@ -485,10 +517,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function mission() {
     /* hors classe : le parcours est en pause, seul l’exercice donné (pas encore terminé) est proposé */
     if (S.out) { var oa = S.outx.list.filter(function (x) { return !x.done; })[0]; return { next: oa ? { act: oa.act, id: oa.lv, assigned: true } : null, replay: S.outx.list.map(function (x) { return { act: x.act, id: x.lv }; }), blocked: false, out: true }; }
-    var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress()), a = S.assignment;
+    var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress(), Date.now()), a = S.assignment, mg = multGiven();
     if (a && !a.done && E.levelInfo(a.activity, a.level)) {
       route.next = { act: a.activity, id: a.level, assigned: true };
-    }
+    } else if (mg && !mg.done) route.next = { act: "mult", id: mg.id, assigned: true };   /* table donnée par l’enseignant (réglage multGiven) : en tête jusqu’à la première série réussie */
     return route;
   }
   function refreshAssignment() {
@@ -555,8 +587,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var box = $("view"); clear(box);
     ({ home: home,
        gs: function (b) { GSC.render(b); },
-       boutique: function (b) { zooFrame(b, "boutique"); }, jeux: function (b) { zooFrame(b, "jeux"); }, horsjeu: function (b) { zooFrame(b, "horsjeu"); }, cartes: numsView, reconnues: calcsView, progres: progressView, roue: function () { wheelScreen(function () { goTo("home"); }, wheelIntro); } })[v](box);
+       boutique: function (b) { zooFrameSoon(b, "boutique"); }, jeux: function (b) { zooFrameSoon(b, "jeux"); }, horsjeu: function (b) { zooFrameSoon(b, "horsjeu"); }, cartes: numsView, reconnues: calcsView, progres: progressView, roue: function () { wheelScreen(function () { goTo("home"); }, wheelIntro); } })[v](box);
     addNextBar(v); renderPanels(); window.scrollTo(0, 0); claimGifts();
+    if (v === "home") multFlush();   /* séries de multiplication pas encore rangées dans la mémoire des tables (connexion coupée) */
     if (v === "home") refreshAssignment().then(function (changed) {
       if (changed && view === "home" && !R) { clear(box); home(box); }
     });
@@ -581,6 +614,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     openAvatarInFrame = false;
     document.body.classList.add("zoo-view"); box.appendChild(f); fitFrame();
   }
+  /* Le cadre charge la progression de l’élève : il attend la fin d’un envoi de la mémoire des tables (sinon le Zoo du cadre croirait à une « progression modifiée ailleurs ») */
+  function zooFrameSoon(box, v) { multFlush(function () { if (view === v && !$("zoo-frame") && !R) zooFrame(box, v); }); }
   /* Le cadre occupe la hauteur visible (sous le bandeau, au-dessus de la barre du bas) : les fenêtres du Zoo (achat, résultats, cadeau) restent ainsi à l'écran */
   function fitFrame() {
     var f = $("zoo-frame"); if (!f || document.body.classList.contains("zoo-playing")) return;
@@ -635,7 +670,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         button.appendChild(el("small", "home-sub", lv.label));
       }
       button.addEventListener("click", function () { if (wheel) goTo("roue"); else if (gsStep) GSC.start(null, step.id); else startRound(step.act, step.id); });
-      audio.addEventListener("click", function () { say(wheel ? "Une roue t’attend. Touche le gros bouton." : (gsStep ? "Ta mission : " : ACT[step.act].say + " ") + lv.label); });
+      audio.addEventListener("click", function () { say(wheel ? "Une roue t’attend. Touche le gros bouton." : (gsStep ? "Ta mission : " : ACT[step.act].say + " ") + (lv.say || lv.label)); });
       actions.appendChild(button); actions.appendChild(audio); col.appendChild(actions); row.appendChild(col); card.appendChild(row);
     }
     box.appendChild(card);
@@ -647,6 +682,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function outTitle(act) { return act === "gs" ? "🔢 Je joue avec les nombres" : ACT[act].icon + " " + ACT[act].title; }
   function outSub(act, lv) { return act === "gs" ? GSC.stepLabel(lv) : E.levelInfo(act, lv).label; }
   function outSay(act) { return act === "gs" ? "Tu vas jouer avec les nombres." : ACT[act].say; }
+  function outSaySub(act, lv) { var i = act === "gs" ? null : E.levelInfo(act, lv); return i && i.say ? i.say : outSub(act, lv); }   /* ce que dit la voix (jamais de signe « × ») */
   function outStart(act, lv) { if (act === "gs") { setPath("nombres"); GSC.start(null, lv); } else startRound(act, lv); }
   /* Accueil hors classe : l’exercice donné par l’enseignant, ou un message s’il n’y en a pas */
   function outHome(box) {
@@ -660,7 +696,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       card.appendChild(el("p", "muted", "Exercice donné par ton enseignant")); button.type = "button";
       button.appendChild(el("small", "home-sub", sub));
       button.addEventListener("click", function () { outStart(step.act, step.id); });
-      audio.addEventListener("click", function () { say("Ton maître ou ta maîtresse t’a donné un exercice. " + outSay(step.act) + " " + sub); });
+      audio.addEventListener("click", function () { say("Ton maître ou ta maîtresse t’a donné un exercice. " + outSay(step.act) + " " + outSaySub(step.act, step.id)); });
       actions.appendChild(button);
     } else {
       var msg = el("p", "home-done", none); msg.id = "out-none"; actions.appendChild(msg);
@@ -724,13 +760,14 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     setPath(act);
     if (act === "echecs") { chessStart(id); return; }
     if (E.XLEVELS[act]) { xStart(act, id); return; }
+    if (act === "mult") { multStart(id); return; }
     var n = Math.max(5, Math.min(20, parseInt(S.settings.questions, 10) || 10));
     R = { act: act, lv: id, qs: E.makeRound(act, id, n, null, previewExercise ? previewExercise.items : S.teacher && S.teacher.calcItems && S.teacher.calcItems[act + ":" + id]), i: 0, good: 0, replays: 0, helps: 0, times: [], id: uuid(), res: [], q: null, nums: [], calcs: [] };
     document.body.classList.add("listen-focus"); question();
   }
   function dots() {
     var d = el("div", "dots"); d.setAttribute("role", "img"); d.setAttribute("aria-label", "Question " + (R.i + 1) + " sur " + R.qs.length);
-    R.qs.forEach(function (q, k) { d.appendChild(el("span", "dot" + (k === R.i ? " cur" : R.res[k] === 1 ? " good" : R.res[k] === 0 ? " miss" : ""))); });
+    R.qs.forEach(function (q, k) { d.appendChild(el("span", "dot" + (q && q.bonus ? " bonus" : "") + (k === R.i ? " cur" : R.res[k] === 1 ? " good" : R.res[k] === 0 ? " miss" : ""))); });
     return d;
   }
   /* n images rangées par paquets de 5 (boîte de 10 = 2 rangées de 5) ; les `fade` dernières sont estompées (ce qu'on enlève) */
@@ -1190,6 +1227,293 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     st.appendChild(timer); st.appendChild(pair); st.appendChild(score); st.appendChild(go); box.appendChild(card);
     setTimeout(function () { if (R === run && !started) xSpeak("Touche le plus grand des deux nombres. Tu as une minute. Touche le bouton quand tu es prêt."); }, 350);
   }
+  /* ===== ✖️ Tables de multiplication du CE1 (15/12/2026, demandé par Gabriel) =====
+     Étapes, questions et règle de maîtrise : calcul/engine.js (MULT…). Le serveur range la série comme une étape d’addition « x… » (E.wire) : aucune migration.
+     Mémoire des faits (puzzle de Pythagore, calcul/mult.js) : progress.mult, rangée avec la progression du Zoo de l’élève. Elle n’est écrite
+     qu’en classe, après une série acceptée par le serveur : jamais en aperçu, en simulation, en Mode Maison ni hors classe. */
+  function multCfg() { return previewExercise ? previewExercise.mult || null : (ce1Cfg() || {}).mult || null; }   /* tables choisies par l’enseignant */
+  function multLive() { return !previewMode && !S.home && !!token && !!S.sid; }
+  var multSim = false;   /* simulation de l’enseignant : la table donnée se lit dans la copie reçue ; rien n’est jamais écrit (multLive reste faux) */
+  function multGiven() { return multLive() || multSim ? E.multGiven(S.teacher && S.teacher.multGiven, S.sid, S.mult) : null; }   /* exercice de multiplication donné par l’enseignant */
+  function multScene() { var r = S.teacher && S.teacher.multScenes && S.teacher.multScenes.s; return E.multSceneOf(S.mult, r && S.sid ? r[S.sid] : null, S.sid); }
+  function multDay() { return Math.floor(Date.now() / 86400000); }
+  function multIds() {   /* étapes de multiplication à montrer à l’élève : celles de son parcours, celles déjà jouées et l’exercice donné, dans l’ordre des tables */
+    var on = enabledLevels("mult"), g = multGiven();
+    return E.MULT.levels.map(function (lv) { return lv.id; }).filter(function (id) { return on.indexOf(id) >= 0 || !!S.levels["mult:" + id] || !!(g && g.id === id); });
+  }
+  /* File des séries à ranger dans la mémoire des tables : gardée sur la tablette tant que le serveur ne l’a pas reçue (connexion coupée, sauvegarde concurrente) */
+  var multQ = [], multBusy = false, multWait = [], multSeen = 0, MULT_Q_MAX = 20, MULT_Q_DAYS = 30;   /* 20 séries et 30 jours au plus (deux semaines de vacances comprises) */
+  /* multSeen = compteur des séries comptées (mem.c) lu sur le serveur : chaque série de la file le garde (c), pour n’être jamais comptée deux fois (E.multApply) */
+  function multQFresh(b) { return b && typeof b.id === "string" && Array.isArray(b.a) && typeof b.d === "number" && typeof b.c === "number" && multDay() - b.d <= MULT_Q_DAYS; }
+  function multQKey() { return "zoo_mult_file_" + S.sid; }
+  function multQSave() { try { if (multQ.length) localStorage.setItem(multQKey(), JSON.stringify(multQ)); else localStorage.removeItem(multQKey()); } catch (e) {} }
+  function multOne(mem, b) {   /* une série de la file appliquée à une copie de la mémoire (sans effet si elle y est déjà : E.multApply la reconnaît) */
+    var out = E.multApply(mem, b.id, b.a, b.d, b.c), sc = Number(b.sc);
+    if (out.mem.sc == null && b.sc != null && sc >= 0 && sc < E.MULT.scenes && sc === Math.floor(sc)) out.mem.sc = sc;   /* la scène de l’élève est fixée à sa première série, pour toujours */
+    if (Number(b.gd) > out.mem.gd) out.mem.gd = Number(b.gd);
+    return out;
+  }
+  function multBoot() {
+    if (!multLive()) return;
+    try { var a = JSON.parse(localStorage.getItem(multQKey()) || "[]"); multQ = (Array.isArray(a) ? a : []).filter(multQFresh).slice(-MULT_Q_MAX); } catch (e) { multQ = []; }
+    multQSave();   /* une série trop ancienne n'est plus renvoyée : elle pourrait être comptée deux fois */
+    multQ.forEach(function (b) { S.mult = multOne(S.mult, b).mem; });
+  }
+  /* Série acceptée par le serveur, en classe : ses réponses entrent dans la mémoire des tables. Renvoie les faits qui viennent d’être maîtrisés (cases à dévoiler). */
+  function multKeep(run, res) {
+    if (!run || !run.m || !multLive() || !res || !res.inserted || res.home) return [];
+    var g = multGiven(), b = { id: run.id, a: run.facts, d: multDay(), c: multSeen, gd: g && !g.done && g.id === run.lv && res.success ? g.ts : 0, sc: multScene() };
+    var out = multOne(S.mult, b); S.mult = out.mem;
+    multQ = multQ.filter(multQFresh); multQ.push(b); if (multQ.length > MULT_Q_MAX) multQ = multQ.slice(-MULT_Q_MAX); multQSave();
+    return out.fresh;
+  }
+  function multDone() { var w = multWait; multWait = []; w.forEach(function (f) { try { f(); } catch (e) {} }); }
+  /* Envoi de la file : on relit la progression de l’élève, on retire de la file les séries que le serveur a déjà, on y rejoue les autres,
+     on la renvoie (contrôle de version du serveur ; 4 essais), puis on relit pour confirmer (3 tours au plus) : la file n’est vidée qu’à la relecture,
+     car une sauvegarde faite au moment où la classe passe en mode Maison est rangée à part par le serveur (practice), sans erreur.
+     Le reste de la progression (lecture, pièces, jeux) repart tel quel ; liveAge / liveAct vidés : cette sauvegarde ne dit pas « en train de lire ». */
+  function multFlush(done, round) {
+    if (done) multWait.push(done);
+    if (multBusy) return;
+    if (!multLive() || !multQ.length) { multDone(); return; }
+    multBusy = true; claiming++;
+    var tries = 0; round = round || 0;
+    function end(again) { multBusy = false; claiming--; if (again && round < 2) multFlush(null, round + 1); else multDone(); }
+    function attempt() {
+      rpc("student_get_progress_v2", { p_token: token }).then(function (r) {
+        if (!r || r.mode === "home") return null;   /* la classe est finie : la file attend le retour en classe */
+        var p = r.progress && typeof r.progress === "object" && !Array.isArray(r.progress) ? r.progress : {}, mem = E.multClean(p.mult);
+        multSeen = Math.max(multSeen, mem.c);   /* lu sur le serveur, avant d’y ajouter la file */
+        multQ = multQ.filter(function (b) { return !E.multApply(mem, b.id, b.a, b.d, b.c).dup; }); multQSave();   /* déjà rangées (ou trop anciennes) : retirées */
+        var sent = multQ.slice();
+        if (!sent.length) return null;
+        sent.forEach(function (b) { mem = multOne(mem, b).mem; });
+        p.mult = mem; p.liveAge = null; p.liveAct = null;
+        return rpc("student_save_progress_v2", { p_token: token, p_progress: p, p_version: Number(r.version) || 0 }).then(function () { return true; });
+      }).then(function (saved) {
+        end(!!saved);   /* enregistrée : on relit pour retirer de la file les séries bien rangées */
+      }, function (err) {
+        if (/SYNC_CONFLICT/.test(String((err && err.message) || err)) && ++tries < 4) { setTimeout(attempt, 250 * tries); return; }
+        end(false);   /* pas de réseau : la file reste sur la tablette, elle repartira à la prochaine série ou à la prochaine ouverture */
+      });
+    }
+    attempt();
+  }
+  function mSay(a, b) { return (a === 1 ? "une" : E.words(a)) + " fois " + E.words(b); }
+  function multAskSay(q) { return q.type === "pair" ? "Touche les deux nombres." : q.ask; }
+  /* La bande des multiples de `hop` : n cases ; les `lit` premières sont allumées, une par bond ; la case `arr` est entourée ; la case `ask` montre « ? » ; count = numéro de chaque bond */
+  function multLine(hop, n, lit, arr, ask, count) {
+    var l = el("div", "nline mult-line"), k, cell; l.setAttribute("aria-hidden", "true");
+    for (k = 1; k <= n; k++) {
+      cell = el("b", ((k <= lit ? "s1 hop" : "") + (k === arr ? " arr" : "")).trim(), k === ask ? "?" : String(k * hop));
+      if (k <= lit) cell.style.animationDelay = ((k - 1) * 0.3) + "s";
+      if (count && k <= lit) cell.appendChild(el("small", "", k + " ×"));
+      l.appendChild(cell);
+    }
+    return l;
+  }
+  function multHop(q) {   /* le nombre avec lequel on compte : celui de la table, sinon le nombre connu, sinon le plus commode (10, 5, 2) */
+    if (q.type === "hole") return q.miss === "a" ? q.b : q.a;
+    if (q.table && (q.a === q.table || q.b === q.table)) return q.table;
+    var pref = [10, 5, 2], i; for (i = 0; i < pref.length; i++) if (q.a === pref[i] || q.b === pref[i]) return pref[i];
+    return Math.max(q.a, q.b);
+  }
+  /* « Je m’aide » : compter de T en T (les bonds), sans donner le résultat ; full (après la 2e erreur) : tous les bonds et le calcul complet */
+  function multAid(q, full) {
+    var W = E.words, w = el("div"), h = el("p", "hint"), hop = multHop(q), n = q.p / hop, one = q.a === 1 || q.b === 1, k = q.a === 1 ? q.b : q.a;
+    function bonds(x, said) { return x === 1 ? (said ? "un bond" : "1 bond") : (said ? W(x) : x) + " bonds"; }
+    function out(t, v) { h.textContent = t; w.appendChild(h); return { node: w, say: v || t }; }
+    var end = q.type === "hole" ? " Le nombre qui manque est " + q.answer + "." : q.type === "pair" ? (q.a === q.b ? " Touche deux fois " + q.a + "." : " Touche " + q.a + " et " + q.b + ".") : "";
+    var endSay = q.type === "hole" ? " Le nombre qui manque est " + W(q.answer) + "." : q.type === "pair" ? (q.a === q.b ? " Touche deux fois " + W(q.a) + "." : " Touche " + W(q.a) + " et " + W(q.b) + ".") : "";
+    if (one) {   /* multiplier par 1 : un seul paquet, le nombre ne change pas */
+      var pk = el("div", "pic"); pk.setAttribute("aria-hidden", "true"); pk.appendChild(group(k, ANIMALS[k % ANIMALS.length])); w.appendChild(pk);
+      return full ? out(q.a + " × " + q.b + " = " + q.p + "." + end, mSay(q.a, q.b) + ", " + W(q.p) + "." + endSay)
+                  : out("Un seul paquet de " + k + ". Multiplier par 1 ne change pas le nombre !", "Un seul paquet de " + W(k) + ". Multiplier par un ne change pas le nombre !");
+    }
+    if (q.type === "prod") {
+      w.appendChild(multLine(hop, n, full ? n : n - 1, n, full ? 0 : n, full));
+      return full ? out(bonds(n) + " de " + hop + " : " + q.a + " × " + q.b + " = " + q.p, bonds(n, true) + " de " + W(hop) + " : " + W(q.p) + ". " + mSay(q.a, q.b) + ", " + W(q.p) + ".")
+                  : out("Compte de " + hop + " en " + hop + " : fais " + bonds(n) + ". Où arrives-tu ?", "Compte de " + W(hop) + " en " + W(hop) + ". Fais " + bonds(n, true) + ". Où arrives-tu ?");
+    }
+    var lead = q.type === "pair" ? (q.table ? "L’un des deux nombres est " + q.table + ". " : "Cherche dans tes tables. ") : "";
+    var leadSay = q.type === "pair" ? (q.table ? "L’un des deux nombres est " + W(q.table) + ". " : "Cherche dans tes tables. ") : "";
+    w.appendChild(multLine(hop, Math.min(E.MULT.max, n + 2), full ? n : 0, n, 0, full));
+    return full ? out(bonds(n) + " de " + hop + " : " + n + " × " + hop + " = " + q.p + "." + end, bonds(n, true) + " de " + W(hop) + " : " + mSay(n, hop) + ", " + W(q.p) + "." + endSay)
+                : out(lead + "Compte de " + hop + " en " + hop + " jusqu’à " + q.p + ". Combien de bonds ?", leadSay + "Compte de " + W(hop) + " en " + W(hop) + " jusqu’à " + W(q.p) + ". Combien de bonds ?");
+  }
+  function multPlayed(part) {
+    return Object.keys(S.levels).some(function (key) { var u = key.split(":"), i = u[0] === "mult" && E.levelInfo("mult", u[1]); return !!(i && i.part === part && (S.levels[key].r || 0) > 0); });
+  }
+  /* Exemple animé (charte : un geste ou une règle nouvelle se montre avant le premier essai) : une table nouvelle, puis « le nombre qui manque » et « les deux nombres » la première fois */
+  function multNeedsDemo(lv) {
+    if ((S.levels["mult:" + lv.id] || {}).r > 0) return false;
+    if (lv.part === "u" || lv.part === "a") return true;
+    return (lv.part === "d" || lv.part === "e") && !multPlayed(lv.part);
+  }
+  function multStart(id) {
+    var lv = E.levelInfo("mult", id), list = [];
+    try { list = E.multRound(id, previewMode ? null : S.mult, Math.random, multCfg()); } catch (e) {}
+    if (!lv || !list.length) { if (previewMode) gate("Cette étape n’est pas disponible."); else goTo("home"); return; }
+    R = { m: true, act: "mult", lv: id, qs: list, i: 0, good: 0, bg: 0, replays: 0, helps: 0, times: [], id: uuid(), res: [], q: null, nums: [], calcs: [], facts: [], demo: false };
+    document.body.classList.add("listen-focus");
+    if (multNeedsDemo(lv)) multDemo(lv); else multQuestion();
+  }
+  function multDemo(lv) {
+    var run = R, box = $("view"), card = el("div", "card calc-card exo mult-demo"), st = el("div", "stage"), version = 0, timer = null, W = E.words;
+    var T = lv.table, k = T === 3 ? 4 : 3, p = T * k, count = [], j;
+    for (j = 1; j <= k; j++) count.push(T * j);
+    clear(box); R.demo = true;
+    var top = el("div", "exo-top"), quit = el("button", "exo-quit", "← Arrêter"), cap = el("p", "exo-ask", ""), eq = el("div", "eq mult-eq"), vis = el("div"), row = el("div", "crow");
+    var again = el("button", "exo-tool", "🔊 Revoir"), go = el("button", "primary big-btn go-next", "▶ C’est parti !");
+    quit.type = again.type = go.type = "button"; again.setAttribute("aria-label", "Revoir l’exemple avec le son"); cap.setAttribute("role", "status");
+    quit.addEventListener("click", function () { version++; clearTimeout(timer); goTo("home"); });
+    top.appendChild(quit); card.appendChild(top); card.appendChild(st);
+    st.appendChild(el("p", "mult-tag", "👀 Regarde l’exemple")); st.appendChild(cap); st.appendChild(eq); st.appendChild(vis); row.appendChild(again); row.appendChild(go); st.appendChild(row); box.appendChild(card);
+    function start(told) { if (R !== run || !box.contains(card)) return; version++; clearTimeout(timer); R.told = told === true; multQuestion(); }   /* told : l’exemple a été vu jusqu’à « À toi ! Touche… » */
+    function equation(parts) { clear(eq); parts.forEach(function (x) { eq.appendChild(typeof x === "string" ? el("span", "", x) : el("span", "mult-slot" + (x.c ? " " + x.c : ""), x.t)); }); }
+    function line(n, lit, arr, cnt) { clear(vis); vis.appendChild(multLine(T, n, lit, arr, 0, cnt)); }
+    var frames, last = lv.part === "e" ? "À toi ! Touche les deux nombres." : lv.part === "d" ? "À toi ! Touche le nombre qui manque." : "À toi ! Touche le bon résultat.";
+    if (lv.part === "u") frames = [
+      ["Multiplier par 1 : un seul paquet.", "Multiplier par un, c’est facile : on prend un seul paquet.", 2600, function () { equation([]); clear(vis); var pk = el("div", "pic"); pk.appendChild(group(5, ANIMALS[0])); vis.appendChild(pk); }],
+      ["1 × 5 = 5", "Une fois cinq : un paquet de cinq. Ça fait cinq.", 2600, function () { equation(["1 × 5 =", { t: "5", c: "ok" }]); }],
+      ["5 × 1 = 5 aussi !", "Cinq fois un, c’est cinq aussi. Multiplier par un ne change pas le nombre.", 3000, function () { equation(["5 × 1 =", { t: "5", c: "ok" }]); }]];
+    else if (lv.part === "d") frames = [
+      ["Il manque un nombre.", "Regarde : il manque un nombre.", 2200, function () { equation([T + " ×", { t: "…", c: "cur" }, "= " + p]); line(k + 2, 0, k); }],
+      ["Compte de " + T + " en " + T + " jusqu’à " + p + ".", "Compte de " + W(T) + " en " + W(T) + " jusqu’à " + W(p) + " : " + count.map(W).join(", ") + ".", 3000, function () { line(k + 2, k, k, true); }],
+      [k + " bonds : le nombre qui manque est " + k + ".", W(k) + " bonds. Le nombre qui manque est " + W(k) + ".", 2800, function () { equation([T + " ×", { t: String(k), c: "ok" }, "= " + p]); }]];
+    else if (lv.part === "e") frames = [
+      ["Il faut trouver les deux nombres.", "Ici, il faut trouver les deux nombres.", 2200, function () { equation([{ t: "…", c: "cur" }, "×", { t: "…" }, "= " + p]); clear(vis); }],
+      ["L’un des deux est " + T + ".", "L’un des deux nombres est " + W(T) + ".", 2200, function () { equation([{ t: String(T), c: "ok" }, "×", { t: "…", c: "cur" }, "= " + p]); }],
+      [T + " × " + k + " = " + p, mSay(T, k) + ", " + W(p) + ". L’autre nombre est " + W(k) + ".", 2600, function () { equation([{ t: String(T), c: "ok" }, "×", { t: String(k), c: "ok" }, "= " + p]); }],
+      [k + " × " + T + " = " + p + " : c’est juste aussi !", mSay(k, T) + ", c’est juste aussi.", 2600, function () { equation([{ t: String(k), c: "ok" }, "×", { t: String(T), c: "ok" }, "= " + p]); }]];
+    else frames = [
+      ["La table de " + T + " : on compte de " + T + " en " + T + ".", "Voici la table de " + W(T) + ". On compte de " + W(T) + " en " + W(T) + ".", 2600, function () { equation([]); line(6, 0, 0); }],
+      [count.join(", ") + "…", count.map(W).join(", ") + ".", 2400, function () { line(6, k, 0, true); }],
+      [T + " × " + k + " = " + p + " : " + k + " bonds de " + T + ".", mSay(T, k) + " : " + W(k) + " bonds de " + W(T) + ". On arrive à " + W(p) + ".", 3000, function () { equation([T + " × " + k + " =", { t: String(p), c: "ok" }]); line(6, k, k, true); }]];
+    frames.push([last, last, 1600, null]);
+    function play() {
+      var mine = ++version; clearTimeout(timer); V.stop();
+      function frame(i) {
+        if (mine !== version || R !== run || !box.contains(card)) return;
+        if (i === frames.length) { timer = setTimeout(function () { if (mine === version) start(true); }, 700); return; }
+        var f = frames[i], ended = false, begin = Date.now();
+        cap.textContent = f[0]; if (f[3]) f[3]();
+        function next() {
+          if (ended || mine !== version || !box.contains(card)) return;
+          ended = true; clearTimeout(timer);
+          timer = setTimeout(function () { frame(i + 1); }, Math.max(300, f[2] - (Date.now() - begin)));
+        }
+        timer = setTimeout(next, f[2] + 4500);
+        if (S.settings.voice === false || !V.speak(f[1], next)) next();
+      }
+      frame(0);
+    }
+    go.addEventListener("click", function () { start(false); }); again.addEventListener("click", play);
+    play();
+  }
+  function multQuestion() {
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+    var run = R, q = R.qs[R.i], lv = E.levelInfo("mult", R.lv), box = $("view"), card = el("div", "card calc-card exo"), st = el("div", "stage"), pair = q.type === "pair";
+    var answered = false, firstTry = true, mistakes = 0, helped = false, helpFull = false, lock = false, t0 = Date.now(), picks = [], btns = [], slots = [], n;
+    clear(box); R.q = q;
+    var top = el("div", "exo-top"), quit = el("button", "exo-quit", "← Arrêter"); quit.type = "button";
+    quit.addEventListener("click", function () { if (!R.res.length) { goTo("home"); return; } stopConfirm(); });
+    top.appendChild(quit); top.appendChild(dots()); card.appendChild(top); card.appendChild(st);
+    var msg = el("div", "msg"); msg.setAttribute("role", "status");
+    if (q.bonus) st.appendChild(el("p", "mult-tag", "🔁 Rappel"));
+    st.appendChild(el("p", "exo-ask", q.ask));
+    /* le calcul : les nombres connus, et une case par nombre à trouver (« les deux nombres » : toucher une case la vide) */
+    var eq = el("div", "eq mult-eq");
+    function txt(t) { eq.appendChild(el("span", "", t)); }
+    function slot(label) {
+      var s = el(pair ? "button" : "span", "mult-slot", "…"); s.setAttribute("aria-label", label);
+      if (pair) { s.type = "button"; s.addEventListener("click", function () { if (answered || lock || R !== run) return; picks = []; paint(); }); }
+      slots.push(s); eq.appendChild(s);
+    }
+    function paint() { slots.forEach(function (s, i) { var v = picks[i]; s.textContent = v == null ? "…" : String(v); s.className = "mult-slot" + (v == null && i === picks.length ? " cur" : ""); }); }
+    if (q.type === "prod") { txt(q.a + " × " + q.b + " ="); slot("le résultat"); }
+    else if (pair) { slot("le premier nombre"); txt("×"); slot("le deuxième nombre"); txt("= " + q.p); }
+    else if (q.miss === "a") { slot("le nombre qui manque"); txt("× " + q.b + " = " + q.p); }
+    else { txt(q.a + " ×"); slot("le nombre qui manque"); txt("= " + q.p); }
+    paint(); st.appendChild(eq);
+    var lineBox = el("div"), hb = el("button", "exo-tool", "🧩 Je m’aide"), sq = el("button", "exo-tool", "🔊 Réécouter"), rw = el("div", "crow");
+    hb.type = sq.type = "button"; hb.setAttribute("aria-expanded", "false"); sq.setAttribute("aria-label", "Réécouter la consigne");
+    /* 1er appui : la méthode seulement ; le résultat n’apparaît (et n’est dit) qu’après une 2e erreur (full) */
+    function openHelp(speak, full, lead) {
+      if (!helped) { helped = true; R.helps++; }
+      if (lineBox.firstChild && (!full || helpFull)) return;
+      clear(lineBox); helpFull = !!full;
+      var h = multAid(q, helpFull); lineBox.appendChild(h.node); hb.setAttribute("aria-expanded", "true");
+      if (speak) xSpeak((lead || "") + h.say);
+    }
+    hb.addEventListener("click", function () {
+      if (answered) return;
+      if (lineBox.firstChild) { clear(lineBox); hb.setAttribute("aria-expanded", "false"); return; }
+      openHelp(true, helpFull);
+    });
+    sq.addEventListener("click", function () { if (!answered && !V.speak(multAskSay(q) + " " + q.say)) msg.textContent = "Ton appareil ne sait pas lire à voix haute."; });
+    rw.appendChild(sq); rw.appendChild(hb); st.appendChild(rw); st.appendChild(lineBox);
+    var pad = el("div", "choices" + (q.type === "prod" ? "" : " c12"));
+    /* bonne réponse : x × y est le calcul réussi (dans le sens affiché, ou celui que l’élève a écrit). Le puzzle ne retient que les réponses justes du premier coup. */
+    function right(x, y, b) {
+      answered = true; if (b) b.classList.add("good"); btns.forEach(function (t) { t.disabled = true; });
+      slots.forEach(function (s, i) { s.textContent = String(picks[i]); s.className = "mult-slot ok"; });
+      R.times.push(Math.min(120000, Date.now() - t0)); R.res[R.i] = firstTry ? 1 : 0;
+      if (firstTry) { if (q.bonus) R.bg++; else R.good++; }
+      R.facts.push(firstTry ? { a: x, b: y, ok: 1, aid: helped ? 1 : 0 } : { a: q.a, b: q.b, ok: 0, aid: helped ? 1 : 0 });
+      msg.className = "msg good"; msg.textContent = "Bravo ! " + x + " × " + y + " = " + q.p;
+      if (window.ZooFx) { ZooFx.tone(784, 0, 0.09, "triangle", 0.07); ZooFx.tone(1175, 0.08, 0.14, "triangle", 0.07); }
+      setTimeout(function () { if (R !== run || R.q !== q) return; R.i++; if (R.i < R.qs.length) multQuestion(); else multEnd(); }, firstTry ? 700 : 1100);
+    }
+    /* erreur : jamais de pénalité ni de blocage. 1re : on encourage ; 2e : l’aide complète ; 3e : la bonne réponse est entourée */
+    function wrong(b) {
+      mistakes++; firstTry = false; if (b) { b.classList.add("bad"); b.disabled = true; } msg.className = "msg bad";
+      if (mistakes === 2) { msg.textContent = "Regarde l’aide, elle te montre comment faire 🧩"; openHelp(true, true, "Pas tout à fait. Regarde l’aide, elle te montre comment faire. "); return; }
+      if (mistakes < 3) { msg.textContent = "Pas tout à fait. Essaie encore 💪"; xSpeak("Pas tout à fait. Essaie encore."); return; }
+      msg.textContent = !pair ? "Regarde bien, la bonne réponse est entourée." : q.a === q.b ? "Regarde bien : touche deux fois le nombre entouré." : "Regarde bien, les deux nombres sont entourés.";
+      btns.forEach(function (t) { var v = Number(t.textContent); if (pair ? v === q.a || v === q.b : v === q.answer) t.classList.add("hintk"); });
+      xSpeak("Pas tout à fait. " + msg.textContent);
+    }
+    function add(v, fn) {
+      var b = el("button", "choice", String(v)); b.type = "button";
+      b.addEventListener("click", function () {
+        if (answered || lock || R !== run) return;
+        try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}   /* tablette : aucune case ne reste « choisie » */
+        fn(b);
+      });
+      btns.push(b); pad.appendChild(b);
+    }
+    function one(v) { add(v, function (b) { if (v === q.answer) { picks = [v]; right(q.a, q.b, b); } else wrong(b); }); }
+    function two(v) {
+      add(v, function () {
+        picks.push(v); paint();
+        if (picks.length < 2) return;
+        var x = picks[0], y = picks[1], r = E.multCheck(q, x, y);
+        if (r.ok) { right(x, y, null); return; }
+        lock = true;
+        if (r.off) {   /* un calcul juste, mais sans le nombre de la table : ni juste ni faux, on le dit gentiment */
+          msg.className = "msg"; msg.textContent = x + " × " + y + " = " + q.p + ", c’est vrai ! Mais ici, l’un des deux nombres est " + q.table + ". Cherche encore.";
+          xSpeak("C’est vrai ! Mais ici, l’un des deux nombres est " + E.words(q.table) + ". Cherche encore.");
+        } else { slots.forEach(function (s) { s.className = "mult-slot no"; }); wrong(null); }
+        xLater(run, function () { if (R.q !== q || answered) return; picks = []; lock = false; paint(); }, r.off ? 1600 : 900);
+      });
+    }
+    if (q.type === "prod") q.choices.forEach(one); else for (n = 1; n <= E.MULT.max; n++) (pair ? two : one)(n);
+    card.appendChild(pad); card.appendChild(msg); box.appendChild(card);
+    /* la voix seulement une fois l’écran à jour (anciens iPad) : l’étape et la consigne à la première question, puis le calcul */
+    setTimeout(function () { if (R === run && R.q === q) V.stop(); }, 0);
+    setTimeout(function () {
+      if (R !== run || R.q !== q || answered) return;
+      var first = R.i === 0, prev = R.qs[R.i - 1];   /* après l’exemple animé, le nom de l’étape n’est pas redit ; la consigne l’est, sauf si l’exemple vient de la dire */
+      xSpeak((first && !R.demo ? lv.say + " " : "") + ((first && !R.told) || (prev && prev.type !== q.type) ? multAskSay(q) + " " : "") + q.say);
+    }, 350);
+  }
+  /* Fin de série : seules les questions de l’étape comptent (les rappels, à la fin, ne changent jamais le résultat) */
+  function multEnd() {
+    var base = R.qs.filter(function (q) { return !q.bonus; }).length;
+    R.n = base; R.g = Math.min(R.good, base); R.bn = R.qs.length - base;
+    finish();
+  }
   /* Arrêter une série entamée : elle n'est pas gardée (rien n'est enregistré, aucune pièce) ; on le dit avant de quitter */
   function stopConfirm() {
     var old = document.querySelector(".buy-confirm"); if (old) old.parentNode.removeChild(old);
@@ -1245,6 +1569,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   function claimGifts(force) {
     modeCheck(); if (S.home) return;   /* à la maison, les cadeaux attendent le retour en classe */
+    if (S.noReward !== false) return;   /* récompenses désactivées par l’enseignant (ou réglages pas encore lus) : rien n’est réclamé ni annoncé ; les pièces attendent sur le serveur que la case soit recochée */
     if (!token || giftsBusy || claiming || (!force && Date.now() - giftsAt < 10000)) return;
     giftsBusy = true; giftsAt = Date.now();
     rpc("student_get_progress_v2", { p_token: token }).then(function (r) { return rpc("student_claim_coins", { p_token: token, p_version: r.version }); })
@@ -1268,7 +1593,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   function finish() {
     V.stop(); var box = $("view"); clear(box);
-    var xr = R.x ? R : null, n = xr ? xr.n : R.qs.length, g = xr ? xr.g : R.good;
+    var xr = R.x ? R : null, mr = R.m ? R : null, n = xr ? xr.n : mr ? mr.n : R.qs.length, g = xr ? xr.g : mr ? mr.g : R.good;   /* tables : les rappels de fin de série ne comptent pas */
     if (previewMode) {
       var card=el("div","card calc-card stage"), replay=el("button","primary big-btn","Rejouer");
       var pass=Math.min(100,Math.max(50,Number(S.settings.pass)||80));
@@ -1285,9 +1610,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       var act = R.act, lv = R.lv, key = act + ":" + lv, before = (S.levels[key] || {}).ok || 0;
       /* La série était DÉJÀ enregistrée (réponse perdue puis « Réessayer ») : le serveur ne renvoie alors ni résultat ni niveau. On relit l'état réel au lieu de croire à un échec. */
       if (res.inserted === false && !res.level) {
+        var r0 = (S.levels[key] || {}).r || 0;
         rpc("lab_student_state", { p_token: token }).then(function (st) {
-          load(st); var a2 = (S.levels[key] || {}).ok || 0;
-          finishDone({ inserted: true, reconciled: true, success: a2 > before, coins: null, shared: false, level: S.levels[key] }, before);
+          load(st); var a2 = (S.levels[key] || {}).ok || 0, r2 = (S.levels[key] || {}).r || 0;
+          /* classe passée en mode Maison, ou séries officielles de l’étape inchangées : la série a pu être rangée à part (practice) ; elle n’entre pas dans le puzzle */
+          var away = st.mode === "home" || !(r2 > r0); if (away) modeAt = 0;   /* le mode est revérifié au prochain écran */
+          if (st.mode === "home") { S.noReward = true; document.body.classList.add("no-reward"); }   /* à la maison : ni pièce ni roue dès maintenant */
+          finishDone({ inserted: true, reconciled: true, success: a2 > before, coins: null, shared: false, level: S.levels[key], home: away }, before);
         }).catch(function () { finishDone(res, before); });
         return;
       }
@@ -1304,16 +1633,22 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       if (res.inserted && !res.reconciled && !!res.home !== !!S.home) {   /* le mode a changé pendant la série : on revérifie au prochain écran (la page se recharge) */
         modeAt = 0; if (res.home) { S.noReward = true; document.body.classList.add("no-reward"); }   /* série rangée à la maison : ni pièce ni roue dès maintenant */
       }
-      if (!S.noReward && res.success && res.shared && res.coins) claimCoins();
+      /* tables de multiplication : les réponses de la série entrent dans la mémoire des faits (en classe seulement) ; les pièces sont reprises après cet envoi */
+      var fresh = multKeep(mr, res), coinsNow = !S.noReward && res.success && res.shared && res.coins;
+      if (mr) multFlush(function () { if (coinsNow) claimCoins(); }); else if (coinsNow) claimCoins();
       renderPanels();
       function bilan() {
         clear(box); var card = el("div", "card calc-card stage"), act2 = act;
         card.appendChild(el("h2", "", "Série terminée !")); var stars = starsOf(after, "bstars"); if (S.out) stars.hidden = true; card.appendChild(stars);
         var score = xr ? xScore(xr) : "Tu as trouvé " + g + (act2 === "nombres" ? (g > 1 ? " nombres" : " nombre") : (g > 1 ? " calculs" : " calcul")) + " du premier coup sur " + n + ".";
+        if (mr && mr.bn) score += " Rappels : " + mr.bg + " sur " + mr.bn + ".";
         var enc = after >= 2 ? "Tu es un champion de cette étape !" : after === 1 ? "Tu as gagné ta première étoile !" : "Réussis une série pour gagner ta première étoile !";
+        var soft = !!(mr && info2.part === "r" && after < 1), cells = 0;   /* « Je révise » : une série suffit pour continuer, même sans étoile */
+        fresh.forEach(function (key) { var ab = key.split("x"); cells += ab[0] === ab[1] ? 1 : 2; });
+        var news = cells ? "Regarde ton image : " + nb(cells, "nouvelle case", "nouvelles cases") + " !" : "";
         if (S.out) enc = res.success ? "Bravo ! Tu t’es bien entraîné." : "Continue, tu progresses !";   /* hors classe : rien n’est gagné, on encourage seulement */
         card.appendChild(el("p", "msg good", enc));
-        var say6 = score + " " + (!S.noReward && res.success && res.coins === 0 ? "Ta pièce du jour est déjà gagnée, bravo ! " : "") + enc;
+        var say6 = score + " " + (!S.noReward && res.success && res.coins === 0 ? "Ta pièce du jour est déjà gagnée, bravo ! " : "") + enc + (news ? " " + news : "");
         if (S.settings.voice !== false) setTimeout(function () { if (document.querySelector(".bstars")) V.speak(say6); }, 400);
         card.appendChild(el("p", "", score));
         var inf = el("p", "msg " + (res.success ? "good" : ""));
@@ -1326,6 +1661,14 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         else if (res.shared) inf.textContent = "🎉 Réussi ! +" + res.coins + " pièce" + (res.coins > 1 ? "s" : "") + " d’or";
         else inf.textContent = "🎉 Réussi ! (pièces de test : +" + res.coins + ")";
         card.appendChild(inf);
+        /* le puzzle : les cases gagnées par cette série s’effacent devant l’élève, avant les boutons (visible sans faire défiler) */
+        if (mr && cells && multLive() && window.ZooMult) {
+          var mn = el("div", "mult-new");
+          mn.appendChild(el("p", "msg good", "🧩 " + news));
+          mn.appendChild(ZooMult.grid({ mem: S.mult, scene: multScene(), fresh: fresh, compact: true, onOpen: function () { goTo("reconnues"); },
+            onPop: function (key, k) { if (window.ZooFx) ZooFx.tone(660 + 55 * (k % 8), 0, 0.1, "triangle", 0.05); } }).node);
+          card.appendChild(mn); fresh = [];
+        }
         var r2 = el("div", "crow"); card.appendChild(r2); box.appendChild(card);
         function b(label, cls, fn) { var x = el("button", cls.indexOf("primary") === 0 ? cls + " go-next" : cls, label); x.type = "button"; x.addEventListener("click", fn); r2.appendChild(x); return x; }
         var next = mission().next;
@@ -1336,9 +1679,17 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         } else if (after >= 1) {
           b(next ? "Ma mission ➜" : "Continuer ➜", "primary big-btn", function () { goTo("home"); });
           b(after === 1 ? "⭐ Rejouer pour la 2e étoile" : "Rejouer", "secondary big-btn", replay);
+        } else if (soft) {
+          b("Ma mission ➜", "primary big-btn", function () { goTo("home"); });
+          b("Je réessaie", "secondary big-btn", replay);
         } else {
           b("Je réessaie", "primary big-btn", replay);
           b("Ma mission", "secondary big-btn", function () { goTo("home"); });
+        }
+        /* le puzzle : sans case gagnée, un simple rappel de son image (avec des cases gagnées : le petit tableau, plus haut) */
+        if (mr && multLive() && window.ZooMult && !cells) {
+          var mw = el("div", "mult-new"), st3 = E.multStats(S.mult), see = el("button", "secondary", "🧩 Mon image : " + nb(st3.cells, "case dévoilée", "cases dévoilées") + " sur " + st3.total);
+          see.type = "button"; see.addEventListener("click", function () { goTo("reconnues"); }); mw.appendChild(see); card.appendChild(mw);
         }
         if (S.out) outDone(act2, lv, res.success, g, n, card);
         renderPanels();
@@ -1350,7 +1701,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       else bilan();
     }
     function send() {
-      rpc("lab_student_submit_round", { p_token: token, p_round: R.id, p_activity: R.act, p_level: R.lv, p_correct: g, p_total: n, p_stats: stats }).then(function (res) {
+      var wire = E.wire(R.act, R.lv);   /* une table de multiplication est rangée par le serveur comme une étape d’addition « x… » */
+      rpc("lab_student_submit_round", { p_token: token, p_round: R.id, p_activity: wire.activity, p_level: wire.level, p_correct: g, p_total: n, p_stats: stats }).then(function (res) {
         if (S.assignment && S.assignment.activity === R.act && S.assignment.level === R.lv) {
           return refreshAssignment().then(function () { done(res); });
         }
@@ -1427,13 +1779,14 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     "🐜": "plus vite qu’un escargot", "🐿️": VELO, "🦛": "plus vite qu’un vélo", "🐈": "presque " + VILLE, "🦊": VILLE, "🦓": "plus vite qu’une voiture en ville", "🦘": "bien plus vite qu’une voiture en ville", "🦁": ROUTE,
     "🐊": VELO, "🦏": VILLE, "🐺": "plus vite qu’une voiture en ville", "🐪": "plus vite qu’une voiture en ville", "🦌": "bien plus vite qu’une voiture en ville" };
   function speedText(lv) { return SPEED[lv.animal.e] ? "court " + SPEED[lv.animal.e] : ""; }
-  function petCards(card, act) {
-    var route = mission(), grid = el("div", "zoo-grid");
-    enabledLevels(act).forEach(function (id) {
-      var lv = E.levelInfo(act, id), e = S.levels[act + ":" + id], locked = !canPlay(route, act, id), b = el("button", "zoo-card" + (locked ? " locked" : ""));
-      b.type = "button"; b.disabled = locked;   /* comme les cartes du Zoo de Lecture : un clic lance l'activité de la carte (étape pas encore ouverte : grisée) */
-      b.setAttribute("aria-label", lv.label + " : " + (locked ? "pas encore ouvert" : e && e.ok ? "réussi, refaire une série" : "un œuf à faire éclore, lancer la série"));
-      if (!locked) b.addEventListener("click", function () { startRound(act, id); });
+  function petCards(card, act, ids, lockedMax) {
+    var route = mission(), grid = el("div", "zoo-grid"), hidden = 0, shut = 0;
+    (ids || enabledLevels(act)).forEach(function (id) {
+      var lv = E.levelInfo(act, id), e = S.levels[act + ":" + id], open = canPlay(route, act, id), locked = !open && !(e && e.ok), b = el("button", "zoo-card" + (locked ? " locked" : ""));
+      if (locked && lockedMax != null && ++shut > lockedMax) { hidden++; return; }   /* tables : seulement les prochaines étapes fermées, le reste est annoncé d’une phrase */
+      b.type = "button"; b.disabled = !open;   /* comme les cartes du Zoo de Lecture : un clic lance l'activité de la carte (étape pas encore ouverte : grisée) */
+      b.setAttribute("aria-label", lv.label + " : " + (locked ? "pas encore ouvert" : e && e.ok ? (open ? "réussi, refaire une série" : "réussi") : "un œuf à faire éclore, lancer la série"));
+      if (open) b.addEventListener("click", function () { startRound(act, id); });
       b.appendChild(pet(act, id, locked));
       b.appendChild(el("div", "son", lv.label));
       b.appendChild(el("div", "cap", locked ? "Pas encore" : e && e.ok ? cap1(lv.animal.nom) : "Un œuf à faire éclore"));
@@ -1442,6 +1795,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       grid.appendChild(b);
     });
     card.appendChild(grid);
+    if (hidden) card.appendChild(el("p", "muted", "… et encore " + nb(hidden, "animal", "animaux") + " à découvrir."));
   }
   function numsView(box) {
     var card = el("div", "card calc-card"), act = "nombres", ids = enabledLevels(act), hatched = ids.filter(function (id) { return (S.levels[act + ":" + id] || {}).ok; }).length;
@@ -1455,12 +1809,26 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     c2.appendChild(g); box.appendChild(c2);
   }
   function calcsView(box) {
-    var keys = Object.keys(S.calcs), card = el("div", "card calc-card"), hatched = 0, total = 0;
+    var keys = Object.keys(S.calcs), card = el("div", "card calc-card"), hatched = 0, total = 0, mids = multIds();
+    /* parcours CE1 (tables de multiplication) : les cartes Addition et Soustraction ne sont montrées que si l’élève en a */
+    var plain = ["addition", "soustraction"].filter(function (act) { var op = act === "addition" ? "+" : "-"; return enabledLevels(act).length || keys.some(function (k) { return k.indexOf(op) > 0; }); });
+    mids.forEach(function (id) { total++; if ((S.levels["mult:" + id] || {}).ok) hatched++; });
     ["addition", "soustraction"].concat(XACTS).forEach(function (act) { enabledLevels(act).forEach(function (id) { total++; if ((S.levels[act + ":" + id] || {}).ok) hatched++; }); });
     card.appendChild(el("h2", "", "Mes calculs gagnés"));
-    card.appendChild(el("p", "muted", nb(hatched, "animal a éclos", "animaux ont éclos") + " sur " + total + " · " + (keys.length ? nb(keys.length, "calcul gagné", "calculs gagnés") + " du premier coup." : "pas encore de calcul gagné : va dans ADDITION ou SOUSTRACTION !")));
+    var tail = keys.length ? nb(keys.length, "calcul gagné", "calculs gagnés") + " du premier coup." : plain.length ? "pas encore de calcul gagné : va dans ADDITION ou SOUSTRACTION !" : "";
+    card.appendChild(el("p", "muted", nb(hatched, "animal a éclos", "animaux ont éclos") + " sur " + total + (tail ? " · " + tail : ".")));
     box.appendChild(card);
-    ["addition", "soustraction"].forEach(function (act) {
+    if (mids.length) {   /* ✖️ tables de multiplication : le puzzle de Pythagore, puis les animaux des étapes */
+      var cm = el("div", "card calc-card"), tip = "Voici ton image secrète. Quand tu réussis un calcul sans aide, dans deux séries, son ardoise s’efface. Retrouve toute l’image !";
+      cm.appendChild(el("h2", "", ACT.mult.icon + " " + ACT.mult.title));
+      if (window.ZooMult) {
+        var tp = el("p", "muted", "Chaque calcul que tu sais efface une ardoise de ton image."), ts = el("button", "secondary mult-say", "🔊"); ts.type = "button"; ts.setAttribute("aria-label", "Écouter l’explication");
+        ts.addEventListener("click", function () { say(tip); }); tp.appendChild(ts); cm.appendChild(tp);
+        cm.appendChild(ZooMult.grid({ mem: S.mult, scene: multScene() }).node);
+      }
+      petCards(cm, "mult", mids, 6); box.appendChild(cm);
+    }
+    plain.forEach(function (act) {
       var c = el("div", "card calc-card"); c.appendChild(el("h2", "", ACT[act].icon + " " + ACT[act].title)); petCards(c, act);
       var op = act === "addition" ? "+" : "-", list = keys.filter(function (k) { return k.indexOf(op) > 0; }).sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); });
       if (list.length) {
@@ -1492,8 +1860,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         play.addEventListener("click", function () { GSC.start(null, st.id); }); row.appendChild(play); card.appendChild(row);
       });
     }
-    ["nombres", "addition", "soustraction"].concat(XACTS).forEach(function (act) {
-      if (!enabledLevels(act).length) return;   /* parcours CE1 : seulement les nombres pour l'instant */
+    ["nombres", "mult", "addition", "soustraction"].concat(XACTS).forEach(function (act) {
+      if (!enabledLevels(act).length) return;   /* parcours CE1 : les nombres et les tables de multiplication */
       card.appendChild(el("h2", "", ACT[act].icon + " " + ACT[act].title));
       enabledLevels(act).filter(function (id) { return canPlay(route, act, id); }).forEach(function (id) {
         var lv = E.levelInfo(act, id), e = S.levels[act + ":" + id], row = el("div", "prog-row");
@@ -1655,6 +2023,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       var p = copy(pv.progress), t = copy(pv.settings);
       load({ progress: p, settings: copy(pv.lab), wheels: 0 });
       S.out = false; S.home = false; S.noReward = t.reward === false; S.outx = { list: [] };
+      multSim = true; S.mult = E.multClean(copy(pv.mult));   /* tables : copie de la mémoire de l’élève (exercice donné déjà fait ou non) */
       setRoute(p, t, String(pv.student.id), pv.student.class_id || null, pv.assignment ? copy(pv.assignment) : null);
       return state();
     }
@@ -1691,6 +2060,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       if (st.act === "gs") { GSC.simStep(st.id, ok); return state(); }
       var key = st.act + ":" + st.id, cur = S.levels[key] || {};
       S.levels[key] = { r: (cur.r || 0) + 1, q: cur.q || 0, c: cur.c || 0, ok: (cur.ok || 0) + (ok ? 1 : 0) };
+      if (st.act === "mult") {   /* tables : l’heure de la série (« Je révise » attend 3 jours) et la table donnée par l’enseignant, dans cette copie seulement */
+        S.levels[key].last = new Date().toISOString();
+        var mg = st.assigned && ok ? multGiven() : null; if (mg && mg.id === st.id) S.mult.gd = Math.max(S.mult.gd || 0, mg.ts);
+      }
       if (ok && st.assigned && S.assignment) S.assignment.done = true;   /* première série réussie de l’étape donnée : exercice terminé (lab__complete_assignment) */
       return state();
     }
@@ -1700,6 +2073,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       if (grade() !== "cp") {
         /* GS / CE1 : ce que chaque activité apporterait dans ce palier, lu dans le découpage réel (parcours avec toutes les activités) */
         var full = E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs" || (S.path && S.path.indexOf("echecs") >= 0); });
+        if (grade() === "ce1") full.push("mult");   /* les tables de multiplication font partie du programme du CE1 */
         full.chess = S.path && S.path.chess;
         full.forEach(function (a) { out.acts[a] = []; });
         E.gradeBands(grade(), S.settings.levels, full, xCfgRaw(), nativeSteps()).forEach(function (b) {

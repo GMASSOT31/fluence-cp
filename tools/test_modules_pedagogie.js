@@ -26,7 +26,8 @@ const port=8827,url="http://127.0.0.1:"+port+"/";
   const button=n=>pane.getByRole("button",{name:n,exact:true});
   const mod=async id=>{if(await button("1 · Module").count())await button("1 · Module").click();await pane.locator('[data-module='+id+']').click();};
   const compose=()=>button("Voir les activités de cette étape →").click();
-  A.equal(await pane.locator("[data-module]").count(),9);
+  A.equal(await pane.locator("[data-module]").count(),10);   /* 10 modules depuis la tuile « Multiplication » (CE1, 16/12/2026) */
+  A.equal(await pane.locator("[data-module=mult]").count(),1);
   A(await p.evaluate(()=>document.documentElement.scrollWidth <= 375+1));
   await mod("lire");await compose();
   const sound=await pane.locator('[role="option"][aria-selected=true]').getAttribute("data-id");
@@ -59,6 +60,6 @@ const port=8827,url="http://127.0.0.1:"+port+"/";
   const q=await open(1280);await q.locator('[data-module=resous]').click();await q.locator("#pedaModules").getByRole("button",{name:"Voir les activités de cette étape →"}).click();
   await q.locator("#pedaModules").getByRole("button",{name:"Essayer",exact:true}).waitFor();
   A(await q.evaluate(()=>document.documentElement.scrollWidth<=1281));A.deepEqual(q.errors,[]);await q.close();
-  console.log("OK modules : 9 tuiles, rails, progression, vrais réglages français GS/CP, priorité classe/élève, maths et échecs, aperçu lionceau sans écriture.");
+  console.log("OK modules : 10 tuiles, rails, progression, vrais réglages français GS/CP, priorité classe/élève, maths et échecs, aperçu lionceau sans écriture.");
  }finally{if(b)await b.close();srv.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

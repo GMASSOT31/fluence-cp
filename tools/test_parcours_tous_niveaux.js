@@ -16,7 +16,8 @@ const port = 8794, url = "http://127.0.0.1:" + port;
     await page.route("**/*", r => r.request().url().startsWith(url + "/") ? r.continue() : r.abort());
     const checks = [
       ["CP et dérogation individuelle", "parcours=nombres_addition&parcourseleve=echecs&echecs=tour", /tour/i],
-      ["CE1 et progression habituelle", "ce1=c6", /600/],
+      ["CE1 et progression habituelle", "ce1=c6", /Multiplier par 1/],   /* depuis le 16/12/2026, les tables sont dans le parcours habituel du CE1 : aucune table faite = la table de 1 d’abord */
+      ["CE1 et nombres seuls pour la classe", "ce1=c6&parcours=nombres", /600/],
       ["CE1 et dérogation individuelle", "ce1=c6&parcours=nombres_addition&parcourseleve=echecs&echecs=tour", /tour/i],
       ["GS et dérogation individuelle", "gs=1&parcours=nombres_addition&parcourseleve=echecs&echecs=tour", /tour/i],
       ["GS sans personnalisation", "gs=1", /comptine/i],

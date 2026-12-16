@@ -1,6 +1,6 @@
 # Parcours CE1 — avancement et passation
 
-**État au 30/11/2026.** Le CE1 Calcul propose « Écouter jusqu’à 1 000 » et la fiche au rythme de l’année (#399, #403). La Lecture CE1 reste à venir. Le chantier Phonèmes concerne le CP Lecture.
+**État au 16/12/2026.** Le CE1 Calcul propose « Écouter jusqu’à 1 000 », les tables de multiplication (puzzle de Pythagore) et la fiche au rythme de l’année (#399, #403). La Lecture CE1 reste à venir. Le chantier Phonèmes concerne le CP Lecture.
 
 
 - **Araignées et rythme annuel** : 100 % représente l’objectif de la date de la fiche. Les parcours GS et CE1 calculent les étapes attendues sur le parcours activé. En Calcul, les objectifs de justesse, de rapidité et d’autonomie se rapprochent de la cible annuelle au fil de l’année. L’axe Vocabulaire en Lecture (CP et GS) compte les mots distincts du catalogue actualisé et les réponses justes des blocs réussis, mémorisées dans `progress.remed.vocabWords`. Les anciens corpus terminés comptent en entier faute de détail. Aucune migration.
@@ -14,8 +14,10 @@
   - **Élève** (`labo-calcul.html`) : `S.ce1` si `settings.tracks[élève].calcul = "ce1"` (et pas GS) ; mission, cartes et progression sur les étapes CE1 ; « Mes calculs gagnés » masqué (`body.ce1-track`) ; aide après 2 erreurs : « 635 → 600 + 30 + 5 ». Faux serveur : `labo-calcul-test.html?ce1=1` (début), `?ce1=rev` (révision déjà réussie), `?ce1=c3`.
   - **Enseignant** : Pédagogie du Calcul › Les exercices › « 🎒 Du parcours de CE1 » (`ZooPeda.ce1CalcSettings`, pedagogie.js v35) : étapes cochées, Visualiser, « Toutes les étapes » ; enregistré tout seul dans `teacher_zoo_settings.settings.ce1 = {calcul:{nombres:[…]}}` (absent = toutes ; `window.pedaCe1Cfg`, `collectSettings` le garde). Ma classe du Calcul (`calcul/enseignant.js` v34) : pastille « CE1 », élève CE1 jamais comparé à l'élève médian du CP (🔴 bloqué, 🟢 tout fini, 🟡 sinon), fiche « Parcours CE1 » (étapes, prochaine étape, toile à 4 branches : Nombres jusqu'à 1 000 / Du premier coup / Rapidité / Sans aide), PDF avec élève moyen calculé parmi les CE1.
   - **Limites** : la collection « Mes nombres trouvés » s'arrête à 100 (le serveur filtre `nums` ≤ 100 : une migration plus tard si Gabriel le souhaite) ; voix de l'appareil pour les nombres ; « Donner un exercice » propose encore les étapes du CP ; l'admin qui applique ses réglages à une classe ne copie pas `ce1`.
-- [ ] Étape C — additions et soustractions CE1 (« 234 + 60 », « 746 + 80 », tables d'addition à trou). Étape D — multiplication (migration). Étape E — lecture CE1.
+- [x] **Étape D — tables de multiplication** (16/12/2026, PR #562, sans migration) : tables 1, 2, 10, 5, 3, 4, 8, 9, 6, 7, 11, 12 en quatre paliers + « je révise », en alternance avec les nombres dans le parcours habituel du CE1 (`E.ce1Steps`), choix des tables dans Progressions › CE1, puzzle de Pythagore (15 scènes du lionceau). Un CE1 déjà avancé en nombres fait d’abord les premières tables. Tout est dans [la passation de la multiplication](../multiplication/avancement.md).
+- [ ] Étape C — additions et soustractions CE1 (« 234 + 60 », « 746 + 80 », tables d'addition à trou). Étape E — lecture CE1.
 
 ## Journal
+- 16/12/2026 — Claude : étape D (tables de multiplication et puzzle de Pythagore, PR #562), sans migration ; voir `../multiplication/avancement.md`.
 - 24/11/2026 — Claude : étape B (Écouter jusqu'à 1 000), testée au navigateur (élève : série jouée, koala éclos ; enseignant : fiche, toile, réglages, choix CE1 seul et collectif ; téléphone 375 × 667).
 - 24/11/2026 — Claude : programmes CE1 lus (annexes 3 et 4 du BO n° 41, livret eduscol CE1 maths), plan corrigé, étape A.
