@@ -17,7 +17,7 @@ Document de cadrage seulement : **aucun code, aucune implémentation lancée, au
 - Les mots déchiffrables à une étape existent déjà : `wordsFor(son, ordre)` d’exo-data.js ne propose un mot que si tous ses graphèmes sont enseignés à cette étape. Des images existent pour 149 mots (`COMPR_PICS`). Avec l’ordre par défaut, il n’y a presque aucun mot illustré avant « r » : les toutes premières étapes se vérifient surtout par la lecture de syllabes et de mots, sans image.
 
 ## 3. Items proposés (première version)
-Pas de phrases ni de texte dans la première version. Pour une étape sondée, les items portent sur **le graphème de cette étape**, dans des mots déchiffrables à cette étape de la progression effective.
+Pas de phrases ni de texte dans la première version. Une banque pilote bornée, avec son format de données et son inventaire de couverture, est dans [banque-pilote.md](banque-pilote.md). Pour une étape sondée, les items portent sur **le graphème de cette étape**, dans des mots déchiffrables à cette étape de la progression effective.
 
 **a. Vérifier un graphème dans plusieurs mots écrits nouveaux.** Deux ou trois mots par étape sondée, jamais vus par l’élève dans ses exercices (voir limites). L’élève lit le mot à voix haute et un adulte note « lu / pas lu ». Sinon, la tablette passe par l’association mot-image.
 Exemples, avec l’ordre par défaut et seulement pour illustrer : étape « t » → tomate, moto, tortue ; étape « ou » → poule, soupe, route ; étape « on » → mouton, savon, melon ; étape « in » → lapin, sapin.
@@ -33,7 +33,7 @@ La bonne réponse est à une place au hasard, et l’élève ne donne qu’une r
 ## 4. Comportement adaptatif prudent
 - **Point de départ du sondage** : l’étape en cours de l’élève s’il est déjà engagé dans la progression ; sinon une étape choisie par l’enseignant, ou à défaut le début de la progression.
 - **Recherche par étapes** : on sonde une étape avec deux ou trois items. Si c’est réussi, on avance de quelques étapes ; si c’est raté, on revient en arrière de quelques étapes. Le pas se réduit à chaque changement de sens, jusqu’à encadrer une **zone estimée** : la dernière étape nettement réussie et la première nettement ratée. Aucune bande fixe : la zone dépend des réponses de l’élève.
-- « Je ne sais pas » est toujours possible, sans chronomètre. On arrête dès que la zone est encadrée, ou après 30 items / 12 minutes environ.
+- **Durée visée : 3 à 5 minutes** (cible validée), soit une quinzaine d’items environ. « Je ne sais pas » est toujours possible, et l’élève n’a pas de chronomètre. On arrête dès que la zone est encadrée. Si elle ne l’est pas au bout de ce temps, on recommande avec ce qui est connu, selon la règle prudente ci-dessous. Les 12 minutes ne sont qu’un plafond de sécurité, au cas où une passation s’étire : ce n’est ni un objectif ni une règle de passation.
 - **Recommandation** :
   - quand la zone est nette, l’étape juste après la dernière étape nettement réussie ;
   - **en léger doute** (zone d’environ deux étapes, ou réussite de justesse), **l’étape basse de la zone estimée** ;
@@ -50,7 +50,7 @@ La bonne réponse est à une place au hasard, et l’élève ne donne qu’une r
 - **Peu d’items par étape** : deux ou trois mots ne suffisent pas pour conclure qu’un son est acquis. D’où la recommandation prudente et la décision laissée à l’enseignant.
 - **Premières étapes** : avec l’ordre par défaut, l’association mot-image s’y prête mal, faute d’images.
 - **Étapes sans mot** : certaines étapes n’ont aucun mot déchiffrable ou aucun mot illustré à leur rang. On les sonde par la lecture seule, ou on les saute en le signalant à l’enseignant.
-- Les nombres (deux ou trois items, environ deux étapes de doute, 30 items, 12 minutes) sont des propositions à essayer, sans validation scientifique.
+- La durée de 3 à 5 minutes est la cible validée. Les autres nombres (deux ou trois items par étape, environ deux étapes de doute, plafond de 12 minutes) sont des propositions à essayer, sans validation scientifique.
 
 ## 6. Hors périmètre
 Implémentation, migration, seconde progression, paliers ou repères fixes, bilans séparés par activité, phrases et textes, décision automatique, messages aux familles, Fable/joker.
