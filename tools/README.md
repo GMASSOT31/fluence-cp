@@ -61,3 +61,6 @@ Puis ouvrir dans le navigateur :
 
 - `test_parcours_universel.js` : parcours visuel universel (Lecture GS, Maths CP / GS / CE1) : compare le simulateur de la fiche à la vraie page de l’élève du Zoo de Calcul (`window.__labFixture` du faux serveur du calcul). Voir `docs/parcours-visuel/avancement.md`.
 - `test_parcours_cp_visuel.js` : parcours CP visuel et simulateur pas à pas de la fiche élève (compare le simulateur au vrai « Ma mission » ; `window.__teacherSettingsFixture` du faux serveur élève). Voir `docs/parcours-cp-visuel/avancement.md`.
+
+## Icônes d’installation (`img/icon-*.png`, `img/apple-touch-icon.png`)
+Hibou violet et or sans le texte « Zoo de Lecture » (17/12/2026). Pour les refaire : `python3 -I tools/icones/fabriquer_icones.py tools/icones/source-hibou-avec-texte-512.png img` (la source est l’ancienne icône avec texte ; le script recompose le fond, puis recentre le hibou ; maskable dans la zone sûre de 80 %).
