@@ -1,4 +1,4 @@
-/* Accès au laboratoire privé de calcul — chargé par zoo-connecte.html (bascule « Lecture | Calcul » dans le bandeau pour l'élève) et enseignants.html (bascule Lecture | Calcul intégrée au menu, via calcul/enseignant.js).
+/* Accès au laboratoire privé de calcul — chargé par zoo-connecte.html (bascule « Français | Maths » dans le bandeau pour l'élève, 17/12/2026 : matière active cochée ✓ et soulignée, pas seulement colorée) et enseignants.html (bascule Lecture | Calcul intégrée au menu, via calcul/enseignant.js).
    * Ne fait RIEN si labo-config.js est absent ou `enabled:false`, en démo, ou sans connexion : aucune requête dans ces cas.
    * Sinon, UNE requête (fonction lab_my_access) ; le bouton n'apparaît que si le serveur répond « autorisé ».
    * N'utilise pas supabase-js (évite un second client d'authentification dans la page) ; n'écrit rien, ne casse rien : toute erreur est ignorée.
@@ -59,9 +59,9 @@
       if (document.getElementById("labo-switch")) return;
       var host = document.querySelector("header .zoo-hero-copy"); if (!host) return;
       var n = document.createElement("div"); n.id = "labo-switch"; n.setAttribute("role", "group"); n.setAttribute("aria-label", "Matière");
-      n.innerHTML = '<span class="on">📖 Lecture</span><a href="labo-calcul.html" aria-label="Zoo de Calcul" title="Zoo de Calcul">➕<b> Calcul</b></a>';
+      n.innerHTML = '<span class="on" aria-current="page"><i aria-hidden="true">✓</i>📖 Français</span><a href="labo-calcul.html" aria-label="Maths" title="Maths">➕<b> Maths</b></a>';
       var st = document.createElement("style");
-      st.textContent = "#labo-switch{display:inline-flex;height:26px;margin-top:0;border:2px solid rgba(255,255,255,.75);border-radius:999px;overflow:hidden;background:rgba(0,0,0,.25)}#labo-switch a,#labo-switch span{display:inline-flex;align-items:center;flex-direction:row;white-space:nowrap;gap:4px;line-height:1;padding:0 11px;font:800 14px Figtree,system-ui,sans-serif;color:#fff;text-decoration:none}#labo-switch .on{background:#fff;color:#201049}body.mode-student #labo-switch{display:inline-flex!important}header .zoo-hero .brand .sub{display:none}@media (max-width:650px){#labo-switch{height:24px}#labo-switch a:not(.on) b{display:none}#labo-switch a{min-width:38px;justify-content:center;padding:0 9px}#labo-switch span{padding:0 10px;font-size:13.5px}}";
+      st.textContent = "#labo-switch{display:inline-flex;height:26px;margin-top:0;border:2px solid rgba(255,255,255,.75);border-radius:999px;overflow:hidden;background:rgba(0,0,0,.25)}#labo-switch a,#labo-switch span{display:inline-flex;align-items:center;flex-direction:row;white-space:nowrap;gap:4px;line-height:1;padding:0 11px;font:800 14px Figtree,system-ui,sans-serif;color:#fff;text-decoration:none}#labo-switch .on{background:#fff;color:#201049;box-shadow:inset 0 -3px 0 #ffe56c}#labo-switch i{font-style:normal;font-weight:900}#labo-switch a:focus-visible{outline:3px solid #ffe56c;outline-offset:-3px}body.mode-student #labo-switch{display:inline-flex!important}header .zoo-hero .brand .sub{display:none}@media (max-width:360px){#labo-switch a:not(.on) b{display:none}}@media (max-width:650px){#labo-switch{height:24px}#labo-switch a{min-width:38px;justify-content:center;padding:0 9px}#labo-switch span{padding:0 10px;font-size:13.5px}}";
       document.head.appendChild(st); host.appendChild(n);
     }
     /* Enseignant : la connexion peut avoir lieu après le chargement de la page ; on attend que l'espace s'affiche (une seule question au serveur) */
