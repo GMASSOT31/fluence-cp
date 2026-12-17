@@ -328,7 +328,7 @@ body.teacher-mode .teacher-header .teacher-nav button.active{background:#222222;
 .pb-tip{color:#6b5a2a;line-height:1.3}.pb-alert-btn{align-self:flex-start;padding:8px 14px}
 .pb-alert.a-rec{background:#fdecec;border-color:#f0a3a3}.pb-alert.a-rec .pb-name{border-color:#f0a3a3}.pb-alert.a-idle{background:#f4f5f8;border-color:#d8dce5}.pb-alert.a-idle .pb-name{border-color:#d8dce5}
 .pb-detail{margin:-2px 0 8px 18px;padding:4px 14px 10px;border-radius:12px;background:#fff;border:1px solid #e3e7ef;border-top:0}.pb-dmsg:empty{display:none}.pb-dmsg{margin:8px 0 0}.pb-dacts{padding-top:10px}
-.pd-actions{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}.pd-gift{padding:7px 12px;font-size:.88rem}
+.pd-actions{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
 .pb-detail-btn.on{background:#222222;color:#fff}
 @media(max-width:600px){.pb-detail{margin-left:0;padding:4px 10px 10px}}
 @media(max-width:880px){.pb-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -501,6 +501,7 @@ body.cp-open{overflow-x:hidden}
 .admin-fold[open]>summary{margin-bottom:6px}
 #adminMsg:empty{display:none}
 #adminList .row,#adminList .actions{flex-wrap:wrap}
+.gift-kinds{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.gift-kind{flex:1 1 140px;min-height:48px;font-weight:700}.gift-kind.on{background:#5b3fd0;color:#fff;border-color:#5b3fd0}.gift-qty{display:flex;align-items:center;gap:8px;margin:0 0 4px}.gift-qty input{flex:1;margin:0;text-align:center;font-size:1.3rem;font-weight:700;min-height:48px}.gift-step{width:52px;min-height:48px;font-size:1.4rem;font-weight:800;padding:0}.gift-hint{margin:2px 0 10px;font-size:.88rem}
 .dlg-box select{display:block;width:100%;padding:10px;margin:6px 0 4px;border:1px solid #c9bfdf;border-radius:10px;font:inherit;background:#fff;color:#242044}
 /* Le doré reprend le repère du badge Admin dans le bandeau. */
 :root{--admin-ink:#432900;--admin-line:#a46500;--admin-surface:#ffe09a}
@@ -3180,29 +3181,7 @@ function studentDetail(s,row,after){
     c.append(big,mk("div","pd-note",games.length+" "+pl(games.length,"jeu essayé","jeux essayés")));
     more(c,games.map(([g,h])=>(GAME_NAMES[g]||g)+" : "+((h&&Number(h.n))||0)+" "+pl((h&&Number(h.n))||0,"partie","parties")+" · record "+(h&&h.best!=null?h.best:"non défini")));grid.append(c)}
    details.append(grid,mk("div","pd-foot","En chiffres :"),summary,mk("div","pd-foot","Une médaille 🏅 ou une étoile ⭐ = un son lu à un niveau (syllabes, mots ou texte)."),mk("div","pd-foot",row?"Dernière sauvegarde : "+new Date(row.updated_at).toLocaleString("fr-FR"):"Aucune progression enregistrée sur le Zoo connecté."));
-   const adminGift=currentRole==="admin"&&s.teacher_id!==currentUser.id;
-   if(s.teacher_id===currentUser.id||adminGift){const gift=mk("button","secondary pd-gift","🎁 Donner 10 pièces d’or");gift.type="button";gift.title="Donner 10 pièces d’or à "+s.nickname;
-    gift.onclick=async()=>{if(!await dlg("Donner 10 pièces d’or à "+s.nickname+" ?",{ok:"Donner"}))return;gift.disabled=true;
-     const {error}=await client.rpc("teacher_give_coins",{p_student:s.id,p_amount:10});gift.disabled=false;
-     if(error){after(errorText(error),true);return;}
-     after("🎁 10 pièces envoyées à "+s.nickname+". Elles arriveront dans son Zoo dès sa prochaine ouverture.",false,true);};
-    const games=mk("button","secondary pd-gift","🎮 Donner des parties");games.type="button";
-    games.onclick=async()=>{
-     if(games.disabled)return;
-     games.disabled=true;
-     try{
-      const response=await dlg("Combien de parties donner à "+s.nickname+" ? (1 à 20)",{input:true,value:"1",ok:"Donner",label:"Nombre de parties"});
-      if(response===null)return;
-      const count=Number(response);
-      if(!Number.isInteger(count)||count<1||count>20){after("Choisissez un nombre entier de 1 à 20.",true);return;}
-      const {error}=await client.rpc("teacher_give_credits",{p_student:s.id,p_amount:count});
-      if(error){after(errorText(error),true);return;}
-      after("🎮 "+count+" "+pl(count,"partie envoyée","parties envoyées")+" à "+s.nickname+".",false,true);
-     }finally{games.disabled=false;}
-    };
-    const ga=mk("div","pd-actions");
-    if(adminGift){ga.setAttribute("data-admin-surface","");ga.append(mk("span","admin-scope-label","Administration"));gift.setAttribute("data-admin-action","");games.setAttribute("data-admin-action","");}
-    ga.append(gift,games);details.append(ga);}
+   /* Cadeaux (pièces, parties) : dans « ⋯ » de l’élève, « 🎁 Faire un cadeau » (giftStudent) */
    return details;
 }
 
@@ -3462,7 +3441,9 @@ function moreMenu(label,items){
  const out=e=>{if(!w.contains(e.target))close()};
  const close=()=>{pop.classList.add("hidden");b.setAttribute("aria-expanded","false");document.removeEventListener("click",out,true)};
  items.forEach(it=>{it.setAttribute("role","menuitem");it.addEventListener("click",close);pop.append(it)});
- b.onclick=()=>{const open=pop.classList.contains("hidden");document.querySelectorAll(".more-pop:not(.hidden)").forEach(p=>{if(p!==pop)p.classList.add("hidden")});if(open){pop.classList.remove("hidden");b.setAttribute("aria-expanded","true");document.addEventListener("click",out,true)}else close()};
+ b.onclick=()=>{const open=pop.classList.contains("hidden");document.querySelectorAll(".more-pop:not(.hidden)").forEach(p=>{if(p!==pop)p.classList.add("hidden")});if(open){pop.classList.remove("hidden");b.setAttribute("aria-expanded","true");document.addEventListener("click",out,true);fit()}else close()};
+ /* Le menu reste dans l’écran (téléphone : un « ⋯ » à gauche ouvrait un menu coupé à gauche) */
+ const fit=()=>{pop.style.left=pop.style.right="";let r=pop.getBoundingClientRect();if(r.left>=8)return;pop.style.right="auto";pop.style.left="0";r=pop.getBoundingClientRect();const vw=document.documentElement.clientWidth;if(r.right>vw-8)pop.style.left=Math.round(Math.max(8-(r.left),vw-8-r.right))+"px"};
  w.append(b,pop);return w}
 async function renderStudentsTab(role){
  const select=$("managedClass"), box=$("studentsAdminList"), admin=role==="admin", user=currentUser;
@@ -3595,6 +3576,45 @@ function moveStudent(st,teachers,done){
   if(!done)studentsNotice=t;await refresh();if(done)done(t)};
  row.append(ok,no);box.append(sel,info,row);ov.append(box);document.body.append(ov);document.addEventListener("keydown",key,true);sel.focus();
 }
+/* « 🎁 Faire un cadeau » (17/12/2026, demandé par Gabriel) : pièces d’or ou parties, une seule fenêtre commune à la Lecture et au Calcul.
+   Mêmes fonctions serveur qu’avant (teacher_give_coins : 1 à 100 pièces ; teacher_give_credits : 1 à 20 parties) ; rien n’est envoyé à l’ouverture, un seul envoi par confirmation. */
+const GIFT_KINDS={coins:{min:1,max:100,def:10,rpc:"teacher_give_coins",one:"pièce d’or",many:"pièces d’or",icon:"🪙",label:"Pièces d’or"},
+ credits:{min:1,max:20,def:1,rpc:"teacher_give_credits",one:"partie",many:"parties",icon:"🎮",label:"Parties"}};
+function giftStudent(st,done){
+ const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+ const ov=mk("div","dlg-ov");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Faire un cadeau à "+st.nickname);
+ const box=mk("div","dlg-box gift-box");const adm=st.teacher_id!==currentUser.id;
+ if(adm){box.setAttribute("data-admin-surface","");box.append(mk("span","admin-scope-label","Administration"));}
+ box.append(mk("p","dlg-text","🎁 Faire un cadeau à "+st.nickname));
+ let kind="coins",sending=false;const qty={coins:GIFT_KINDS.coins.def,credits:GIFT_KINDS.credits.def};
+ const kinds=mk("div","gift-kinds");kinds.setAttribute("role","radiogroup");kinds.setAttribute("aria-label","Type de cadeau");
+ const kb={};Object.keys(GIFT_KINDS).forEach(k=>{const K=GIFT_KINDS[k],b=mk("button","secondary gift-kind",K.icon+" "+K.label);b.type="button";b.setAttribute("role","radio");b.onclick=()=>{if(sending)return;kind=k;paint()};kb[k]=b;kinds.append(b)});
+ const qrow=mk("div","gift-qty"),minus=mk("button","secondary gift-step","−"),plus=mk("button","secondary gift-step","+"),inp=document.createElement("input");
+ minus.type=plus.type="button";minus.setAttribute("aria-label","Un de moins");plus.setAttribute("aria-label","Un de plus");
+ inp.type="number";inp.inputMode="numeric";inp.step="1";inp.autocomplete="off";qrow.append(minus,inp,plus);
+ const hint=mk("p","muted gift-hint"),info=mk("p","msg");
+ const row=mk("div","dlg-row"),ok=mk("button",null,""),no=mk("button","secondary","Annuler");ok.type=no.type="button";
+ const val=()=>{const t=String(inp.value).trim();return /^\d+$/.test(t)?Number(t):NaN};
+ const valid=n=>{const K=GIFT_KINDS[kind];return Number.isInteger(n)&&n>=K.min&&n<=K.max};
+ const words=n=>{const K=GIFT_KINDS[kind];return n+" "+(n>1?K.many:K.one)};
+ function label(){const n=val();ok.disabled=sending||!valid(n);ok.textContent=valid(n)?"Donner "+words(n)+" à "+st.nickname:"Choisissez un nombre";
+  minus.disabled=sending||!(n>GIFT_KINDS[kind].min);plus.disabled=sending||!(isNaN(n)||n<GIFT_KINDS[kind].max)}
+ function paint(){const K=GIFT_KINDS[kind];Object.keys(kb).forEach(k=>{kb[k].setAttribute("aria-checked",String(k===kind));kb[k].classList.toggle("on",k===kind)});
+  inp.min=K.min;inp.max=K.max;inp.value=String(qty[kind]);inp.setAttribute("aria-label","Nombre de "+K.many);
+  hint.textContent="Nombre entier de "+K.min+" à "+K.max+".";info.textContent="";info.className="msg";label()}
+ const set=n=>{const K=GIFT_KINDS[kind];n=Math.max(K.min,Math.min(K.max,n));qty[kind]=n;inp.value=String(n);info.textContent="";label()};
+ minus.onclick=()=>{const n=val();set(isNaN(n)?GIFT_KINDS[kind].min:n-1)};plus.onclick=()=>{const n=val();set(isNaN(n)?GIFT_KINDS[kind].min:n+1)};
+ inp.oninput=()=>{const n=val();if(valid(n))qty[kind]=n;info.textContent="";label()};
+ const close=()=>{document.removeEventListener("keydown",key,true);ov.remove()};
+ const key=e=>{if(e.key==="Escape"&&!sending){e.stopPropagation();close()}else if(e.key==="Enter"&&e.target===inp){e.preventDefault();ok.click()}};
+ no.onclick=()=>{if(!sending)close()};
+ ok.onclick=async()=>{const n=val();if(sending||!valid(n))return;const K=GIFT_KINDS[kind];sending=true;no.disabled=inp.disabled=true;Object.values(kb).forEach(b=>b.disabled=true);label();ok.textContent="Envoi…";
+  let res;try{res=await client.rpc(K.rpc,{p_student:st.id,p_amount:n})}catch(e){res={error:e}}
+  if(res&&res.error){sending=false;no.disabled=inp.disabled=false;Object.values(kb).forEach(b=>b.disabled=false);label();info.className="msg err";info.textContent=errorText(res.error);return}
+  close();const t="🎁 "+words(n)+" "+(n>1?"envoyées":"envoyée")+" à "+st.nickname+". "+(n>1?"Elles arriveront":"Elle arrivera")+" dans son Zoo dès sa prochaine ouverture.";
+  if(done)done(t);else msg("studentsMsg",t)};
+ row.append(ok,no);box.append(kinds,qrow,hint,info,row);ov.append(box);document.body.append(ov);document.addEventListener("keydown",key,true);paint();inp.focus();inp.select();
+}
 /* Actions sur le compte d’un élève, dans « Détails » de Ma classe : un seul endroit par élève.
    done(texte, erreur) affiche le résultat (Ma classe se recharge ensuite). */
 function studentActions(st,done){
@@ -3603,6 +3623,8 @@ function studentActions(st,done){
  ren.onclick=()=>renameStudent(st,all,done);ghost.onclick=()=>manageStudent(st,"ghost",all,done);del.onclick=()=>manageStudent(st,"delete",all,done);
  const items=[ren,ghost,del];
  if(admin){const mv=mk("↔️ Changer de classe");mv.setAttribute("data-admin-action","");mv.setAttribute("title","Réservé à l’administration");mv.onclick=async()=>{const {data,error}=await client.from("teachers").select("id,email,ghosted_at").order("created_at",{ascending:true});if(error){done(errorText(error),true);return}moveStudent(st,data,done)};items.unshift(mv);}
+ /* « 🎁 Faire un cadeau » près du haut : mêmes droits qu’avant (ses élèves ; l’admin pour tous, en action d’administration) */
+ if(admin||st.teacher_id===currentUser.id){const gf=mk("🎁 Faire un cadeau");gf.onclick=()=>giftStudent(st,done);if(st.teacher_id!==currentUser.id){gf.setAttribute("data-admin-action","");gf.title="Réservé à l’administration";}items.unshift(gf);}
  return moreMenu("Autres actions pour "+st.nickname,items);
 }
 /* « ⋯ Classe » de l’en-tête de Ma classe (Lecture et Calcul) : tout ce qui était dans l’ancien onglet « Mes classes » (24/11/2026, demandé par Gabriel) :
