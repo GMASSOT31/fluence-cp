@@ -20,8 +20,8 @@
 .zm .zm-row>*{min-width:0}.zm .zm-row[data-now=true]{border:2px solid var(--accent);background:var(--soft)}.zm .zm-row .zm-chip{padding:.32rem .5rem}
 .zm .zm-cub{flex:none;display:inline-block;width:36px;height:36px;position:relative}.zm .zm-cub svg{width:36px;height:36px}.zm .zm-mission{margin:12px 0;font-weight:850;font-size:1.1rem}
 .zm .zm-status{color:var(--accent);font-weight:750;margin:8px 0;min-height:1.2em}.zm .zm-status.err{color:#a73530}
-#pedaLegacy{margin:10px 0;border:1px solid var(--line);border-radius:14px;background:white;padding:.7rem 1rem}
-#pedaLegacy summary{cursor:pointer;font-weight:750;color:#514a68}
+#pedaLegacy{margin:1.4rem 0 10px}
+#pedaLegacy .zm{margin-bottom:0}
 .zm select{min-height:44px;max-width:100%;margin:4px 0}.zm label{font-weight:710}
 @media(max-width:680px){.zm .zm-cols{grid-template-columns:minmax(0,1fr)}.zm .zm-card{min-height:95px}.zm .zm-grid{grid-template-columns:1fr 1fr}.zm .zm-card b{font-size:1.03rem}.zm .zm-card small{display:none}.zm .zm-trail button.zm-chip{padding:.35rem .45rem;font-size:.86rem}}
 .zm{scroll-margin-top:122px}

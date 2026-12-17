@@ -17,7 +17,7 @@ const path = require("node:path");
     await p.addInitScript(()=>{localStorage.setItem("zoo_matiere","calcul");localStorage.setItem("sb-test-auth-token",JSON.stringify({access_token:"x"}));});
     await p.goto(url+"/enseignants-test.html?role=teacher&teacher=1&pedago=1");
     await p.locator('[data-tab="reglages"]').evaluate(el=>el.click());
-    await p.locator("#pedaLegacy summary").click();
+    
     const mathDoors = p.locator("#pedaMath .peda-door");
     await mathDoors.first().waitFor();
     assert.equal(await mathDoors.count(),2);

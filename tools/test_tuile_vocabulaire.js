@@ -48,7 +48,7 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
    await p.locator('#pedaModules [data-module=lire]').waitFor();
    A.equal(await p.locator("#readingDetached").isVisible(),false);
    /* L’accès historique au corpus reste en place (Autres réglages › Contenu › Corpus de mots) */
-   await p.locator("#pedaLegacy summary").click();await p.locator("#doorContenu").click();
+   await p.locator("#doorContenu").click();
    await p.locator('#contenuTabs [data-sub-btn=decroches]').click();await p.locator("#readingDetached").waitFor({state:"visible"});
    /* L’ordre des imagiers garde le module existant (pas d’éditeur en double) */
    await p.locator("#vocabOrderBtn").click();

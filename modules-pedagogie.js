@@ -191,6 +191,7 @@
   function draw(){
     stop();root.replaceChildren();root.className="zm";root.dataset.tone=active&&active.math?"math":"fr";
     var isMath=!!(window.CalcTeacher&&CalcTeacher.modulesReady&&CalcTeacher.modulesReady());
+    var how=document.getElementById("pedaLegacy");if(how)how.hidden=!(view===1||!active);   /* « 2 · Module : Comment on l’apprend ? » seulement sur l’accueil des modules */
     if(view===1||!active){
       root.append(hero("1 · Module","Qu’est-ce qu’on apprend ?","Choisissez un module : vous verrez ses étapes, puis les activités que l’élève fera à chacune."));
       [false,true].forEach(function(mathGroup){if(mathGroup&&!isMath)return;var h=newEl("h4","zm-section",mathGroup?"➕ Maths":"📖 Français"),grid=newEl("div","zm-grid");
