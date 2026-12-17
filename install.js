@@ -42,10 +42,10 @@
     if (shown || snoozed() || installed()) return;
     if (!deferred && !isIOS) return;
     shown = true; css();
-    bar = el("div", "zi-bar"); bar.setAttribute("role", "dialog"); bar.setAttribute("aria-label", "Installer l’appli Zoo de Lecture");
+    bar = el("div", "zi-bar"); bar.setAttribute("role", "dialog"); bar.setAttribute("aria-label", "Installer l’appli Zoo des savoirs");
     var img = el("img"); img.src = "/img/icon-192.png"; img.alt = ""; img.width = 52; img.height = 52; bar.appendChild(img);
     var txt = el("div", "zi-txt");
-    txt.appendChild(el("b", "", "Installer Zoo de Lecture"));
+    txt.appendChild(el("b", "", "Installer Zoo des savoirs"));
     txt.appendChild(el("span", "", "Un accès direct, en plein écran, comme une vraie appli."));
     var btns = el("div", "zi-btns");
     var go = el("button", "zi-btn zi-go", isIOS && !deferred ? "Voir comment" : "Installer"); go.type = "button";
