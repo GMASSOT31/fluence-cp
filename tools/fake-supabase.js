@@ -59,6 +59,7 @@
       if (gs.classe) g.classes[srv.me.class_id || "c1"] = gs.classe;
       if (gs.eleve) g.students[srv.me.id] = gs.eleve;
       if (gs.inserts) { g.inserts = { students: {} }; g.inserts.students[srv.me.id] = gs.inserts; }   /* parcours GS à la carte (gs-carte.js) */
+      if (gs.place) { g.place = { students: {} }; g.place.students[srv.me.id] = gs.place; }   /* placement manuel (gs-carte.js) */
       o.gs = g;
     }
     return c || e || o.gs ? o : undefined;

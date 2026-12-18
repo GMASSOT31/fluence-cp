@@ -200,6 +200,8 @@
      pris dans cet ordre, sont regroupés par PER : une série est « terminée » quand ses PER textes sont écoutés, « réussie » quand au moins la moitié
      des réponses sont justes (la règle de la récompense). next = la série où il reprend (-1 = tout est écouté). */
   var ORDER = (function () { var r = {}, out = [], ids; while ((ids = next(r, PER)).length) ids.forEach(function (id) { r[id] = 1; out.push(id); }); return out; })();
+  /* les textes de la série n (à partir de 0), à leur place fixe dans l’ordre du Zoo : sert au placement manuel (gs-carte.js) */
+  function serie(n) { return ORDER.slice(n * PER, (n + 1) * PER); }
   function card(o) {
     var r = progressClean(o).res, heard = ORDER.filter(function (id) { return r[id] != null; }), total = Math.ceil(ORDER.length / PER);
     var seen = heard.length >= ORDER.length ? total : Math.floor(heard.length / PER), done = 0, list = [], i;
@@ -232,5 +234,5 @@
   }
   var SCENE_CSS = ".zi-scene{display:inline-flex;align-items:flex-end;justify-content:center;line-height:1}.zi-scene>span{margin:0 .06em}.zi-big{font-size:1.45em}.zi-small{font-size:.55em}.zi-on{display:inline-flex;flex-direction:column;align-items:center;line-height:.92}.zi-in{position:relative;display:inline-block}.zi-in .zi-out{font-size:1.55em}.zi-in .zi-inner{position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);font-size:.72em}.zi-front{position:relative;display:inline-block;padding:0 0 .3em .62em}.zi-front .zi-back{opacity:.9}.zi-front .zi-fore{position:absolute;left:0;bottom:0;font-size:1.05em}";
   if (typeof document !== "undefined" && document.head) { var zs = document.createElement("style"); zs.textContent = SCENE_CSS; document.head.appendChild(zs); }
-  window.ZooInfer = { scene: scene, THEMES: THEMES, ITEMS: ITEMS, PER: PER, clean: clean, cleanItem: cleanItem, get: get, themeOf: themeOf, next: next, progressClean: progressClean, score: score, card: card };
+  window.ZooInfer = { scene: scene, THEMES: THEMES, ITEMS: ITEMS, PER: PER, clean: clean, cleanItem: cleanItem, get: get, themeOf: themeOf, next: next, progressClean: progressClean, score: score, card: card, serie: serie };
 })();

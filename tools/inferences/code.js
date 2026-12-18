@@ -37,11 +37,31 @@
   function progressClean(o) {
     var out = { res: {}, loop: {}, tries: 0 };
     if (o && typeof o === "object") {
+      /* passage en cours (quota par passage, progressions.js) : nombre de séries déjà terminées à cet endroit de la boucle */
+      if (o.pass && typeof o.pass === "object" && !Array.isArray(o.pass)) Object.keys(o.pass).slice(0, 60).forEach(function (k) { var n = Math.floor(Number(o.pass[k])); if (n >= 1 && n <= 9 && k.length <= 40 && !(o.loop && o.loop[k])) (out.pass = out.pass || {})[k] = n; });
       if (o.res && typeof o.res === "object") Object.keys(o.res).forEach(function (id) { if (BY[id]) out.res[id] = Number(o.res[id]) > 0 ? 1 : 0; });
       if (o.loop && typeof o.loop === "object") Object.keys(o.loop).slice(0, 200).forEach(function (k) { if (o.loop[k]) out.loop[k] = true; });
       out.tries = Math.max(0, Math.min(9999, Math.floor(Number(o.tries) || 0)));
     }
     return out;
+  }
+  /* Carte de progression (moteur commun, progressions.js) : les séries d’un élève, lues dans ses réponses (res), jamais remises à zéro.
+     ORDER = l’ordre dans lequel le Zoo sert les textes (deux histoires et une phrase tant qu’il reste des phrases). Les textes écoutés de l’élève,
+     pris dans cet ordre, sont regroupés par PER : une série est « terminée » quand ses PER textes sont écoutés, « réussie » quand au moins la moitié
+     des réponses sont justes (la règle de la récompense). next = la série où il reprend (-1 = tout est écouté). */
+  var ORDER = (function () { var r = {}, out = [], ids; while ((ids = next(r, PER)).length) ids.forEach(function (id) { r[id] = 1; out.push(id); }); return out; })();
+  /* les textes de la série n (à partir de 0), à leur place fixe dans l’ordre du Zoo : sert au placement manuel (gs-carte.js) */
+  function serie(n) { return ORDER.slice(n * PER, (n + 1) * PER); }
+  function card(o) {
+    var r = progressClean(o).res, heard = ORDER.filter(function (id) { return r[id] != null; }), total = Math.ceil(ORDER.length / PER);
+    var seen = heard.length >= ORDER.length ? total : Math.floor(heard.length / PER), done = 0, list = [], i;
+    for (i = 0; i < total; i++) {
+      var ch = i < seen ? heard.slice(i * PER, (i + 1) * PER) : [], won = ch.length > 0 && ch.filter(function (id) { return r[id] === 1; }).length * 2 >= ch.length;
+      if (won) done++;
+      list.push({ k: "s" + (i + 1), seen: i < seen, won: won });
+    }
+    return { total: total, done: done, seen: seen, next: seen >= total ? -1 : seen, ready: total > 0, list: list, per: PER,
+      heard: heard.length, right: heard.filter(function (id) { return r[id] === 1; }).length, items: ORDER.length };
   }
   /* score d’un élève : textes écoutés, réponses justes du premier coup */
   function score(o) { var r = progressClean(o).res, ids = Object.keys(r); return { done: ids.length, ok: ids.filter(function (id) { return r[id] === 1; }).length, total: ITEMS.length }; }
@@ -64,4 +84,4 @@
   }
   var SCENE_CSS = ".zi-scene{display:inline-flex;align-items:flex-end;justify-content:center;line-height:1}.zi-scene>span{margin:0 .06em}.zi-big{font-size:1.45em}.zi-small{font-size:.55em}.zi-on{display:inline-flex;flex-direction:column;align-items:center;line-height:.92}.zi-in{position:relative;display:inline-block}.zi-in .zi-out{font-size:1.55em}.zi-in .zi-inner{position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);font-size:.72em}.zi-front{position:relative;display:inline-block;padding:0 0 .3em .62em}.zi-front .zi-back{opacity:.9}.zi-front .zi-fore{position:absolute;left:0;bottom:0;font-size:1.05em}";
   if (typeof document !== "undefined" && document.head) { var zs = document.createElement("style"); zs.textContent = SCENE_CSS; document.head.appendChild(zs); }
-  window.ZooInfer = { scene: scene, THEMES: THEMES, ITEMS: ITEMS, PER: PER, clean: clean, cleanItem: cleanItem, get: get, themeOf: themeOf, next: next, progressClean: progressClean, score: score };
+  window.ZooInfer = { scene: scene, THEMES: THEMES, ITEMS: ITEMS, PER: PER, clean: clean, cleanItem: cleanItem, get: get, themeOf: themeOf, next: next, progressClean: progressClean, score: score, card: card, serie: serie };
