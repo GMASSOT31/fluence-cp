@@ -28,7 +28,11 @@
     ".dg-tag{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:700;font-size:.85rem}.dg-tag.pass{background:#dcf5e8;color:#0b6b45}.dg-tag.just{background:#fff1cf;color:#7a5200}.dg-tag.fail{background:#fde3e4;color:#a4262b}.dg-tag.none{background:#eceaf8;color:#5c6082}" +
     ".dg-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}.dg-acts select{min-height:44px;border-radius:10px;padding:4px 8px;font-size:1rem}.dg-main{background:#1f7a55;color:#fff;border:0;border-radius:14px;min-height:52px;padding:8px 18px;font:700 1.05rem Figtree,sans-serif;cursor:pointer}" +
     ".dg-chain{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.dg-chain span{border-radius:8px;padding:3px 7px;font-size:.85rem;font-weight:700}" +
-    "@media(max-width:600px){.dg-word{font-size:3rem;padding:22px 4px 18px}.dg-pics button{font-size:2.8rem;min-height:92px}}";
+    ".dg-done{border-radius:14px;padding:12px 14px;margin:4px 0 10px;background:#e7f6ee;border:2px solid #22a06b;color:#0b4f33}.dg-done strong{display:block;font:700 1.2rem Fredoka,Figtree,sans-serif}.dg-done p{margin:6px 0;color:#1d3b2c;font-weight:600}.dg-done small{color:#5b6b62}" +
+    ".dg-done.saving,.dg-done.wait{background:#eef1fb;border-color:#8b93c9;color:#2b3270}.dg-done.err{background:#fde3e4;border-color:#e5484d;color:#7a1d21}.dg-done.err p{color:#5c1418}" +
+    ".dg-over button:disabled,.dg-over select:disabled{opacity:.55;cursor:wait}" +
+    "@media(max-width:600px){.dg-acts>*{flex:1 1 100%}.dg-acts label{display:flex;flex-direction:column;gap:4px}.dg-word{font-size:3rem;padding:22px 4px 18px}.dg-pics button{font-size:2.8rem;min-height:92px}}";
+  var SAVE = {};   /* état de l’enregistrement de la décision, par élève, tant que la page est ouverte : saving | ok | err | wait */
   function style() { if (document.getElementById("dgStyle")) return; var s = mk("style"); s.id = "dgStyle"; s.textContent = CSS; document.head.appendChild(s); }
   function store() { if (!window.pedaDiag || typeof window.pedaDiag !== "object") window.pedaDiag = {}; return window.pedaDiag; }
   function starts() { if (!window.pedaStart || typeof window.pedaStart !== "object") window.pedaStart = {}; return window.pedaStart; }
@@ -148,39 +152,96 @@
       c2.append(mk("p", "muted", "Vert : acquis (testé) · jaune : de justesse · rouge : non acquis (testé) · gris : non évalué. « Non évalué » ne veut dire ni acquis ni raté."), chain);
       box.append(c2);
       /* décision */
-      var c3 = mk("div", "dg-card dg-decide"), acts = mk("div", "dg-acts"), msg = mk("p", "dg-msg");
+      box.append(decide(rec, res));
+    }
+    /* ----- « Votre décision » (18/12/2026) : un seul enregistrement par choix, état visible (en cours, enregistré ✓, échec + réessayer),
+       « Modifier la décision » garde la décision actuelle tant qu’un nouveau choix n’est pas confirmé. ----- */
+    var editing = false, start0 = starts()[kit.sid] ? JSON.parse(JSON.stringify(starts()[kit.sid])) : null;   /* l’étape de départ sur laquelle la fiche (kit.cur) a été calculée */
+    function effectText(d) {
+      if (d.t === "ignore") return "Parcours inchangé : la recommandation a été ignorée.";
+      return d.how === "start" ? "Ma mission commencera au son " + q2(kit.label(d.son)) + "."
+        : d.how === "exo" ? "Exercice « Je lis » sur le son " + q2(kit.label(d.son)) + " ajouté en tête de sa mission. Rien n’est effacé."
+        : "Parcours inchangé : " + q2(kit.label(d.son)) + " est déjà son étape en cours.";
+    }
+    function decide(rec, res) {
+      var c3 = mk("div", "dg-card dg-decide"), st = SAVE[kit.sid] || { s: rec.dec ? "ok" : "" }, busy = st.s === "saving";
       c3.append(mk("h3", null, "Votre décision"));
-      if (rec.dec) c3.append(mk("p", "dg-done", rec.dec.t === "ignore" ? "Vous avez ignoré cette recommandation le " + dayText(rec.dec.ts) + " : rien n’a changé." : "Confirmé le " + dayText(rec.dec.ts) + " : étape " + q2(kit.label(rec.dec.son)) + " · " + howText(rec.dec.how)));
-      var sel = mk("select", "dg-other");
-      kit.order.forEach(function (id) { var o = mk("option", null, kit.label(id) + (kit.valid[id] ? " ✓" : "")); o.value = id; sel.append(o); });
-      sel.value = res.rec || kit.cur || kit.order[0];
-      var go = btn("dg-main dg-confirm", "", function () { var how = apply(sel.value, sel.value === res.rec ? "ok" : "other", msg); if (how) result(); });
-      function label() { go.textContent = "✅ Confirmer : étape " + q2(kit.label(sel.value)); }
-      sel.onchange = label; label();
-      var lab = mk("label", null, res.enough ? "Choisir une autre étape : " : "Choisir une étape : "); lab.append(sel);
-      acts.append(go, lab, btn("secondary dg-ignore", "Ignorer", function () { rec.dec = { t: "ignore", ts: Date.now(), how: "none" }; save(); close(); }));
-      c3.append(mk("p", null, "Rien n’est changé tant que vous n’avez pas confirmé. Confirmer ne valide aucun son et n’efface rien : ce que " + kit.name + " a déjà fait reste fait."), acts, msg);
+      c3.setAttribute("data-save", st.s || "none"); c3.setAttribute("aria-busy", String(busy));
+      var live = mk("div", "dg-state"); live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); c3.append(live);
+      if (rec.dec) {
+        var d = rec.dec, done = mk("div", "dg-done " + (st.s || "ok"));
+        var t = st.s === "saving" ? "⏳ Enregistrement…" : st.s === "err" ? "⚠️ Pas encore enregistré" : st.s === "wait" ? "⏳ Enregistrement demandé" : d.t === "ignore" ? "Décision enregistrée ✓" : "Étape enregistrée ✓";
+        done.append(mk("strong", "dg-state-t", t), mk("p", "dg-effect", effectText(d)));
+        if (st.s === "err") done.append(mk("p", "dg-errmsg", "La connexion n’a pas répondu" + (st.msg ? " (" + st.msg + ")" : "") + ". Votre choix est gardé sur cet appareil : touchez « Réessayer » ; il ne sera appliqué qu’une fois."));
+        done.append(mk("small", "dg-date", (d.t === "ignore" ? "Ignorée le " : "Confirmée le ") + dayText(d.ts)));
+        var row = mk("div", "dg-acts");
+        if (st.s === "err") row.append(btn("dg-main dg-retry", "↻ Réessayer", function () { persist(); }));
+        if (!editing) row.append(btn("secondary dg-edit", "✏️ Modifier la décision", function () { editing = true; result(); }));
+        if (row.children.length) done.append(row);
+        live.append(done);
+      } else if (st.s === "saving") live.append(mk("strong", "dg-state-t", "⏳ Enregistrement…"));
+      if (!rec.dec || editing) {
+        var acts = mk("div", "dg-acts dg-choose"), msg = mk("p", "dg-msg");
+        var sel = mk("select", "dg-other");
+        kit.order.forEach(function (id) { var o = mk("option", null, kit.label(id) + (kit.valid[id] ? " ✓" : "")); o.value = id; sel.append(o); });
+        sel.value = rec.dec && rec.dec.son ? rec.dec.son : res.rec || kit.cur || kit.order[0];
+        var go = btn("dg-main dg-confirm", "", function () { choose(sel.value, sel.value === res.rec ? "ok" : "other", msg); });
+        function label() { go.textContent = "✅ Confirmer : étape " + q2(kit.label(sel.value)); }
+        sel.onchange = label; label();
+        var lab = mk("label", null, res.enough ? "Choisir une autre étape : " : "Choisir une étape : "); lab.append(sel);
+        acts.append(go, lab);
+        if (!rec.dec || rec.dec.t === "ignore") acts.append(btn("secondary dg-ignore", "Ignorer", function () { choose(null, "ignore", msg); }));
+        if (editing) acts.append(btn("secondary dg-keep", "Annuler (garder la décision actuelle)", function () { editing = false; result(); }));
+        c3.append(mk("p", null, "Rien n’est changé tant que vous n’avez pas confirmé. Confirmer ne valide aucun son et n’efface rien : ce que " + kit.name + " a déjà fait reste fait."), acts, msg);
+      }
       var more = mk("div", "dg-acts");
       if (res.enough && Z.dictation(kit.order, res.rec).length) more.append(btn("secondary dg-dict", "✏️ Mini-dictée (facultatif)", function () { dict(res.rec); }));
       more.append(btn("secondary dg-redo", "↻ Refaire le diagnostic", intro));
-      c3.append(more); box.append(c3);
+      c3.append(more);
+      if (busy) [].forEach.call(c3.querySelectorAll("button,select"), function (x) { x.disabled = true; });
+      return c3;
     }
-    function howText(h) { return h === "start" ? "sa mission commence à cette étape" : h === "exo" ? "un exercice de lecture sur ce son a été ajouté à sa mission" : "rien à changer dans son parcours"; }
+    /* un choix : jamais deux fois (double toucher, même choix redonné après « Modifier »), jamais pendant un enregistrement */
+    function choose(son, t, msg) {
+      var rec = recOf(kit.sid), st = SAVE[kit.sid];
+      if (st && st.s === "saving") return;
+      var d = rec.dec;
+      if (d && (t === "ignore" ? d.t === "ignore" : d.t !== "ignore" && d.son === son)) { editing = false; if (st && st.s === "err") persist(); else result(); return; }
+      var how = apply(son, t, msg);
+      if (!how) return;
+      editing = false; persist();
+    }
+    /* enregistrer par la sauvegarde existante ; le succès n’est affiché qu’après sa réponse */
+    function persist() {
+      var sid = kit.sid, st = SAVE[sid] = { s: "saving" };
+      if (!kit.saveWait) { save(); st.s = "wait"; result(); return; }
+      result();
+      kit.saveWait().then(function (r) { if (SAVE[sid] !== st) return; st.s = r && r.ok ? "ok" : "err"; st.msg = r && r.msg; if (over.isConnected && box.querySelector(".dg-decide")) result(); },
+        function (e) { if (SAVE[sid] !== st) return; st.s = "err"; st.msg = e && e.message; if (over.isConnected && box.querySelector(".dg-decide")) result(); });
+    }
     /* Appliquer la décision : par les réglages existants, jamais sur le compte de l’élève.
        - étape pas encore validée (devant lui, ou sautée par un départ précédent) : étape de départ (settings.start) ;
        - son étape en cours : rien à changer ;
-       - étape déjà validée, derrière lui : un exercice « Je lis » sur ce son en tête de sa mission (ses réussites sont gardées). */
+       - étape déjà validée, derrière lui : un exercice « Je lis » sur ce son en tête de sa mission (ses réussites sont gardées),
+         sauf si le même exercice, pas encore réussi, est déjà donné.
+       - ignorer : rien ne change dans son parcours. */
     function apply(son, t, msg) {
-      var rec = recOf(kit.sid), i = kit.order.indexOf(son), cur = kit.engaged && kit.cur ? kit.order.indexOf(kit.cur) : -1, S = starts(), how = "none";
+      var rec = recOf(kit.sid), how = "none";
+      if (t === "ignore") { rec.dec = { t: "ignore", ts: Date.now(), how: "none" }; return how; }
+      var i = kit.order.indexOf(son), cur = kit.engaged && kit.cur ? kit.order.indexOf(kit.cur) : -1, S = starts();
       if (i < 0) return null;
       if (i > cur || (i < cur && !kit.valid[son])) { if (i > 0) S[kit.sid] = { son: son, ts: Date.now() }; else delete S[kit.sid]; how = i > 0 || cur > 0 ? "start" : "none"; }
-      else if (i < cur) {
-        var kinds = kit.kinds(son);
-        if (!kinds.length) { msg.textContent = "Ce son n’a pas d’exercice de lecture à donner : choisissez une autre étape."; return null; }
-        if (!kit.addExo({ type: "read", sons: [son], kind: kinds.indexOf("m") >= 0 ? "m" : kinds[0], ts: Date.now() })) { msg.textContent = kit.name + " a déjà trois exercices en cours : retirez-en un, puis confirmez."; return null; }
-        how = "exo";
+      else {
+        if (i < cur) {
+          var kinds = kit.kinds(son);
+          if (!kinds.length) { msg.textContent = "Ce son n’a pas d’exercice de lecture à donner : choisissez une autre étape."; return null; }
+          if (!(kit.hasExo && kit.hasExo(son)) && !kit.addExo({ type: "read", sons: [son], kind: kinds.indexOf("m") >= 0 ? "m" : kinds[0], ts: Date.now() })) { msg.textContent = kit.name + " a déjà trois exercices en cours : retirez-en un, puis confirmez."; return null; }
+          how = "exo";
+        }
+        /* son étape en cours ou un recul : l’étape de départ redevient celle d’avant ce diagnostic (un départ choisi juste avant, puis modifié, ne reste pas) */
+        if (start0) S[kit.sid] = JSON.parse(JSON.stringify(start0)); else delete S[kit.sid];
       }
-      rec.dec = { t: t, son: son, ts: Date.now(), how: how }; save();
+      rec.dec = { t: t, son: son, ts: Date.now(), how: how };
       return how;
     }
     function say(w) { try { var u = new SpeechSynthesisUtterance(w); u.lang = "fr-FR"; u.rate = 0.8; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {} }

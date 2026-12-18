@@ -133,7 +133,8 @@
             }
           }
           else if (table === "teacher_zoo_settings") {   // réglages de l'enseignant : l'upsert est gardé dans window.__auth.zooSettings (relu au rechargement de la page dans le même test)
-            if (op === "upsert") { st.zooSettings = payload; if (window.__carteFixture) { try { sessionStorage.setItem("fake-zoo-settings", JSON.stringify(payload)); } catch (e) {} } out = { data: null, error: null }; }
+            if (op === "upsert" && st.zooFail > 0) { st.zooFail--; out = { data: null, error: { message: "Failed to fetch" } }; }   /* window.__auth.zooFail = n : les n prochains enregistrements échouent */
+            else if (op === "upsert") { st.zooSettings = payload; if (window.__carteFixture) { try { sessionStorage.setItem("fake-zoo-settings", JSON.stringify(payload)); } catch (e) {} } out = { data: null, error: null }; }
             else if (/[?&]reglagesko=1/.test(location.search)) out = { data: null, error: { message: "Failed to fetch" } };   /* ?reglagesko=1 : la lecture des réglages échoue (aucune sauvegarde ne doit écraser ceux du serveur) */
             else out = { data: single ? (st.zooSettings ? { settings: st.zooSettings.settings } : null) : (st.zooSettings ? [{ settings: st.zooSettings.settings }] : []), error: null };
           }
@@ -146,7 +147,7 @@
           else if (op === "update") { var k = st.classes.filter(function (x) { return x[filt[0]] === filt[1]; })[0]; var nc = fixCode(payload.access_code, true, k.access_code); if (nc === k.access_code) { } k.access_code = nc; out = { data: single ? k : [k], error: null }; }
           else out = { data: st.classes.slice(), error: null };
         } catch (e) { out = { data: null, error: e }; }
-        return lag("from:" + table + ":" + op).then(function () { return out; }).then(res, rej);
+        return lag("from:" + table + ":" + op).then(function () { return table === "teacher_zoo_settings" && op === "upsert" && st.zooHold ? st.zooHold : null; }).then(function () { return out; }).then(res, rej);   /* window.__auth.zooHold = promesse : l’enregistrement attend qu’elle se résolve */
       }
     };
     return b;
