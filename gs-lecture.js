@@ -27,13 +27,15 @@
       ".gs-let{font-family:Andika,Figtree,sans-serif;font-weight:700;font-size:3.6rem;line-height:1;width:118px;height:118px;margin:8px;border-radius:24px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}" +
       ".gs-let.lit{border-color:#2e9b6a;box-shadow:0 0 0 6px rgba(46,155,106,.25)}.gs-let.good{background:#dff3e8;border-color:#2e9b6a}" +
       ".gs-let.bad{background:#fde3e3;border-color:#c62f4a}.gs-let.bad:after{content:' ✗';font-size:1.6rem;color:#c62f4a}" +
+      ".gs-grid.many{max-width:440px;margin-left:auto;margin-right:auto}.gs-grid.many .gs-let{width:88px;height:88px;font-size:2.8rem;margin:6px;border-radius:20px}.gs-grid.many .gs-let.w-curs{height:122px;font-size:2.3rem}" +
       ".gs-let:disabled{cursor:default}.gs-demo{font-family:Andika,Figtree,sans-serif;font-weight:700;font-size:7rem;line-height:1.1;text-align:center;margin:14px 0;min-height:1.1em}" +
       ".gs-stars{text-align:center;font-size:2.2rem;letter-spacing:6px}.gs-stars .on{color:#f2b705}.gs-stars span{color:#c9cdd6}" +
       ".gs-next{text-align:center;color:var(--muted);font-size:1.05rem;margin:10px 0 0}.gs-small{margin-top:14px;text-align:center}.gs-small button{font-size:1rem;margin:4px}" +
       ".gs-abc{display:flex;flex-wrap:wrap;justify-content:center;margin:6px -3px 12px}.gs-abc span{font-family:Andika,Figtree,sans-serif;font-weight:700;font-size:1.25rem;width:34px;height:40px;line-height:40px;margin:3px;text-align:center;border-radius:10px;background:#eef1f6;color:#8a93a3;transition:background .2s,color .2s}" +
       ".gs-abc span.seen{background:#dff3e8;color:#1d6b45}.gs-abc span.now{background:#2e9b6a;color:#fff}" +
       "@media (prefers-reduced-motion:reduce){.gs-abc span{transition:none}}" +
-      "@media (max-width:600px){.gs-let{width:96px;height:96px;font-size:3rem;margin:6px}.gs-let.w-curs{height:136px;font-size:2.6rem}.gs-model .gs-let.w-curs{height:156px;font-size:3.1rem}.gs-demo{font-size:5.5rem}.gs-model .gs-let{width:120px;height:120px;font-size:3.8rem}.gs-slot{width:62px;height:72px;line-height:66px;font-size:2.1rem;margin:4px}.gs-stairs .gs-slot{width:52px;height:62px;line-height:56px;font-size:1.8rem;margin:3px 2px}.gs-step-arrow{font-size:1.3rem}.gs-pair{font-size:3.8rem}}";
+      "@media (max-width:600px){.gs-let{width:96px;height:96px;font-size:3rem;margin:6px}.gs-let.w-curs{height:136px;font-size:2.6rem}.gs-model .gs-let.w-curs{height:156px;font-size:3.1rem}.gs-demo{font-size:5.5rem}.gs-model .gs-let{width:120px;height:120px;font-size:3.8rem}.gs-slot{width:62px;height:72px;line-height:66px;font-size:2.1rem;margin:4px}.gs-stairs .gs-slot{width:52px;height:62px;line-height:56px;font-size:1.8rem;margin:3px 2px}.gs-step-arrow{font-size:1.3rem}.gs-pair{font-size:3.8rem}.gs-grid.many{max-width:340px}.gs-grid.many .gs-let{width:70px;height:70px;font-size:2.3rem;margin:5px;border-radius:16px}.gs-grid.many .gs-let.w-curs{height:108px;font-size:2rem}.gs-grid.many + .secondary{margin-top:4px}}" +
+      "@media (max-width:359px){.gs-grid.many{max-width:290px}.gs-grid.many .gs-let{width:56px;height:60px;font-size:1.9rem;margin:4px;border-radius:14px}.gs-grid.many .gs-let.w-curs{height:88px;font-size:1.7rem}}";
     s.textContent += ".gs-defi-stars{display:flex;align-items:center;justify-content:center;margin:8px 0;color:#68727e;font-size:1.65rem;line-height:1.3}" +
       ".gs-defi-stars span{margin:0 3px}.gs-defi-stars .lit{color:#9a5900}.gs-defi-pet{font-size:1.8rem;margin-right:10px!important}.gs-defi-chest{text-align:center}.gs-defi-chest .gs-chest-icon{font-size:4rem;margin:10px 0}" +
       ".gs-defi-effect{position:fixed!important;z-index:60;pointer-events:none;box-sizing:border-box;margin:0!important;transition:none!important}" +
@@ -537,7 +539,7 @@
     card.appendChild(again);
     var K = R.K, wOpt = K.act === "assoc" ? (Q.dir ? K.a : K.b) : K.w;
     if (K.act === "assoc") { var model = C.el("div", "gs-model"), mb = letBtn(Q.t, Q.dir ? K.b : K.a); mb.disabled = true; model.appendChild(mb); card.appendChild(model); }
-    var grid = C.el("div", "gs-grid");
+    var grid = C.el("div", "gs-grid" + (Q.opts.length >= 5 ? " many" : ""));   /* 5 à 8 choix : boutons plus petits, 4 par ligne au plus */
     Q.opts.forEach(function (L) {
       var b = letBtn(L, wOpt);
       if (K.act === "assoc") b.setAttribute("aria-label", "Choix " + (Q.opts.indexOf(L) + 1));

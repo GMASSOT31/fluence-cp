@@ -47,7 +47,7 @@ Ma classe › fiche d’un élève de GS › carte Français › « 🧭 Son par
 
 ## Code
 
-`gs-carte.js` v2 (`ACTS`, `OFF`, `placeClean`, `resolve`, `sync`, `pathView`, `pathCommit`, `unitCommit`, `paliers`, `insState`, `route`, `suite`, `ahead`) · `gs-lecture.js` v16 (`pathFull`, `viewOf`, `carteNow`, `carteTarget`, `carteEnd` ; les règles et le rendu des lettres ne sont pas modifiés, le moteur reçoit seulement une vue du parcours quand il y a un placement) · zoo-connecte.html (`gsPlace`, `gsTour`, unités forcées de `xaStart` / `inferStart` / `phonoStart`) · pedagogie.js v108 (`gsCarteView`, `gsxPlace`, `gsxPlaceSave`) · `ZooInfer.serie` (tools/inferences/code.js, fichier refabriqué) · `xaProgClean` et `ZooDuctus.progressClean` gardent `pass`.
+`gs-carte.js` v2 (`ACTS`, `OFF`, `placeClean`, `resolve`, `sync`, `pathView`, `pathCommit`, `unitCommit`, `paliers`, `insState`, `route`, `suite`, `ahead`) · `gs-lecture.js` v17 (`pathFull`, `viewOf`, `carteNow`, `carteTarget`, `carteEnd` ; les règles et le rendu des lettres ne sont pas modifiés, le moteur reçoit seulement une vue du parcours quand il y a un placement) · zoo-connecte.html (`gsPlace`, `gsTour`, unités forcées de `xaStart` / `inferStart` / `phonoStart`) · pedagogie.js v109 (`gsCarteView`, `gsxPlace`, `gsxPlaceSave`) · `ZooInfer.serie` (tools/inferences/code.js, fichier refabriqué) · `xaProgClean` et `ZooDuctus.progressClean` gardent `pass`.
 
 ## Essais
 
@@ -69,4 +69,4 @@ Ma classe › fiche d’un élève de GS › carte Français › « 🧭 Son par
 - Dans la liste de la classe (tuile, barres, « en retard »), l’avancement reste calculé sur l’historique réel : un élève placé en avant peut y paraître en retard. La fiche, elle, suit le placement.
 - Insertion et placement par élève seulement (pas pour toute la classe d’un coup).
 - Une page enseignant restée ouverte avec l’ancienne version peut effacer `n` et `place` en enregistrant : fermer et rouvrir l’onglet après publication.
-- Travail parallèle sur les lettres GS : `gs-lecture.js` est touché ici (aucune règle ni rendu des lettres), `gs-data.js` ne l’est pas ; une fusion des deux branches peut demander de réconcilier `gs-lecture.js` et son numéro `?v=`.
+- Lettres GS « Choix proposés de 2 à 8 » (#574, arrivé sur `main` pendant ce lot) : repris dans cette branche ; seul conflit = numéros de version des scripts, réglé ; ses règles et son rendu ne sont pas modifiés (`node tools/test_gs_choix.js` passe).
