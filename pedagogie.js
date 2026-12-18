@@ -1939,18 +1939,50 @@
     if (!Object.keys(G.place.students).length) delete G.place;
     if (C.queueSave) C.queueSave("pedaSave");
   }
-  function gsxEnv(r) {
+  /* Familles raccordées (gs-carte.js › GEN) : les unités de chaque activité et ce qui est fait, lus dans la progression brute de l’élève
+     avec les règles du Zoo (gsUnits de zoo-connecte.html) : même liste, même ordre, même « fait » des deux côtés. */
+  function gsxUnits(r, route) {
+    var X = exo(), K = window.ZooGSCarte, p = r.p || {}, order = soundsOrder(), ids = order.map(function (x) { return x.id; }), thr = thrOf(), U = {}, W = {};
+    var skipL = X.LISTEN_SKIP || {}, ls = order.filter(function (x) { return !skipL[x.id]; }), ir = -1; ls.forEach(function (x, k) { if (x.id === "r") ir = k; });
+    var lp = Number(C.listenPasses) || 2, dp = Number(C.dicteePasses) || 1, comprCat = C.comprOverride || state.comprCatalog || {};
+    var res = Array.isArray(p.results) ? p.results : [], once = p.readOnce && typeof p.readOnce === "object" ? p.readOnce : {};
+    function nm(x) { return "son « " + x.label + " »"; }
+    function hit(o, id, need) { o = o && typeof o === "object" ? o : {}; return !!(o.done && o.done[id]) || (Number(o.passes && o.passes[id]) || 0) >= need; }
+    function passed(id, k) { return !!once[id + ":" + k] || res.some(function (x) { return x && x.sound === id && x.k === k && !x.void && !x.short && !(Number(x.fraud) > 0) && (x.src === "adj" || (Number(x.mclm) || 0) >= thr[k]); }); }
+    U.listen = ls.map(function (x, k) { return { k: x.id, name: nm(x), done: hit(p.listen, x.id, lp + (ir >= 0 && k >= ir ? 1 : 0)) }; });
+    U.write = ls.map(function (x) { return { k: x.id, name: nm(x), done: hit(p.dictee, x.id, dp) }; });
+    U.compr = order.filter(function (x) { return X.comprHas && X.comprHas(x.id, ids, comprCat); }).map(function (x) { return { k: x.id, name: nm(x), done: hit(p.compr, x.id, 1) }; });
+    var dd = p.decomp && p.decomp.done && typeof p.decomp.done === "object" ? p.decomp.done : {};
+    U.decomp = order.filter(function (x) { return X.decompFor && X.decompFor(x.id, ids, window.pedaDecomp).length > 0; }).map(function (x) { return { k: x.id, name: nm(x), done: !!dd[x.id] }; });
+    U.read = [];
+    order.forEach(function (x) { [["s", "syllabes"], ["m", "mots"], ["t", "texte"]].forEach(function (k) { if (C.hasReading && C.hasReading(x.id, k[0])) U.read.push({ k: x.id + ":" + k[0], name: nm(x) + ", " + k[1], done: passed(x.id, k[0]) }); }); });
+    var V = window.ZooVocabulary, vc = (p.remed && p.remed.vocabCompleted) || {};
+    U.vocab = V && V.catalog && X.vocabOrderOf ? X.vocabOrderOf(V.catalog.map(function (b) { return b.id; }), window.pedaVocabOrder, window.pedaVocabSkip)
+      .filter(function (id) { var b = V.get(id); return !!b && V.blocks(b).length > 0; }).map(function (id) { return { k: id, name: "imagier « " + V.get(id).title + " »", done: !!vc[id] }; }) : [];
+    var carte = p.gs && p.gs.carte && typeof p.gs.carte === "object" ? p.gs.carte : {}, did = carte.did && typeof carte.did === "object" ? carte.did : {};
+    U.tuiles = X.tilePairs ? X.tilePairs().map(function (pr) { return { k: pr.k, name: pr.name, done: !!(did.tuiles && did.tuiles[pr.k]) }; }) : [];
+    var calcOn = !!window.CalcTeacher, today = new Date().toISOString().slice(0, 10);
+    U.maths = calcOn && carte.mnone !== today ? [{ k: "suite", name: "la prochaine étape de sa mission de maths", done: false }] : [];
+    W.maths = !calcOn ? "pas d’accès au Zoo de Calcul" : "rien à jouer en maths aujourd’hui";
+    W.listen = W.write = W.read = W.compr = W.decomp = "aucun son de la progression n’a cet exercice";
+    W.vocab = "aucun imagier dans la progression du vocabulaire";
+    U.lettres = route && K && K.lettresUnits && window.ZooGSData ? K.lettresUnits(route.items, route.st, window.ZooGSData.COMP, did.lettres || {}) : [];
+    W.lettres = "aucun palier de lettres validé à réviser pour le moment";
+    return { units: U, why: W };
+  }
+  function gsxEnv(r, route) {
+    var gu = gsxUnits(r, route);
     var X = exo(), I = window.ZooInfer, U = window.ZooDuctus, p = r.p || {}, g = p.gs || {}, order = soundsOrder(), ph = p.phono && typeof p.phono === "object" ? p.phono : {};
     /* « J’entends » : une unité par son de la progression qui a l’exercice (même test que le Zoo de l’élève) */
     var sounds = order.filter(function (s) { return X.phonoOffered && X.phonoOffered(s.id, order) && (!X.phonoKey || X.phonoKey(s.id)); }).map(function (s) { return { id: s.id, label: s.label }; });
     return { P: { xact: X.xaProgClean ? X.xaProgClean(p.xact) : {}, infer: I ? I.progressClean(p.infer) : {}, ductus: U ? U.progressClean(p.ductus) : {},
         phono: { done: ph.done && typeof ph.done === "object" ? ph.done : {}, passes: ph.passes && typeof ph.passes === "object" ? ph.passes : {} }, carte: g.carte && typeof g.carte === "object" ? g.carte : {} },
-      cfg: { xact: window.pedaXact || null }, E: { exo: X, infer: I, ductus: U, sounds: sounds } };
+      cfg: { xact: window.pedaXact || null }, E: { exo: X, infer: I, ductus: U, sounds: sounds, units: gu.units, why: gu.why } };
   }
   function gsCarteView(r, g, route, own, again) {
     var K = window.ZooGSCarte, D = window.ZooGSData, box = mk("div", "gsx");
     if (!K || !route.items.length) return box;
-    var sid = r.s.id, uiK = "gsx:" + sid, ui = state.folded[uiK] || (state.folded[uiK] = {}), env = gsxEnv(r), list = gsxList(sid);
+    var sid = r.s.id, uiK = "gsx:" + sid, ui = state.folded[uiK] || (state.folded[uiK] = {}), env = gsxEnv(r, route), list = gsxList(sid);
     var tp = gsxPlace(sid), RP = K.resolve(tp, g.place, route.items, route.st, env.P, env.cfg, env.E);
     var R = K.route(route.items, route.st, list, env.P, env.cfg, env.E, RP), groups = R.groups, cfg = route.cfg, name = r.s.nickname;
     var series = Array.isArray(g.series) ? g.series : [], custom = !!route.chosen, diag = route.diagnostic || {};
@@ -2108,17 +2140,23 @@
       K.ACTS.forEach(function (a, k) {
         var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E, RP.acts[a]), b = mk("button", "gsx-act" + (dr.act === a ? " on" : "")); b.type = "button";
         b.setAttribute("aria-pressed", String(dr.act === a)); b.setAttribute("data-act", a);
-        b.append(mk("strong", null, I.icon + " " + I.name), mk("small", null, !pal.ready ? "indisponible pour le moment" : pal.next < 0 ? "terminée : " + pal.seen + " sur " + pal.total : I.unit + " " + (pal.next + 1) + " sur " + pal.total + " · " + pal.seen + " " + plw(pal.seen, "fait", "faits")));
+        b.append(mk("strong", null, I.icon + " " + I.name), mk("small", null, !pal.ready ? "indisponible : " + (pal.why || "pour le moment") : a === "maths" ? "la prochaine étape de sa mission de maths" : pal.next < 0 ? "terminée : " + pal.seen + " sur " + pal.total : I.unit + " " + (pal.next + 1) + " sur " + pal.total + " · " + pal.seen + " " + plw(pal.seen, "fait", "faits")));
         if (!pal.ready || pal.next < 0) b.disabled = true;
         if (ui.focus === "ed" && (dr.act ? dr.act === a : !acts.querySelector("[data-gsx-focus]") && !b.disabled)) b.setAttribute("data-gsx-focus", "1");
         b.onclick = function () { dr.act = a; ui.focus = "ed"; again(); };
         acts.append(b);
       });
       ed.append(acts);
-      /* le reste du catalogue du Zoo : pas de bouton inopérant, mais la raison précise pour chaque activité */
-      var offD = mk("details", "gsx-off"), offS = mk("summary", null, "Autres activités du Zoo : pas encore insérables ici (" + K.OFF.length + ")"), offL = mk("ul", null);
+      /* inventaire par famille : ce qui est raccordé au « + » et ce qui reste (jamais de bouton inopérant, la raison est écrite) */
+      var nOut = 0; K.FAMILIES.forEach(function (f) { nOut += f.out.length; });
+      var offD = mk("details", "gsx-off"), offS = mk("summary", null, "Ce qui est raccordé et ce qui reste, famille par famille (" + nOut + " entrées restantes)"), offL = mk("ul", null);
       offD.open = !!ui.offOpen; offD.ontoggle = function () { ui.offOpen = offD.open; };
-      K.OFF.forEach(function (o) { var li0 = mk("li", null); li0.setAttribute("data-off", o.id); li0.append(mk("strong", null, o.icon + " " + o.name), mk("span", null, " : " + o.why + ".")); offL.append(li0); });
+      K.FAMILIES.forEach(function (f) {
+        var li0 = mk("li", null); li0.setAttribute("data-fam", f.id);
+        li0.append(mk("strong", null, f.icon + " " + f.name), mk("span", null, " : raccordé → " + f.in.map(function (a) { return "« " + K.INFO[a].name + " » (" + K.HOW[a].what + ")"; }).join(", ") + "."));
+        if (f.out.length) { var ul0 = mk("ul", null); f.out.forEach(function (o) { var l1 = mk("li", null); l1.setAttribute("data-rest", f.id); l1.append(mk("em", null, "Reste : " + o.name), mk("span", null, " : " + o.why + ".")); ul0.append(l1); }); li0.append(ul0); }
+        offL.append(li0);
+      });
       offD.append(offS, offL); ed.append(offD);
       function radios(legend, nameK, opts, cur, set) {
         var fs = mk("fieldset", "gsx-fs"); fs.append(mk("legend", null, legend));
@@ -2179,10 +2217,10 @@
       var au = mk("div", "gsx-autos"); au.append(mk("h5", null, "Progressions propres (indépendantes des étapes GS)"));
       shown.forEach(function (a) {
         var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E, RP.acts[a]), rowA = mk("div", "gsx-auto"); rowA.setAttribute("data-auto", a);
-        var canPl = canEd && pal.ready && !(a === "ductus" && !list.some(function (x) { return x.act === "ductus" && x.mode === "complet"; }));   /* « lettres de l’étape » suit l’étape : pas de placement propre */
-        var head = mk("p", null); head.append(mk("strong", null, I.icon + " " + I.name), mk("span", "gsx-count", pal.ready ? pal.done + " sur " + pal.total + " " + I.units + (a === "infer" ? " réussies" + (pal.seen > pal.done ? " · " + pal.seen + " écoutées" : "") : "") : "indisponible"));
+        var canPl = canEd && pal.ready && a !== "maths" && !(a === "ductus" && !list.some(function (x) { return x.act === "ductus" && x.mode === "complet"; }));   /* « lettres de l’étape » suit l’étape : pas de placement propre */
+        var head = mk("p", null); head.append(mk("strong", null, I.icon + " " + I.name), mk("span", "gsx-count", a === "maths" ? (pal.ready ? "progression tenue par le Zoo de Calcul (carte Maths de la fiche)" : "indisponible : " + (pal.why || "pour le moment")) : pal.ready ? pal.done + " sur " + pal.total + " " + I.units + (a === "infer" ? " réussies" + (pal.seen > pal.done ? " · " + pal.seen + " écoutées" : "") : "") : "indisponible"));
         rowA.append(head);
-        if (pal.ready) {
+        if (pal.ready && a !== "maths") {
           var dots = mk("div", "gsx-dots" + (pal.total > 12 ? " many" : "")); dots.setAttribute("role", "img");
           dots.setAttribute("aria-label", I.name + " : " + pal.done + " sur " + pal.total + " " + I.units + (a === "infer" ? " réussies" : "") + (pal.next >= 0 ? ", prochain : " + I.unit + " " + (pal.next + 1) : ", terminé"));
           if (canPl) { dots.removeAttribute("role"); dots.setAttribute("role", "group"); }
@@ -3248,7 +3286,7 @@
   var RT_SHORT = { ductus: "Tracer une lettre attachée", phono: "Trouver l’image du son", listen: "Reconnaître le son", write: "Écrire ce qu’on entend", debut: "Image qui commence pareil", fin: "Image qui finit pareil", read: "Lire à voix haute", compr: "Relier mots et images", vocabulaire: "Imagier à apprendre", infer: "Comprendre des histoires", decomp: "Découper un mot", tiles: "Corriger une confusion" };
   function asgSoon(pos) { return pos === 1 ? "tout de suite en tête de sa mission" : pos === 2 ? "fait après l’exercice déjà prévu" : "fait après les " + (pos - 1) + " exercices déjà prévus"; }
   var RT_KIND = { s: "syllabes", m: "mots", t: "texte" };
-  var TILE_PAIRS = [["b", "d"], ["p", "q"], ["m", "n"], ["f", "v"], ["t", "d"], ["ou", "on"], ["on", "an"], ["an", "in"], ["ch", "j"], ["é", "è"]];
+  var TILE_PAIRS = (window.ZooExo && window.ZooExo.TILE_PAIRS) || [["b", "d"], ["p", "q"], ["m", "n"], ["f", "v"], ["t", "d"], ["ou", "on"], ["on", "an"], ["an", "in"], ["ch", "j"], ["é", "è"]];   /* liste commune : exo-data.js */
   function exo() { return window.ZooExo || {}; }
   function sonTypes(t) { return ["phono", "listen", "write", "read", "compr", "decomp"].indexOf(t) >= 0; }
   function xaLevels(t) { var A = (exo().XACTS || {})[t]; return A ? A.levels : []; }

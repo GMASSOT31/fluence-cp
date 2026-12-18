@@ -22,10 +22,10 @@ const SOUNDS = Array.from({ length: 40 }, (_, i) => ({ id: "s" + (i + 1), label:
 const E = { exo: fakeExo, infer: fakeInfer, ductus: fakeDuctus, sounds: SOUNDS };
 const ids = K.groupsOf(items("Alya")).map(g => g.id);
 {
-  const c = K.clean({ students: { a: [{ id: "x1", act: "phono", at: "g1", after: "", rep: 1, n: 2 }, { id: "x2", act: "infer", at: "g1", n: 9 }, { id: "x3", act: "ductus", at: "g1", mode: "etape", n: 3 }, { id: "x4", act: "ductus", at: "g1", mode: "complet", n: 4 }, { id: "x5", act: "listen", at: "g1" }] } });
+  const c = K.clean({ students: { a: [{ id: "x1", act: "phono", at: "g1", after: "", rep: 1, n: 2 }, { id: "x2", act: "infer", at: "g1", n: 9 }, { id: "x3", act: "ductus", at: "g1", mode: "etape", n: 3 }, { id: "x4", act: "ductus", at: "g1", mode: "complet", n: 4 }, { id: "x5", act: "inconnue", at: "g1" }] } });
   assert.deepEqual(c.students.a, [{ id: "x1", act: "phono", at: "g1", after: "", rep: 1, n: 2 }, { id: "x2", act: "infer", at: "g1", after: "", rep: 0 }, { id: "x3", act: "ductus", at: "g1", after: "", rep: 0, mode: "etape" }, { id: "x4", act: "ductus", at: "g1", after: "", rep: 0, mode: "complet", n: 4 }]);
-  assert.ok(K.OFF.length >= 8 && K.OFF.every(o => o.why.length > 20 && K.ACTS.indexOf(o.id) < 0), "chaque activité non insérable a sa raison ; aucune n’est aussi dans le menu");
-  ["listen", "write", "read", "compr", "decomp", "vocab", "tuiles", "maths"].forEach(id => assert.ok(K.OFF.some(o => o.id === id), id));
+  /* depuis le lot « familles raccordées » (tools/test_gs_familles.js) : plus d’exclusion en bloc, un inventaire par famille */
+  assert.equal(K.OFF.length, 0); assert.ok(K.FAMILIES.length === 9 && K.FAMILIES.every(f => f.in.length && f.in.every(a => K.ACTS.indexOf(a) >= 0) && f.out.every(o => o.why.length > 20)), "chaque entrée restante a sa raison");
   const pc = K.placeClean({ students: { a: { path: { at: "g2", ts: 5 }, acts: { debut: { k: "p3", ts: 6 }, tiles: { k: "x", ts: 1 }, fin: { k: "<script>", ts: 1 } } }, b: { path: { at: "nulle", ts: 5 } } } });
   assert.deepEqual(pc, { students: { a: { path: { at: "g2", ts: 5 }, acts: { debut: { k: "p3", ts: 6 } } } } });
   ok("réglages nettoyés : quantité de 2 à 4 (pas pour « lettres de l’étape »), activité non branchée refusée, placement invalide écarté ; catalogue des exceptions motivé");
@@ -166,11 +166,11 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
     assert.equal(await t.locator('.gsx-acts [data-act="phono"]').isDisabled(), false);
     assert.match(await t.locator('.gsx-acts [data-act="phono"]').innerText(), /J’entends[\s\S]*son 1 sur \d+/);
     const off = t.locator(".gsx-off");
-    assert.match(await off.locator("summary").innerText(), /pas encore insérables ici \(9\)/);
+    assert.match(await off.locator("summary").innerText(), /famille par famille \(\d+ entrées restantes\)/);
     await off.locator("summary").click();
-    assert.equal(await off.locator("li[data-off]").count(), K.OFF.length);
-    assert.match(await off.locator('li[data-off="listen"]').innerText(), /J’écoute : .*mission du CP/);
-    assert.match(await off.locator('li[data-off="maths"]').innerText(), /Zoo de Calcul/);
+    assert.equal(await off.locator("li[data-fam]").count(), K.FAMILIES.length);
+    assert.match(await off.locator('li[data-fam="read"]').innerText(), /Reste : /);
+    assert.match(await off.locator('li[data-fam="maths"]').innerText(), /Zoo de Calcul/);
     assert.equal(await off.locator("button").count(), 0, "aucun bouton inopérant pour les activités non branchées");
     ok("catalogue : « J’entends » s’ajoute aux 4 activités ; les 9 autres familles du Zoo sont listées avec leur raison, sans bouton");
     await t.locator('.gsx-acts [data-act="phono"]').click();

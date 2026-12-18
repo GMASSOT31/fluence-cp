@@ -1912,15 +1912,15 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=22"></script>
+<script src="exo-data.js?v=23"></script>
 <script src="progressions.js?v=1"></script>
 <script src="diagnostic-lecture.js?v=1"></script>
 <script src="inferences.js?v=4"></script>
 <script src="ductus-data.js?v=2"></script>
 <script src="ductus.js?v=2"></script>
 <script src="gs-data.js?v=11"></script>
-<script src="gs-carte.js?v=2"></script>
-<script src="gs-lecture.js?v=17"></script>
+<script src="gs-carte.js?v=3"></script>
+<script src="gs-lecture.js?v=18"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
@@ -2888,6 +2888,86 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function gsKey(k) { return typeof k === "string" && k.indexOf("gs:") === 0; }
   /* fin d’un exercice d’un tour de la boucle GS : le nombre d’exercices par tour et le placement sont tenus par gs-lecture.js (ZooGS.carteEnd) */
   function gsTour(sid, act, key, ok) { if (window.ZooGS && ZooGS.carteEnd) ZooGS.carteEnd(sid, act, key, !!ok); }
+  /* Familles raccordées à la boucle GS (18/12/2026, gs-carte.js › GEN) : J’écoute, J’écris, Je lis, Je comprends, Je décompose, J’apprends des mots,
+     Tuiles des sons passent par leurs vrais lanceurs (ceux des exercices donnés, remedGo). GSRUN = l’exercice du tour en cours
+     { sid, act, key, unit, v } : il est effacé dès que l’élève quitte l’écran de l’exercice (v). À la fin de la série, gsCount compte l’exercice
+     dans le tour (réussi ou non : la réussite reste celle du moteur) et gsRow ne laisse qu’un bouton « Continuer » vers l’accueil GS. */
+  var GSRUN = null;
+  function gsRunOf(sid) { return GSRUN && GSRUN.sid === sid ? GSRUN : null; }
+  function gsCount(sid, ok) {
+    var g = gsRunOf(sid); if (!g) return false;
+    GSRUN = null; gsTour(sid, g.act, g.key, ok);
+    return true;
+  }
+  function gsRow(card, close) {
+    Array.prototype.slice.call(card.querySelectorAll("button")).forEach(function (b) { if (b.parentNode) b.parentNode.removeChild(b); });
+    var row = card.querySelector(".row"); if (!row) { row = el("div", "row"); card.appendChild(row); }
+    var b = el("button", "primary big-btn go-next", "Continuer ➜"); b.type = "button";
+    b.addEventListener("click", function () { if (close) close(); listenStopVoice(); listenFocus(false); goTo("home"); });
+    row.appendChild(b);
+  }
+  /* le Zoo de Calcul est-il ouvert à cet élève ? (labo-switch.js le demande au serveur ; gardé pour la session) */
+  function calcOK() { try { return !!window.ZOO_CALC_OK || sessionStorage.getItem("zoo_calc_ok") === "1"; } catch (e) { return !!window.ZOO_CALC_OK; } }
+  function gsDay() { return new Date().toISOString().slice(0, 10); }
+  /* unités de chaque famille, avec la règle de réussite du moteur (les mêmes sont calculées pour la fiche enseignant : gsxEnv de pedagogie.js) */
+  function gsUnits(sid) {
+    var U = {}, W = {}, acts = {}, snd = data.sounds.filter(function (x) { return x && !x.retired; });
+    (gsInserts[sid] || []).forEach(function (x) { acts[x.act] = true; });   /* seulement les familles posées dans la boucle de cet élève (calcul à chaque affichage) */
+    function nm(x) { return "son « " + x.label + " »"; }
+    var ls = acts.listen || acts.write ? listenSounds().filter(function (x) { return !x.retired; }) : [];
+    if (acts.listen) U.listen = ls.map(function (x) { return { k: x.id, name: nm(x), done: listenDone(sid, x.id) }; });
+    if (acts.write) U.write = ls.map(function (x) { return { k: x.id, name: nm(x), done: dicteeDone(sid, x.id) }; });
+    if (acts.compr) U.compr = snd.filter(function (x) { return comprHas(x.id); }).map(function (x) { return { k: x.id, name: nm(x), done: comprDone(sid, x.id) }; });
+    if (acts.decomp) U.decomp = snd.filter(function (x) { return decompHas(x.id); }).map(function (x) { return { k: x.id, name: nm(x), done: decompDone(sid, x.id) }; });
+    if (acts.read) { U.read = []; snd.forEach(function (x) { KINDS.forEach(function (k) { if (hasContent(x.id, k.k)) U.read.push({ k: x.id + ":" + k.k, name: nm(x) + ", " + k.name.toLowerCase(), done: isPassed(sid, x.id, k.k) }); }); }); }
+    if (acts.vocab) {
+      var RM = remedMine(sid);
+      U.vocab = ZooExo.vocabOrderOf(ZooVocabulary.catalog.map(function (b) { return b.id; }), data.vocabOrder, data.vocabSkip)
+        .filter(function (id) { var b = ZooVocabulary.get(id); return !!b && ZooVocabulary.blocks(b).length > 0; })
+        .map(function (id) { return { k: id, name: "imagier « " + ZooVocabulary.get(id).title + " »", done: !!RM.vocabCompleted[id] }; });
+    }
+    if (acts.tuiles) {
+      var did = (window.ZooGS && ZooGS.carteDid ? ZooGS.carteDid(sid) : {}).tuiles || {};
+      U.tuiles = ZooExo.tilePairs().map(function (pr) { return { k: pr.k, name: pr.name, done: !!did[pr.k] }; });
+    }
+    if (acts.maths) {
+      var none = window.ZooGS && ZooGS.carteNone ? ZooGS.carteNone(sid) : "";
+      U.maths = calcOK() && none !== gsDay() ? [{ k: "suite", name: "la prochaine étape de sa mission de maths", done: false }] : [];
+      W.maths = !calcOK() ? "pas d’accès au Zoo de Calcul" : "rien à jouer en maths aujourd’hui";
+    }
+    W.listen = W.write = W.read = W.compr = W.decomp = "aucun son de la progression n’a cet exercice";
+    W.vocab = "aucun imagier dans la progression du vocabulaire";
+    return { units: U, why: W };
+  }
+  /* lance le vrai exercice de l’unité (mêmes entrées que les exercices donnés) ; renvoie faux si rien n’a pu être lancé */
+  function gsPlay(sid, act, key, unit) {
+    var views = { listen: "audition", write: "dictee", read: "lecture", compr: "compr", decomp: "decomp", vocab: "vocabulaire", tuiles: "jeu" };
+    if (act === "maths") {
+      try { sessionStorage.setItem("zoo_gs_maths", JSON.stringify({ sid: sid, key: key, ts: Date.now() })); } catch (e) { toast("Les maths ne peuvent pas s’ouvrir sur cet appareil."); return false; }
+      location.href = "labo-calcul.html"; return true;
+    }
+    GSRUN = { sid: sid, act: act, key: key, unit: unit, v: views[act] };
+    if (act === "listen") { setPath("listen"); goTo("audition"); listenStart(sid, unit); }
+    else if (act === "write") { setPath("write"); goTo("dictee"); dicteeStart(sid, unit); }
+    else if (act === "read") { var rk = String(unit).split(":"); setPath("read"); openStep(sid, rk[0], rk[1], "mission"); }
+    else if (act === "compr") { setPath("read"); CP.pick = unit; goTo("compr"); }
+    else if (act === "decomp") { setPath("write"); DC.pick = unit; goTo("decomp"); }
+    else if (act === "vocab") { setPath("listen"); goTo("vocabulaire"); }
+    else if (act === "tuiles") { var pr = String(unit).split("_"); tilesRemed(sid, pr); GSRUN = { sid: sid, act: act, key: key, unit: unit, v: "jeu" }; }
+    else { GSRUN = null; return false; }
+    return true;
+  }
+  /* retour du Zoo de Calcul (labo-calcul.html a noté ce qui s’est passé) : une série terminée compte dans le tour ; rien à jouer = sauté pour aujourd’hui */
+  function gsMathsBack(sid) {
+    var f = null;
+    try { f = JSON.parse(sessionStorage.getItem("zoo_gs_maths") || "null"); sessionStorage.removeItem("zoo_gs_maths"); } catch (e) {}
+    if (!f || f.sid !== sid || !window.ZooGS) return false;
+    if (f.done > 0) { gsTour(sid, "maths", f.key, true); save(); }
+    else if (f.none && ZooGS.carteNone) { ZooGS.carteNone(sid, gsDay()); save(); }
+    return true;
+  }
+  /* labo-switch.js vient d’apprendre que le Zoo de Calcul est ouvert à cet élève : l’accueil GS peut proposer le tour de maths */
+  window.ZooCalcAccess = function () { try { sessionStorage.setItem("zoo_calc_ok", "1"); } catch (e) {} window.ZOO_CALC_OK = true; try { if (ses.role === "student" && !$("v-home").hidden && gsInserts[ses.sid] && gsInserts[ses.sid].some(function (x) { return x.act === "maths"; })) renderHome(); } catch (e) {} };
   function applyReadingLevel(settings, sid) {
     /* booléens des deux côtés : un élève sans parcours réglé (data.tracks[sid] absent) donnait undefined !== false,
        un changement fantôme qui redessinait l’accueil au lieu de démarrer « Ma mission » (14/12/2026) */
@@ -3311,6 +3391,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     /* Hors classe : seul l’accueil, et l’écran d’un exercice donné lancé depuis l’accueil ; tout le reste (liens directs compris) ramène à l’accueil */
     if (OUT && ses.role === "student" && v !== "home" && v !== "login" && !(OUT_PASS && OUT_VIEWS.indexOf(v) >= 0)) v = "home";
     if (v === "home") OUT_PASS = false;
+    if (GSRUN && GSRUN.v !== v) GSRUN = null;   /* l’élève a quitté l’exercice du tour GS : il ne compte pas */
     if (v !== "ecoute") ses.ear = false;
     if (v !== "lecture" && S.singleRun) { leaveSession(false); }
     if (v !== "lecture" && !ses.viaTeacher) { ses.unlocked = false; ses.evalTarget = null; }
@@ -5255,7 +5336,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (data.reward) data.wheels.push({ id: uid(), sid: sid, ts: Date.now() });   /* comme une lecture certifiée */
       }
     }
-    var rmd = remedMark(sid, "listen", id, ok);
+    var rmd = remedMark(sid, "listen", id, ok), gsv = gsCount(sid, ok);
     save(); renderPanels();
     body.innerHTML = "";
     var card = el("div", "card listen-card");
@@ -5285,7 +5366,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var nx = nowDone ? listenNext(sid) : null;
     if (nx && !aheadOK(sid, nx.id)) nx = null;   /* pas plus de 2 sons d’avance sur les entraînements */
     /* Suite logique en un seul gros bouton : l'étape suivante de la mission (en général, écrire le son qui vient d'être reconnu) */
-    var follow = nowDone ? missionAct(sid, mission(sid)) : null;
+    var follow = nowDone && !gsv ? missionAct(sid, mission(sid)) : null;
     if (follow && follow.kind === "listen") follow = null;   /* « Continuer » y mène déjà */
     var cont = el("button", follow ? "secondary big-btn" : "primary big-btn go-next", follow ? "Son suivant" : "Continuer"); cont.type = "button";
     cont.addEventListener("click", function () {
@@ -5303,6 +5384,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     card.appendChild(row);
     body.appendChild(card);
     remedShow(card, rmd, sid);
+    if (gsv) gsRow(card);
     if (nowDone) showEvolution({ ch: charFor(id), from: { got: 0, total: 1 }, to: { got: 1, total: 1 }, listen: true, sid: sid, zoo: "reconnues" }, function () {
       if (data.reward && pendingWheels(sid).length) { listenFocus(false); openWheel(sid, "Bravo, tu as réussi le son " + q(R.sound.label) + " à l’écoute !", charFor(id).e); }
     });
@@ -5664,7 +5746,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       comprWin(sid, id); nowDone = true; triesWon(C, id);
       if (data.reward && COMPR_COINS > 0) { data.coins[sid] = coins(sid) + COMPR_COINS; gained = COMPR_COINS; }
     }
-    var rmd = remedMark(sid, "compr", id, ok);
+    var rmd = remedMark(sid, "compr", id, ok), gsv = gsCount(sid, ok);
     save(); renderPanels();
     CP.run = null;
     body.innerHTML = "";
@@ -5680,7 +5762,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       card.appendChild(el("p", "instruction", "Il faut presque tout trouver (" + nb(COMPR_ERR, "erreur permise", "erreurs permises") + "). Lis bien chaque mot et recommence, tu vas y arriver !"));
     }
     var row = el("div", "row");
-    var follow = ok ? missionAct(sid, mission(sid)) : null;
+    var follow = ok && !gsv ? missionAct(sid, mission(sid)) : null;
     if (follow && follow.kind === "compr" && follow.pet === id) follow = null;
     if (follow) {
       var fb = el("button", "primary big-btn go-next " + actCls(follow), follow.btn); fb.type = "button";
@@ -5696,7 +5778,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     row.appendChild(stopB);
     card.appendChild(row);
     body.appendChild(card);
-    if (remedShow(card, rmd, sid)) return;
+    if (remedShow(card, rmd, sid) && !gsv) return;
+    if (gsv) { gsRow(card); if (data.sfx) listenSpeak(ok ? "Bravo !" : "Presque ! Tu réessaieras une autre fois."); return; }
     if (data.sfx) listenSpeak(ok ? "Bravo ! " + (follow ? follow.say : "") : "Presque ! Lis bien chaque mot et recommence.");
   }
   /* ---------- Remédiation (jalon 7) : un exercice donné par l’enseignant passe en tête de la mission jusqu’à ce qu’il soit réussi ----------
@@ -5837,6 +5920,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (OUT) return outNow();
     var R = remedMine(sid), mine = data.assign && data.assign[sid], list = Array.isArray(mine) ? mine : mine ? [mine] : [];
     var queue = OUT ? [] : (noClassVocab[sid] ? [] : data.vocabQueue || []).concat(data.loopVocab[sid] ? [data.loopVocab[sid]] : []);
+    /* tour de la boucle GS sur un imagier (gsPlay) : seul cet imagier est proposé pendant l’exercice, sans toucher aux exercices donnés ni à la file */
+    var gv = gsRunOf(sid);
+    if (gv && gv.act === "vocab") { list = []; queue = [{ type: "vocabulaire", corpus: gv.unit, ts: loopTs("gs", gv.unit), collective: true }]; }
     function pending(a) {
       return a && !(!a.collective && (R.individualDone === a.ts || R.indDone.indexOf(a.ts) >= 0)) && !(R.ts === a.ts && R.ok) && !R.hist.some(function (h) { return h.ts === a.ts && h.ok; });
     }
@@ -6034,7 +6120,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     function finish() {
       if (run.stage !== "test") return;
       run.stage = "result"; listenStopVoice();
-      var res = remedMark(sid, "vocabulaire", assigned.next, run.correct >= VOCAB_PASS, run.correctWords);
+      var res = remedMark(sid, "vocabulaire", assigned.next, run.correct >= VOCAB_PASS, run.correctWords), gsv = gsCount(sid, !!res);
       statExercise(sid, !!res);
       save(); renderPanels();
       var card = el("div", "card vocab-screen");
@@ -6044,6 +6130,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (res && res.out) {   /* hors classe : « fait » quel que soit le score ; ni pièce ni roue ; le gain éventuel (autocollant, partie) vient du serveur */
         if (res.all) { var ob = el("div", "remed-done"); ob.appendChild(el("p", "", "🏠 Exercice fait ! Ton maître ou ta maîtresse le verra.")); card.appendChild(ob); if (res.p) res.p.then(function (d2) { if (d2 && d2.gain && document.body.contains(ob)) outGainBox(ob, d2); }); }
         card.appendChild(button(res.all ? "🏠 Mes exercices" : "Bloc suivant", "primary big-btn go-next", function () { if (res.all) goTo("home"); else vocabStart(); }));
+        return;
+      }
+      if (gsv) {   /* tour de la boucle GS : un seul bouton, retour à l’accueil GS (la roue gagnée s’ouvre d’abord, comme d’habitude) */
+        if (res && res.gained) listenCoinBox(card, res.gained); else if (!res) card.appendChild(el("p", "", "Il faut " + VOCAB_PASS + " bonnes réponses. Tu reverras ces mots une autre fois."));
+        gsRow(card);
+        if (res && res.gained) showEarnedWheel(sid, true, "Bravo pour ton imagier ! " + run.correct + " bonnes réponses sur 6.");
         return;
       }
       if (res && res.gained) {
@@ -6079,7 +6171,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function tilesRemedEnd(sid, area, ok, msg, memo) {
     stopGame();
     statExercise(sid, ok);
-    var res = ok || OUT ? remedMark(sid, "tiles", "tiles", ok) : (remedMark(sid, "tiles", "tiles", false), null);   /* hors classe : « fait » quel que soit le score */
+    var gsv = gsCount(sid, ok);   /* tour de la boucle GS : la paire est gagnée avec 20 bonnes tuiles (progress.gs.carte.did), sans passer par l’exercice donné */
+    var res = gsv ? null : ok || OUT ? remedMark(sid, "tiles", "tiles", ok) : (remedMark(sid, "tiles", "tiles", false), null);   /* hors classe : « fait » quel que soit le score */
     save(); renderPanels();
     $("game-msg").textContent = (ok ? praise() + " ! " : "Bien essayé ! ") + msg + (ok ? "" : " Il en faut " + TILES_GOAL + ".");
     closeGameResult();
@@ -6093,6 +6186,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     ov.appendChild(card);
     document.body.appendChild(ov);
     if (res) { remedShow(card, res, sid); acts.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", closeGameResult); }); return; }
+    if (gsv) { gsRow(card, closeGameResult); return; }
     var again = el("button", "primary go-next", "🔁 Recommencer"); again.type = "button";
     again.addEventListener("click", function () { closeGameResult(); tilesRemed(sid, G.remedPair); });
     var back = el("button", "secondary", "Arrêter"); back.type = "button";
@@ -6724,7 +6818,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (first && data.reward && DECOMP_COINS > 0) { data.coins[sid] = coins(sid) + DECOMP_COINS; gained = DECOMP_COINS; }
     var wheel = first && data.reward && !previewMode;   /* comme l’écoute et la dictée : un tour de roue quand le son est fait pour la première fois */
     if (wheel) data.wheels.push({ id: uid(), sid: sid, ts: Date.now() });
-    var drmd = previewMode ? null : remedMark(sid, "decomp", id, true);
+    var drmd = previewMode ? null : remedMark(sid, "decomp", id, true), gsv = gsCount(sid, true);
     save(); renderPanels();
     DC.run = null;
     body.innerHTML = "";
@@ -6735,7 +6829,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (wheel || (previewMode && first && data.reward)) card.appendChild(el("p", "instruction", "🎡 Tu as gagné un tour de roue !"));
     confetti(50, gained > 0);
     if (data.sfx) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, k * 0.1, 0.26, "triangle", 0.15); });
-    var row = el("div", "row"), follow = missionAct(sid, mission(sid));
+    var row = el("div", "row"), follow = gsv ? null : missionAct(sid, mission(sid));
     if (follow && follow.kind === "decomp" && follow.pet === id) follow = null;
     if (wheel) follow = null;   /* la roue du tour gagné s’ouvre après le bilan */
     if (follow) row.appendChild(dcBtn("primary big-btn go-next " + actCls(follow), follow.btn, function () { listenStopVoice(); listenFocus(false); follow.go(); }));
@@ -6743,6 +6837,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     row.appendChild(dcBtn("secondary big-btn", "Arrêter", function () { listenStopVoice(); listenFocus(false); goTo("home"); }));
     card.appendChild(row); body.appendChild(card);
     if (drmd) remedShow(card, drmd, sid);
+    if (gsv) gsRow(card);
     showEarnedWheel(sid, wheel, "Bravo ! Tu as décomposé et écrit : " + R.words.map(function (w) { return w.w; }).join(", ") + ".");
   }
   /* ===== « Je trace la lettre » (Ductus, 15/12/2026) : le geste de la lettre en écriture attachée, sur un lignage Seyès.
@@ -7068,7 +7163,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (data.reward) data.wheels.push({ id: uid(), sid: sid, ts: Date.now() });
       }
     }
-    var rmd = remedMark(sid, "write", id, ok);
+    var rmd = remedMark(sid, "write", id, ok), gsv = gsCount(sid, ok);
     save(); renderPanels();
     body.innerHTML = "";
     var card = el("div", "card listen-card");
@@ -7094,7 +7189,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var nx = nowDone ? dicteeNext(sid) : null;
     if (nx && !aheadOK(sid, nx.id)) nx = null;   /* pas plus de 2 sons d’avance sur les entraînements */
     /* Suite logique en un seul gros bouton : l'étape suivante de la mission (lire ce son, ou écouter le son suivant si la lecture attend la médaille) */
-    var follow = nowDone ? missionAct(sid, mission(sid)) : null;
+    var follow = nowDone && !gsv ? missionAct(sid, mission(sid)) : null;
     if (follow && follow.kind === "write") follow = null;   /* « Continuer » y mène déjà */
     var cont = el("button", follow ? "secondary big-btn" : "primary big-btn go-next", follow ? "Son suivant" : "Continuer"); cont.type = "button";
     cont.addEventListener("click", function () {
@@ -7112,6 +7207,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     card.appendChild(row);
     body.appendChild(card);
     remedShow(card, rmd, sid);
+    if (gsv) gsRow(card);
     DS.run = null;
     if (nowDone) showEvolution({ ch: charFor(id), from: { got: 0, total: 1 }, to: { got: 1, total: 1 }, listen: true, write: true, sid: sid, zoo: "ecrites" }, function () {
       if (data.reward && pendingWheels(sid).length) { listenFocus(false); openWheel(sid, "Bravo, tu as écrit le son " + q(R.sound.label) + " !", charFor(id).e); }
@@ -9426,6 +9522,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var words = S.words.slice(), id = uid(), ts = Date.now();
     S.singleRun = null;
     readOnceWin(sid, sound, kind);
+    if (!previewMode) gsCount(sid, true);   /* lecture d’un tour de la boucle GS : terminée = comptée */
     var rres = null;
     if (!previewMode) { var rnow = remedNow(sid); if (rnow && rnow.a.type === "read" && rnow.a.kind === kind) rres = remedMark(sid, "read", sound, true); }   /* lecture insérée par l’enseignant : étape faite */
     var rv = { id: id, sid: sid, sound: sound, kind: kind, ts: ts, secs: secs, single: true };
@@ -10245,9 +10342,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         place: function (sid) { return gsPlace[sid] || null; },
         cfg: function () { return { xact: xaCfg() }; },
         /* sounds = les sons de la progression de l’enseignant qui ont l’exercice « J’entends » (une unité par son) */
-        engines: function () { return { exo: ZooExo, infer: window.ZooInfer, ductus: window.ZooDuctus, sounds: data.sounds.filter(function (s) { return s && !s.retired && phonoHas(s.id) && phonoKey(s.id); }).map(function (s) { return { id: s.id, label: s.label }; }) }; },
+        engines: function (sid) { var gu = sid ? gsUnits(sid) : { units: {}, why: {} }; return { units: gu.units, why: gu.why, exo: ZooExo, infer: window.ZooInfer, ductus: window.ZooDuctus, sounds: data.sounds.filter(function (s) { return s && !s.retired && phonoHas(s.id) && phonoKey(s.id); }).map(function (s) { return { id: s.id, label: s.label }; }) }; },
         play: function (sid, act, key, letters, t) {
           t = t || {};
+          if (ZooGSCarte.gen(act)) { if (act !== "lettres") gsPlay(sid, act, key, t.unit); return; }
           if (act === "infer") { setPath("read"); IF.pick = t.ids ? { key: key, ids: t.ids } : key; goTo("infer"); }
           else if (act === "phono") { setPath("listen"); PH.pick = { sound: t.sound, gs: key }; goTo("phono"); }
           else if (ZooExo.XACTS[act] && t.lvl != null) { setPath("listen"); XA.pick = { act: act, sound: key, lvl: t.lvl }; goTo("xact"); }
@@ -10358,11 +10456,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       loadStudent(st,p,teacherSettings,homePra,result.data.why);
       if(!HOME)applyRecDecisions(teacherSettings.recDec, st.student_id);   /* lectures validées ou à refaire depuis l'espace enseignant */
       ses.role="student";ses.sid=st.student_id;ses.viaTeacher=false;ses.unlocked=false;ses.teacherAuth=false;
+      var gsBack=gsMathsBack(st.student_id);   /* retour d’un tour de maths de la boucle GS (labo-calcul.html) */
       /* ?vue=boutique|jeux : ouvre directement la boutique ou la salle d’arcade (liens du Zoo de Calcul vers ces espaces partagés) */
       var wantView=(/[?&]vue=(boutique|jeux|horsjeu)(&|$)/.exec(location.search)||[])[1];
       var outJeu=wantView==="horsjeu";if(outJeu)wantView=OUT?"":"jeux";   /* ?vue=horsjeu : le coin jeux hors classe, ouvert dans le cadre du Zoo de Calcul */
       setMode();show(wantView||"home");if(outJeu&&OUT)outGames(document.documentElement.classList.contains("embed"));document.documentElement.classList.remove("booting");
-      if(!wantView&&!window.ZOO_DEMO&&window.ZooPortail)ZooPortail.show(data.sfx!==false);
+      if(!wantView&&!gsBack&&!window.ZOO_DEMO&&window.ZooPortail)ZooPortail.show(data.sfx!==false);
       var modeChanged="";try{modeChanged=sessionStorage.getItem("zoo_mode_change")||"";sessionStorage.removeItem("zoo_mode_change");}catch(ignored){}
       if(HOME){homeGameMsg();if((!wantView||OUT)&&!(outJeu&&OUT))homeWelcome(st.student_id,OUT&&modeChanged==="out");}
       if(wantView==="boutique"&&/[?&]avatar=1(&|$)/.test(location.search))openAvatarPicker();
@@ -10472,6 +10571,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       Object.keys(data).forEach(function (k) { delete data[k]; });
       Object.keys(fresh).forEach(function (k) { data[k] = fresh[k]; });
       moduleBySound = {}; noClassVocab = {}; gsActivities = {}; gsInserts = {}; gsPlace = {}; passQuota = {};
+      window.ZOO_CALC_OK = !!pv.calc;   /* simulation : même réponse que la fiche enseignant (module Calcul chargé ou non) */
       ZooVocabulary.load(Array.isArray(pv.vocab) ? pv.vocab : [], "https://pcxpazpflnlwmhyuozdx.supabase.co");
       data.vocabQueue = [];
       comprCustom = pv.comprehension && typeof pv.comprehension === "object" ? pv.comprehension : {};
@@ -10496,6 +10596,17 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (t.act === "infer") { (t.ids || ZooInfer.next(inferMine(sid).res, ZooInfer.PER)).forEach(function (story) { inferAnswer(sid, story, ok); }); inferPass(sid, t.key); }
         else if (t.act === "ductus") { if (ok) ductusWin(sid, t.letters || [], t.key); }
         else if (t.act === "phono") { if (ok && t.sound && !phonoDone(sid, t.sound)) phonoWin(sid, t.sound); gsTour(sid, "phono", t.key, ok); }
+        else if (ZooGSCarte.gen(t.act)) {
+          /* familles raccordées : la même réussite que le vrai moteur (une série réussie), puis le tour compté comme à la vraie fin */
+          var u = t.unit, rk = String(u || "").split(":");
+          if (ok && t.act === "listen" && !listenDone(sid, u)) listenWin(sid, u);
+          else if (ok && t.act === "write" && !dicteeDone(sid, u)) dicteeWin(sid, u);
+          else if (ok && t.act === "compr" && !comprDone(sid, u)) comprWin(sid, u);
+          else if (ok && t.act === "decomp") decompWin(sid, u);
+          else if (ok && t.act === "read") readOnceWin(sid, rk[0], rk[1]);
+          else if (ok && t.act === "vocab") remedMine(sid).vocabCompleted[u] = 1;
+          gsTour(sid, t.act, t.key, ok);
+        }
         else if (ZooExo.XACTS[t.act]) { var lv = t.lvl != null ? t.lvl : xaTodo(sid, t.act); if (lv >= 0) xaPass(sid, t.act, t.key, ZooExo.XACTS[t.act].levels[lv].k, ok); }
       }
       return gsState();
@@ -10565,6 +10676,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 })();
 </script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=32" defer></script>
+<script src="labo-switch.js?v=33" defer></script>
 </body>
 </html>

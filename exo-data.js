@@ -730,7 +730,12 @@
     if (x && x.from && typeof x.from === "object") PATH_ACTS.concat(PATH_EXTRA).forEach(function (a) { if (typeof x.from[a] === "string" && x.from[a].length < 20) out.from[a] = x.from[a]; });
     return out;
   }
+  /* Tuiles des sons : les paires d’écritures qui se ressemblent (à toucher, piège). Une seule liste pour l’exercice donné (pedagogie.js)
+     et pour le tour « Tuiles des sons » de la boucle GS (gs-carte.js : clé « b_d »). */
+  var TILE_PAIRS = [["b", "d"], ["p", "q"], ["m", "n"], ["f", "v"], ["t", "d"], ["ou", "on"], ["on", "an"], ["an", "in"], ["ch", "j"], ["é", "è"]];
+  function tilePairs() { return TILE_PAIRS.map(function (pr) { return { k: pr.join("_"), pair: pr.slice(), name: "« " + pr[0] + " » à toucher, « " + pr[1] + " » en piège" }; }); }
   window.ZooExo = {
+    TILE_PAIRS: TILE_PAIRS, tilePairs: tilePairs,
     XACTS: XACTS, xaCfgClean: xaCfgClean, xaRule: xaRule, xaProgClean: xaProgClean, xaRecent: xaRecent, xaSeriesId: xaSeriesId, xaLevel: xaLevel, xaBuild: xaBuild,
     decompGuess: decompGuess, decompSyl: decompSyl, decompTraps: decompTraps, decompCut: decompCut, decompCutText: decompCutText, decompItem: decompItem, decompCfgClean: decompCfgClean, decompAuto: decompAuto, decompFor: decompFor, decompSay: decompSay,
     PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, vocabOrderOf: vocabOrderOf, pathClean: pathClean, pathFor: pathFor, pathBySoundClean:pathBySoundClean, defaultPathBySound:defaultPathBySound, pathStepsClean: pathStepsClean, pathBySoundFor: pathBySoundFor, pathNeeds: pathNeeds, pathPlanNext: pathPlanNext, pathPlanClean: pathPlanClean,

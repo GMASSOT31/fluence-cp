@@ -360,7 +360,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="gs-data.js?v=11"></script>
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
-<script src="exo-data.js?v=16"></script>
+<script src="exo-data.js?v=23"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
 <script src="progressions.js?v=1"></script>
 <script src="calcul/engine.js?v=23"></script>
@@ -369,7 +369,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=4"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
-<script src="calcul/gs-calcul.js?v=7"></script>
+<script src="calcul/gs-calcul.js?v=8"></script>
 <script src="lionceau.js?v=6"></script>
 <script src="intro-eleve.js?v=3"></script>
 <script>
@@ -410,7 +410,37 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function say(text) { V.speak(text); }
 
   /* Message neutre : ne révèle jamais si le labo existe ou si le compte n'y a pas droit */
+  /* Tour de maths de la boucle GS du français (gs-carte.js, 18/12/2026) : zoo-connecte.html a posé « zoo_gs_maths » avant de venir ici.
+     L’élève fait la prochaine série de sa mission de maths (rien n’est changé ici : même mission, même serveur, mêmes récompenses), puis l’accueil
+     le ramène au parcours des lettres. done = séries terminées ; none = rien à jouer (parcours fini, bloqué, hors classe, page fermée). */
+  var GSB = null;
+  try { if (!/[?&]apercu=1(&|$)/.test(location.search)) { var gsb0 = JSON.parse(sessionStorage.getItem("zoo_gs_maths") || "null"); if (gsb0 && gsb0.sid && gsb0.key && Date.now() - Number(gsb0.ts) < 7200000 && !gsb0.done && !gsb0.none) GSB = { sid: String(gsb0.sid), key: String(gsb0.key), ts: Number(gsb0.ts), done: 0, none: 0 }; else if (gsb0) sessionStorage.removeItem("zoo_gs_maths"); } } catch (e) { GSB = null; }
+  function gsbBack(none) {
+    if (!GSB) return;
+    if (none) GSB.none = 1;
+    try { sessionStorage.setItem("zoo_gs_maths", JSON.stringify(GSB)); } catch (e) {}
+    GSB = null; location.href = "zoo-connecte.html";
+  }
+  function gsbMark() { if (GSB) GSB.done++; }
+  window.ZooGsBack = { mark: gsbMark };
+  /* accueil pendant un tour de maths : retour automatique après une série, ou s’il n’y a rien à jouer ; sinon un bouton de retour bien visible */
+  function gsbHome(box, now) {
+    if (!GSB) return false;
+    if (GSB.sid !== String(S.sid)) { GSB = null; try { sessionStorage.removeItem("zoo_gs_maths"); } catch (e) {} return false; }
+    if (GSB.done > 0) { gsbBack(false); return true; }
+    if (now.t === "out" || now.t === "end" || S.home) { gsbBack(true); return true; }
+    return false;
+  }
+  function gsbBar(box) {
+    if (!GSB) return;
+    var bar = el("div", "card gsb-bar"), b = el("button", "secondary", "↩ Retour à mes lettres");
+    bar.style.cssText = "display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:10px 14px";
+    bar.appendChild(el("span", "", "📖 Fais ta mission de maths, puis tu reviendras à tes lettres."));
+    b.type = "button"; b.id = "gsb-back"; b.addEventListener("click", function () { gsbBack(false); }); bar.appendChild(b);
+    box.insertBefore(bar, box.firstChild);
+  }
   function gate(text, link) {
+    if (GSB && !link) { gsbBack(true); return; }   /* venu d’un tour de maths sans accès au Zoo de Calcul : retour immédiat, l’activité sera sautée */
     document.body.classList.add("calc-gate");
     ["panel-left", "panel-right", "bottom-nav", "zoo-top-stats"].forEach(function (id) { $(id).hidden = true; });
     var v = $("view"); clear(v); var g = el("div", "card"); g.appendChild(el("h2", "", text));
@@ -678,8 +708,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   function home(box) {
     var now = homeNow();
+    if (gsbHome(box, now)) return;
     if (now.t === "out") { outHome(box); return; }
-    if (now.t === "gsc") { GSC.home(box); cub(box.querySelector(".card")); return; }
+    if (now.t === "gsc") { GSC.home(box); cub(box.querySelector(".card")); gsbBar(box); return; }
+    setTimeout(function () { if (GSB && !box.querySelector(".gsb-bar") && box.querySelector(".home-hero")) gsbBar(box); }, 0);
     var route = now.route, step = route.next, card = el("div", "card home-hero"), gsStep = step && step.act === "gs";
     var title = step || route.blocked ? "🎯 Ma mission" : "🎉 Parcours terminé !";
     card.appendChild(el("h2", "", title));
@@ -1677,6 +1709,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       if (mr) multFlush(function () { if (coinsNow) claimCoins(); }); else if (coinsNow) claimCoins();
       renderPanels();
       function bilan() {
+        gsbMark();   /* série terminée pendant un tour de maths de la boucle GS : l’accueil ramènera au parcours des lettres */
         clear(box); var card = el("div", "card calc-card stage"), act2 = act;
         card.appendChild(el("h2", "", "Série terminée !")); var stars = starsOf(after, "bstars"); if (S.out) stars.hidden = true; card.appendChild(stars);
         var score = xr ? xScore(xr) : "Tu as trouvé " + g + (act2 === "nombres" ? (g > 1 ? " nombres" : " nombre") : (g > 1 ? " calculs" : " calcul")) + " du premier coup sur " + n + ".";

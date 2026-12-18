@@ -1248,7 +1248,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script src="hors-classe.js?v=5"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=22"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=2"></script><script src="progressions.js?v=1"></script><script src="diagnostic-banque.js?v=1"></script><script src="diagnostic-lecture.js?v=1"></script><script src="diagnostic-ui.js?v=2"></script><script src="inferences.js?v=4"></script><script src="gs-data.js?v=11"></script><script src="gs-carte.js?v=2"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=111"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script src="hors-classe.js?v=5"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=23"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=2"></script><script src="progressions.js?v=1"></script><script src="diagnostic-banque.js?v=1"></script><script src="diagnostic-lecture.js?v=1"></script><script src="diagnostic-ui.js?v=2"></script><script src="inferences.js?v=4"></script><script src="gs-data.js?v=11"></script><script src="gs-carte.js?v=3"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=112"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -2515,7 +2515,7 @@ function stepPathSave(studentId,soundId,steps){
 /* Copie des réglages tels que le Zoo de l’élève les reçoit, pour la simulation (cadre en aperçu, rien n’est enregistré) ; paths = boucle à essayer avant enregistrement */
 function simPayload(st,progress,paths,calcPaths){
  const vz=window.ZooVocabulary;
- return JSON.parse(JSON.stringify({type:"sim",student:{id:st.id,name:st.nickname,class_id:st.class_id},progress:progress||{},
+ return JSON.parse(JSON.stringify({type:"sim",calc:!!window.CalcTeacher,student:{id:st.id,name:st.nickname,class_id:st.class_id},progress:progress||{},
   settings:{...collectSettings(),...exoValues(),comprehension:cfgComprOverride||undefined,paths:paths||pathsOut()||{},calcPaths:calcPaths||calcPathsOut()||{}},
   vocab:vz?vz.catalog.map(b=>({id:b.id,title:b.title,revision:b.revision,words:b.words.map(c=>c[0])})):[]}));
 }
@@ -3990,5 +3990,5 @@ refresh();
 <script src="install.js?v=2" defer></script>
 <script src="labo-config.js?v=1" defer></script>
 <script src="modules-pedagogie.js?v=7" defer></script>
-<script src="labo-switch.js?v=74" defer></script>
+<script src="labo-switch.js?v=75" defer></script>
 </body></html>
