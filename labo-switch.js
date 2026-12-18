@@ -56,6 +56,7 @@
       nav.parentNode.insertBefore(b, nav);
     }
     function show() {
+      try { if (window.ZooCalcAccess) window.ZooCalcAccess(); else { window.ZOO_CALC_OK = true; sessionStorage.setItem("zoo_calc_ok", "1"); } } catch (e) {}   /* le parcours GS peut proposer son tour de maths */
       if (document.getElementById("labo-switch")) return;
       var host = document.querySelector("header .zoo-hero-copy"); if (!host) return;
       var n = document.createElement("div"); n.id = "labo-switch"; n.setAttribute("role", "group"); n.setAttribute("aria-label", "Matière");

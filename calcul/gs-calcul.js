@@ -324,6 +324,7 @@
   /* ---------- fin de série : le serveur range le résultat et décide de la roue ---------- */
   function end(box) {
     var run = R, key = R.step.key, card = el("div", "card calc-card gc-card");
+    if (!X.preview && window.ZooGsBack) window.ZooGsBack.mark();   /* tour de maths de la boucle GS du français : une série terminée (labo-calcul.html) */
     document.body.classList.remove("listen-focus");
     if (X.preview) {
       var pass = M.cfg[R.comp].seuil;

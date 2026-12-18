@@ -25,29 +25,75 @@
       Rien n’est effacé ni validé : les étapes / unités d’avant sont « sautées » (ni proposées, ni validées) ; celles d’après déjà validées sont
       « à refaire » (leur validation reste dans l’historique). La liste « à refaire » est figée par le Zoo de l’élève quand il reçoit le placement :
       progress.gs.place = { path: { ts, at, redo: { activité: [clés] } }, acts: { act: { ts, k, redo: [unités] } } } ; elle se vide au fil des réussites.
-      Tant que le Zoo de l’élève ne l’a pas reçue, l’enseignant la calcule de la même façon (resolve). */
+      Tant que le Zoo de l’élève ne l’a pas reçue, l’enseignant la calcule de la même façon (resolve).
+
+   Lot du 18/12/2026 (familles raccordées), sans migration :
+   8) GEN = les activités raccordées par leurs vrais lanceurs du Zoo (aucun moteur copié) : « read » Je lis, « write » J’écris, « maths »,
+      « listen » J’écoute, « compr » Je comprends, « decomp » Je décompose, « vocab » J’apprends des mots, « tuiles » Tuiles des sons,
+      « lettres » Je révise mes lettres. Leurs unités sont calculées par l’appelant (le Zoo de l’élève et la fiche enseignant, mêmes règles) :
+        E.units[act] = [ { k, name, done } ] dans l’ordre ; E.why[act] = pourquoi l’activité n’a rien à proposer (liste vide).
+      Une unité se rejoue tant qu’elle n’est pas réussie (comme « J’entends ») ; les tours sont rangés dans progress.gs.carte (loop / pass).
+      Réussite : celle du moteur (progress.listen, .dictee, .compr, .decomp, .readOnce, .remed.vocabCompleted) ; Tuiles et révision des lettres
+      n’ont pas de réussite durable ailleurs : progress.gs.carte.did = { tuiles: { clé: date }, lettres: { clé: date } }.
+      « maths » : une seule unité jamais « faite » (la prochaine étape de la mission de maths, tenue par le Zoo de Calcul et son serveur).
+   9) FAMILIES = l’inventaire montré à l’enseignant : pour chaque famille, les entrées raccordées (in) et celles qui restent (out, avec la raison). */
 (function (root) {
   "use strict";
-  var ACTS = ["debut", "fin", "phono", "infer", "ductus"], MAX = 8, DU_PER = 3, MAXN = 4;
+  var GEN = ["read", "write", "maths", "listen", "compr", "decomp", "vocab", "tuiles", "lettres"];
+  var ACTS = ["debut", "fin", "phono", "infer", "ductus"].concat(GEN), MAX = 8, DU_PER = 3, MAXN = 4;
   var INFO = {
     debut: { icon: "🚀", name: "J’entends le début", unit: "palier", units: "paliers" },
     fin: { icon: "🏁", name: "J’entends la fin", unit: "palier", units: "paliers" },
     phono: { icon: "🖼️", name: "J’entends", unit: "son", units: "sons" },
     infer: { icon: "🧠", name: "J’infère", unit: "série", units: "séries" },
-    ductus: { icon: "✍️", name: "Je trace la lettre", unit: "lettre", units: "lettres" }
+    ductus: { icon: "✍️", name: "Je trace la lettre", unit: "lettre", units: "lettres" },
+    read: { icon: "📖", name: "Je lis", unit: "lecture", units: "lectures" },
+    write: { icon: "✏️", name: "J’écris", unit: "son", units: "sons" },
+    maths: { icon: "➕", name: "Maths", unit: "étape", units: "étapes" },
+    listen: { icon: "👂", name: "J’écoute", unit: "son", units: "sons" },
+    compr: { icon: "🧩", name: "Je comprends", unit: "son", units: "sons" },
+    decomp: { icon: "✂️", name: "Je décompose", unit: "son", units: "sons" },
+    vocab: { icon: "🗂️", name: "J’apprends des mots", unit: "imagier", units: "imagiers" },
+    tuiles: { icon: "🎹", name: "Tuiles des sons", unit: "paire", units: "paires" },
+    lettres: { icon: "🔤", name: "Je révise mes lettres", unit: "révision", units: "révisions" }
   };
-  /* activités du Zoo sans branchement sûr dans la boucle GS : la raison est montrée telle quelle à l’enseignant */
-  var OFF = [
-    { id: "listen", icon: "👂", name: "J’écoute", why: "sa fin de série enchaîne sur la mission du CP (« J’écris », limite de deux sons d’avance, évolution de l’animal) : pas encore de retour sûr vers la mission GS" },
-    { id: "write", icon: "✏️", name: "J’écris", why: "même raison que « J’écoute » : la dictée est liée à la mission et aux sons du CP" },
-    { id: "read", icon: "📖", name: "Je lis", why: "lecture d’une minute mesurée ou enregistrée pour l’enseignant : pas de palier que l’élève de GS peut valider seul" },
-    { id: "compr", icon: "🧩", name: "Je comprends", why: "des mots à lire seul, choisis parmi les sons déjà déchiffrables du CP" },
-    { id: "decomp", icon: "✂️", name: "Je décompose", why: "branchement possible sur le même principe que « J’entends » (un son par exercice), pas encore fait ni essayé" },
-    { id: "vocab", icon: "🗂️", name: "J’apprends des mots", why: "les imagiers passent par la file de la classe et les exercices donnés, que l’accueil GS n’affiche pas encore" },
-    { id: "tuiles", icon: "🎹", name: "Tuiles des sons", why: "exercice ponctuel sur deux écritures confondues : pas de progression propre à poursuivre" },
-    { id: "lettres", icon: "🔤", name: "Activités des lettres", why: "déjà dans la boucle : ce sont les étapes du parcours GS" },
-    { id: "maths", icon: "➕", name: "Maths (nombres GS, tables, Je résous, Je compare, Je place, échecs)", why: "elles se jouent dans le Zoo de Calcul (autre page, autre sauvegarde) : à régler dans la carte Maths de la fiche" }
+  /* ce que l’enseignant lit sous chaque activité raccordée : ce qu’un exercice du tour fait vraiment, et ce qui le fait réussir */
+  var HOW = {
+    read: { what: "une lecture d’une minute (syllabes, mots ou texte d’un son), une seule fois, comme dans la mission du CP", rule: "Lecture terminée = faite, quel que soit le score ; la fluence reste à mesurer par l’enseignant (« À faire aujourd’hui »)", ok: "Lecture terminée : la lecture suivante au prochain exercice", ko: "Lecture quittée avant la fin : la même lecture reviendra" },
+    write: { what: "une dictée du son avec les lettres à toucher (réglages de « J’écris »)", rule: "Son gagné avec la règle habituelle de « J’écris »", ok: "Dictée réussie : le son est écrit", ko: "Dictée pas réussie : le même son reviendra" },
+    listen: { what: "une série d’écoute du son (réglages de « J’écoute »)", rule: "Son validé avec le nombre de séries réussies demandé dans « J’écoute »", ok: "Série réussie : une étoile du son ; toutes les étoiles = son validé", ko: "Série pas réussie : le même son reviendra" },
+    compr: { what: "des mots à lire seul et à relier à leur image", rule: "Son gagné avec la règle habituelle de « Je comprends » (une erreur permise)", ok: "Série réussie : le son est compris", ko: "Série pas réussie : le même son reviendra" },
+    decomp: { what: "deux mots du son à découper en syllabes, en sons puis en lettres", rule: "Son gagné quand ses mots sont décomposés", ok: "Mots décomposés : le son est gagné", ko: "Exercice quitté : le même son reviendra" },
+    vocab: { what: "un bloc de six mots d’un imagier (découverte puis test)", rule: "Bloc réussi à 4 sur 6 ; imagier terminé quand tous ses blocs sont réussis", ok: "Bloc réussi : le bloc suivant au prochain exercice", ko: "Bloc pas réussi : le même bloc reviendra" },
+    tuiles: { what: "une partie de Tuiles des sons sur deux écritures qui se ressemblent (ni partie de jeu dépensée, ni record)", rule: "Paire gagnée avec 20 bonnes tuiles", ok: "20 bonnes tuiles : la paire est gagnée", ko: "Moins de 20 : la même paire reviendra" },
+    lettres: { what: "une série d’entraînement sur un palier de lettres déjà validé (rien n’est validé ni retiré dans le parcours des lettres)", rule: "Révision réussie au seuil habituel des lettres", ok: "Série réussie : la révision est faite", ko: "Série pas réussie : la même révision reviendra" },
+    maths: { what: "l’élève part dans le Zoo de Calcul, fait la prochaine série de sa mission de maths, puis revient ici", rule: "Une série de maths terminée (réussie ou non) compte pour un exercice ; la réussite est tenue par le Zoo de Calcul", ok: "Série terminée : retour au parcours des lettres", ko: "Rien à jouer en maths ce jour-là : l’activité est sautée jusqu’au lendemain" }
+  };
+  function gen(act) { return GEN.indexOf(act) >= 0; }
+  /* inventaire par famille : entrées raccordées au « + » (in = activités de ACTS) et entrées qui restent (out), avec la raison montrée telle quelle */
+  var FAMILIES = [
+    { id: "read", icon: "📖", name: "Je lis", in: ["read"], out: [
+      { name: "Lecture enregistrée pour la médaille", why: "elle demande le mot de passe de l’enseignant et garde le son sur la tablette : elle ne peut pas être lancée seule par le parcours" },
+      { name: "Évaluation en direct avec l’enseignant", why: "même raison : elle se fait avec l’adulte" },
+      { name: "Entraînement libre (plusieurs essais, étoile)", why: "le parcours lance la lecture en un passage, celle de la mission du CP ; l’entraînement libre reste dans « Ma progression »" } ] },
+    { id: "write", icon: "✏️", name: "J’écris", in: ["write"], out: [] },
+    { id: "maths", icon: "➕", name: "Maths", in: ["maths"], out: [
+      { name: "Choisir une activité de maths précise (nombres GS, tables, Je résous, Je compare, Je place, échecs)", why: "le parcours envoie vers la prochaine étape de la mission de maths ; l’ordre des maths se règle dans la carte Maths de la fiche" },
+      { name: "Placement manuel dans les maths", why: "la progression des maths est tenue par le serveur du Zoo de Calcul : la déplacer d’ici demanderait un changement de la base" },
+      { name: "Élève sans accès au Zoo de Calcul", why: "l’activité est alors sautée (le parcours n’attend jamais) : l’accès se donne dans Administration" } ] },
+    { id: "listen", icon: "👂", name: "J’écoute", in: ["listen"], out: [] },
+    { id: "compr", icon: "🧩", name: "Je comprends", in: ["compr"], out: [] },
+    { id: "decomp", icon: "✂️", name: "Je décompose", in: ["decomp"], out: [] },
+    { id: "vocab", icon: "🗂️", name: "J’apprends des mots", in: ["vocab"], out: [
+      { name: "Imagiers donnés à toute la classe (file de la classe)", why: "l’accueil GS ne les propose pas ; le parcours suit la « Progression du vocabulaire » de l’enseignant" },
+      { name: "Révisions espacées d’un imagier", why: "elles restent des suggestions dans « À faire aujourd’hui »" } ] },
+    { id: "tuiles", icon: "🎹", name: "Tuiles des sons", in: ["tuiles"], out: [
+      { name: "Tuiles du d et Tuiles du é de la salle de jeux", why: "ce sont des jeux (partie dépensée, record) : ils restent dans la salle de jeux" } ] },
+    { id: "lettres", icon: "🔤", name: "Activités des lettres GS", in: ["lettres"], out: [
+      { name: "Les six activités des lettres (capitales, scriptes, cursives, associations, ordre…)", why: "elles sont déjà les étapes de la boucle : le « + » ajoute seulement une révision d’un palier déjà validé" },
+      { name: "Le défi des lettres et la comptine", why: "ce sont des étapes uniques du début du parcours, pas des activités à répéter" } ] }
   ];
+  var OFF = [];   /* gardé pour les anciens appels : plus aucune famille n’est exclue en bloc (voir FAMILIES) */
   function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
   function gidOK(g) { return g === "prenom" || g === "fin" || /^g[1-9][0-9]?$/.test(g || ""); }
   function insClean(x) {
@@ -69,7 +115,7 @@
   }
   function listFor(inserts, sid) { return listClean(isObj(inserts) && isObj(inserts.students) ? inserts.students[sid] : null); }
   /* ----- placement manuel ----- */
-  function unitOK(k) { return typeof k === "string" && /^[a-zA-Z0-9àâçéèêëîïôöûùüœ_:\-]{1,12}$/.test(k); }
+  function unitOK(k) { return typeof k === "string" && /^[a-zA-Z0-9àâçéèêëîïôöûùüœ_:\-]{1,40}$/.test(k); }
   function tsOK(t) { return typeof t === "number" && isFinite(t) && t > 0; }
   function placeOne(x) {
     var o = {};
@@ -168,14 +214,25 @@
     a.redo.splice(j, 1); return true;
   }
   /* progression où est rangé le tour d’une activité (loop / pass) */
-  function passM(act, P) { P = P || {}; return act === "infer" ? P.infer : act === "ductus" ? P.ductus : act === "phono" ? P.carte : (P.xact && P.xact[act]); }
+  function passM(act, P) { P = P || {}; return act === "infer" ? P.infer : act === "ductus" ? P.ductus : act === "phono" || gen(act) ? P.carte : (P.xact && P.xact[act]); }
+  /* « Je révise mes lettres » : une unité par palier de lettres DÉJÀ validé du parcours de l’élève, dans l’ordre du parcours ;
+     faite = révision réussie (did = progress.gs.carte.did.lettres). La liste grandit avec les validations. */
+  function lettresUnits(items, st, COMP, did) {
+    var out = [];
+    (items || []).forEach(function (it) {
+      if (!(st && st[it.comp] && st[it.comp].val && st[it.comp].val[it.step.key])) return;
+      var k = it.comp + ":" + it.step.key;
+      if (unitOK(k)) out.push({ k: k, name: ((COMP && COMP[it.comp] && (COMP[it.comp].court || COMP[it.comp].nom)) || it.comp) + " · " + (it.step.targets || []).join(" "), done: !!(did && did[k]) });
+    });
+    return out;
+  }
   function newId(list) {
     var id, n = 0;
     do { id = "x" + Math.floor(Math.random() * 46656).toString(36); n++; } while (n < 50 && (list || []).some(function (x) { return x.id === id; }));
     return id;
   }
   /* autonome = l’activité a sa propre progression, qui peut continuer après GS (Ductus « lettres de l’étape » suit l’étape : pas autonome) */
-  function auto(ins) { return ins.act !== "ductus" || ins.mode === "complet"; }
+  function auto(ins) { return ins.act === "maths" || ins.act === "lettres" ? false : ins.act !== "ductus" || ins.mode === "complet"; }   /* maths et révision des lettres : pas de fin propre, jamais « à poursuivre » */
   function keyOf(ins, gid) { return "gs:" + gid + ":" + ins.id; }
   /* Paliers réellement définis d’une activité et où en est l’élève. P = { xact, infer, ductus } (progression), cfg = { xact } (niveaux éteints),
      E = { exo: ZooExo, infer: ZooInfer, ductus: ZooDuctus } ; ready = faux si le moteur ou son contenu manque (activité indisponible). */
@@ -215,6 +272,11 @@
       /* un son = une unité ; réussite lue dans progress.phono (la même qu’au CP : rien n’est compté deux fois) */
       var snd = E.sounds || [], ph = P.phono || {}, pd = ph.done || {}, pp = ph.passes || {};
       snd.forEach(function (s0) { if (s0 && unitOK(s0.id)) out.list.push({ k: s0.id, name: "Son « " + (s0.label || s0.id) + " »", done: !!pd[s0.id] || (pp[s0.id] || 0) >= 1 }); });
+    } else if (gen(act)) {
+      /* familles raccordées : unités calculées par l’appelant avec les règles du moteur (voir 8) */
+      var un = (E.units && E.units[act]) || [];
+      un.forEach(function (u0) { if (u0 && unitOK(u0.k)) out.list.push({ k: u0.k, name: String(u0.name || u0.k), done: !!u0.done }); });
+      if (!out.list.length && E.why && E.why[act]) out.why = String(E.why[act]);
     } else return out;
     out.total = out.list.length; out.ready = out.total > 0;
     var redo = pl && Array.isArray(pl.redo) ? pl.redo : [];
@@ -275,7 +337,7 @@
     var M = passM(ins.act, P) || {}, loop = M.loop;
     if (loop && loop[key]) { out.st = "done"; return out; }
     var pal = paliers(ins.act, P, cfg, E, RP && RP.acts ? RP.acts[ins.act] : null);
-    if (!pal.ready) { out.st = "skip"; out.why = "activité indisponible pour le moment"; return out; }
+    if (!pal.ready) { out.st = "skip"; out.why = pal.why || "activité indisponible pour le moment"; return out; }
     if (pal.next < 0) { out.st = "skip"; out.why = "activité terminée (" + pal.seen + " sur " + pal.total + ")"; return out; }
     out.pal = pal;
     /* quantité : exercices déjà terminés à ce tour, et combien il en faut en tout (moins s’il ne reste pas assez d’unités) */
@@ -354,16 +416,19 @@
           var pal = x.s.pal, a = x.ins.act, ahead0 = k[a] || 0, fixed = a === "infer" || a === "ductus", todo = x.s.need - x.s.count;
           /* unités encore à jouer, dans l’ordre (après un placement elles ne se suivent pas forcément) */
           var up = []; pal.list.forEach(function (q0, j) { if (j >= pal.from && (!q0.done || q0.redo)) up.push(j); });
-          k[a] = ahead0 + (fixed ? todo : a === "phono" ? 0 : 1);
+          k[a] = ahead0 + (fixed ? todo : a === "phono" || gen(a) ? 0 : 1);
           if (fixed && ahead0 >= up.length) { line.skip = true; line.detail = "sautée : activité terminée avant ce passage"; out.push(line); continue; }
           var u0 = up[fixed ? ahead0 : 0], num = u0 + 1, uN = fixed ? up[Math.min(up.length, ahead0 + todo) - 1] : u0;
           if (fixed) line.detail = (uN > u0 ? I.units + " " + num + " à " + (uN + 1) : I.unit + " " + num) + " sur " + pal.total + (a === "ductus" ? " : " + (uN > u0 ? "lettres " + pal.list.slice(u0, uN + 1).map(function (q0) { return q0.k; }).join(", ") : "lettre " + pal.list[u0].k) : "");
+          else if (a === "maths") line.detail = HOW.maths.what;
+          else if (gen(a)) line.detail = I.unit + " " + num + " sur " + pal.total + " : " + pal.list[u0].name + " · " + HOW[a].what;
           else if (a === "phono") line.detail = "son " + num + " sur " + pal.total + " : « " + pal.list[u0].name.replace(/^Son « | »$/g, "") + " »";
           else line.detail = "palier " + num + " sur " + pal.total + " : " + pal.list[u0].name + (ahead0 ? " (ou le palier suivant si celui-ci est réussi avant)" : "");
           if (pal.list[u0].redo) line.detail += " (à refaire : placement)";
           if (x.s.need > 1) line.rule0 = (x.s.count ? "exercice " + (x.s.count + 1) + " sur " + x.s.need : pl(x.s.need, "exercice", "exercices")) + " à ce tour";
           if (a === "infer") line.branches = ["Pas d’échec : chaque histoire écoutée compte, puis le parcours GS continue"];
           else if (a === "ductus") line.branches = ["Pas d’échec : après trois essais ratés, le modèle est remontré"];
+          else if (gen(a)) { line.rule = HOW[a].rule; if (line.rule0) { line.rule = line.rule0 + " · " + line.rule; line.rule0 = null; } line.branches = [HOW[a].ok, HOW[a].ko, "Dans les deux cas, le parcours GS continue : il n’attend jamais cette activité"]; }
           else if (a === "phono") line.branches = ["Exercice réussi (une erreur permise) : le son est gagné", "Exercice pas réussi : le même son reviendra au prochain tour", "Dans les deux cas, le parcours GS continue : il n’attend jamais cette activité"];
           else {
             var rule = env.E && env.E.exo && env.E.exo.xaRule ? env.E.exo.xaRule(a, pal.list[pal.next].lvl, env.cfg && env.cfg.xact) : null;
@@ -382,8 +447,8 @@
     }
     return out;
   }
-  var api = { ACTS: ACTS, INFO: INFO, OFF: OFF, MAX: MAX, MAXN: MAXN, DU_PER: DU_PER, placeClean: placeClean, placeFor: placeFor, ackClean: ackClean, pathRedo: pathRedo, unitRedo: unitRedo,
-    resolve: resolve, sync: sync, pathView: pathView, pathCommit: pathCommit, unitCommit: unitCommit, passM: passM, insClean: insClean, listClean: listClean, clean: clean, listFor: listFor, newId: newId, auto: auto, keyOf: keyOf,
+  var api = { ACTS: ACTS, GEN: GEN, gen: gen, HOW: HOW, FAMILIES: FAMILIES, INFO: INFO, OFF: OFF, MAX: MAX, MAXN: MAXN, DU_PER: DU_PER, placeClean: placeClean, placeFor: placeFor, ackClean: ackClean, pathRedo: pathRedo, unitRedo: unitRedo,
+    resolve: resolve, sync: sync, pathView: pathView, pathCommit: pathCommit, unitCommit: unitCommit, passM: passM, lettresUnits: lettresUnits, insClean: insClean, listClean: listClean, clean: clean, listFor: listFor, newId: newId, auto: auto, keyOf: keyOf,
     paliers: paliers, groupsOf: groupsOf, applies: applies, loopOf: loopOf, insState: insState, route: route, suite: suite, ahead: ahead, nth: nth };
   root.ZooGSCarte = api;
 })(typeof window === "undefined" ? module.exports : window);
