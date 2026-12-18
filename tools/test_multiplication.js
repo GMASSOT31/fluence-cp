@@ -639,8 +639,11 @@ function model() {
       const sel = T.locator('#calcSettings select[aria-label="Régler le parcours d’un élève"]');
       await sel.selectOption(cpKid); await T.locator("#calcSettings .path-who").waitFor();
       assert.deepEqual(await blocksOn(T), ["nombres", "addition", "soustraction"], "élève de CP : le parcours de sa classe, sans le bloc des tables");
-      assert.equal(await T.locator('#calcSettings [data-add="mult"]').count(), 0, "élève de CP : « Multiplication » n’est pas proposée");
-      assert.equal(await T.locator("#calcSettings .path-chip", { hasText: "tables" }).count(), 0, "élève de CP : pas de modèle « Nombres et tables (CE1) »");
+      /* depuis les progressions indépendantes (18/12/2026) : le bloc du CE1 n’est toujours pas montré à un élève de CP ; seule l’option
+         « tables en parallèle » lui est proposée, pour lui seul, et rien ne change tant qu’on ne la touche pas (tools/test_moteur_progressions.js, T4) */
+      assert.equal(await T.locator('#calcSettings [data-add="mult"]').count(), 1, "élève de CP : une seule entrée pour les tables");
+      assert.match(await T.locator('#calcSettings [data-add="mult"]').innerText(), /en parallèle/, "élève de CP : seulement « tables en parallèle », pas le bloc du CE1");
+      assert.equal(await T.locator("#calcSettings .path-chip", { hasText: "Nombres et tables" }).count(), 0, "élève de CP : pas de modèle « Nombres et tables (CE1) »");
       await T.locator("#calcSettings .path-chip", { hasText: "Sans soustraction" }).click();
       await kidSaved(true);
       assert.deepEqual(await kidPath(), ["nombres", "addition"], "élève de CP : un vrai choix est enregistré pour lui, sans tables");
