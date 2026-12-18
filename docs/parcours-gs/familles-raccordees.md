@@ -49,7 +49,7 @@ Total : 9 familles raccordées par 9 activités ; **11 entrées restent**, toute
 - `gs-carte.js` v3 (ES5) : `GEN`, `HOW`, `FAMILIES`, branche générique de `paliers` (unités données par l’appelant : `E.units[act] = [{k, name, done}]`, `E.why[act]`), `lettresUnits`, `OFF = []`.
 - `zoo-connecte.html` : `GSRUN`, `gsUnits`, `gsPlay`, `gsCount`, `gsRow`, `gsMathsBack`, `calcOK` ; fins de série de l’écoute, de la dictée, de « Je comprends », de « Je décompose », des imagiers, des Tuiles et de la lecture en un passage.
 - `gs-lecture.js` v18 : `carteE`, `carteRevise`, `carteDid`, `carteNone`. `exo-data.js` v23 : `TILE_PAIRS`.
-- `pedagogie.js` v111 : `gsxUnits` (mêmes règles, lues dans la progression brute), inventaire par famille.
+- `pedagogie.js` v112 : `gsxUnits` (mêmes règles, lues dans la progression brute), inventaire par famille.
 - `labo-calcul.html`, `calcul/gs-calcul.js` v8, `labo-switch.js` : bandeau et retour (`GSB`, `gsbHome`, `gsbBar`, `window.ZooGsBack`), `window.ZooCalcAccess`.
 
 ## Essais
