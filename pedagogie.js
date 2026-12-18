@@ -1547,7 +1547,7 @@
           var pi = mk("input"); pi.type = "text"; pi.value = c.props.join(" "); pi.inputMode = "numeric";
           pi.onchange = function () { c.props = pi.value.split(/[^0-9]+/).filter(Boolean).map(Number); commit(); };
           var pl = mk("div", "pb-gsnum"); pi.setAttribute("aria-label", ordre ? "Lettres à ranger" : "Choix proposés"); pl.append(mk("span", null, ordre ? "Lettres à ranger" : "Choix proposés"), pi);
-          pl.title = ordre ? "Nombre de lettres à ranger, un nombre par groupe (de 3 à 8)" : "Une étape par nombre de choix (de 2 à 4)";
+          pl.title = ordre ? "Nombre de lettres à ranger, un nombre par groupe (de 3 à 8)" : "Une étape par nombre de choix (de 2 à 8), par exemple 2 4 8 ou 2 3 5";
           nums.append(pl,
             num("Questions", c.questions, 4, 20, function (v) { c.questions = v; }),
             num("Réussite (%)", c.seuil, 50, 100, function (v) { c.seuil = v; }),

@@ -14,9 +14,16 @@
   /* Lettres qui se confondent (forme ou nom) : jamais dans le même groupe au début, distracteurs « pertinents » à partir de 3 propositions */
   var CONFUS = { B: "DPR", D: "BPOT", P: "BDQR", Q: "PO", M: "NW", N: "MUH", U: "NV", V: "UY", W: "MV", E: "F", F: "EP", C: "GO", G: "CJ", O: "QCD",
     I: "JL", J: "IG", L: "I", T: "DI", K: "X", X: "K", Y: "V", H: "N", R: "PB", S: "Z", Z: "S", A: "" };
-  /* Confusions propres aux minuscules (script) et à la cursive, ajoutées aux précédentes quand l'activité montre ces écritures */
-  var CONFUS_W = { script: { I: "LJ", L: "IT", H: "N", A: "O", O: "A", G: "Q", F: "T", T: "F", U: "N" },
-    curs: { E: "L", L: "EB", B: "LF", F: "B", A: "OD", O: "A", N: "MU", U: "NI", R: "S", S: "R", I: "U" } };
+  /* Confusions VISUELLES propres à l'écriture affichée sur les boutons (18/12/2026) : prioritaires parmi les distracteurs dès 3 choix.
+     Capitales (B/P/R, O/Q, E/F…), script (b/d, p/q, n/u, i/j/l…), cursive Marelle (e/l, n/m/u, a/o/d…). Lettres en capitales, comme le reste du moteur. */
+  var VISUEL = {
+    cap: { B: "PRD", P: "RBF", R: "PBK", D: "OB", O: "QCD", Q: "OG", C: "GO", G: "CO", E: "FL", F: "EP", L: "IE", I: "LJT", J: "I", T: "IY",
+      M: "NW", N: "MHZ", W: "MV", V: "UYW", U: "VJ", H: "NA", A: "HV", K: "XR", X: "KY", Y: "VX", S: "Z", Z: "SN" },
+    script: { B: "DPH", D: "BQA", P: "QBD", Q: "PDG", N: "UMH", U: "NV", M: "NW", H: "NB", I: "JL", J: "IG", L: "IT", T: "FL", F: "T",
+      A: "OD", O: "AC", C: "EO", E: "CO", G: "QJ", V: "YW", W: "VM", Y: "VG", K: "HX", R: "N", S: "Z", Z: "S", X: "K" },
+    curs: { E: "LI", L: "EB", B: "LF", F: "BL", A: "OD", O: "A", D: "A", N: "MU", M: "N", U: "NI", I: "UE", R: "S", S: "R", T: "L",
+      H: "K", K: "H", P: "J", J: "PG", G: "J", Q: "G", V: "W", W: "V" }
+  };
   /* Progression par défaut (choisie le 23/11/2026 d'après eduscol : partir des lettres du prénom, travailler nom/forme en aller-retour,
      séparer les lettres proches b/d/p/q, m/n, n/u, t/d ; lettres rares h k q w x y z en dernier). Modifiable par l'enseignant (settings.gs). */
   /* 24/11/2026, choisi par Gabriel (réglage « A ») : 2 puis 4 choix (le niveau « 3 choix » est sauté) → lettres 53 étapes, nombres 23 ; avant : 73 et 29 */
@@ -59,7 +66,7 @@
       if (gs.length) d.groups = gs;
     }
     COMPS.lecture.forEach(function (k) {
-      var id = k.id, c = o[id] && typeof o[id] === "object" ? o[id] : {}, lo = k.act === "ordre" ? 3 : 2, hi = k.act === "ordre" ? 8 : 4;
+      var id = k.id, c = o[id] && typeof o[id] === "object" ? o[id] : {}, lo = k.act === "ordre" ? 3 : 2, hi = 8;   /* « Choix proposés » : de 2 à 8 depuis le 18/12/2026 (avant : 4) */
       if (typeof c.on === "boolean") d[id].on = c.on;
       if (Array.isArray(c.props)) { var p = c.props.map(function (n) { return clampInt(n, lo, hi, 0); }).filter(Boolean).sort(function (x, y) { return x - y; }); if (p.length) d[id].props = p.filter(function (n, i) { return p.indexOf(n) === i; }); }
       d[id].questions = clampInt(c.questions, 4, 20, d[id].questions);
@@ -97,38 +104,63 @@
       }
       var lastN = 0;
       c.props.forEach(function (n) {
+        /* La CLÉ garde l'ancien calcul (nombre plafonné aux lettres déjà vues) : les paliers validés des élèves restent reconnus et aucun palier
+           n'apparaît ni ne disparaît. Depuis le 18/12/2026, le palier se JOUE avec le nombre de choix réglé (n) : les lettres pas encore
+           étudiées complètent les distracteurs (jamais en cible). Petit groupe : un seul palier au-delà de sa taille, avec le plus petit nombre réglé. */
         var m = Math.min(n, seen.length);
         if (m === lastN) return;   /* petit groupe au début : pas deux paliers identiques */
         lastN = m;
-        out.push({ key: g.id + "-" + m, group: gi + 1, groupId: g.id, targets: g.letters.slice(), pool: seen.slice(), n: m });
+        out.push({ key: g.id + "-" + m, group: gi + 1, groupId: g.id, targets: g.letters.slice(), pool: seen.slice(), n: Math.min(n, 26) });
       });
     });
     return out;
   }
   function shuffle(a, rnd) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  /* Une série : chaque lettre du groupe revient à peu près autant de fois, jamais deux fois de suite ; distracteurs pris dans les lettres déjà vues
-     (une lettre « proche » parmi eux dès 3 propositions) ; place de la bonne réponse variable. aid = moins de propositions. */
+  /* Une série : chaque lettre du groupe revient à peu près autant de fois, jamais deux fois de suite. aid = une proposition de moins.
+     Distracteurs (18/12/2026) : la cible est toujours une lettre du groupe travaillé ; les autres propositions mêlent, dès 3 choix,
+     des confusions visuelles de l'écriture affichée (VISUEL, puis CONFUS en secours), au moins une autre lettre du groupe et au moins
+     une lettre pas encore étudiée (pour que la nouvelle lettre ne soit jamais « la seule inconnue »), puis des lettres au hasard,
+     les moins utilisées de la série d'abord. Place de la bonne réponse tirée au hasard (jamais trois fois de suite la même place). */
   function buildSeries(step, cfg, comp, aid, rnd) {
     rnd = rnd || Math.random;
-    var nq = step.focused ? Math.min(cfg[comp].questions, Math.max(4, step.targets.length * 2)) : cfg[comp].questions, n = aid ? Math.max(2, step.n - 1) : step.n, targets = [], last = null, qs = [], K = COMP[comp] || COMP.cap;
+    var nq = step.focused ? Math.min(cfg[comp].questions, Math.max(4, step.targets.length * 2)) : cfg[comp].questions, n = aid ? Math.max(2, step.n - 1) : step.n, targets = [], qs = [], K = COMP[comp] || COMP.cap;
     if (K.act === "ordre") return buildOrder(step, nq, aid ? Math.max(2, step.n - 1) : step.n, rnd, aid);
+    var alphabet = Object.keys(LETTER_SAY), used = {}, places = [], d0 = rnd() < 0.5 ? 0 : 1;
+    n = Math.min(n, alphabet.length);
     while (targets.length < nq) {
       var round = shuffle(step.targets.slice(), rnd);
       if (targets.length && round.length > 1 && round[0] === targets[targets.length - 1]) round.push(round.shift());
       targets = targets.concat(round);
     }
     targets = targets.slice(0, nq);
-    targets.forEach(function (t) {
-      var wx = CONFUS_W[K.w || K.b] || {}, others = step.pool.filter(function (c) { return c !== t; }), near = ((CONFUS[t] || "") + (wx[t] || "")).split("").filter(function (c) { return others.indexOf(c) >= 0; });
-      var pick = [];
-      if (n >= 3 && near.length) pick.push(near[Math.floor(rnd() * near.length)]);
-      shuffle(others.filter(function (c) { return pick.indexOf(c) < 0; }), rnd).forEach(function (c) { if (pick.length < n - 1) pick.push(c); });
-      var opts = shuffle(pick.concat([t]), rnd);
-      if (last !== null && opts.indexOf(t) === last && opts.length > 1) { var j = (last + 1) % opts.length; opts[last] = opts[j]; opts[j] = t; }
-      last = opts.indexOf(t);
-      qs.push({ t: t, opts: opts });
+    function least(list) {   /* mélange, puis les lettres les moins utilisées comme distracteurs dans la série d'abord */
+      return shuffle(list.slice(), rnd).sort(function (x, y) { return (used[x] || 0) - (used[y] || 0); });
+    }
+    targets.forEach(function (t, qi) {
+      var dir = K.act === "assoc" ? (qi + d0) % 2 : null, w = K.act === "assoc" ? (dir ? K.a : K.b) : K.w;
+      var others = alphabet.filter(function (c) { return c !== t; }), pick = [];
+      function take(list, k) { least(list.filter(function (c) { return others.indexOf(c) >= 0 && pick.indexOf(c) < 0; })).slice(0, k).forEach(function (c) { pick.push(c); }); }
+      if (n >= 3) {
+        var vis = (((VISUEL[w] || {})[t]) || "").split(""), gen = (CONFUS[t] || "").split("").filter(function (c) { return vis.indexOf(c) < 0; });
+        var k = Math.max(1, Math.floor((n - 1) / 2));
+        take(vis, k);
+        if (pick.length < k) take(gen, k - pick.length);
+        var unseen = alphabet.filter(function (c) { return step.pool.indexOf(c) < 0; }), fresh = unseen.concat(step.targets);
+        /* au moins une autre lettre « nouvelle » (du groupe ou pas encore étudiée), puis, s'il reste de la place, une pas encore étudiée */
+        if (pick.length < n - 1 && !pick.some(function (c) { return fresh.indexOf(c) >= 0; })) take(fresh, 1);
+        if (pick.length < n - 1 && !pick.some(function (c) { return unseen.indexOf(c) >= 0; })) take(unseen, 1);
+      }
+      take(others, n - 1 - pick.length);
+      pick = pick.slice(0, n - 1);
+      pick.forEach(function (c) { used[c] = (used[c] || 0) + 1; });
+      var opts = shuffle(pick, rnd), pos = Math.floor(rnd() * n), L = places.length;
+      if (L >= 2 && places[L - 1] === pos && places[L - 2] === pos) pos = (pos + 1 + Math.floor(rnd() * (n - 1))) % n;
+      places.push(pos);
+      opts.splice(pos, 0, t);
+      var q = { t: t, opts: opts };
+      if (dir !== null) q.dir = dir;   /* dir 0 : modèle en a, réponses en b ; 1 : l'inverse */
+      qs.push(q);
     });
-    if (K.act === "assoc") { var d0 = rnd() < 0.5 ? 0 : 1; qs.forEach(function (q, i) { q.dir = (i + d0) % 2; }); }   /* dir 0 : modèle en a, réponses en b ; 1 : l'inverse */
     return { n: n, aid: !!aid, qs: qs };
   }
   /* Ordre alphabétique : n lettres parmi celles déjà vues (au moins une du groupe en cours), présentées mélangées (jamais déjà rangées) */
@@ -458,7 +490,7 @@
     });
   }
   var api = { LETTER_SAY: LETTER_SAY, NUM_SAY: NUM_SAY, RANGES: RANGES, CCOMP: CCOMP, WEB_CALC: WEB_CALC, calcConfig: calcConfig, calcSteps: calcSteps, calcPath: calcPath, calcState: calcState, calcItem: calcItem,
-    calcCurrent: calcCurrent, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
+    calcCurrent: calcCurrent, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, VISUEL: VISUEL, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
     COMP: COMP, WEB: WEB, LECTURE_ACTS: LECTURE_ACTS, lectureDefaults: lectureDefaults, lecturePlan: lecturePlan, lecturePlanClean: lecturePlanClean, lecturePlanItems: lecturePlanItems, diagnosticState: diagnosticState, diagnosticQuestion: diagnosticQuestion, radar: radar, config: config, groupsFor: groupsFor, steps: steps, path: path, lecState: lecState, pathCurrent: pathCurrent, pathSummary: pathSummary, glyph: glyph, buildSeries: buildSeries, compState: compState, current: current, record: record, summary: summary, stepLabel: stepLabel, letters: letters };
   root.ZooGSData = api;
 })(typeof window === "undefined" ? module.exports : window);
