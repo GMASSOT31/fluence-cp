@@ -604,6 +604,7 @@
   }
   function nowPanel(side, rows) {
     side.replaceChildren();
+    poBox(side, rows);
     function box(title) { var b = mk("div", "pb-nowbox"); b.append(mk("h4", null, title)); side.append(b); return b; }
     function who(r, text) {
       var b = mk("button", "pb-nowrow"); b.type = "button"; b.title = "Voir la fiche de " + r.s.nickname;
@@ -2286,7 +2287,40 @@
      La simulation n’écrit rien : ni réglage, ni progression, ni score, ni pièce, ni récompense.
      Pour un nouveau niveau (CE1 lecture, CM1…) : écrire son adaptateur et, côté élève, exposer la décision de son accueil dans ZooSim. */
   var PV = { zoo: { frame: null, api: null, st: "idle", src: "zoo-connecte.html?apercu=1&version=2" }, calc: { frame: null, api: null, st: "idle", src: "labo-calcul.html?apercu=1" } };
-  var PV_ACT = { phono: ["🖼️", "J’entends"], listen: ["👂", "J’écoute"], write: ["✏️", "J’écris"], read: ["📖", "Je lis"], compr: ["🧩", "Je comprends"], vocab: ["🗂️", "J’apprends des mots"], decomp: ["✂️", "Je décompose"], infer: ["🧠", "J’infère"], debut: ["🚀", "J’entends le début"], fin: ["🏁", "J’entends la fin"], ductus: ["✍️", "Je trace la lettre"] };
+  var PV_ACT = { phono: ["🖼️", "J’entends"], listen: ["👂", "J’écoute"], write: ["✏️", "J’écris"], read: ["📖", "Je lis"], compr: ["🧩", "Je comprends"], vocab: ["🗂️", "J’apprends des mots"], decomp: ["✂️", "Je décompose"], infer: ["🧠", "J’infère"], debut: ["🚀", "J’entends le début"], fin: ["🏁", "J’entends la fin"], ductus: ["✍️", "Je trace la lettre"], posit: ["📍", "Diagnostic de positionnement"] };
+  /* ===== Positionnement autonome en décodage (18/12/2026) : attribué par le « + » du parcours visuel d’une étape de lecture CP, jamais ailleurs.
+     Réglage : window.pedaPosit[élève] = { asg: { ts, son, pos }, decs: { ts de la passation: décision } } (settings.posit, positionnement.js).
+     Ce n’est pas une activité du parcours (absente de ZooExo.PATH_EXTRA) : ni par défaut, ni pour la classe, ni hors classe. ===== */
+  var PO = "posit";
+  function poStore() { if (!window.pedaPosit || typeof window.pedaPosit !== "object") window.pedaPosit = {}; return window.pedaPosit; }
+  function poAsg(sid) { var o = poStore()[sid]; return o && o.asg ? o.asg : null; }
+  function poRuns(r) { return window.ZooPosit ? window.ZooPosit.progClean((r.p || {}).posit) : { runs: [] }; }
+  function poDay(ts) { var d = new Date(ts); return d.getDate() + "/" + (d.getMonth() + 1); }
+  /* passation terminée que l’enseignant de l’élève n’a pas encore traitée (jamais montrée pour l’élève d’un autre) */
+  function poReview(r) { return window.ZooPosit && window.ZooPositUI && pvMine(r) ? window.ZooPosit.toReview(poStore()[r.s.id], (r.p || {}).posit) : null; }
+  function poTreated(r) { var Z = window.ZooPosit; if (!Z || !window.ZooPositUI || !pvMine(r)) return null; var run = Z.lastDone(poRuns(r)), o = poStore()[r.s.id]; return run && o && o.decs && o.decs[String(run.ts)] ? run : null; }
+  function poKit(r, run) { var k = diagKit(r); k.run = run; k.store = poStore; return k; }
+  function poOpen(r, run) { window.ZooPositUI.open(poKit(r, run)); }
+  /* « Pilotage en direct » : un élément par élève dont la passation est terminée, puis les rapports déjà traités (repliés) */
+  function poBox(side, rows) {
+    var todo = [], seen = [];
+    rows.forEach(function (r) { var a = poReview(r); if (a) todo.push([r, a]); else { var t = poTreated(r); if (t) seen.push([r, t]); } });
+    if (!todo.length && !seen.length) return;
+    var b = mk("div", "pb-nowbox pb-posit"); b.setAttribute("data-n", String(todo.length));
+    b.append(mk("h4", null, "📍 Positionnements à examiner · " + todo.length));
+    todo.sort(function (x, y) { return (x[1].end || 0) - (y[1].end || 0); }).forEach(function (x) {
+      var bt = mk("button", "pb-nowrow pb-posrow"); bt.type = "button"; bt.setAttribute("data-sid", x[0].s.id); bt.title = "Ouvrir le rapport de " + x[0].s.nickname;
+      bt.append(mk("strong", null, x[0].s.nickname), mk("span", null, " · Positionnement à examiner"));
+      bt.onclick = function () { poOpen(x[0], x[1]); }; b.append(bt);
+    });
+    if (!todo.length) b.append(mk("p", "muted", "Rien à examiner pour le moment."));
+    if (seen.length) {
+      var d = document.createElement("details"); d.className = "pb-posdone"; d.append(mk("summary", null, "Rapports déjà traités · " + seen.length));
+      seen.forEach(function (x) { var bt = mk("button", "pb-nowrow pb-posrow done"); bt.type = "button"; bt.setAttribute("data-sid", x[0].s.id); bt.append(mk("strong", null, x[0].s.nickname), mk("span", null, " · rapport du " + poDay(x[1].end || x[1].ts))); bt.onclick = function () { poOpen(x[0], x[1]); }; d.append(bt); });
+      b.append(d);
+    }
+    side.append(b);
+  }
   function pvName(a) { var x = PV_ACT[a]; return x ? x[0] + " " + x[1] : a; }
   function pvMine(r) { return !!(C.simPayload && C.currentUser && r.s.teacher_id === C.currentUser.id); }
   function pvCopy(o) { return JSON.parse(JSON.stringify(o || {})); }
@@ -2325,18 +2359,59 @@
     var X = exo(), sid = r.s.id, name = r.s.nickname, sn = soundName(step), ids = soundsOrder().map(function (x) { return x.id; });
     if (!(pvMine(r) && X.pathBySoundFor && C.stepPathSave && ids.indexOf(step) >= 0)) return null;
     var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"];
+    /* « Diagnostic de positionnement » : une carte à part dans la boucle (jamais écrite dans settings.paths) ; sa place = le nombre d’activités avant elle */
+    var Zp = window.ZooPosit;
+    function stored() { var P = window.pedaPaths, m = P && P.bySound && P.bySound.students && P.bySound.students[sid]; return m && Array.isArray(m[step]) ? m[step].slice() : null; }
+    function baseL() { var m = X.defaultPathBySound(window.pedaPaths, sid, r.s.class_id)[step]; return (m || X.pathFor(window.pedaPaths, sid, r.s.class_id)).slice(); }
+    function poHere() { var a = Zp ? poAsg(sid) : null; return a && a.son === step ? a : null; }
+    function poDone() { var a = poHere(), run = a ? Zp.runOf(poRuns(r), a.ts) : null; return run && run.done ? run : null; }
+    function split(list) { return { k: list.indexOf(PO), plain: list.filter(function (x) { return x !== PO; }) }; }
+    function poSet(k) {
+      var S = poStore(), one = S[sid] || (S[sid] = {}), a = one.asg;
+      if (k >= 0) { if (a && a.son === step) a.pos = k; else one.asg = { ts: Date.now(), son: step, pos: k }; }
+      else if (a && a.son === step) delete one.asg;
+      if (!one.asg && !one.decs) delete S[sid];
+      if (C.queueSave) C.queueSave("pedaSave");
+    }
+    function poText() {
+      var a = poHere(), run = a ? Zp.runOf(poRuns(r), a.ts) : null, other = Zp ? poAsg(sid) : null;
+      if (run && run.done) return "fait le " + poDay(run.end || run.ts) + " · le rapport est dans « Pilotage en direct »";
+      if (run && run.ans.length) return "commencé : " + name + " le reprendra où il s’est arrêté";
+      return "seul, en lecture silencieuse · 4 à 6 minutes · une seule fois, à cet endroit de « Ma mission »" + (other && other.son !== step && Zp.pending(other, poRuns(r)) ? " · remplace celui prévu au son « " + soundName(other.son) + " »" : "");
+    }
     return { eng: "zoo", fam: "lcp", id: step, title: "étape « " + sn + " »", the: "l’étape « " + sn + " »", to: "à l’étape « " + sn + " »", start: "▶ Départ de l’étape « " + sn + " »", exit: "🏁 Sortie ➜ son suivant",
       scope: "Seulement pour " + name + " et seulement pour le son « " + sn + " ». La classe, les autres élèves et les autres sons ne changent pas. Rien n’est enregistré avant « Enregistrer ».",
-      own: function () { var P = window.pedaPaths, m = P && P.bySound && P.bySound.students && P.bySound.students[sid]; return m && Array.isArray(m[step]) ? m[step].slice() : null; },
-      base: function () { var m = X.defaultPathBySound(window.pedaPaths, sid, r.s.class_id)[step]; return (m || X.pathFor(window.pedaPaths, sid, r.s.class_id)).slice(); },
+      own: function () { var m = stored(), a = poHere(); if (!a) return m; var l = m || baseL(); l.splice(Math.min(a.pos, l.length), 0, PO); return l; },
+      base: baseL,
       name: pvName, plain: function (a) { return PV_ACT[a] ? PV_ACT[a][1] : a; },
-      rest: function (draft) { return X.PATH_ACTS.concat(X.PATH_EXTRA).filter(function (a) { return draft.indexOf(a) < 0 && PV_ACT[a]; }); },
-      clean: function (next) { var c = X.pathClean(next); return { list: c, say: c && c.join() !== next.join() ? "« Je comprends » reste après « Je lis » : l’élève retrouve les images des mots qu’il vient de lire." : "" }; },
+      badge: function (a) { return a === PO ? "Évaluation" : ""; },
+      rest: function (draft) { return X.PATH_ACTS.concat(X.PATH_EXTRA).filter(function (a) { return draft.indexOf(a) < 0 && PV_ACT[a]; }).concat(Zp && window.ZooPositUI && draft.indexOf(PO) < 0 ? [PO] : []); },
+      clean: function (next) {
+        var sp = split(next), c = X.pathClean(sp.plain), say = c && c.join() !== sp.plain.join() ? "« Je comprends » reste après « Je lis » : l’élève retrouve les images des mots qu’il vient de lire." : "";
+        if (c && sp.k >= 0) c.splice(Math.min(sp.k, c.length), 0, PO);
+        return { list: c, say: say };
+      },
       lock: function () { return null; },
-      payload: function (steps) { var pl = C.simPayload(r.s, r.p || {}, pvPaths(sid, step, steps)); if (!pl.settings.comprehension) pl.comprehension = pvCopy(state.comprCatalog); return pl; },
+      /* réattribuer : une nouvelle passation au même endroit (enregistré tout de suite) ; l’ancien rapport reste consultable */
+      extra: function (a, after) {
+        if (a !== PO || !poDone()) return null;
+        var b = mk("button", "secondary pv-redo", "↻ Réattribuer (nouvelle passation)"); b.type = "button";
+        b.onclick = function () { var one = poStore()[sid]; if (!one || !one.asg) return; one.asg = { ts: Date.now(), son: step, pos: one.asg.pos }; if (C.queueSave) C.queueSave("pedaSave"); after("✓ Nouveau diagnostic de positionnement attribué à " + name + " : il le fera une fois, au même endroit."); };
+        return b;
+      },
+      payload: function (steps) {
+        var sp = steps ? split(steps) : null, plain = steps === undefined ? undefined : sp && sp.plain.join() !== baseL().join() ? sp.plain : null;
+        var pl = C.simPayload(r.s, r.p || {}, pvPaths(sid, step, plain)); if (!pl.settings.comprehension) pl.comprehension = pvCopy(state.comprCatalog);
+        if (steps !== undefined && Zp) {   /* brouillon : l’aperçu place (ou retire) le positionnement comme il le sera une fois enregistré */
+          var P = pvCopy(poStore()), one = P[sid] || (P[sid] = {}), a = poHere();
+          if (sp && sp.k >= 0) one.asg = { ts: a ? a.ts : 1, son: step, pos: sp.k }; else if (one.asg && one.asg.son === step) delete one.asg;
+          pl.settings.posit = P;
+        }
+        return pl;
+      },
       avail: function (api) { return api.avail(step); },
       inStep: function (s) { return !!s.kind && !s.remed && !s.gs && !!s.sound && s.sound.id === step; },
-      content: pvContent, off: function (a, av) { return !!av && av[a] === false; },
+      content: function (a, av) { return a === PO ? poText() : pvContent(a, av); }, off: function (a, av) { return a !== PO && !!av && av[a] === false; },
       /* progression indépendante (progressions.js) : sa carte (total, validées, reprise) et le quota par passage de CET élève (tous ses sons) */
       prog: function (a) {
         var Z = window.ZooProg, I = window.ZooInfer;
@@ -2345,13 +2420,21 @@
           more: function (c) { return c.heard ? c.heard + " " + plw(c.heard, "histoire écoutée", "histoires écoutées") + ", " + c.right + " " + plw(c.right, "juste", "justes") : ""; },
           set: function (n) { return C.perPassSave("lecture", "students", sid, a, n); } };
       },
-      done: function (a) { var g = (r.grid && r.grid[step]) || []; return g[ACTS.indexOf(a)] === true; },
+      done: function (a) { if (a === PO) return !!poDone(); var g = (r.grid && r.grid[step]) || []; return g[ACTS.indexOf(a)] === true; },
       whenNow: "Dès maintenant, pour le son « " + sn + " » :", whenLater: function (n) { return "Quand il arrivera au son « " + sn + " » (encore " + n + " " + plw(n, "série à réussir", "séries à réussir") + " avant) :"; },
       behind: function (walk) { return walk.before === 0 && walk.list.length && r.next && ids.indexOf(r.next.id) > ids.indexOf(step) ? "⚠️ " + name + " a déjà dépassé ce son : dès sa prochaine connexion, « Ma mission » le ramènera ici pour :" : ""; },
       skipWhy: function (a, av) { return av && av[a] === false ? " (pas d’exercice pour ce son)" : " (déjà fait ou compté comme fait)"; },
       stops: "« Ma mission » s’arrête avant ce son pour l’instant.", usual: "Remettre les activités habituelles de ce son (à enregistrer ensuite)",
-      save: function (steps) { if (!C.stepPathSave(sid, step, steps)) return false; pvRefresh(r); return true; },
-      saved: function (steps) { return steps ? "✓ Étape « " + sn + " » enregistrée pour " + name + " seulement." : "✓ " + name + " reprend le parcours habituel pour le son « " + sn + " »."; } };
+      save: function (steps) {
+        var sp = steps ? split(steps) : { k: -1, plain: null }, plain = sp.plain && sp.plain.join() !== baseL().join() ? sp.plain : null;
+        if (!C.stepPathSave(sid, step, plain)) return false;
+        if (Zp) poSet(sp.k);
+        pvRefresh(r); return true;
+      },
+      saved: function (steps) {
+        var po = steps && steps.indexOf(PO) >= 0 ? " 📍 Diagnostic de positionnement attribué : " + name + " le fera seul, une fois, à cet endroit de « Ma mission ». Son rapport arrivera dans « Pilotage en direct »." : "";
+        return (steps && (steps.length > 1 || !po) ? "✓ Étape « " + sn + " » enregistrée pour " + name + " seulement." : po ? "✓ Enregistré pour " + name + " seulement." : "✓ " + name + " reprend le parcours habituel pour le son « " + sn + " ».") + po;
+      } };
   }
   /* ----- lecture GS : une étape de lettres. « Modifier » = les + de la boucle (gsCarteView, réglage paths.gs.inserts) ; « Simuler » = l’accueil GS ----- */
   function pvGs(r, G, gi) {
@@ -2500,8 +2583,9 @@
         var pick = mk("div", "pv-pick"); pick.setAttribute("role", "group"); pick.setAttribute("aria-label", "Activité à ajouter " + spot);
         pick.append(mk("strong", null, "Ajouter " + spot + " :"));
         rest.forEach(function (a) {
-          var c = mk("button", "pv-opt"), no = A.off(a, av); c.type = "button"; c.setAttribute("data-act", a);
+          var c = mk("button", "pv-opt"), no = A.off(a, av), bdg = A.badge ? A.badge(a) : ""; c.type = "button"; c.setAttribute("data-act", a);
           c.append(mk("b", null, A.name(a)), mk("small", null, A.content(a, av)));
+          if (bdg) { c.classList.add("pv-eval"); c.firstChild.append(" ", mk("span", "pv-badge", "📋 " + bdg)); }
           if (no) c.disabled = true;
           if (ui.focus === "pick" && !pick.querySelector("[data-pv-focus]") && !no) c.setAttribute("data-pv-focus", "1");
           c.onclick = function () { var next = draft.slice(); next.splice(pos, 0, a); set(next, "card:" + a, "« " + A.plain(a) + " » est ajoutée " + spot + "."); };
@@ -2517,10 +2601,12 @@
       var done = A.done(a, av), lk = A.lock(a) || {}, li = mk("li", "pv-card" + (A.off(a, av) ? " off" : "") + (done ? " ok" : "")), txt = mk("div", "pv-ctxt"), tools = mk("div", "pv-tools");
       li.setAttribute("data-act", a);
       txt.append(mk("span", "pv-n", String(i + 1)), mk("strong", null, A.name(a)));
+      var bdg2 = A.badge ? A.badge(a) : ""; if (bdg2) { li.classList.add("pv-eval"); txt.append(mk("span", "pv-badge", "📋 " + bdg2)); }
       var ct = A.content(a, av); if (ct) txt.append(mk("small", null, ct));
       var pg = A.prog ? A.prog(a, av) : null;
       if (pg) txt.append(pvProg(a, pg, name, function (say) { ui.note = say; ui.err = false; ui.focus = "quota:" + a; again(); }, ui.focus === "quota:" + a));
       if (done) txt.append(mk("small", "pv-okt", "✓ déjà fait par " + name));
+      var ex2 = A.extra ? A.extra(a, function (say) { ui.note = say; ui.err = false; again(); }) : null; if (ex2) txt.append(ex2);
       if (lk.why) txt.append(mk("small", "pv-lock", "🔒 " + lk.why));
       function tool(label, title, key, off, fn) {
         var b = mk("button", "secondary pv-tool", label); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.setAttribute("data-tool", key); b.disabled = !!off;
@@ -2583,6 +2669,7 @@
     if (s.fail === "aid") return "Série avec aide : réussie, l’aide est retirée mais l’étape n’est pas encore validée ; non réussie, l’aide reste.";
     if (s.fail === "diag") return "Le défi se fait une seule fois, quel que soit le score. Ici : ✅ = toutes les lettres reconnues, ❌ = aucune lettre reconnue.";
     if (s.fail === "none") return "Rien à réussir ici : l’élève continue.";
+    if (s.fail === "eval") return "Évaluation : rien à réussir ni à rater. Faite une fois, elle ne revient pas : ✅ et ❌ donnent la même suite.";
     return "Cette activité ne se rate pas : l’élève réessaie jusqu’au bout. « Non réussi » = il quitte avant la fin, et elle revient.";
   }
   function pvSim(A, r, ui, again) {
