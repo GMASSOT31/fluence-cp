@@ -96,15 +96,19 @@
     return get(classId);
   }
   /* ===== Exercices et récompenses hors classe (migration 20261227) : mêmes règles que le serveur =====
-     d.out = { students: {id: {rewards}}, assign: [{id, student_id, subject, spec, created_at, removed_at, done_at, last_done_at, done_count}], gains: [{assign_id, student_id, sticker, played_at}] }
+     d.out = { students: {id: {rewards, games}}, assign: [{id, student_id, subject, spec, created_at, removed_at, done_at, last_done_at, done_count}], gains: [{assign_id, student_id, sticker, games, played, played_at}] }
+     « games » (migration 20261228) : parties par exercice réussi, 1 par défaut ; un gain garde le nombre réglé au moment où il est accordé.
      Élève joué par une page de test : &hcid=<id de l'élève côté enseignant> (sinon l'identifiant du faux serveur). */
   function outData(d) { if (!d.out) d.out = { students: {}, assign: [], gains: [], seq: 0 }; return d.out; }
   function rewardsOn(o, sid) { return o.students[sid] ? o.students[sid].rewards !== false : true; }   /* pas de choix enregistré = cochée */
+  function gamesOf(o, sid) { var k = o.students[sid] && Number(o.students[sid].games); return k >= 1 && k <= 3 ? k : 1; }
+  function left(g) { return g.played_at ? 0 : (g.games || 1) - (g.played || 0); }   /* parties restantes d'un gain (anciens gains : 1) */
+  function creditsOf(o, sid) { return o.gains.filter(function (x) { return x.student_id === sid; }).reduce(function (n, x) { return n + left(x); }, 0); }
   function outView(sid) {
     var o = outData(load()), g = o.gains.filter(function (x) { return x.student_id === sid; });
-    return { rewards: rewardsOn(o, sid),
+    return { rewards: rewardsOn(o, sid), games: gamesOf(o, sid),
       list: o.assign.filter(function (a) { return a.student_id === sid && !a.removed_at; }).map(function (a) { return { id: a.id, subject: a.subject, spec: a.spec, created_at: a.created_at, done_at: a.done_at, last_done_at: a.last_done_at, done_count: a.done_count }; }),
-      stickers: g.map(function (x) { return x.sticker; }), credits: g.filter(function (x) { return !x.played_at; }).length };
+      stickers: g.map(function (x) { return x.sticker; }), credits: creditsOf(o, sid) };
   }
   var out = {
     sid: function (def) { return (/[?&]hcid=([\w-]+)/.exec(location.search) || [])[1] || def; },
@@ -126,7 +130,11 @@
       if (!a) throw { message: "Accès refusé" };
       a.removed_at = a.removed_at || nowDate().toISOString(); store(d); return outView(a.student_id);
     },
-    rewards: function (sid, on) { var d = load(), o = outData(d); o.students[sid] = { rewards: !!on }; store(d); return outView(sid); },
+    rewards: function (sid, on) { var d = load(), o = outData(d); o.students[sid] = { rewards: !!on, games: gamesOf(o, sid) }; store(d); return outView(sid); },
+    games: function (sid, k) {
+      if (k == null || [1, 2, 3].indexOf(Number(k)) < 0) throw { message: "Réglage inconnu" };
+      var d = load(), o = outData(d); o.students[sid] = { rewards: rewardsOn(o, sid), games: Number(k) }; store(d); window.FauxMode.outCalls.push({ games: sid, n: Number(k) }); return outView(sid);
+    },
     state: function (sid, classId) {
       var v = outView(sid);
       return { out: !!info(classId).out, rewards: v.rewards, stickers: v.stickers, credits: v.credits,
@@ -134,15 +142,15 @@
     },
     done: function (sid, classId, id, stats) {
       if (!info(classId).out) throw { message: "EN_CLASSE" };
-      var d = load(), o = outData(d), a = o.assign.filter(function (x) { return x.id === id && x.student_id === sid && !x.removed_at; })[0], gain = false, st = null;
+      var d = load(), o = outData(d), a = o.assign.filter(function (x) { return x.id === id && x.student_id === sid && !x.removed_at; })[0], gain = false, st = null, pa = null;
       if (!a) throw { message: "Exercice inconnu" };
       var first = !a.done_at, now = nowDate();
       if (first || !a.last_done_at || Date.now() - (a.realTs || 0) > 10000) { a.done_at = a.done_at || now.toISOString(); a.last_done_at = now.toISOString(); a.realTs = Date.now(); a.done_count++; a.last_stats = stats || null; }
       if (first && rewardsOn(o, sid) && !o.gains.some(function (g) { return g.assign_id === id; })) {
-        st = o.gains.filter(function (g) { return g.student_id === sid; }).length; o.gains.push({ assign_id: id, student_id: sid, sticker: st, played_at: null }); gain = true;
+        st = o.gains.filter(function (g) { return g.student_id === sid; }).length; pa = gamesOf(o, sid); o.gains.push({ assign_id: id, student_id: sid, sticker: st, games: pa, played: 0, played_at: null }); gain = true;
       }
       store(d); window.FauxMode.outCalls.push({ done: id, gain: gain });
-      return { done: true, first: first, gain: gain, sticker: st, credits: o.gains.filter(function (g) { return g.student_id === sid && !g.played_at; }).length };
+      return { done: true, first: first, gain: gain, sticker: st, parties: pa, credits: creditsOf(o, sid) };
     },
     play: function (sid, classId) {
       if (!info(classId).out) return { ok: false, reason: "class" };
@@ -150,8 +158,9 @@
       if (!rewardsOn(o, sid)) return { ok: false, reason: "off" };
       var g = o.gains.filter(function (x) { return x.student_id === sid && !x.played_at; })[0];
       if (!g) return { ok: false, reason: "none" };
-      g.played_at = nowDate().toISOString(); store(d); window.FauxMode.outCalls.push({ play: 1 });
-      return { ok: true, credits: o.gains.filter(function (x) { return x.student_id === sid && !x.played_at; }).length };
+      g.played = (g.played || 0) + 1; if (g.played >= (g.games || 1)) g.played_at = nowDate().toISOString();
+      store(d); window.FauxMode.outCalls.push({ play: 1 });
+      return { ok: true, credits: creditsOf(o, sid) };
     },
     /* le Calcul hors classe n'accepte que les séries d'un exercice attribué hors classe */
     calcOk: function (sid, activity, level) { return outData(load()).assign.some(function (a) { return a.student_id === sid && a.subject === "calcul" && !a.removed_at && a.spec.activity === activity && a.spec.level === level; }); }

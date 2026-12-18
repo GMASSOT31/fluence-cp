@@ -291,7 +291,7 @@ function calc(p) {
     v = await vign(t);
     ok(v.count === "2 sur 2 faits" && !v.open, "fiche d’Amine, vignette repliée : « 2 sur 2 faits »");
     await box(t).locator(".hc-out-tog").click(); await sleep(150);
-    s = (await box(t).innerText()).replace(/\s+/g, " ");
+    s = (await box(t).innerText()).replace(/\s+/g, " ").replace(/Parties gagnées par exercice réussi/g, "");   /* libellé du réglage (20261228), pas un statut */
     ok(/Fait hors classe/.test(s) && !/Pas encore fait/.test(s) && /2 autocollants/.test(s) && /1 partie gardée/.test(s) && !/acquis|validé|réussi/i.test(s), "fiche d’Amine : « Fait hors classe » pour ses deux exercices, 2 autocollants, 1 partie gardée ; jamais « acquis » (" + s.slice(100, 300) + ")");
     await shot(t, "enseignant-375-amine-fait");
     await box(t).locator(".hc-out-cb").uncheck(); await sleep(400);

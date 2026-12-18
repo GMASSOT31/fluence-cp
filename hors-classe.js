@@ -15,7 +15,7 @@
       ".hc-out-count{font-weight:600;font-size:.85em;color:#706A60}.hc-out-chev{color:#706A60}.hc-out-detail{margin:8px 0 0;padding:12px;border:1px solid #e3dccb;border-radius:14px;background:#fff}.hc-out-max{display:block;color:#706A60;margin:0 0 12px}" +
       ".hc-msg.err{color:#b3261e}.hc-msg.ok{color:#1e7a45}.hc-out-sub{margin:0 0 8px}.hc-out-list{list-style:none;margin:0 0 10px;padding:0}.hc-out-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eee7da}" +
       ".hc-out-list li.none{color:#706A60;border:0}.hc-out-list li.done b::before{content:'✅ '}.hc-out-tx{display:flex;flex-direction:column;min-width:0}.hc-out-tx small{color:#706A60}" +
-      ".hc-out-rm{flex:none}.hc-out-add{display:block;margin:0 0 4px}.hc-out-rw{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.hc-out-rw input{width:20px;height:20px;flex:none}" +
+      ".hc-out-rm{flex:none}.hc-out-add{display:block;margin:0 0 4px}.hc-out-rw{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.hc-out-rw input{width:20px;height:20px;flex:none}.hc-out .hc-out-games{margin:8px 0 4px 28px}.hc-out .hc-out-games select{width:120px;max-width:100%}.hc-out .hc-out-games select:disabled{opacity:.55}" +
       ".hc-out-hint{display:block;color:#706A60;margin:2px 0 6px 28px}.hc-out-gains{margin:6px 0 0}.hc-out-form{border:1px solid #e3dccb;border-radius:14px;padding:12px;margin:10px 0;background:#fbfaf6}" +
       ".hc-out-form h4{margin:0 0 8px}.hc-out-f{display:flex;flex-direction:column;gap:3px;margin:0 0 8px}.hc-out-f select{min-height:42px;max-width:100%}.hc-out-acts{display:flex;flex-wrap:wrap;gap:8px}" +
       ".hc-give-list{max-height:40vh;overflow:auto;margin:6px 0 0;padding:0 2px}.hc-give-list .hc-out-rw{min-height:40px}.hc-give-recap p,.hc-give-report p{margin:4px 0;overflow-wrap:anywhere}.hc-give .hc-switch{margin:6px 0}" +
@@ -293,7 +293,28 @@
       cb.type = "checkbox"; cb.checked = d.rewards !== false; cb.className = "hc-out-cb";
       cb.onchange = function () { send("teacher_out_rewards", { p_student: sid, p_on: cb.checked }, cb.checked ? "✓ Récompenses hors classe activées pour " + name : "✓ Récompenses hors classe coupées pour " + name); };
       rw.append(cb, el("span", null, "Récompenses hors classe"));
-      body.append(rw, el("small", "hc-out-hint", "Au premier exercice fait : un autocollant et une partie de jeu, hors classe seulement. Ni pièce, ni roue, rien en classe."));
+      body.append(rw);
+      /* « Parties gagnées par exercice réussi » (migration 20261228) : 1 par défaut, 2 ou 3, propre à cet élève. Le choix est gardé
+         quand la case est décochée (sélecteur grisé) et retrouvé quand on la recoche. Serveur sans cette migration (pas de « games ») : rien d’affiché. */
+      var g = Number(d.games) || 1, hasG = d.games != null;
+      if (hasG) {
+        var gw = el("label", "hc-out-f hc-out-games"), gs = el("select"), gid = "hc-games-" + String(sid).replace(/[^\w-]/g, "");
+        gs.id = gid; gs.className = "hc-out-gsel"; gw.htmlFor = gid;
+        [1, 2, 3].forEach(function (k) { var op = el("option", null, String(k)); op.value = String(k); if (k === g) op.selected = true; gs.append(op); });
+        gs.disabled = !cb.checked;
+        gs.setAttribute("aria-describedby", gid + "-h");
+        gs.onchange = function () {
+          var k = Number(gs.value); gs.disabled = true;
+          send("teacher_out_games", { p_student: sid, p_games: k }, "✓ " + k + " partie" + (k > 1 ? "s" : "") + " par exercice réussi pour " + name);
+        };
+        gw.append(el("span", null, "Parties gagnées par exercice réussi"), gs);
+        body.append(gw);
+      }
+      var hint = el("small", "hc-out-hint", cb.checked
+        ? "Au premier exercice fait : un autocollant et " + (g > 1 ? g + " parties" : "une partie") + " de jeu, hors classe seulement. Ni pièce, ni roue, rien en classe."
+        : "Case décochée : aucune récompense hors classe." + (hasG ? " Le nombre de parties choisi est gardé pour plus tard." : ""));
+      if (hasG) hint.id = "hc-games-" + String(sid).replace(/[^\w-]/g, "") + "-h";
+      body.append(hint);
       if (n || d.credits) body.append(el("p", "hc-out-gains", "🌟 " + n + " autocollant" + (n > 1 ? "s" : "") + " · 🎮 " + (d.credits || 0) + " partie" + (d.credits > 1 ? "s" : "") + " gardée" + (d.credits > 1 ? "s" : "")));
     }
     function sel(lbl, opts) {
