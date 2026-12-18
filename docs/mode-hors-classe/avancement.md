@@ -141,3 +141,15 @@ Maths : tout élève connu du Zoo de Calcul (GS, CP, CE1), plus seulement les CP
 - Imagier hors classe : les blocs faits ne sont gardés que pendant la séance ; l’exercice est « fait » quand tous les blocs sont passés.
 - Un admin qui ouvre la classe d’un collègue voit les cibles calculées avec ses propres réglages (ordre des sons, parcours).
 - Non vérifié sur une vraie tablette ni un vrai iPad ancien.
+
+## Parties gagnées par exercice réussi (18/12/2026, à valider : migration `20261228` NON appliquée)
+
+Demande de Gaby : fiche élève › « 🏠 Hors classe », sous la case « Récompenses hors classe », un sélecteur « Parties gagnées par exercice réussi » : 1 (défaut), 2 ou 3, propre à chaque élève.
+
+- **Stockage** : la valeur est rangée à côté de la case, dans `zoo_out_students.games` (le serveur compte lui-même les parties hors classe : un réglage dans `teacher_zoo_settings` ne suffirait pas sans laisser l’élève décider de ses gains). Nouvelle fonction `teacher_out_games(élève, 1|2|3)`, mêmes droits que `teacher_out_rewards` (enseignant de la classe ou admin). Pas de ligne = 1 : aucun profil existant ne change.
+- **Gain** : inchangé dans son principe (premier achèvement d’un exercice attribué hors classe, case cochée, un seul gain par exercice) ; le gain porte maintenant `games` = le nombre réglé à ce moment, `played` = parties déjà jouées. Solde = Σ (games − played). Changer le nombre ne touche jamais un gain déjà accordé ; refaire, recharger ou envoyer deux fois ne donne rien.
+- **Case décochée** : aucun gain, parties gardées non jouables (comme avant) ; le nombre choisi reste enregistré (sélecteur grisé) et revient quand on recoche.
+- **Élève** : « Tu gagnes un autocollant et 3 parties de jeu ! », « Garder mes parties », compteur « Jouer ma partie (3) » (Lecture) / « Mes jeux hors classe (3) » (Calcul) ; une partie consommée à la fois (`student_out_play`). Une page élève ancienne affiche « une partie » mais le compteur reste juste.
+- **Ordre de mise en ligne** : appliquer `20261228` (accord de Gabriel) PUIS publier. Une page publiée sans la migration ne montre pas le sélecteur (pas de `games` dans la réponse) ; une base migrée avec l’ancienne page = 1 partie partout.
+- **Essais** : `sh tools/sql/run_mode_maison_tests.sh` (35 contrôles `test_hors_classe_parties.sql` sur base locale jetable), `node tools/test_parties_hors_classe.js` (32 contrôles, téléphone 375 × 667, faux serveurs).
+- **Limites** : « réussi » = premier achèvement comme aujourd’hui (« Fait hors classe » quel que soit le score) ; deux touchers simultanés sur « Jouer » peuvent répondre « plus de partie » alors qu’il en reste (jamais l’inverse) ; non vérifié sur une vraie tablette.

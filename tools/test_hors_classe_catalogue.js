@@ -286,7 +286,7 @@ async function playRound(p) {
     s = (await box(t).innerText()).replace(/\s+/g, " ");
     ok(/8 sur 8 faits/.test(s) && (s.match(/Fait hors classe/g) || []).length === 8 && /2 fois/.test(s) && /8 autocollants/.test(s), "fiche d’Amine : « 8 sur 8 faits », J’infère « 2 fois », 8 autocollants");
     await kid(t, "lea");
-    s = (await box(t).innerText()).replace(/\s+/g, " ");
+    s = (await box(t).innerText()).replace(/\s+/g, " ").replace(/Parties gagnées par exercice réussi/g, "");   /* libellé du réglage (20261228), pas un statut */
     ok(/6 sur 6 faits/.test(s) && (s.match(/Fait hors classe/g) || []).length === 6, "fiche de lea : « 6 sur 6 faits »");
     ok(!/réussi|acquis|validé/i.test(s), "jamais « réussi », « acquis » ni « validé » : seulement « Fait hors classe »");
     await shot(t, "catalogue-375-enseignant-statuts");

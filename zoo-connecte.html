@@ -5824,13 +5824,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function outGainBox(box, data2) {
     var g = el("div", "out-gain"); g.setAttribute("role", "status");
     g.appendChild(el("span", "out-gain-st", outSticker(Number(data2.sticker) || 0)));
-    g.appendChild(el("p", "", "Tu gagnes un autocollant et une partie de jeu !"));
-    var r = el("div", "row"), play = el("button", "primary big-btn", "🎮 Jouer maintenant"), keep = el("button", "secondary big-btn", "Garder ma partie");
+    var k = Math.max(1, Math.min(3, Number(data2.parties) || 1)), pt = k > 1 ? k + " parties" : "une partie";   /* parties réglées par l’enseignant (1 à 3, migration 20261228) */
+    g.appendChild(el("p", "", "Tu gagnes un autocollant et " + pt + " de jeu !"));
+    var r = el("div", "row"), play = el("button", "primary big-btn", "🎮 Jouer maintenant"), keep = el("button", "secondary big-btn", k > 1 ? "Garder mes parties" : "Garder ma partie");
     play.type = keep.type = "button"; play.id = "out-play-now"; keep.id = "out-keep";
     play.addEventListener("click", function () { listenStopVoice(); listenFocus(false); goTo("home"); outGames(); });
     keep.addEventListener("click", function () { listenStopVoice(); listenFocus(false); goTo("home"); });
     r.appendChild(play); r.appendChild(keep); g.appendChild(r); box.appendChild(g);
-    if (data.sfx) listenSpeak("Bravo ! Tu gagnes un autocollant et une partie de jeu. Tu peux jouer maintenant ou garder ta partie.");
+    if (data.sfx) listenSpeak("Bravo ! Tu gagnes un autocollant et " + pt + " de jeu. Tu peux jouer maintenant ou garder " + (k > 1 ? "tes parties." : "ta partie."));
   }
   function remedNow(sid) {
     if (OUT) return outNow();
