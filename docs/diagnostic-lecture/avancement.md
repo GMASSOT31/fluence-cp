@@ -1,6 +1,6 @@
 # Diagnostic de lecture : passation (lot 2, 18/12/2026)
 
-**État : brouillon à valider. Rien de publié, aucune migration, profils fictifs seulement.** Empilé sur le lot 1 (progressions indépendantes, PR #572).
+**État : brouillon à valider (PR #573). Rien de publié, aucune migration, profils fictifs seulement.** Fait après le lot 1 (progressions indépendantes, PR #572, fusionnée sur `main` le 18/12/2026).
 Cadrage pédagogique : [cadrage.md](cadrage.md). Questions : [banque-pilote.md](banque-pilote.md) et `banque-pilote.json` (repris du brouillon #568 **sans aucune réécriture**).
 
 ## Ce que voit l’enseignant
