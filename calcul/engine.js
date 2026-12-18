@@ -1,6 +1,8 @@
 /* Zoo de Calcul — moteur de questions (laboratoire privé). Pur : aucune page, aucun réseau ; testable sous Node (tools/test_calcul_engine.js).
    Fournit : nombre en lettres, distracteurs pédagogiques, niveaux de reconnaissance de nombres, d'additions et de soustractions. */
 (function (root) {
+  /* moteur commun des progressions indépendantes (progressions.js) : quota par passage, passages faits */
+  var ZP = (root && root.ZooProg) || (typeof require === "function" ? require("../progressions.js") : null);
   "use strict";
 
   /* ===== Nombre en lettres (0 à 100), orthographe d'avant 1990 : « quatre-vingts », « soixante et onze » ===== */
@@ -267,6 +269,25 @@
   function multRid(id) { return String(id).slice(0, 16); }
   function multKey(a, b) { return a <= b ? a + "x" + b : b + "x" + a; }
   function multBit(a, b) { return a <= b ? 1 : 2; }
+  /* Tables en parallèle dans un parcours de CP (progression indépendante, progressions.js) : mem.pp = {on, from, pass, loop}.
+     on = les tables sont dans le parcours ; from = palier du CP où elles y sont entrées (pas de rattrapage avant lui ; "+" = après le dernier palier) ;
+     pass[palier] = séries déjà terminées à ce passage ; loop[palier] = passage fait. Absent tant que l'élève n'a jamais eu ce parcours. */
+  function multPlanClean(pp) {
+    if (!pp || typeof pp !== "object" || Array.isArray(pp)) return null;
+    var out = { on: pp.on === true, from: typeof pp.from === "string" && pp.from.length <= 12 ? pp.from : "", pass: {}, loop: {} };
+    if (pp.loop && typeof pp.loop === "object") Object.keys(pp.loop).slice(0, 80).forEach(function (k) { if (pp.loop[k] && k.length <= 40) out.loop[k] = true; });
+    if (pp.pass && typeof pp.pass === "object") Object.keys(pp.pass).slice(0, 80).forEach(function (k) { var n = Math.floor(Number(pp.pass[k])); if (n >= 1 && n <= 9 && k.length <= 40 && !out.loop[k]) out.pass[k] = n; });
+    return out;
+  }
+  /* fusion de deux copies : un passage fait le reste, le compteur le plus avancé gagne ; le point d'entrée est celui de la copie la plus récente (y) si elle en a un */
+  function multPlanMerge(x, y) {
+    x = multPlanClean(x); y = multPlanClean(y);
+    if (!x || !y) return x || y;
+    var out = { on: y.on, from: y.from || x.from, pass: {}, loop: {} };
+    [x, y].forEach(function (o) { Object.keys(o.loop).forEach(function (k) { out.loop[k] = true; }); });
+    [x, y].forEach(function (o) { Object.keys(o.pass).forEach(function (k) { if (!out.loop[k]) out.pass[k] = Math.max(out.pass[k] || 0, o.pass[k]); }); });
+    return out;
+  }
   function multClean(mem) {
     var out = { v: 1, f: {}, sc: null, done: [], gd: 0, c: 0 };
     if (!mem || typeof mem !== "object" || Array.isArray(mem)) return out;
@@ -281,6 +302,7 @@
     out.done = out.done.slice(-MULT_DONE);
     if (typeof mem.gd === "number" && mem.gd > 0) out.gd = mem.gd;
     if (typeof mem.c === "number" && mem.c > 0) out.c = Math.min(1e9, Math.floor(mem.c));   /* séries comptées depuis le début */
+    var pp = multPlanClean(mem.pp); if (pp) out.pp = pp;
     return out;
   }
   function multInfo(mem, a, b) {
@@ -343,6 +365,7 @@
     if (out.sc == null) out.sc = y.sc;
     y.done.forEach(function (id) { if (out.done.indexOf(id) < 0) out.done.push(id); });
     out.done = out.done.slice(-MULT_DONE); out.gd = Math.max(out.gd, y.gd); out.c = Math.max(out.c, y.c);
+    var pp = multPlanMerge(x.pp, y.pp); if (pp) out.pp = pp; else delete out.pp;
     return out;
   }
 
@@ -640,11 +663,17 @@
     var steps = e && pathClean(e.steps || e);
     /* les tables de multiplication sont du CE1 : pour un élève de CP ou de GS, le bloc est ignoré (un parcours « habituel + tables » reste le parcours habituel,
        dans l'ordre de la mission ; un parcours qui n'avait que les tables redevient le programme habituel de son niveau) */
-    if (steps && (grade ? grade !== "ce1" : !keepExplicitDefault) && steps.indexOf(MULT_ACT) >= 0) { steps = steps.filter(function (a) { return a !== MULT_ACT; }); if (!steps.length) steps = null; }
+    /* Exception (moteur des progressions indépendantes) : un élève de CP dont le parcours À LUI porte les tables les travaille en parallèle,
+       à chaque palier de son parcours (cpMult). Les tables du parcours de sa classe restent ignorées pour lui (classe à plusieurs niveaux). */
+    var own = !!(studentId && paths.students && paths.students[studentId]), cpMult = grade === "cp" && own && !!steps && steps.indexOf(MULT_ACT) >= 0 && steps.length > 1;
+    if (steps && !cpMult && (grade ? grade !== "ce1" : !keepExplicitDefault) && steps.indexOf(MULT_ACT) >= 0) { steps = steps.filter(function (a) { return a !== MULT_ACT; }); if (!steps.length) steps = null; }
+    if (cpMult) { steps.cpMult = true; steps.per = ZP ? ZP.quotaFor(paths.perPass, studentId, classId, MULT_ACT) : 1; }
     if (steps && steps.indexOf("echecs") >= 0) steps.chess = chessClean(e.chess, e.chessV === 2);
     var out = steps && (keepExplicitDefault || steps.join() !== PATH_ACTS.join()) ? steps : null;
     /* boucle propre à UN élève pour UN palier (fiche élève › « Modifier », CP seulement) : elle gagne pour ce palier, les autres ne changent pas */
     var by = grade === "cp" ? byStepFor(paths, studentId, out || PATH_ACTS) : null;
+    if (by && !cpMult) Object.keys(by).forEach(function (k) { by[k] = by[k].filter(function (a) { return a !== MULT_ACT; }); if (!by[k].length) delete by[k]; });
+    if (by && !Object.keys(by).length) by = null;
     if (by) { if (!out) { out = PATH_ACTS.slice(); out.plain = true; } out.by = by; }
     /* GS et CE1 : même réglage, par palier du niveau (clés "gs:r2", "ce1:c100") ; sans parcours réglé, les autres paliers gardent le programme du niveau
        (GS : les nombres ; CE1 : les nombres et les tables de multiplication) */
@@ -694,18 +723,54 @@
   function pathSteps(path) {
     if (!path) return MISSION_STEPS;
     var out = [];
+    /* tables en parallèle (CP) : à la place du bloc dans chaque palier, les prochaines étapes des tables (quota par passage), puis le reste « à poursuivre ».
+       C'est la répartition prévue pour un élève qui commence au premier palier ; la mission, elle, suit ses passages réels (multSide). */
+    var mlv = path.cpMult ? multLevels(path.mcfg) : [], mi = 0, mq = path.cpMult ? Math.max(1, path.per || 1) : 0;
     paliers().forEach(function (pal, pi) {
       var own = path.by && path.by[pal.id];
       if (!own && path.plain) { pal.steps.forEach(function (st) { out.push(st); }); return; }   /* palier non modifié d'un parcours habituel : l'ordre de la mission */
       (own || path).forEach(function (a) {
-        if (a === "echecs") { if (pi === 0) chessClean(path.chess, true).forEach(function (id) { out.push({ act: a, id: id }); }); }
+        if (a === MULT_ACT) { for (var q = 0; q < mq && mi < mlv.length; q++, mi++) out.push({ act: a, id: mlv[mi], side: true, slot: pal.id }); }
+        else if (a === "echecs") { if (pi === 0) chessClean(path.chess, true).forEach(function (id) { out.push({ act: a, id: id }); }); }
         else if (XLEVELS[a]) XLEVELS[a].forEach(function (lv) { if (xPalier(lv.cap) === pi) out.push({ act: a, id: lv.id }); });
         else pal.steps.forEach(function (st) { if (st.act === a) out.push(st); });
       });
     });
+    for (; mi < mlv.length; mi++) out.push({ act: MULT_ACT, id: mlv[mi], side: true, suite: true });
     return out;
   }
+  /* Tables en parallèle : où en est la progression propre de l'élève. next = prochaine étape à jouer (une révision « pas encore l'heure » est passée),
+     left = étapes jouables maintenant, done / total = étapes faites sur les étapes proposées, wait = il ne reste que des révisions à attendre. */
+  function multAside(progress, path, now) {
+    var ids = multLevels(path && path.mcfg), out = { ids: ids, next: null, left: 0, done: 0, total: ids.length, wait: false };
+    ids.forEach(function (id) {
+      if (stepDone(progress, MULT_ACT, id)) { out.done++; return; }
+      if (multStepState(progress, id, now) === "wait") return;
+      out.left++; if (!out.next) out.next = id;
+    });
+    out.wait = !out.next && out.done < out.total;
+    return out;
+  }
+  /* carte de progression des tables (même forme que les autres progressions indépendantes) */
+  function multCard(progress, path, now) {
+    var s = multAside(progress, path, now), seen = 0;
+    s.ids.forEach(function (id) { if (((progress || {})[MULT_ACT + ":" + id] || {}).r >= 1 || stepDone(progress, MULT_ACT, id)) seen++; });
+    return { total: s.total, done: s.done, seen: seen, next: s.next ? s.ids.indexOf(s.next) : -1, nextId: s.next, ready: s.total > 0, wait: s.wait, left: s.left };
+  }
+  /* palier d'entrée des tables pour un élève qui ne l'a pas encore : celui de sa première étape du CP pas encore réussie ("+" = tout est fait) */
+  function multFrom(settings, progress, path, xcfg) {
+    var from = "+", pals = paliers();
+    if (!path || !path.cpMult) return from;
+    settings = settings || {}; progress = progress || {};
+    pathSteps(path).some(function (step) {
+      if (step.act === MULT_ACT || missionLevels(step.act, settings[step.act], path, xcfg).indexOf(step.id) < 0) return false;
+      if ((progress[step.act + ":" + step.id] || {}).ok >= 1) return false;
+      var pi = palierOf(step.act, step.id); from = pals[Math.max(0, pi)].id; return true;
+    });
+    return from;
+  }
   function missionLevels(activity, enabled, path, xcfg) {
+    if (activity === MULT_ACT) return path && path.cpMult ? multLevels(path.mcfg) : [];   /* tables en parallèle d'un élève de CP ; au CE1, les étapes viennent du niveau (ce1Steps) */
     if (path && path.by) {   /* boucles par palier : une étape est proposée si son palier porte l'activité */
       var pals = paliers(), base = activity === "echecs" ? (path.indexOf("echecs") >= 0 ? chessClean(path.chess, true) : []) : XLEVELS[activity] ? xLevels(activity, xcfg) : missionLevels(activity, enabled, null, xcfg);
       return base.filter(function (id) { var pi = palierOf(activity, id); return pi >= 0 && loopAt(path, pals[pi]).indexOf(activity) >= 0; });
@@ -728,10 +793,10 @@
     });
     return out;
   }
-  function mission(settings, progress, path, xcfg) {
+  function mission(settings, progress, path, xcfg, now) {
     settings = settings || {}; progress = progress || {}; path = path || null;
     var offered = {};
-    Object.keys(LEVELS).concat(PATH_EXTRA).forEach(function (act) { offered[act] = missionLevels(act, settings[act], path, xcfg); });
+    Object.keys(LEVELS).concat(PATH_EXTRA).concat([MULT_ACT]).forEach(function (act) { offered[act] = missionLevels(act, settings[act], path, xcfg); });
     var known = {};
     NOMBRES.forEach(function (level) {
       if ((progress["nombres:" + level.id] || {}).ok >= 1) level.allowed.forEach(function (n) { known[n] = true; });
@@ -748,13 +813,35 @@
     }
     var steps = pathSteps(path).filter(function (step) { return offered[step.act].indexOf(step.id) >= 0; });
     var next = null, blocked = false, replay = [];
+    /* Tables en parallèle (progression indépendante) : à chaque palier, à la place du bloc, le passage du jour = les prochaines étapes des tables
+       (quota par passage path.per). Un passage fait (pp.loop) n'est jamais reproposé ; rien n'est rattrapé avant le palier d'entrée (pp.from) ;
+       quand tous les paliers sont faits, les tables se poursuivent seules (« à poursuivre »). La progression des tables n'est jamais réécrite ici. */
+    var side = path && path.cpMult ? multAside(progress, path, now) : null, pals = side ? paliers() : [], pp = side ? multPlanClean(path.pp) || { on: false, from: "", pass: {}, loop: {} } : null;
+    var from = -1, slots = {}, out;
+    if (side) {
+      var f = pp.on && pp.from ? pp.from : multFrom(settings, progress, path, xcfg);
+      from = pals.length; pals.forEach(function (p, i) { if (p.id === f) from = i; });
+      side.ids.forEach(function (id) { if (stepDone(progress, MULT_ACT, id)) replay.push({ act: MULT_ACT, id: id }); });
+    }
     steps.forEach(function (step) {
+      if (step.act === MULT_ACT) {
+        if (!side || step.suite || slots[step.slot]) return;
+        slots[step.slot] = true;
+        var pi = -1; pals.forEach(function (p, i) { if (p.id === step.slot) pi = i; });
+        if (pi < from || next || !side.next) return;
+        var ps = ZP ? ZP.passState(pp, step.slot, path.per, side.left) : { done: !!pp.loop[step.slot], count: 0, need: 1 };
+        if (!ps.done) next = { act: MULT_ACT, id: side.next, side: true, pass: { key: step.slot, n: ps.count + 1, of: ps.need, quota: Math.max(1, path.per || 1) } };
+        return;
+      }
       var done = (progress[step.act + ":" + step.id] || {}).ok >= 1;
       if (!ready(step)) { blocked = true; return; }
       if (done) replay.push(step);
       else if (!next) next = step;
     });
-    return { next: next, replay: replay, blocked: blocked };
+    if (side && !next && side.next) next = { act: MULT_ACT, id: side.next, side: true, suite: true };   /* le parcours du CP est fini (ou attend) : les tables continuent */
+    out = { next: next, replay: replay, blocked: blocked };
+    if (side) out.side = { act: MULT_ACT, done: side.done, total: side.total, left: side.left, wait: side.wait, from: from };
+    return out;
   }
 
   /* Le parcours choisit la séquence ; le niveau fournit les étapes pour chaque activité.
@@ -808,7 +895,7 @@
     return out;
   }
   function gradeMission(grade, settings, progress, path, xcfg, native, gsProgress, now) {
-    if (grade !== "gs" && grade !== "ce1") return mission(settings, progress, path, xcfg);
+    if (grade !== "gs" && grade !== "ce1") return mission(settings, progress, path, xcfg, now);
     progress = progress || {}; gsProgress = gsProgress || {};
     var next = null, replay = [];
     gradeSteps(grade, settings, path, xcfg, native).forEach(function (step) {
@@ -996,7 +1083,7 @@
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     MULT: { act: MULT_ACT, order: MULT_ORDER, max: MULT_MAX, levels: MULT_LEVELS, scenes: MULT_SCENES, base: MULT_BASE, reviewDays: MULT_REVIEW_DAYS },
     multTables: multTables, multStepsOf: multStepsOf, multLevels: multLevels, ce1Steps: ce1Steps, wire: wire, unwire: unwire, clientKey: clientKey, clientLevels: clientLevels, stamp: stamp,
-    multStepState: multStepState, stepDone: stepDone, multKey: multKey, multClean: multClean, multInfo: multInfo, multState: multState, multStats: multStats, multApply: multApply, multMerge: multMerge,
+    multSide: multAside, multCard: multCard, multFrom: multFrom, multPlanClean: multPlanClean, multPlanMerge: multPlanMerge, multStepState: multStepState, stepDone: stepDone, multKey: multKey, multClean: multClean, multInfo: multInfo, multState: multState, multStats: multStats, multApply: multApply, multMerge: multMerge,
     multRound: multRound, multCheck: multCheck, multDistractors: multDistractors, multSceneOf: multSceneOf, multSceneOrder: multSceneOrder, multSceneNext: multSceneNext, multGiven: multGiven,
     LEVELS: LEVELS, DEFAULT_LEVELS: DEFAULT_LEVELS, levelInfo: levelInfo, levelsOf: levelsOf, marks: marks, animalOf: animalOf, visibleLevels: visibleLevels, topAnimal: topAnimal, makeRound: makeRound, suggestLevel: suggestLevel, status: status
   };

@@ -362,7 +362,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=16"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
-<script src="calcul/engine.js?v=22"></script>
+<script src="progressions.js?v=1"></script>
+<script src="calcul/engine.js?v=23"></script>
 <script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
@@ -486,6 +487,31 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (GSC) GSC.load(progress, S.teacher, sid);
     /* parcours CE1 du calcul (settings.tracks[élève].calcul = "ce1") : mêmes écrans, étapes CE1 (nombres jusqu'à 1 000) ; docs/parcours-ce1 */
     S.ce1 = !!(tr && tr.calcul === "ce1" && !(GSC && GSC.active()));
+    multPlan();
+  }
+  /* Tables en parallèle dans un parcours de CP (progression indépendante, progressions.js) : le suivi des passages est rangé avec la mémoire des tables
+     (S.mult.pp). À la première ouverture avec ce parcours (ou quand les tables y reviennent), on note le palier où l’élève en est : rien n’est rattrapé avant.
+     Les tables proposées sont celles que l’enseignant a choisies dans Progressions › CE1 (toutes par défaut). */
+  var ppDirty = false;
+  function multSide() { return !!(S.path && S.path.cpMult && grade() === "cp"); }
+  function multPlan() {
+    if (!S.mult) return;
+    var on = !!(S.path && S.path.cpMult) && !(GSC && GSC.active()), pp = S.mult.pp;
+    if (on) {
+      S.path.mcfg = (ce1Cfg() || {}).mult || null;
+      if (!pp || !pp.on || !pp.from) {
+        pp = S.mult.pp = E.multPlanClean(pp) || { on: false, from: "", pass: {}, loop: {} };
+        pp.from = E.multFrom(S.settings.levels, S.levels, S.path, xCfgRaw()); pp.on = true; ppDirty = true;
+      }
+    } else if (pp && pp.on) { pp.on = false; ppDirty = true; }
+  }
+  /* une série des tables proposée par la mission vient d’être faite : un exercice de plus à ce passage (quota par passage du parcours) */
+  function multPassed(step) {
+    if (!step || step.act !== "mult" || !step.pass || !S.mult || !window.ZooProg) return;
+    if (!S.mult.pp) S.mult.pp = { on: true, from: "", pass: {}, loop: {} };
+    S.path.pp = S.mult.pp;
+    ZooProg.passAdd(S.mult.pp, step.pass.key, S.path.per, E.multSide(S.levels, S.path, Date.now()).left);
+    ppDirty = true;
   }
   function load(st) {
     var p = st.progress || {};
@@ -517,6 +543,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function mission() {
     /* hors classe : le parcours est en pause, seul l’exercice donné (pas encore terminé) est proposé */
     if (S.out) { var oa = S.outx.list.filter(function (x) { return !x.done; })[0]; return { next: oa ? { act: oa.act, id: oa.lv, assigned: true } : null, replay: S.outx.list.map(function (x) { return { act: x.act, id: x.lv }; }), blocked: false, out: true }; }
+    if (S.path && S.path.cpMult) S.path.pp = (S.mult && S.mult.pp) || null;   /* passages des tables en parallèle : lus dans la mémoire des tables */
     var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress(), Date.now()), a = S.assignment, mg = multGiven();
     if (a && !a.done && E.levelInfo(a.activity, a.level)) {
       route.next = { act: a.activity, id: a.level, assigned: true };
@@ -643,6 +670,12 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (!step && (S.noReward || !S.wheels)) return { t: "end", route: route };
     return { t: !S.noReward && S.wheels > 0 && !(step && step.assigned) ? "wheel" : "step", route: route, step: step, gsStep: gsStep };
   }
+  /* tables en parallèle : où en est le passage (« série 1 sur 2 ») ou « à poursuivre » quand le reste du parcours est fini */
+  function sideHint(step) {
+    if (!step || !step.side) return "";
+    if (step.suite) return "⭐ À poursuivre : les tables de multiplication";
+    return step.pass && step.pass.of > 1 ? "Les tables : série " + step.pass.n + " sur " + step.pass.of : "";
+  }
   function home(box) {
     var now = homeNow();
     if (now.t === "out") { outHome(box); return; }
@@ -668,6 +701,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       if (!wheel) {
         if (!gsStep) row.appendChild(pet(step.act, step.id, false));
         button.appendChild(el("small", "home-sub", lv.label));
+        var hint = sideHint(step); if (hint) card.insertBefore(el("p", "muted side-hint", hint), card.children[1] || null);
       }
       button.addEventListener("click", function () { if (wheel) goTo("roue"); else if (gsStep) GSC.start(null, step.id); else startRound(step.act, step.id); });
       audio.addEventListener("click", function () { say(wheel ? "Une roue t’attend. Touche le gros bouton." : (gsStep ? "Ta mission : " : ACT[step.act].say + " ") + (lv.say || lv.label)); });
@@ -1275,7 +1309,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function multFlush(done, round) {
     if (done) multWait.push(done);
     if (multBusy) return;
-    if (!multLive() || !multQ.length) { multDone(); return; }
+    if (!multLive() || (!multQ.length && !ppDirty)) { multDone(); return; }
     multBusy = true; claiming++;
     var tries = 0; round = round || 0;
     function end(again) { multBusy = false; claiming--; if (again && round < 2) multFlush(null, round + 1); else multDone(); }
@@ -1285,11 +1319,12 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var p = r.progress && typeof r.progress === "object" && !Array.isArray(r.progress) ? r.progress : {}, mem = E.multClean(p.mult);
         multSeen = Math.max(multSeen, mem.c);   /* lu sur le serveur, avant d’y ajouter la file */
         multQ = multQ.filter(function (b) { return !E.multApply(mem, b.id, b.a, b.d, b.c).dup; }); multQSave();   /* déjà rangées (ou trop anciennes) : retirées */
-        var sent = multQ.slice();
-        if (!sent.length) return null;
+        var sent = multQ.slice(), plan = ppDirty && S.mult && S.mult.pp ? E.multPlanMerge(mem.pp, S.mult.pp) : null;
+        if (!sent.length && !plan) { ppDirty = false; return null; }
         sent.forEach(function (b) { mem = multOne(mem, b).mem; });
+        if (plan) mem.pp = plan;   /* passages des tables en parallèle : fusionnés avec la copie du serveur, jamais défaits */
         p.mult = mem; p.liveAge = null; p.liveAct = null;
-        return rpc("student_save_progress_v2", { p_token: token, p_progress: p, p_version: Number(r.version) || 0 }).then(function () { return true; });
+        return rpc("student_save_progress_v2", { p_token: token, p_progress: p, p_version: Number(r.version) || 0 }).then(function () { if (plan) ppDirty = false; return !!sent.length; });
       }).then(function (saved) {
         end(!!saved);   /* enregistrée : on relit pour retirer de la file les séries bien rangées */
       }, function (err) {
@@ -1624,6 +1659,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     }
     function finishDone(res, before) {
       var act = R.act, lv = R.lv, key = act + ":" + lv, info2 = E.levelInfo(act, lv);
+      var sideStep = act === "mult" && multSide() ? mission().next : null;   /* tables en parallèle : la mission proposait-elle cette série ? (lu avant d’enregistrer la réussite) */
+      if (sideStep && !(sideStep.id === lv && sideStep.pass)) sideStep = null;
       if (res.inserted && res.level && !res.reconciled) {
         S.levels[key] = res.level;
         R.nums.forEach(function (x) { S.nums[x] = (S.nums[x] || 0) + 1; });
@@ -1635,6 +1672,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       }
       /* tables de multiplication : les réponses de la série entrent dans la mémoire des faits (en classe seulement) ; les pièces sont reprises après cet envoi */
       var fresh = multKeep(mr, res), coinsNow = !S.noReward && res.success && res.shared && res.coins;
+      if (sideStep && res.inserted && !res.reconciled && E.stepDone(S.levels, "mult", lv)) multPassed(sideStep);   /* le passage avance seulement si l’étape est faite */
       if (mr) multFlush(function () { if (coinsNow) claimCoins(); }); else if (coinsNow) claimCoins();
       renderPanels();
       function bilan() {
@@ -2048,9 +2086,20 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       out.kind = st.act; out.key = st.act + ":" + st.id; out.step = out.key; out.assigned = !!st.assigned;
       out.btn = gs ? "🔢 Je joue avec les nombres" : ACT[st.act].icon + " " + ACT[st.act].title; out.sub = lv.label;
       out.band = st.assigned ? null : bandOf(st);
+      if (st.side) {   /* tables en parallèle : palier du passage, repère « série 1 sur 2 », ou suite quand le parcours est fini */
+        out.side = true; out.suite = !!st.suite; out.pass = st.pass || null; out.band = null;
+        if (st.pass) E.paliers().forEach(function (p, i) { if (p.id === st.pass.key) out.band = i; });
+        if (st.suite) out.title = "⭐ À poursuivre"; else if (st.pass && st.pass.of > 1) out.sub = lv.label + " · série " + st.pass.n + " sur " + st.pass.of;
+      }
+      out.cards = cards();
       if (gs) { var gi = GSC.now(st.id); out.fail = gi.aid ? "aid" : "gs"; out.aid = !!gi.aid; out.stars = gi.stars || null; }
       else out.fail = "again";
       return out;
+    }
+    function cards() {   /* cartes des progressions indépendantes de ce parcours (ici : les tables en parallèle) */
+      if (!multSide()) return null;
+      var c = E.multCard(S.levels, S.path, Date.now()); c.per = Math.max(1, S.path.per || 1);
+      return { mult: c };
     }
     function step(ok) {
       var now = homeNow(); ok = !!ok;
@@ -2063,6 +2112,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       if (st.act === "mult") {   /* tables : l’heure de la série (« Je révise » attend 3 jours) et la table donnée par l’enseignant, dans cette copie seulement */
         S.levels[key].last = new Date().toISOString();
         var mg = st.assigned && ok ? multGiven() : null; if (mg && mg.id === st.id) S.mult.gd = Math.max(S.mult.gd || 0, mg.ts);
+        if (st.pass && E.stepDone(S.levels, "mult", st.id)) multPassed(st);   /* même règle que l’élève : le passage avance quand l’étape est faite */
       }
       if (ok && st.assigned && S.assignment) S.assignment.done = true;   /* première série réussie de l’étape donnée : exercice terminé (lab__complete_assignment) */
       return state();
@@ -2090,9 +2140,15 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var ids = (act === "echecs" ? (pi === 0 ? E.chessClean(S.path && S.path.chess, true) : []) : E.missionLevels(act, S.settings.levels && S.settings.levels[act], null, xCfgRaw())).filter(function (id) { return E.palierOf(act, id) === pi; });
         out.acts[act] = ids.map(function (id) { return { id: id, label: E.levelInfo(act, id).label, ok: (S.levels[act + ":" + id] || {}).ok >= 1 }; });
       });
+      if (multSide()) {   /* tables en parallèle : ce que ce palier ferait travailler (les prochaines étapes des tables), ou rien si le passage est fait ou avant l’entrée des tables */
+        var route = mission(), pp = (S.mult && S.mult.pp) || {}, sd = E.multSide(S.levels, S.path, Date.now()), per = Math.max(1, S.path.per || 1), list = [];
+        if (pp.loop && pp.loop[palier]) list = [{ id: "", label: "passage déjà fait", ok: true }];
+        else if (route.side && pi >= route.side.from) sd.ids.filter(function (id) { return !E.stepDone(S.levels, "mult", id) && E.multStepState(S.levels, id, Date.now()) !== "wait"; }).slice(0, Math.max(1, per - ((pp.pass && pp.pass[palier]) || 0))).forEach(function (id) { list.push({ id: id, label: E.levelInfo("mult", id).label, ok: false }); });
+        out.acts.mult = list;
+      }
       return out;
     }
-    window.ZooSim = { load: loadSim, state: state, step: step, avail: avail };
+    window.ZooSim = { load: loadSim, state: state, step: step, avail: avail, cards: cards };
     loadSim();
   }
   if (previewMode) {

@@ -673,7 +673,8 @@ details.pb-legend{margin:6px 0}details.pb-legend summary{cursor:pointer;font-siz
 .pv-pick{align-self:stretch;margin:6px 0;border:2px solid #7046ce;border-radius:14px;background:#fff;padding:10px;display:flex;flex-direction:column;gap:6px}.pv-pick>strong{font-size:.86rem}
 .pv-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;text-align:left;border:1.5px solid #dcd8f5;border-radius:12px;background:#faf9ff;padding:8px 10px;cursor:pointer;color:#222;font:inherit}.pv-opt small{color:#706a60;font-size:.78rem}.pv-opt:disabled{opacity:.5;cursor:default}
 .pv-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border:2px solid #cfc8ee;border-radius:14px;background:#fff;padding:10px 12px}.pv-card.ok{border-color:#22a06b}.pv-card.off{background:#f5f5f7;border-style:dashed}
-.pv-ctxt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0;flex:1 1 200px}.pv-ctxt small{flex-basis:100%;color:#706a60;font-size:.8rem}.pv-ctxt .pv-okt{color:#0b7d5d;font-weight:700}
+.path-quota{margin:10px 0 0;font-size:.92rem}.path-quota select{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--line);min-height:40px}.path-quota small{display:block;margin-top:4px}
+.pv-ctxt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0;flex:1 1 200px}.pv-ctxt small{flex-basis:100%;color:#706a60;font-size:.8rem}.pv-ctxt .pv-okt{color:#0b7d5d;font-weight:700}.pv-prog{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px;padding:6px 8px;border:1px dashed #c9bfa8;border-radius:10px;background:#fbf9f3}.pv-prog small{flex-basis:100%}.pv-prog .pv-count{color:#222;font-weight:700}.pv-quotal{font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:6px}.pv-quota{min-height:36px;border-radius:8px;padding:2px 6px;font:inherit}.pv-qback{font-size:.8rem;padding:4px 8px}
 .pv-n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#7046ce;color:#fff;font-weight:700;font-size:.8rem}
 .pv-tools{display:flex;flex-wrap:wrap;gap:6px}.pv-tool{min-height:44px;min-width:44px;padding:6px 10px;font-size:.82rem}
 .pv-note{margin:8px 0;min-height:1.2em}.pv-flash{margin:6px 0}.pv-wait{color:#706a60;font-size:.86rem}
@@ -1017,7 +1018,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
 </div>
 <section class="panel feature-card classes-card" id="classesSettings" data-section="eleves" data-sub="classes">
   <div class="section-head"><div class="section-icon">📚</div><div><h2>Créer une classe</h2><p class="muted">Retrouvez ensuite le code et les fiches de connexion dans Ma classe, bouton « ⋯ ».</p></div></div>
-  <div class="form-zone"><form id="classForm"><div id="classTeacherBox" class="hidden" data-admin-surface><span class="admin-scope-label">Administration</span><label for="classTeacher">Choisir l’enseignant</label><select id="classTeacher"></select><p class="muted" style="margin:4px 0 0">Administrateur : la classe sera créée dans le compte de cet enseignant.</p></div><label for="className">Nom de la classe</label><input id="className" required maxlength="80" placeholder="Ex. CP A"><label for="classCode">Code de classe (que vos élèves taperont)</label><input id="classCode" maxlength="30" autocomplete="off" autocapitalize="none" placeholder="Ex. cpmassot"><p class="muted" style="margin:4px 0 0">3 à 20 lettres ou chiffres. Majuscules, accents et espaces ne comptent pas. Évitez les codes trop faciles comme 1234.</p><div class="actions"><button>+ Ajouter la classe</button></div></form><div class="class-created hidden" id="classCreated"><p id="classCreatedText"></p><button type="button" id="goAddStudents">➕ Ajouter mes élèves à cette classe</button><button type="button" class="secondary" id="goNewClass">🎯 Voir la classe : code et QR code</button></div></div>
+  <div class="form-zone"><form id="classForm"><div id="classTeacherBox" class="hidden" data-admin-surface><span class="admin-scope-label">Administration</span><label for="classTeacher">Choisir l’enseignant</label><select id="classTeacher"></select><p class="muted" style="margin:4px 0 0">Administrateur : la classe sera créée dans le compte de cet enseignant.</p></div><label for="className">Nom de la classe</label><input id="className" required maxlength="80" placeholder="Ex. CP A"><label for="classCode">Code de classe (que vos élèves taperont)</label><input id="classCode" maxlength="30" autocomplete="off" autocapitalize="none" placeholder="Ex. cpmassot"><p class="muted" style="margin:4px 0 0">3 à 20 lettres ou chiffres. Majuscules, accents et espaces ne comptent pas. Évitez les codes trop faciles comme 1234.</p><div id="classModelBox"><label for="classModel">Modèle de parcours (français et maths)</label><select id="classModel" aria-describedby="classModelHelp"><option value="">Parcours habituel du Zoo (prêt à l’emploi)</option></select><p class="muted" id="classModelHelp" style="margin:4px 0 0">La classe démarre avec ce parcours. Vous pourrez le changer ensuite, pour la classe ou pour un élève.</p></div><div class="actions"><button>+ Ajouter la classe</button></div></form><div class="class-created hidden" id="classCreated"><p id="classCreatedText"></p><button type="button" id="goAddStudents">➕ Ajouter mes élèves à cette classe</button><button type="button" class="secondary" id="goNewClass">🎯 Voir la classe : code et QR code</button></div></div>
  </section>
  <section class="panel feature-card student-card" id="addStudentSettings" data-section="eleves" data-sub="ajout">
   <div class="section-head"><div class="section-icon">🧒</div><div><h2>Ajouter un élève</h2><p class="muted">Inscrivez un élève dans la classe de votre choix.</p></div></div>
@@ -1241,7 +1242,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script src="hors-classe.js?v=3"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=21"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=1"></script><script src="inferences.js?v=2"></script><script src="gs-data.js?v=10"></script><script src="gs-carte.js?v=1"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=105"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script src="hors-classe.js?v=3"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=21"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=1"></script><script src="progressions.js?v=1"></script><script src="inferences.js?v=3"></script><script src="gs-data.js?v=10"></script><script src="gs-carte.js?v=1"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=106"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -1433,7 +1434,7 @@ async function refreshNow(){
  if(profile.data.role!=="admin"&&activeTab==="enseignants")activeTab="eleves";
 
  renderAdmin(profile.data.role).catch(e=>msg("adminMsg",errorText(e),true));
- allStudents=students.data;allClasses=classes.data;$("nextSteps").classList.toggle("hidden",!allStudents.some(s=>s.teacher_id===currentUser.id));renderGuide();
+ allStudents=students.data;allClasses=classes.data;fillClassModels();$("nextSteps").classList.toggle("hidden",!allStudents.some(s=>s.teacher_id===currentUser.id));renderGuide();
  renderStudentsTab(profile.data.role).catch(e=>msg("studentsMsg",errorText(e),true));
  const settingsRevision=soundEditRevision;
  const settings=await client.from("teacher_zoo_settings").select("settings").eq("teacher_id",currentUser.id).maybeSingle();
@@ -2134,7 +2135,7 @@ async function loadPendingRewards(){const {data,error}=await client.from("studen
 /* ▶️ de « Fluence à mesurer » (Ma classe) : la vraie lecture d’une minute, sur l’ordinateur de l’enseignant ; le score revient par onResult */
 window.ZooReadingRun=(sound,kind,onResult)=>window.ZooExercisePreview("zoo-connecte.html",{type:"exo",sound,kind,settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}},onResult);
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
-window.ZooPedaCtx=()=>({stepPathSave,calcStepSave,simPayload,openStudentPath,pathMount,pathClassMode,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+window.ZooPedaCtx=()=>({stepPathSave,calcStepSave,perPassSave,simPayload,openStudentPath,pathMount,pathClassMode,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 /* Ma classe › Grand groupe : montrer un exercice au tableau (aperçu sans compte élève, rien n’est enregistré) */
 window.ZooShowExercise=(type,sound)=>window.ZooExercisePreview("zoo-connecte.html",{type,sound,kind:"s",settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}});
@@ -2350,6 +2351,8 @@ function pathsClean(x){
  }
  /* parcours GS à la carte (gs-carte.js) : activités insérées dans la boucle d’un élève ; clé absente tant qu’aucun élève n’en a */
  const ins=window.ZooGSCarte?ZooGSCarte.clean(x&&x.gs&&x.gs.inserts):null;if(ins&&Object.keys(ins.students).length)o.gs.inserts=ins;
+ /* quota par passage des progressions indépendantes (progressions.js) : clé absente tant qu’aucun quota n’est réglé */
+ const pp=window.ZooProg?ZooProg.quotaClean(x&&x.perPass):null;if(pp)o.perPass=pp;
  return o;
 }
 /* Parcours des élèves du Calcul (docs/pedagogie-calcul, lot C) : settings.calcPaths = {classes:{id:{steps, all}}, students:{…}}, réglé dans calcul/enseignant.js (window.pedaCalcPaths) */
@@ -2368,6 +2371,7 @@ function calcPathsClean(x){
   }})});
  /* parcours visuel d’une étape de maths : boucle d’UN élève pour UN palier (calcPaths.byStep.students[élève]["cp:palier"], "gs:r2", "ce1:c100") ; clé absente tant qu’aucun élève n’en a */
  {const src=x&&x.byStep&&x.byStep.students,bs={};if(src&&typeof src==="object"&&!Array.isArray(src))Object.keys(src).slice(0,400).forEach(id=>{const m={},e=src[id];if(e&&typeof e==="object"&&!Array.isArray(e))Object.keys(e).slice(0,60).forEach(k=>{if(!/^(cp|gs|ce1):[a-z0-9]{1,8}$/.test(k)||!Array.isArray(e[k]))return;const st=[...new Set(e[k].filter(a=>OK.includes(a)))];if(st.length)m[k]=st});if(Object.keys(m).length)bs[id]=m});if(Object.keys(bs).length)o.byStep={students:bs};}
+ {const pp=window.ZooProg?ZooProg.quotaClean(x&&x.perPass):null;if(pp)o.perPass=pp;}
  return o;
 }
 /* Parcours visuel d’une étape de maths (fiche élève › « Modifier ») : n’écrit QUE la boucle de cet élève pour ce palier de CP.
@@ -2484,8 +2488,8 @@ function calcPathsOut(){const P=window.pedaCalcPaths||{},T=window.ZooPeda&&windo
  /* « nombres, addition, soustraction » gardé pour une classe sans aucun élève de CE1 (même suspendu) : c’est son parcours habituel, retiré comme avant les tables (sinon ses élèves de GS suivraient le CP) ;
     seulement une fois les élèves et leurs niveaux chargés (une classe CP-CE1 qui a retiré les tables les garde retirées) */
  if(P.classes&&T&&window.pedaTracks&&Array.isArray(allStudents)&&allStudents.length)Object.keys(P.classes).forEach(id=>{const e=P.classes[id];if(e&&Array.isArray(e.steps)&&e.steps.join()==="nombres,addition,soustraction"&&!allStudents.some(s=>s.class_id===id&&T(s.id,"calcul")==="ce1"))delete P.classes[id];});
- return Object.keys(P.classes||{}).length||Object.keys(P.students||{}).length||(P.byStep&&Object.keys(P.byStep.students||{}).length)?P:undefined}
-function pathsOut(){const P=window.pedaPaths||{},has=p=>p&&(Object.keys(p.classes||{}).length||Object.keys(p.students||{}).length||(p.inserts&&Object.keys(p.inserts.students||{}).length));const step=!!(P.bySound&&Object.keys(P.bySound.students||{}).length);return P.moduleBySound&&Object.keys(P.moduleBySound).length||has(P.gs)||step?P:has(P)?{classes:P.classes,students:P.students}:undefined}
+ return Object.keys(P.classes||{}).length||Object.keys(P.students||{}).length||(P.byStep&&Object.keys(P.byStep.students||{}).length)||(P.perPass&&window.ZooProg&&ZooProg.quotaClean(P.perPass))?P:undefined}
+function pathsOut(){const P=window.pedaPaths||{},has=p=>p&&(Object.keys(p.classes||{}).length||Object.keys(p.students||{}).length||(p.inserts&&Object.keys(p.inserts.students||{}).length));const step=!!(P.bySound&&Object.keys(P.bySound.students||{}).length);const pp=window.ZooProg?ZooProg.quotaClean(P.perPass):null;return P.moduleBySound&&Object.keys(P.moduleBySound).length||has(P.gs)||step?P:has(P)||pp?{classes:P.classes||{},students:P.students||{},...(pp?{perPass:pp}:{})}:undefined}
 /* Parcours visuel d’une étape (fiche élève › « Modifier ») : n’écrit QUE la boucle de cet élève pour ce son.
    Ni la classe, ni un autre élève, ni un autre son ; steps = null retire la boucle propre (retour au parcours habituel). */
 function stepPathSave(studentId,soundId,steps){
@@ -2549,6 +2553,16 @@ function pathEditor(box,group,id){
  const next=btn("Un pas",()=>{stop();advance()});const reset=btn("↶ Rejouer",()=>{stop();unit=start;index=-1;finished=false;paint()});play.disabled=next.disabled=!units.length;
  tools.append(play,next,reset);
  loopBox.append(el("h3","",gs?"2. Parcours par groupe de lettres":"2. Parcours par son"),tools,loop,el("p","path-flow-next","↻ "+(gs?"Groupe de lettres suivant":"Son suivant")));
+ /* progression indépendante dans la boucle (progressions.js) : nombre de séries à chaque son, pour la classe ou pour l’élève choisi (son exception gagne) */
+ if(!gs&&window.ZooProg&&on.includes("infer")){
+  const Zp=window.ZooProg,I=Zp.INFO.infer,row=el("p","path-quota"),lab=el("label","","🧠 J’infère, à chaque son : "),sel=el("select","path-quotasel"),why=el("small","muted");
+  const kidRow=group==="students"?allStudents.find(x=>x.id===id):null,qNow=()=>group==="students"?Zp.quotaOf(window.pedaPaths.perPass,id,kidRow&&kidRow.class_id,"infer"):Zp.quotaOf(window.pedaPaths.perPass,null,id,"infer");
+  const tell=()=>{const q=qNow();sel.value=String(q.n);why.textContent=" "+(group==="classes"?"Pour toute la classe ; un élève peut avoir son propre nombre dans sa fiche.":q.own==="student"?"Exception de cet élève.":q.own==="class"?"Comme sa classe.":"Réglage habituel.")+" La progression des histoires (48 séries) continue d’un son à l’autre, sans jamais repartir de zéro."};
+  sel.setAttribute("aria-label","J’infère : nombre de séries à chaque son");sel.dataset.quota="infer";
+  for(let q=1;q<=Zp.MAXQ;q++){const o=el("option","",q+" "+(q>1?I.units:I.unit));o.value=String(q);sel.append(o)}
+  sel.onchange=()=>{const ok=perPassSave("lecture",group,id,"infer",Zp.quotaN(sel.value));tell();status.textContent=ok?"✓ J’infère : "+Zp.quotaText("infer",sel.value)+". Enregistré.":"Rien n’a été enregistré : ce réglage ne peut pas être modifié ici."};
+  lab.append(sel);row.append(lab,why);loopBox.append(row);setTimeout(tell,0);
+ }
  const more=el("div","path-box path-flow-pool");more.append(el("h3","","Activités à ajouter"));
  const available=all.filter(a=>!on.includes(a)).concat(pathExtra().filter(a=>!all.includes(a)));
  const pool=el("div","path-flow-tools");
@@ -3320,7 +3334,36 @@ $("logout").onclick=async()=>{
  /* un changement fait juste avant (ex. retirer un phonème) est enregistré avant la déconnexion */
  const t0=Date.now();while((savePending||saveInFlight)&&Date.now()-t0<8000){if(savePending&&!saveInFlight)await flushSave();else await new Promise(r=>setTimeout(r,150));}
  settingsBase=null;await client.auth.signOut();await refresh()};
-$("classForm").onsubmit=e=>{e.preventDefault();busy("classForm",async()=>{const name=$("className").value.trim();if(!name||!currentUser)return;const code=$("classCode").value.trim();if(code&&!validClassCode(code)){msg("spaceMsg",CLASS_CODE_RULE,true);return;}const tid=currentRole==="admin"&&$("classTeacher").value?$("classTeacher").value:currentUser.id;const {data:created,error}=await client.from("classes").insert(code?{teacher_id:tid,name,access_code:code}:{teacher_id:tid,name}).select("id,access_code").single();if(error)msg("spaceMsg",errorText(error),true);else{$("className").value="";$("classCode").value="";preferClassId=created.id;if(tid!==currentUser.id)$("studentTeacher").value=tid;await refresh();msg("spaceMsg","Classe créée. Code à donner aux élèves : "+created.access_code);$("classCreatedText").textContent="✅ Classe « "+name+" » créée. Code à donner aux élèves : "+created.access_code;$("goAddStudents").dataset.classId=created.id;$("classCreated").classList.remove("hidden");if(window.ZooPeda&&ZooPeda.pick&&tid===currentUser.id)ZooPeda.pick(created.id);}})};
+$("classForm").onsubmit=e=>{e.preventDefault();busy("classForm",async()=>{const name=$("className").value.trim();if(!name||!currentUser)return;const code=$("classCode").value.trim();if(code&&!validClassCode(code)){msg("spaceMsg",CLASS_CODE_RULE,true);return;}const tid=currentRole==="admin"&&$("classTeacher").value?$("classTeacher").value:currentUser.id;const {data:created,error}=await client.from("classes").insert(code?{teacher_id:tid,name,access_code:code}:{teacher_id:tid,name}).select("id,access_code").single();if(error)msg("spaceMsg",errorText(error),true);else{$("className").value="";$("classCode").value="";preferClassId=created.id;if(tid!==currentUser.id)$("studentTeacher").value=tid;const model=$("classModel").value;if(tid===currentUser.id&&model)classModelApply(model,created.id);$("classModel").value="";await refresh();msg("spaceMsg","Classe créée. Code à donner aux élèves : "+created.access_code);$("classCreatedText").textContent="✅ Classe « "+name+" » créée. Code à donner aux élèves : "+created.access_code;$("goAddStudents").dataset.classId=created.id;$("classCreated").classList.remove("hidden");if(window.ZooPeda&&ZooPeda.pick&&tid===currentUser.id)ZooPeda.pick(created.id);}})};
+/* Modèle de parcours à la création d’une classe (18/12/2026) : « habituel » n’écrit rien (le parcours du Zoo est prêt à l’emploi) ;
+   « comme ma classe X » copie le parcours français, le parcours de maths et les quotas par passage de cette classe (réglages de l’enseignant, aucune migration).
+   Les exceptions par élève ne sont jamais copiées. */
+function fillClassModels(){
+ const sel=$("classModel");if(!sel||!currentUser)return;const keep=sel.value;
+ [...sel.options].slice(1).forEach(o=>o.remove());
+ (allClasses||[]).filter(c=>c.teacher_id===currentUser.id&&!c.ghosted_at).forEach(c=>{const o=document.createElement("option");o.value="c:"+c.id;o.textContent="Comme ma classe « "+c.name+" »";sel.append(o)});
+ sel.value=[...sel.options].some(o=>o.value===keep)?keep:"";
+ $("classModelBox").classList.toggle("hidden",currentRole==="admin"&&!!$("classTeacher").value&&$("classTeacher").value!==currentUser.id);
+}
+function classModelApply(model,newId){
+ const src=/^c:/.test(model)?model.slice(2):"";if(!src||!newId||src===newId||!(allClasses||[]).some(c=>c.id===src&&c.teacher_id===currentUser.id))return false;
+ const copy=o=>JSON.parse(JSON.stringify(o));let any=false;
+ [window.pedaPaths,window.pedaPaths&&window.pedaPaths.gs,window.pedaCalcPaths].forEach(P=>{if(P&&P.classes&&P.classes[src]){P.classes[newId]=copy(P.classes[src]);any=true}});
+ [window.pedaPaths,window.pedaCalcPaths].forEach(P=>{const q=P&&P.perPass&&P.perPass.classes&&P.perPass.classes[src];if(q){Object.keys(q).forEach(a=>{P.perPass=ZooProg.quotaSet(P.perPass,"classes",newId,a,q[a])});any=true}});
+ if(any)queueSave("pathSave");
+ return any;
+}
+/* Quota par passage d’une progression indépendante (progressions.js) : dom = "lecture" (settings.paths.perPass) ou "calcul" (settings.calcPaths.perPass) ;
+   scope = "classes" (standard de la classe) ou "students" (exception d’un élève) ; n = 1 à 4, null = retirer. Seulement pour ses propres classes et élèves. */
+function perPassSave(dom,scope,id,act,n){
+ if(!currentUser||!window.ZooProg||!ZooProg.INFO[act]||ZooProg.INFO[act].dom!==dom)return false;
+ const own=scope==="classes"?(allClasses||[]).some(c=>c.id===id&&c.teacher_id===currentUser.id):allStudents.some(x=>x.id===id&&!x.ghosted_at&&x.teacher_id===currentUser.id);
+ if(!own)return false;
+ const P=dom==="calcul"?window.pedaCalcPaths:window.pedaPaths,next=ZooProg.quotaSet(P.perPass,scope,id,act,n);
+ if(next)P.perPass=next;else delete P.perPass;
+ queueSave("pathSave");return true;
+}
+$("classTeacher").addEventListener("change",fillClassModels);
 const DEFAULT_PIN="1234";
 /* Administrateur : créer une classe ou inscrire un élève pour le compte d’un autre enseignant */
 function pickedTeacher(){return currentRole==="admin"&&$("studentTeacher").value?$("studentTeacher").value:currentUser.id}
@@ -3934,5 +3977,5 @@ refresh();
 <script src="install.js?v=2" defer></script>
 <script src="labo-config.js?v=1" defer></script>
 <script src="modules-pedagogie.js?v=7" defer></script>
-<script src="labo-switch.js?v=73" defer></script>
+<script src="labo-switch.js?v=74" defer></script>
 </body></html>

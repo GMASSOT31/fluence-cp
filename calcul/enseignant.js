@@ -39,7 +39,12 @@
   function multCfg() { var c = ce1All(); return c && c.mult && typeof c.mult === "object" ? c.mult : null; }
   var MULT = E.MULT.act;
   /* Parcours des élèves (lot C) : settings.calcPaths (window.pedaCalcPaths, enregistré avec les réglages de lecture) ; une activité éteinte n'est ni proposée ni comptée */
-  function pathOf(s) { return E.pathFor(window.pedaCalcPaths, s.student_id, s.class_id, track(s.student_id) !== "cp", track(s.student_id)); }
+  function pathOf(s) {
+    var p = E.pathFor(window.pedaCalcPaths, s.student_id, s.class_id, track(s.student_id) !== "cp", track(s.student_id));
+    /* tables en parallèle d’un élève de CP (progression indépendante) : tables choisies et passages déjà faits, lus comme chez l’élève */
+    if (p && p.cpMult) { p.mcfg = multCfg(); var mm = multMem(s.student_id); p.pp = (mm && mm.pp) || null; }
+    return p;
+  }
   function track(sid) { return (window.ZooPeda && window.ZooPeda.trackOf && window.ZooPeda.trackOf(sid, "calcul")) || "cp"; }
   /* parcours habituel d’une classe quand rien n’est enregistré : celui du CP ; classe de CE1 seule : les nombres et les tables ; classe CP-CE1 : celui du CP
      plus le bloc des tables (ignoré par les élèves de CP et de GS). Sert à l’éditeur des parcours et au module des échecs (CalcTeacher.classUsual). */
@@ -55,9 +60,11 @@
     });
     return [];
   }
-  function stepsOf(act, ce1, path) { return ce1 ? E.gradeSteps("ce1", settings.levels, path, window.pedaXact, nativeSteps("ce1")).filter(function (st) { return st.act === act; }).map(function (st) { return st.id; })
+  function stepsOf(act, ce1, path) { if (!ce1 && act === MULT) return [];   /* CP : les tables en parallèle ont leur carte à part, elles ne sont ni attendues ni comptées avec le programme du CP */
+    return ce1 ? E.gradeSteps("ce1", settings.levels, path, window.pedaXact, nativeSteps("ce1")).filter(function (st) { return st.act === act; }).map(function (st) { return st.id; })
     : E.missionLevels(act, settings.levels && settings.levels[act], path, window.pedaXact); }
-  function rowSteps(grade, path) { return E.gradeSteps(grade, settings.levels, path, window.pedaXact, nativeSteps(grade)); }
+  /* étapes du programme de l’élève ; les tables en parallèle d’un élève de CP (side) n’y sont pas : elles ne gonflent ni le total ni l’attendu (voir progKit) */
+  function rowSteps(grade, path) { return E.gradeSteps(grade, settings.levels, path, window.pedaXact, nativeSteps(grade)).filter(function (st) { return !st.side; }); }
 
   /* ===== Style : accent vert du calcul (la lecture reste violette) ===== */
   function css() {
@@ -218,6 +225,7 @@
   function nextStep(r) {
     var route = E.gradeMission(r.grade, settings.levels, r.lv, r.path, window.pedaXact, nativeSteps(r.grade), r.p.gs), best = route.next;
     if (!best) return route.blocked ? "Reconnaissance des nombres à compléter" : "toutes faites 🎉";
+    if (best.side && best.suite) return "à poursuivre : " + ALL[MULT].icon + " " + E.levelInfo(MULT, best.id).label;
     return best.act === "gs" ? "🔢 " + best.label : ALL[best.act].icon + " " + E.levelInfo(best.act, best.id).label;
   }
 
@@ -1334,6 +1342,8 @@
       }
       function pEntry(group, id) {
         var e = pEntryOf(group, id);
+        /* élève de CP avec un parcours À LUI qui porte les tables : il les garde (tables en parallèle, CalcEngine.pathFor › cpMult) */
+        if (group === "students" && track(id) === "cp" && paths().students[id] && e.steps.indexOf(MULT) >= 0 && e.steps.length > 1) return e;
         return group === "students" && track(id) !== "ce1" && (e.steps.indexOf(MULT) >= 0 || e.all.indexOf(MULT) >= 0) ? pNoMult(e, id) : e;
       }
       function pEntryOf(group, id) {
@@ -1366,7 +1376,9 @@
         /* une classe revenue à l'ordre habituel, un élève revenu au parcours de sa classe : plus rien à garder */
         var st = group === "students" ? (ctx().allStudents || []).filter(function (x) { return x.id === id; })[0] : null, ref = st ? (!paths().classes[st.class_id] && track(id) !== "cp" ? { steps: pUsual(id), all: pUsual(id), chess: E.chessClean() } : pEntry("classes", st.class_id)) : { steps: pClassUsual(id), chess: E.chessClean() };
         /* élève de CP ou de GS : comparé sans le bloc des tables (sinon un parcours à lui, inutile, apparaîtrait) */
-        if (st && track(id) !== "ce1") { ref = pNoMult(ref, id); var lean = pNoMult({ steps: steps, all: all, chess: chess }, id); steps = lean.steps; all = lean.all; }
+        /* exception : un élève de CP qui reçoit les tables EN PARALLÈLE les garde dans son parcours à lui (CalcEngine.pathFor › cpMult) */
+        var keepSide = !!st && track(id) === "cp" && steps.indexOf(MULT) >= 0 && steps.length > 1;
+        if (st && track(id) !== "ce1") { ref = pNoMult(ref, id); if (!keepSide) { var lean = pNoMult({ steps: steps, all: all, chess: chess }, id); steps = lean.steps; all = lean.all; } }
         if (steps.join() === ref.steps.join() && (steps.indexOf("echecs") < 0 || chess.join() === ref.chess.join())) delete paths()[group][id];
         else { paths()[group][id] = { steps: steps, all: all.slice() }; if (steps.indexOf("echecs") >= 0) { paths()[group][id].chess = chess; paths()[group][id].chessV = 2; } }
         if (ctx().queueSave) ctx().queueSave("pedaSave"); paintPath();
@@ -1402,6 +1414,7 @@
         }
         var models = el("div", "path-top"); models.appendChild(el("span", "path-lab", "Modèles :"));
         var ce1Here = kid ? track(kid.id) === "ce1" : pClassCe1(id);   /* les tables ne sont proposées que pour un élève de CE1 ou une classe qui en a */
+        var cpSide = !!kid && track(kid.id) === "cp", multHere = ce1Here || cpSide;   /* … ou, en parallèle, pour UN élève de CP (jamais pour toute une classe de CP) */
         pModels(ce1Here).forEach(function (m) { var b = el("button", "path-chip", m[0]); b.type = "button"; b.setAttribute("aria-pressed", String(m[1].join() === on.join())); b.addEventListener("click", function () { pStore(group, id, m[1].concat(PA.filter(function (a) { return m[1].indexOf(a) < 0; })), m[1].slice()); }); models.appendChild(b); });
         pathPane.appendChild(models);
         if (!kid && ce1Here) pathPane.appendChild(el("p", "muted path-all", "Ce parcours vaut pour tous les élèves de la classe. Pour choisir seulement les tables du CE1 : Progressions › CE1."));
@@ -1427,20 +1440,26 @@
           var pos = 0; pStore(group, id, all.map(function (x) { return on.indexOf(x) >= 0 ? ordered[pos++] : x; }), ordered);
         }
         var savedPath = E.pathFor(paths(), kid && kid.id, pClass, previewGrade !== "cp");
+        /* élève de CP avec les tables en parallèle : même parcours que chez lui (sans ses boucles par palier, comme le reste de cet aperçu), suivi depuis le premier palier */
+        var sidePath = cpSide && previewGrade === "cp" ? E.pathFor({ classes: paths().classes, students: paths().students, perPass: paths().perPass }, kid.id, pClass, false, "cp") : null;
+        if (sidePath && sidePath.cpMult) { savedPath = sidePath; savedPath.mcfg = multCfg(); savedPath.pp = { on: true, from: E.paliers()[0].id, pass: {}, loop: {} }; } else sidePath = null;
         if (savedPath && previewGrade === "gs" && savedPath.indexOf(MULT) >= 0) { var sChess = savedPath.chess; savedPath = savedPath.filter(function (a) { return a !== MULT; }); if (!savedPath.length) savedPath = null; else if (sChess) savedPath.chess = sChess; }   /* GS : les tables sont passées, comme chez l’élève */
         var seq = rowSteps(previewGrade, savedPath), cpBands = E.paliers(), native = nativeSteps(previewGrade), bands = [];
         if (previewGrade === "cp") {
           var results = {}, simulated = [];
-          for (var i = 0; i < seq.length; i++) {
+          for (var i = 0; i < seq.length + (sidePath ? 120 : 0); i++) {
             var step = E.mission(settings.levels, results, savedPath, window.pedaXact).next;
             if (!step) break;
             simulated.push(step); results[step.act + ":" + step.id] = {ok:1};
+            if (step.suite) break;   /* la suite des tables (« à poursuivre ») : une seule étape montrée */
+            if (step.pass && window.ZooProg) window.ZooProg.passAdd(savedPath.pp, step.pass.key, savedPath.per, E.multSide(results, savedPath).left);
           }
           seq = simulated;
         }
         if (previewGrade === "gs" && !savedPath) seq.unshift({act:"gs", id:"comptine", label:"La comptine des nombres"});
         function bandOf(st) {
           if (st.act === "echecs" || st.id === "comptine") return 0;
+          if (st.side) return st.pass ? Math.max(0, cpBands.findIndex(function (p) { return p.id === st.pass.key; })) : cpBands.length - 1;   /* tables en parallèle : le palier du passage */
           var n = native.findIndex(function (x) { return x.act === st.act && x.id === st.id; });
           if (n >= 0) return native[n].band == null ? n : native[n].band;
           if (E.XLEVELS[st.act]) return E.xPalier(E.levelInfo(st.act, st.id).cap);
@@ -1489,9 +1508,9 @@
           tools.appendChild(remove); card.appendChild(name); card.appendChild(tools); boards.appendChild(card); cards[a] = card;
         });
         more.appendChild(el("h3", "", "Activités à ajouter"));
-        var pool = el("div", "calc-flow-controls"), available = all.filter(function (a) { return on.indexOf(a) < 0 && (a !== MULT || ce1Here); }).concat(PX.concat(ce1Here ? [MULT] : []).filter(function (a) { return all.indexOf(a) < 0; }));
+        var pool = el("div", "calc-flow-controls"), available = all.filter(function (a) { return on.indexOf(a) < 0 && (a !== MULT || multHere); }).concat(PX.concat(multHere ? [MULT] : []).filter(function (a) { return all.indexOf(a) < 0; }));
         available.forEach(function (a) {
-          var b = button("+ " + PNAME[a], function () { stop(); pStore(group, id, all.indexOf(a) < 0 ? all.concat([a]) : all.slice(), on.concat([a])); });
+          var b = button("+ " + (a === MULT && cpSide ? "✖️ Tables de multiplication (en parallèle)" : PNAME[a]), function () { stop(); pStore(group, id, all.indexOf(a) < 0 ? all.concat([a]) : all.slice(), on.concat([a])); });
           b.dataset.add = a; pool.appendChild(b);
         });
         more.appendChild(available.length ? pool : el("p", "muted", "Toutes les activités sont dans le parcours."));
@@ -1516,7 +1535,8 @@
             });
             lens.appendChild(chess); return;
           }
-          if (!steps.length) lens.appendChild(el("p", "muted", selectedAct === MULT && previewGrade !== "ce1" ? "Les tables de multiplication sont proposées aux élèves du parcours CE1 : les autres élèves passent ce bloc." : "Cette activité ne propose pas d’exercice à ce palier."));
+          if (selectedAct === MULT && sidePath) lens.appendChild(el("p", "muted", "Tables en parallèle : à chaque palier, " + window.ZooProg.quotaText(MULT, sidePath.per) + ", à la suite de là où l’élève en est dans les tables. Sa progression des tables et son puzzle sont gardés. Le nombre par passage se règle dans sa fiche › une étape › « Modifier »."));
+          if (!steps.length) lens.appendChild(el("p", "muted", selectedAct === MULT && sidePath ? "Pas d’étape des tables montrée à ce palier dans cet aperçu." : selectedAct === MULT && previewGrade !== "ce1" ? "Les tables de multiplication sont proposées aux élèves du parcours CE1 : les autres élèves passent ce bloc." : "Cette activité ne propose pas d’exercice à ce palier."));
           steps.forEach(function (st) {
             var editable = ACT[st.act] && (st.act !== "nombres" || previewGrade === "cp");
             if (editable && !pLock) lens.appendChild(button("Régler · " + stageLabel(st), function () { openSettings("contenu"); dSel = {act:st.act, id:st.id}; paintItems(); if (itemPane.scrollIntoView) itemPane.scrollIntoView({block:"start"}); }));
@@ -1559,7 +1579,7 @@
             var l = el("li"), nm = el("button", "path-chip", x.nickname), bk2 = el("button", "secondary", "Revenir à la classe"); nm.type = bk2.type = "button";
             nm.addEventListener("click", function () { pKid = x.id; pNote = ""; paintPath(); window.scrollTo(0, 0); });
             bk2.addEventListener("click", function () { delete paths().students[x.id]; if (C.queueSave) C.queueSave("pedaSave"); paintPath(); });
-            l.appendChild(nm); l.appendChild(el("span", "", pLabel(paths().students[x.id].steps, track(x.id) === "ce1"))); l.appendChild(bk2); list.appendChild(l);
+            l.appendChild(nm); l.appendChild(el("span", "", pLabel(paths().students[x.id].steps, track(x.id) !== "gs" && paths().students[x.id].steps.length > 1 || track(x.id) === "ce1"))); l.appendChild(bk2); list.appendChild(l);
           });
           sp.appendChild(list); pathPane.appendChild(sp);
         }
@@ -1753,7 +1773,17 @@
         own: function (pal) { var m = P.byStep && P.byStep.students && P.byStep.students[sid], l = m && m["cp:" + pal]; return Array.isArray(l) ? E.stepLoopClean(l, base(pal)) : null; },
         clean: function (pal, list) { return E.stepLoopClean(list, base(pal)); },
         label: function (pal) { var li = E.levelInfo("nombres", pal); return li ? li.label : pal; },
-        acts: E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs"; }) };
+        acts: E.PATH_ACTS.concat(E.PATH_EXTRA).filter(function (a) { return a !== "echecs"; }).concat(plain && plain.cpMult ? [MULT] : []) };
+    },
+    /* Carte d’une progression indépendante du calcul (progressions.js) pour la fiche : les tables en parallèle d’un élève de CP.
+       { card (total, validées, reprise), quota (élève › classe › 1), all, more(), set(n) } ; null si l’élève ne les a pas dans son parcours. */
+    progKit: function (sid, act) {
+      var o = view.sum && view.sum[sid], Z = window.ZooProg, C = ctx();
+      if (!o || !Z || act !== MULT || !o.row.path || !o.row.path.cpMult || !C.perPassSave) return null;
+      var r = o.row, card = E.multCard(r.lv, r.path, Date.now());
+      return { card: card, quota: Z.quotaOf(window.pedaCalcPaths && window.pedaCalcPaths.perPass, sid, r.s.class_id, MULT), all: "tous les paliers de " + r.s.nickname,
+        more: function (c) { var st = E.multStats(multMem(sid)); return (c.nextId ? "prochaine : " + E.levelInfo(MULT, c.nextId).label : c.wait ? "révision à venir dans quelques jours" : "") + (st.cells ? (c.nextId || c.wait ? ", " : "") + st.cells + " cases du puzzle dévoilées" : ""); },
+        set: function (n) { return C.perPassSave("calcul", "students", sid, MULT, n); } };
     },
     /* exercice de calcul donné depuis la fiche de Ma classe : {cur, form()} ; null si ce n’est pas son élève */
     /* Exercices HORS CLASSE du calcul (fiche de Ma classe, hors-classe.js) : les activités et étapes proposées, et le nom d’un exercice */

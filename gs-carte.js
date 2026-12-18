@@ -62,9 +62,11 @@
     } else if (act === "infer") {
       var I = E.infer;
       if (!I || !I.ITEMS || !I.ITEMS.length) return out;
+      /* carte commune (ZooInfer.card, progressions.js) : done d’une série = terminée (écoutée) ; won = réussie. Le compteur affiché compte les réussies. */
       var res = (P.infer && P.infer.res) || {}, per = I.PER || 3, heard = I.ITEMS.filter(function (x) { return res[x.id] != null; }).length;
-      var total = Math.ceil(I.ITEMS.length / per), done = heard >= I.ITEMS.length ? total : Math.floor(heard / per);
-      for (i = 0; i < total; i++) out.list.push({ k: "s" + (i + 1), name: "Série " + (i + 1) + " (" + per + " histoires ou phrases à écouter)", done: i < done });
+      var total = Math.ceil(I.ITEMS.length / per), done = heard >= I.ITEMS.length ? total : Math.floor(heard / per), cd = I.card ? I.card(P.infer) : null;
+      for (i = 0; i < total; i++) out.list.push({ k: "s" + (i + 1), name: "Série " + (i + 1) + " (" + per + " histoires ou phrases à écouter)", done: i < done, won: cd ? !!cd.list[i].won : i < done });
+      out.won = cd ? cd.done : done;
     } else if (act === "ductus") {
       var U = E.ductus;
       if (!U || !U.letters) return out;
@@ -73,6 +75,8 @@
     } else return out;
     out.total = out.list.length; out.ready = out.total > 0;
     for (i = 0; i < out.list.length; i++) { if (out.list[i].done) out.done++; else if (out.next < 0) out.next = i; }
+    out.seen = out.done;   /* unités terminées (position) ; done = unités validées (J’infère : séries réussies) */
+    if (out.won != null) out.done = out.won;
     return out;
   }
   /* Étapes (groupes de lettres) du parcours de l’élève, d’après ses paliers de lettres (ZooGSData.path déjà filtré par son plan). */
@@ -120,7 +124,7 @@
     if (loop && loop[key]) { out.st = "done"; return out; }
     var pal = paliers(ins.act, P, cfg, E);
     if (!pal.ready) { out.st = "skip"; out.why = "activité indisponible pour le moment"; return out; }
-    if (pal.next < 0) { out.st = "skip"; out.why = "activité terminée (" + pal.done + " sur " + pal.total + ")"; return out; }
+    if (pal.next < 0) { out.st = "skip"; out.why = "activité terminée (" + pal.seen + " sur " + pal.total + ")"; return out; }
     out.pal = pal;
     if (ins.act === "ductus") out.letters = [pal.list[pal.next].k];
     return out;

@@ -192,7 +192,13 @@
     var canRec = !!cur && !curSent && res.some(function (r) { return r.sound === cur.id && r.src === "train" && !r.void && !r.short && !(Number(r.fraud) > 0) && !(p.readOnce || {})[r.sound + ":" + r.k] && thr[r.k] && (Number(r.mclm) || 0) >= thr[r.k]; });
     var flu = res.filter(function (r) { return !r.void && !r.short && !(Number(r.fraud) > 0) && r.src !== "adj" && r.src !== "train" && Number(r.mclm) > 0; })
       .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })[0] || null;
-    return { s: s, row: row || null, loop: loop, loopBy: moduleSteps, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
+    /* « À poursuivre » (progressions.js) : tous les sons faits, J’infère est dans sa boucle et il reste des histoires : le Zoo continue cette progression */
+    var suite = null;
+    if (!next && ifz && ifz.card && window.ZooProg && (loop.indexOf("infer") >= 0 || Object.keys(moduleSteps).some(function (k) { return moduleSteps[k].indexOf("infer") >= 0; }))) {
+      var sq = window.ZooProg.suite(["infer"], { infer: ifz.card(p.infer) }, null)[0];
+      if (sq) suite = { act: sq.act, card: sq.card };
+    }
+    return { s: s, row: row || null, loop: loop, loopBy: moduleSteps, suite: suite, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asgs: assignmentsOf(s.id), asg: currentAssignment(s.id, p.remed), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
@@ -887,7 +893,7 @@
   function whereText(r) {
     if (trackOf(r.s.id) === "gs") return "Parcours GS · les lettres";
     if (r.idle === null) return "Pas encore commencé";
-    if (!r.next) return "Tous les sons validés 🎉";
+    if (!r.next) return "Tous les sons validés 🎉" + (r.suite ? " · à poursuivre : " + ACT.I + " (série " + (r.suite.card.next + 1) + " sur " + r.suite.card.total + ")" : "");
     return "son « " + soundName(r.next.id) + " » · " + ACT[r.next.act];
   }
   function topConf(r) {
@@ -2012,7 +2018,7 @@
       K.ACTS.forEach(function (a, k) {
         var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E), b = mk("button", "gsx-act" + (dr.act === a ? " on" : "")); b.type = "button";
         b.setAttribute("aria-pressed", String(dr.act === a)); b.setAttribute("data-act", a);
-        b.append(mk("strong", null, I.icon + " " + I.name), mk("small", null, !pal.ready ? "indisponible pour le moment" : pal.next < 0 ? "terminée : " + pal.done + " sur " + pal.total : I.unit + " " + (pal.next + 1) + " sur " + pal.total + " · " + pal.done + " " + plw(pal.done, "fait", "faits")));
+        b.append(mk("strong", null, I.icon + " " + I.name), mk("small", null, !pal.ready ? "indisponible pour le moment" : pal.next < 0 ? "terminée : " + pal.seen + " sur " + pal.total : I.unit + " " + (pal.next + 1) + " sur " + pal.total + " · " + pal.seen + " " + plw(pal.seen, "fait", "faits")));
         if (!pal.ready || pal.next < 0) b.disabled = true;
         if (ui.focus === "ed" && (dr.act ? dr.act === a : !acts.querySelector("[data-gsx-focus]") && !b.disabled)) b.setAttribute("data-gsx-focus", "1");
         b.onclick = function () { dr.act = a; ui.focus = "ed"; again(); };
@@ -2067,11 +2073,11 @@
       var au = mk("div", "gsx-autos"); au.append(mk("h5", null, "Progressions propres (indépendantes des étapes GS)"));
       shown.forEach(function (a) {
         var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E), rowA = mk("div", "gsx-auto"); rowA.setAttribute("data-auto", a);
-        var head = mk("p", null); head.append(mk("strong", null, I.icon + " " + I.name), mk("span", "gsx-count", pal.ready ? pal.done + " sur " + pal.total + " " + I.units : "indisponible"));
+        var head = mk("p", null); head.append(mk("strong", null, I.icon + " " + I.name), mk("span", "gsx-count", pal.ready ? pal.done + " sur " + pal.total + " " + I.units + (a === "infer" ? " réussies" + (pal.seen > pal.done ? " · " + pal.seen + " écoutées" : "") : "") : "indisponible"));
         rowA.append(head);
         if (pal.ready) {
           var dots = mk("div", "gsx-dots" + (pal.total > 12 ? " many" : "")); dots.setAttribute("role", "img");
-          dots.setAttribute("aria-label", I.name + " : " + pal.done + " sur " + pal.total + " " + I.units + (pal.next >= 0 ? ", prochain : " + I.unit + " " + (pal.next + 1) : ", terminé"));
+          dots.setAttribute("aria-label", I.name + " : " + pal.done + " sur " + pal.total + " " + I.units + (a === "infer" ? " réussies" : "") + (pal.next >= 0 ? ", prochain : " + I.unit + " " + (pal.next + 1) : ", terminé"));
           pal.list.forEach(function (q, k) { var d = mk("i", q.done ? "ok" : k === pal.next ? "cur" : "", a === "ductus" ? q.k : String(k + 1)); d.title = q.name + (q.done ? " · fait" : k === pal.next ? " · prochain" : ""); dots.append(d); });
           rowA.append(dots, mk("small", "muted", pal.next >= 0 ? "Prochain : " + I.unit + " " + (pal.next + 1) + (a === "infer" || a === "ductus" ? "" : " · " + pal.list[pal.next].name) : "Terminée : elle n’est plus proposée et ne retarde rien."));
         }
@@ -2157,6 +2163,14 @@
       avail: function (api) { return api.avail(step); },
       inStep: function (s) { return !!s.kind && !s.remed && !s.gs && !!s.sound && s.sound.id === step; },
       content: pvContent, off: function (a, av) { return !!av && av[a] === false; },
+      /* progression indépendante (progressions.js) : sa carte (total, validées, reprise) et le quota par passage de CET élève (tous ses sons) */
+      prog: function (a) {
+        var Z = window.ZooProg, I = window.ZooInfer;
+        if (a !== "infer" || !Z || !I || !I.card || !C.perPassSave) return null;
+        return { card: I.card(r.p && r.p.infer), quota: Z.quotaOf(window.pedaPaths && window.pedaPaths.perPass, sid, r.s.class_id, a), all: "tous les sons de " + name,
+          more: function (c) { return c.heard ? c.heard + " " + plw(c.heard, "histoire écoutée", "histoires écoutées") + ", " + c.right + " " + plw(c.right, "juste", "justes") : ""; },
+          set: function (n) { return C.perPassSave("lecture", "students", sid, a, n); } };
+      },
       done: function (a) { var g = (r.grid && r.grid[step]) || []; return g[ACTS.indexOf(a)] === true; },
       whenNow: "Dès maintenant, pour le son « " + sn + " » :", whenLater: function (n) { return "Quand il arrivera au son « " + sn + " » (encore " + n + " " + plw(n, "série à réussir", "séries à réussir") + " avant) :"; },
       behind: function (walk) { return walk.before === 0 && walk.list.length && r.next && ids.indexOf(r.next.id) > ids.indexOf(step) ? "⚠️ " + name + " a déjà dépassé ce son : dès sa prochaine connexion, « Ma mission » le ramènera ici pour :" : ""; },
@@ -2213,6 +2227,7 @@
     A.behind = function (walk, api) { var s = walk.start; return walk.before === 0 && walk.list.length && cs.past ? "⚠️ " + name + " a déjà dépassé ce palier : dès sa prochaine connexion, « Ma mission » le ramènera ici pour :" : ""; };
     A.skipWhy = function (a, av) { return av && !(av.acts[a] || []).length ? " (pas d’étape dans ce palier)" : " (déjà réussi)"; };
     A.stops = "« Ma mission » s’arrête avant ce palier pour l’instant (nombres à reconnaître d’abord)."; A.usual = "Remettre les activités habituelles de ce palier (à enregistrer ensuite)";
+    A.prog = function (a) { return g === "cp" && T.progKit ? T.progKit(sid, a) : null; };   /* tables en parallèle : carte et quota par passage */
     A.save = function (steps) { return !!C.calcStepSave(sid, pal, steps, g); };
     A.reload = true;   /* le résumé du Calcul est relu après l’enregistrement */
     A.saved = function (steps) { return steps ? "✓ Palier « " + pl + " » enregistré pour " + name + " seulement." : "✓ " + name + " reprend le parcours habituel pour le palier « " + pl + " »."; };
@@ -2253,10 +2268,33 @@
     while (s.kind && !A.inStep(s) && n++ < 500) { s = api.step(true); before++; }
     while (s.kind && A.inStep(s) && n++ < 600) {
       var last = list[list.length - 1];
-      if (last && last.kind === s.kind && last.sub === s.sub) last.n++; else list.push({ kind: s.kind, btn: s.btn, sub: s.sub, n: 1 });
+      var ind = !!(window.ZooProg && window.ZooProg.INFO[s.kind]);   /* progression indépendante : les séries d’un même passage sur une seule ligne */
+      if (last && last.kind === s.kind && (ind || last.sub === s.sub)) last.n++; else list.push({ kind: s.kind, btn: s.btn, sub: ind ? null : s.sub, n: 1, ind: ind });
       s = api.step(true);
     }
     return { start: start, before: before, list: list, after: s };
+  }
+  /* Carte d’une progression indépendante (progressions.js) : total et déjà validées, où l’élève reprend, et le quota par passage.
+     Le quota est un réglage de l’élève (exception) : enregistré tout de suite, pour tous ses passages ; « comme la classe » retire l’exception. */
+  function pvProg(a, pg, name, after, focus) {
+    var Z = window.ZooProg, I = Z.INFO[a], c = pg.card, box = mk("div", "pv-prog"); box.setAttribute("data-prog", a);
+    var more = pg.more ? pg.more(c) : "";
+    box.append(mk("small", "pv-count", "📊 " + Z.countText(a, c) + " · " + Z.resumeText(a, c) + (more ? " (" + more + ")" : "")));
+    var lab = mk("label", "pv-quotal", "À chaque passage : "), sel = document.createElement("select"); sel.className = "pv-quota"; sel.setAttribute("data-act", a);
+    sel.setAttribute("aria-label", I.name + " : nombre de " + I.units + " à chaque " + I.spot + " pour " + name);
+    var inherit = pg.quota.own !== "student";
+    for (var n = 1; n <= Z.MAXQ; n++) { var o = document.createElement("option"); o.value = String(n); o.textContent = n + " " + (n > 1 ? I.units : I.unit); sel.append(o); }
+    sel.value = String(pg.quota.n);
+    if (focus) sel.setAttribute("data-pv-focus", "1");
+    sel.onchange = function () {
+      var v = Z.quotaN(sel.value); if (!v) return;
+      if (!pg.set(v)) { after("Rien n’a été enregistré : ce réglage ne peut pas être modifié pour cet élève."); return; }
+      after("✓ " + I.name + " : " + Z.quotaText(a, v) + ", pour " + pg.all + ". Enregistré.");
+    };
+    lab.append(sel); box.append(lab);
+    box.append(mk("small", "muted pv-qwhy", inherit ? (pg.quota.own === "class" ? "Réglage de la classe. Le changer ici crée une exception pour " + name + "." : "Réglage habituel. Le changer ici ne concerne que " + name + ".") : "Exception de " + name + "."));
+    if (!inherit) { var back = mk("button", "secondary pv-qback", "↩ Comme la classe"); back.type = "button"; back.onclick = function () { if (pg.set(null)) after("✓ " + name + " reprend le réglage de sa classe pour « " + I.name + " »."); }; box.append(back); }
+    return box;
   }
   function pvFocus(box, ui) { setTimeout(function () { if (!document.contains(box)) return; try { var f = box.querySelector("[data-pv-focus]"); if (f && ui.focus) f.focus(); ui.focus = null; } catch (e) {} }, 0); }
   function pvEditor(A, r, ui, again) {
@@ -2306,6 +2344,8 @@
       li.setAttribute("data-act", a);
       txt.append(mk("span", "pv-n", String(i + 1)), mk("strong", null, A.name(a)));
       var ct = A.content(a, av); if (ct) txt.append(mk("small", null, ct));
+      var pg = A.prog ? A.prog(a, av) : null;
+      if (pg) txt.append(pvProg(a, pg, name, function (say) { ui.note = say; ui.err = false; ui.focus = "quota:" + a; again(); }, ui.focus === "quota:" + a));
       if (done) txt.append(mk("small", "pv-okt", "✓ déjà fait par " + name));
       if (lk.why) txt.append(mk("small", "pv-lock", "🔒 " + lk.why));
       function tool(label, title, key, off, fn) {
@@ -2336,7 +2376,7 @@
       if (walk.list.length) {
         pv.append(mk("p", "pv-when" + (behind ? " warn" : ""), behind || (walk.before === 0 ? A.whenNow : A.whenLater(walk.before))));
         var pl = mk("ol", "pv-seq");
-        walk.list.forEach(function (x) { var li = mk("li", null); li.setAttribute("data-kind", x.kind); li.append(mk("strong", null, x.btn || A.name(x.kind))); if (x.sub) li.append(mk("span", null, " · " + x.sub)); if (x.n > 1) li.append(mk("small", null, " · " + x.n + " séries à réussir")); pl.append(li); });
+        walk.list.forEach(function (x) { var li = mk("li", null); li.setAttribute("data-kind", x.kind); li.append(mk("strong", null, x.btn || A.name(x.kind))); if (x.sub) li.append(mk("span", null, " · " + x.sub)); if (x.n > 1) li.append(mk("small", null, " · " + x.n + (x.ind ? " " + window.ZooProg.INFO[x.kind].pers + " à ce passage" : " séries à réussir"))); pl.append(li); });
         pv.append(pl);
       } else pv.append(mk("p", "pv-when", walk.after.kind || !walk.start.kind ? name + " a déjà fait (ou n’a pas à faire) les activités de cette étape : avec ce réglage, rien ne change pour lui." : A.stops));
       var seen = {}; walk.list.forEach(function (x) { seen[x.kind] = 1; });
