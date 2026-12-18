@@ -8,7 +8,7 @@ t("groupes : prénom d'abord, puis les groupes sans doublon, 26 lettres", functi
   assert.strictEqual(all.length, 26); assert.strictEqual(new Set(all).size, 26);
 });
 t("prénom d'une seule lettre : pas de groupe prénom", function () { assert.notStrictEqual(G.groupsFor(cfg, "Aa")[0].id, "prenom"); });
-t("paliers : groupe × 2 puis 4 propositions (réglage par défaut A, 24/11/2026)", function () { assert.strictEqual(list[0].key, "prenom-2"); assert.strictEqual(list[1].n, 3); assert.strictEqual(list.length, G.groupsFor(cfg, "Léo").length * 2); assert.deepStrictEqual(list.slice(0, 3).map(function (s) { return s.key; }), ["prenom-2", "prenom-3", "g1-2"]); });
+t("paliers : groupe × 2 puis 4 propositions (réglage par défaut A, 24/11/2026) ; clé « prenom-3 » gardée, jouée avec 4 choix (18/12/2026)", function () { assert.strictEqual(list[0].key, "prenom-2"); assert.strictEqual(list[1].key, "prenom-3"); assert.strictEqual(list[1].n, 4); assert.strictEqual(list.length, G.groupsFor(cfg, "Léo").length * 2); assert.deepStrictEqual(list.slice(0, 3).map(function (s) { return s.key; }), ["prenom-2", "prenom-3", "g1-2"]); });
 t("série : 10 questions, bonne réponse toujours proposée, jamais deux fois la même lettre de suite, propositions distinctes", function () {
   for (var k = 0; k < 50; k++) {
     var s = G.buildSeries(list[2], cfg, "cap", false);
