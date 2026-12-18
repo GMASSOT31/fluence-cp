@@ -1913,7 +1913,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 })();
 </script>
 <script src="exo-data.js?v=21"></script>
-<script src="inferences.js?v=2"></script>
+<script src="progressions.js?v=1"></script>
+<script src="inferences.js?v=3"></script>
 <script src="ductus-data.js?v=2"></script>
 <script src="ductus.js?v=1"></script>
 <script src="gs-data.js?v=10"></script>
@@ -2632,12 +2633,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   async function cloudFlush() {
     if(cloudBusy||!cloudDirty||!cloudStudentId||cloudConflict)return;
     cloudBusy=true;cloudDirty=false;
-    var snapshot=cloudSnapshot();
+    var snapshot=cloudSnapshot(),sent=false;
     try {
       var response=await cloudClient.rpc("student_save_progress_v2",{p_token:cloudToken,p_progress:snapshot,p_version:cloudVersion});
       if(response.error)throw response.error;
       cloudVersion=Number(response.data);
       cloudStatus("☁️ Sauvegardé");
+      sent=true;
     } catch(e) {
       if(String(e.message||"").includes("SYNC_CONFLICT")){
         showSyncConflict(snapshot);
@@ -2648,7 +2650,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       }
     } finally {
       cloudBusy=false;
-      if(cloudDirty&&!cloudConflict){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudFlush,2500);}
+      /* envoi réussi : une sauvegarde demandée entre-temps part aussitôt ; envoi raté : nouvel essai plus tard */
+      if(cloudDirty&&!cloudConflict){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudFlush,sent?150:2500);}
     }
   }
   function showSyncConflict(snapshot) {
@@ -2790,6 +2793,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     await refreshClassRecords(true);
     return r;
   }
+  /* fin d’une série d’une progression indépendante : envoyée tout de suite (une tablette fermée juste après ne perd pas le compteur du passage) */
+  function saveNow() { save(); if (!previewMode && cloudMode && cloudDirty) { clearTimeout(cloudTimer); cloudFlush(); } }
   function save() { if(previewMode)return; if(cloudMode)cloudQueue(); else try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
   function uid() { return "x" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 
@@ -2874,6 +2879,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      Quand la boucle change, on note pour chaque activité qui vient d’être allumée le son en cours de l’élève :
      elle compte à partir de ce son, sans rattrapage des sons déjà passés (progress.pathPlan, aucune migration). */
   var noClassVocab = {}, gsActivities = {}, gsInserts = {}, moduleBySound = {};
+  /* quota par passage des progressions indépendantes (progressions.js) : { élève: { infer: n } }, lu dans les réglages de l’enseignant (élève > classe > 1) */
+  var passQuota = {};
   /* Parcours GS à la carte (gs-carte.js) : une clé « gs:étape:id » repère un passage d’une activité insérée dans la boucle GS */
   function gsKey(k) { return typeof k === "string" && k.indexOf("gs:") === 0; }
   function applyReadingLevel(settings, sid) {
@@ -2904,10 +2911,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     data.vocabOrder = ids(settings && settings.vocabOrder); data.vocabSkip = ids(settings && settings.vocabSkip);
     var seen = plan ? plan.steps : ZooExo.PATH_ACTS;
     var oldModules = moduleBySound[sid] || {}, nextModules = ZooExo.pathBySoundFor(ps, sid, cloudClassId);   /* module de la classe, puis boucle propre à l’élève pour un son (paths.bySound) */
-    var changed = JSON.stringify(pathSteps(sid)) !== JSON.stringify(steps) || JSON.stringify(oldModules) !== JSON.stringify(nextModules);
+    var oldQuota = passQuota[sid] || {}, nextQuota = { infer: ZooProg.quotaFor(ps && ps.perPass, sid, cloudClassId, "infer") };
+    var changed = JSON.stringify(pathSteps(sid)) !== JSON.stringify(steps) || JSON.stringify(oldModules) !== JSON.stringify(nextModules) || (oldQuota.infer || 1) !== nextQuota.infer;
+    passQuota[sid] = nextQuota;
     if (JSON.stringify(seen) !== JSON.stringify(steps)) {
       data.path[sid] = seen;
-      var cur = missionBase(sid).sound;
+      var mb0 = missionBase(sid), cur = mb0.suite ? null : mb0.sound;   /* « À poursuivre » : tous les sons sont faits, il n’y a plus de son en cours */
       data.pathPlan[sid] = ZooExo.pathPlanNext(plan, steps, cur ? cur.id : null);
       data.path[sid] = steps;
       save();
@@ -4669,7 +4678,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     wb.textContent = pw > 1 ? "Lancer la roue (" + pw + ")" : "Lancer la roue";
     var pms = mission(sid);
     if (window.ZooGS && ZooGS.track(sid, "lecture") === "gs") $("pr-next").textContent = "les lettres"; else
-    $("pr-next").textContent = pms.kind === "remed" ? "exercice de ton maître(sse)" : pms.sound ? { phono: "entendre", listen: "écouter", write: "écrire", read: "lire", compr: "comprendre", decomp: "décomposer", ductus: "tracer la lettre", infer: "comprendre une histoire", vocab: "mes mots", debut: "entendre le début", fin: "entendre la fin", resous: "résoudre un problème", compare: "comparer des nombres", place: "placer un nombre" }[pms.kind] + " : " + pms.sound.label : (pms.medal || evalWaiting(sid) ? "lecture à enregistrer" : "tout est validé");
+    $("pr-next").textContent = pms.kind === "remed" ? "exercice de ton maître(sse)" : pms.sound ? { phono: "entendre", listen: "écouter", write: "écrire", read: "lire", compr: "comprendre", decomp: "décomposer", ductus: "tracer la lettre", infer: "comprendre une histoire", vocab: "mes mots", debut: "entendre le début", fin: "entendre la fin", resous: "résoudre un problème", compare: "comparer des nombres", place: "placer un nombre" }[pms.kind] + (pms.suite ? "" : " : " + pms.sound.label) : (pms.medal || evalWaiting(sid) ? "lecture à enregistrer" : "tout est validé");
     $("pr-games").textContent = nb(cr, "partie", "parties");
     var minPrice = shopRewards().reduce(function (m, r) { return Math.min(m, r.price); }, Math.min(data.shop.packPrice, data.shop.wheelPrice, AVATAR_STYLE_PRICE));
     $("pl-shop").textContent = cn >= minPrice ? "Tu peux acheter !" : "";
@@ -6086,7 +6095,20 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function decompWin(sid, id) { decompMine(sid).done[id] = true; }
   function ductusWin(sid, letters, soundId) { var M = ductusMine(sid); letters.forEach(function (ch) { M.done[ch] = 1; }); if (soundId) M.loop[soundId] = 1; }
   function inferAnswer(sid, storyId, good) { var M = inferMine(sid); if (M.res[storyId] == null) M.res[storyId] = good ? 1 : 0; }
-  function inferPass(sid, soundId) { if (soundId) inferMine(sid).loop[soundId] = true; }   /* un passage par son, série réussie ou non */
+  /* Un passage par son : le quota de l’enseignant (1 à 4 séries terminées, réussies ou non ; 1 sans réglage), ou moins s’il ne reste plus d’histoire.
+     Règle commune des progressions indépendantes (progressions.js) : le compteur du passage est gardé, un passage fait n’est jamais rejoué. */
+  function inferQuota(sid) { return (passQuota[sid] && passQuota[sid].infer) || 1; }
+  function inferLeft(sid) { var c = ZooInfer.card(inferMine(sid)); return c.next < 0 ? 0 : c.total - c.seen; }
+  function inferPass(sid, soundId) { if (soundId) ZooProg.passAdd(inferMine(sid), soundId, inferQuota(sid), ZooInfer.next(inferMine(sid).res, 1).length); }
+  function inferPassState(sid, soundId) { return ZooProg.passState(inferMine(sid), soundId, inferQuota(sid), inferLeft(sid)); }
+  /* « À poursuivre » (CP) : tous les sons de la boucle sont faits ; une progression indépendante du parcours de l’élève qui n’est pas finie continue,
+     à l’endroit où elle en est (jamais de remise à zéro, la lecture n’est pas relancée). Pilote : J’infère. clé du passage = « cp:+:n° de série ». */
+  function suiteNow(sid) {
+    var inLoop = pathSteps(sid).indexOf("infer") >= 0 || Object.keys(moduleBySound[sid] || {}).some(function (k) { return moduleBySound[sid][k].indexOf("infer") >= 0; });
+    if (!inLoop) return null;
+    var S = ZooProg.suite(["infer"], { infer: ZooInfer.card(inferMine(sid)) }, null)[0];
+    return S ? { act: S.act, key: ZooProg.suiteKey("cp", S.card.next + 1), card: S.card } : null;
+  }
   function xaPass(sid, act, soundId, levelKey, pass) { var M = xaMine(sid)[act]; if (soundId) M.loop[soundId] = true; if (pass) M.lv[levelKey] = 1; }   /* le passage compte toujours ; le niveau n’est gagné que si la série est réussie */
   function readOnceWin(sid, soundId, kind) { var done = data.readOnce[sid] || (data.readOnce[sid] = {}); done[soundId + ":" + kind] = true; }   /* une lecture terminée ouvre la suite, quel que soit le score */
   /* Mission : les entraînements ouvrent la suite. L’écoute et la dictée peuvent avancer de deux sons. */
@@ -6164,7 +6186,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       out.sound = s; out.kind = kind; out.level = todo; out.corpus = kind === "vocab" ? corpus : null;
       loop.forEach(function (a) {
         if (a === "vocab" && hasV) out.steps.push({ k: "vocab", st: V ? "done" : (kind === "vocab" ? "go" : "wait") });
-        if (a === "infer" && hasI) out.steps.push({ k: "infer", st: Idone ? "done" : (kind === "infer" ? "go" : "wait") });
+        if (a === "infer" && hasI) { var ips = inferPassState(sid, s.id); out.steps.push({ k: "infer", st: Idone ? "done" : (kind === "infer" ? "go" : "wait"), n: ips.count + 1, of: ips.need }); if (kind === "infer") out.pass = ips; }
         if (XS[a] && XS[a].has) out.steps.push({ k: a, st: XS[a].done ? "done" : (kind === a ? "go" : "wait") });
         if (a === "ductus" && hasU) out.steps.push({ k: "ductus", st: Udone ? "done" : (kind === "ductus" ? "go" : "wait") });
         if (a === "decomp" && hasD) out.steps.push({ k: "decomp", st: D ? "done" : (kind === "decomp" ? "go" : "wait") });
@@ -6175,6 +6197,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (a === "compr" && hasC) out.steps.push({ k: "compr", st: C ? "done" : (kind === "compr" ? "go" : "wait") });
       });
       break;
+    }
+    if (!out.kind && data.sounds.length) {
+      var su = suiteNow(sid);
+      if (su) { out.sound = data.sounds[data.sounds.length - 1]; out.kind = su.act; out.suite = su; out.steps = [{ k: su.act, st: "go", n: su.card.next + 1, of: su.card.total, suite: true }]; }
     }
     return out;
   }
@@ -6187,7 +6213,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (ZooExo.XACTS[ms.kind]) { var xk = ms.kind, xA = ZooExo.XACTS[xk], xl = xA.levels[xaTodo(sid, xk)] || {};
       var xsay = xA.math === "prob" ? "Tu vas écouter un problème et toucher le bon nombre." : xA.math === "cmp" ? "Tu vas toucher le plus grand des deux nombres, le plus vite possible." : xA.math === "line" ? "Tu vas trouver le nombre montré par la flèche sur la ligne." : xl.letters ? "Tu vas écouter un mot et toucher la lettre du son que tu entends au début." : "Tu vas écouter un mot et trouver l’image qui " + (xk === "fin" ? "finit" : "commence") + " par le même son.";
       return { pet: s.id, kind: xk, cls: xA.math ? "" : " listen-go", btn: xA.icon + " " + xA.name, say: xsay + " Touche le gros bouton pour commencer.", go: function () { setPath(xA.math ? "read" : "listen"); XA.pick = { act: xk, sound: s.id }; goTo("xact"); } }; }
-    if (ms.kind === "infer") return { pet: s.id, kind: "infer", btn: "🧠 J’infère : j’écoute des histoires", say: "Tu vas écouter des petites histoires et répondre à une question. Touche le gros bouton pour commencer.", go: function () { setPath("read"); IF.pick = s.id; goTo("infer"); } };
+    if (ms.kind === "infer") { var ip = ms.pass, isub = ms.suite ? "série " + (ms.suite.card.next + 1) + " sur " + ms.suite.card.total : ip && ip.need > 1 ? "série " + (ip.count + 1) + " sur " + ip.need : "";
+      return { pet: s.id, kind: "infer", btn: "🧠 J’infère : j’écoute des histoires", sub: isub || null, say: "Tu vas écouter des petites histoires et répondre à une question. Touche le gros bouton pour commencer.", go: function () { setPath("read"); IF.pick = ms.suite ? ms.suite.key : s.id; goTo("infer"); } }; }
     if (ms.kind === "ductus") { var dls = ductusLetters(s.id), dmany = dls.length > 1; return { pet: s.id, kind: "ductus", cls: " write-go", btn: "✍️ Je trace " + (dmany ? "les lettres " : "la lettre ") + q(dls.join(" ")), say: "Tu vas apprendre à tracer " + (dmany ? "des lettres" : "la lettre " + duSay(dls[0])) + " en écriture attachée. Touche le gros bouton pour commencer.", go: function () { setPath("write"); DU.pick = { sound: s.id }; goTo("ductus"); } }; }
     if (ms.kind === "decomp") return { pet: s.id, kind: "decomp", cls: " write-go", btn: "✂️ Je décompose les mots du son " + q(s.label), say: "Tu vas écouter un mot et le découper pour bien l’écrire. Touche le gros bouton pour commencer.", go: function () { setPath("write"); DC.pick = s.id; goTo("decomp"); } };
     if (ms.kind === "phono") return { pet: s.id, kind: "phono", cls: " listen-go", btn: "🖼️ J’entends le son " + q(s.label), say: "Tu vas trouver les images où tu entends le son " + phonoName(s.id) + ". Touche le gros bouton pour commencer.", go: function () { setPath("listen"); PH.pick = s.id; goTo("phono"); } };
@@ -6420,7 +6447,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     inferStop();
     var sid = ses.sid, pick = IF.pick;
     IF.pick = null;
-    if (!pick) { var ms = mission(sid); if (ms.kind === "infer") pick = ms.sound.id; }
+    if (!pick) { var ms = mission(sid); if (ms.kind === "infer") pick = ms.suite ? ms.suite.key : ms.sound.id; }
     if (pick && ZooInfer.next(inferMine(sid).res, 1).length) { inferStart(sid, pick); return; }
     var body = $("infer-body"), card = el("div", "card");
     body.innerHTML = "";
@@ -6502,7 +6529,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         data.wheels.push({ id: uid(), sid: sid, ts: Date.now() }); wheel = true;
       }
       if (R.remed) irmd = remedMark(sid, "infer", "infer", R.ok * 2 >= n);
-      save(); renderPanels();
+      saveNow(); renderPanels();
     } else if (previewMode && data.reward && R.ok * 2 >= n) { gained = INFER_COINS; wheel = true; }   /* essai de l’enseignant : on montre la récompense de l’élève, rien n’est enregistré */
     IF.run = null;
     body.innerHTML = "";
@@ -6513,7 +6540,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (wheel) card.appendChild(el("p", "instruction", "🎡 Tu as gagné un tour de roue !"));
     if (R.ok * 2 >= n) { confetti(50, gained > 0); if (data.sfx) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, k * 0.1, 0.26, "triangle", 0.15); }); }
     var row = el("div", "row"), follow = R.test || wheel || gsKey(R.sound) ? null : missionAct(sid, mission(sid));
-    if (follow && follow.kind === "infer") follow = null;
+    if (follow && follow.kind === "infer" && !follow.sub) follow = null;   /* passage en plusieurs séries ou « À poursuivre » : la série suivante est proposée tout de suite */
     if (follow) row.appendChild(dcBtn("primary big-btn go-next " + actCls(follow), follow.btn, function () { listenStopVoice(); listenFocus(false); follow.go(); }));
     else row.appendChild(dcBtn("primary big-btn go-next", "Continuer", function () { listenFocus(false); goTo("home"); }));
     card.appendChild(row); body.appendChild(card);
@@ -7219,7 +7246,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     if (wheels) col.appendChild(bigRow(act, 0, false));
     if (step) {
-      col.appendChild(el("p", "ms-title", ms.kind === "remed" ? (ms.remed.a.loop ? "🖼️ Mes mots : " + ZooVocabulary.get(ms.remed.a.corpus).title : "🎯 L’exercice de ton maître(sse)") : "Ma mission : le son " + q(ms.sound.label)));
+      col.appendChild(el("p", "ms-title", ms.kind === "remed" ? (ms.remed.a.loop ? "🖼️ Mes mots : " + ZooVocabulary.get(ms.remed.a.corpus).title : "🎯 L’exercice de ton maître(sse)") : ms.suite ? "⭐ À poursuivre" : "Ma mission : le son " + q(ms.sound.label)));
       var NAMES = MS_NAMES;
       ms.steps.forEach(function (x, i) {
         if (x.st === "go") col.appendChild(bigRow(step, i + 1, !!wheels));
@@ -10422,7 +10449,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var fresh = JSON.parse(SIM_FRESH), p = JSON.parse(JSON.stringify(pv.progress || {})), cfg = JSON.parse(JSON.stringify(pv.settings || {}));
       Object.keys(data).forEach(function (k) { delete data[k]; });
       Object.keys(fresh).forEach(function (k) { data[k] = fresh[k]; });
-      moduleBySound = {}; noClassVocab = {}; gsActivities = {}; gsInserts = {};
+      moduleBySound = {}; noClassVocab = {}; gsActivities = {}; gsInserts = {}; passQuota = {};
       ZooVocabulary.load(Array.isArray(pv.vocab) ? pv.vocab : [], "https://pcxpazpflnlwmhyuozdx.supabase.co");
       data.vocabQueue = [];
       comprCustom = pv.comprehension && typeof pv.comprehension === "object" ? pv.comprehension : {};
@@ -10455,7 +10482,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var ms = mission(sid), a = missionAct(sid, ms), k = ms.kind || null, rm = k === "remed" ? ms.remed : null;
       var fail = !k ? null : rm || k === "phono" || k === "listen" || k === "write" || k === "compr" ? "again" : k === "infer" || ZooExo.XACTS[k] ? "pass" : "quit";
       return {
-        sound: ms.sound ? { id: ms.sound.id, label: ms.sound.label } : null, step: ms.sound && !rm ? ms.sound.id : null, kind: k, level: ms.level || null, capped: !!ms.capped, medal: ms.medal ? ms.medal.label : null,
+        sound: ms.sound ? { id: ms.sound.id, label: ms.sound.label } : null, step: ms.sound && !rm && !ms.suite ? ms.sound.id : null, kind: k, suite: !!ms.suite, title: ms.suite ? "⭐ À poursuivre" : null, level: ms.level || null, capped: !!ms.capped, medal: ms.medal ? ms.medal.label : null,
         remed: rm ? { type: rm.a.type, loop: !!rm.a.loop } : null, btn: a ? a.btn : null, sub: a && a.sub ? a.sub : null, fail: fail,
         steps: ms.steps.map(function (x) { return { k: x.k || null, st: x.st, label: x.label || MS_NAMES[x.k] || "" }; })
       };
@@ -10474,7 +10501,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       else if (k === "read") { if (ok) readOnceWin(sid, id, ms.level); }
       else if (k === "decomp") { if (ok) decompWin(sid, id); }
       else if (k === "ductus") { if (ok) ductusWin(sid, ductusLetters(id), id); }
-      else if (k === "infer") { ZooInfer.next(inferMine(sid).res, ZooInfer.PER).forEach(function (story) { inferAnswer(sid, story, ok); }); inferPass(sid, id); }
+      else if (k === "infer") { ZooInfer.next(inferMine(sid).res, ZooInfer.PER).forEach(function (story) { inferAnswer(sid, story, ok); }); inferPass(sid, ms.suite ? ms.suite.key : id); }
       else if (ZooExo.XACTS[k]) { var lv = xaTodo(sid, k); if (lv >= 0) xaPass(sid, k, id, ZooExo.XACTS[k].levels[lv].k, ok); }
       return state();
     }
@@ -10491,7 +10518,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       out.need = { listen: listenNeed(id), write: data.dicteeCfg.passes };
       return out;
     }
-    window.ZooSim = { load: load, state: state, step: step, avail: avail, loopOf: function (id) { return pathSteps(sid, id).slice(); } };
+    /* cartes des progressions indépendantes de l’élève simulé (mêmes fonctions que « Ma mission ») */
+    function cards() { var q = inferQuota(sid); return { infer: { card: ZooInfer.card(inferMine(sid)), quota: q } }; }
+    window.ZooSim = { load: load, state: state, step: step, avail: avail, cards: cards, loopOf: function (id) { return pathSteps(sid, id).slice(); } };
     load();
   }
   function previewMessage(text) {
