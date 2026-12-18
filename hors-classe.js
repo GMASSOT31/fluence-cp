@@ -18,6 +18,7 @@
       ".hc-out-rm{flex:none}.hc-out-add{display:block;margin:0 0 4px}.hc-out-rw{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.hc-out-rw input{width:20px;height:20px;flex:none}" +
       ".hc-out-hint{display:block;color:#706A60;margin:2px 0 6px 28px}.hc-out-gains{margin:6px 0 0}.hc-out-form{border:1px solid #e3dccb;border-radius:14px;padding:12px;margin:10px 0;background:#fbfaf6}" +
       ".hc-out-form h4{margin:0 0 8px}.hc-out-f{display:flex;flex-direction:column;gap:3px;margin:0 0 8px}.hc-out-f select{min-height:42px;max-width:100%}.hc-out-acts{display:flex;flex-wrap:wrap;gap:8px}" +
+      ".hc-give-list{max-height:40vh;overflow:auto;margin:6px 0 0;padding:0 2px}.hc-give-list .hc-out-rw{min-height:40px}.hc-give-recap p,.hc-give-report p{margin:4px 0;overflow-wrap:anywhere}.hc-give .hc-switch{margin:6px 0}" +
       ".hc-veil{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(34,34,34,.5);z-index:300;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px 10px}" +
       ".hc-card{background:#fff;color:#222;border-radius:18px;max-width:580px;width:100%;padding:16px 16px 18px;box-shadow:0 16px 40px rgba(34,34,34,.3);text-align:left}" +
       ".hc-card h2{margin:0;font:800 1.2rem Fredoka,Figtree,sans-serif}.hc-card h3{margin:0 0 6px;font:800 1rem Fredoka,Figtree,sans-serif}" +
@@ -337,5 +338,222 @@
       .catch(function (e) { if (!outCache[sid]) box.hidden = true; });   /* serveur sans la migration, démo, ou élève d’un collègue : pas d’encart */
     return box;
   }
-  window.ZooHorsClasse = { row: row, open: open, describe: describe, studentBox: studentBox };
+  /* ===== « Donner hors classe » à plusieurs élèves (Ma classe › ⋯ › Temps de classe, 18/12/2026) =====
+     Mêmes fonctions serveur et mêmes droits que la fiche élève : teacher_out_get (liste de l’élève) puis teacher_out_assign, élève par élève.
+     o = { cls: {id, name}, students: [{ id, nickname, lecture: kit|null, calcul: kit|null }] } (élèves actifs de la classe, fournis par pedagogie.js).
+     Le choix d’exercice réunit les catalogues des élèves ; chaque élève ne reçoit que ce que SON catalogue propose (sinon « indisponible »).
+     Jamais de doublon (même matière + même cible déjà dans sa liste, fait ou non), jamais au-delà de 10, rien d’autre n’est touché. */
+  function specKey(subject, spec) {
+    function norm(v) {
+      if (Array.isArray(v)) return v.map(norm);
+      if (v && typeof v === "object") { var o = {}; Object.keys(v).sort().forEach(function (k) { o[k] = norm(v[k]); }); return o; }
+      return v;
+    }
+    return subject + ":" + JSON.stringify(norm(spec));
+  }
+  var giving = {};   /* une seule fenêtre « Donner hors classe » par classe à la fois */
+  function classGive(client, o) {
+    css();
+    if (!o || !o.cls || giving[o.cls.id]) return;
+    var kids = (o.students || []).filter(function (s) { return s && s.id; }).slice().sort(function (a, b) { return String(a.nickname).localeCompare(String(b.nickname), "fr"); });
+    if (!kids.length) return;
+    giving[o.cls.id] = true;
+    var MAX = 10, POOL = 3;
+    var veil = el("div", "hc-veil"), card = el("div", "hc-card hc-give"), last = document.activeElement, running = false;
+    card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-labelledby", "hc-give-title");
+    var head = el("div", "hc-head"), ht = el("div"), h = el("h2", null, "🏠 Donner hors classe"); h.id = "hc-give-title"; h.tabIndex = -1;
+    ht.append(h, el("p", null, "📚 " + o.cls.name + " · à faire en dehors des heures de classe"));
+    var x = btn("✕", "secondary hc-x"); x.setAttribute("aria-label", "Fermer");
+    head.append(ht, x); card.append(head);
+    var body = el("div", "hc-body"), msg = el("p", "hc-msg"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
+    card.append(body, msg); veil.append(card); document.body.append(veil);
+    function close() { if (running) return; document.removeEventListener("keydown", key, true); veil.remove(); delete giving[o.cls.id]; if (last && last.isConnected) last.focus(); }
+    function key(e) {
+      if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+      if (e.key !== "Tab") return;
+      var f = Array.prototype.filter.call(card.querySelectorAll("button:not([disabled]),input:not([disabled]),select:not([disabled])"), function (n) { return n.offsetParent !== null; });
+      if (!f.length) return;
+      if (e.shiftKey && (document.activeElement === f[0] || !card.contains(document.activeElement))) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+    document.addEventListener("keydown", key, true);
+    x.onclick = close;
+    veil.addEventListener("mousedown", function (e) { if (e.target === veil) close(); });
+    function say(t, bad) { msg.textContent = t || ""; msg.className = "hc-msg" + (t ? (bad ? " bad" : " good") : ""); }
+    function sel(lbl, opts) {
+      var w = el("label", "hc-out-f"), s2 = el("select"); w.append(el("span", null, lbl), s2);
+      opts.forEach(function (x2) { var op = el("option", null, x2[1]); op.value = x2[0]; s2.append(op); });
+      w.sel = s2; return w;
+    }
+    /* catalogue réuni : activités, précisions et cibles de tous les élèves ; chaque cible garde la liste des élèves qui l’ont */
+    function kitOf(s, sub) { return s[sub] && s[sub].acts ? s[sub] : null; }
+    function subjects() { var r = []; if (kids.some(function (s) { return kitOf(s, "lecture"); })) r.push(["lecture", "📖 Français"]); if (kids.some(function (s) { return kitOf(s, "calcul"); })) r.push(["calcul", "➕ Maths"]); return r; }
+    function actsOf(sub) {
+      var seen = {}, out = [];
+      kids.forEach(function (s) { var k = kitOf(s, sub); if (k) k.acts.forEach(function (a) { if (!seen[a.id]) { seen[a.id] = 1; out.push([a.id, a.title]); } }); });
+      return out;
+    }
+    function actFor(s, sub, id) { var k = kitOf(s, sub); return k ? k.acts.filter(function (a) { return a.id === id; })[0] || null : null; }
+    function optsOf(sub, id) {
+      var seen = {}, out = [], label = null;
+      kids.forEach(function (s) { var a = actFor(s, sub, id); if (a && a.opt) { label = label || a.opt.label; a.opt.list.forEach(function (v) { if (!seen[v[0]]) { seen[v[0]] = 1; out.push(v); } }); } });
+      return label ? { label: label, list: out } : null;
+    }
+    function targetsOf(sub, id, ov) {
+      var map = {}, out = [], label = null, none = null, note = null;
+      kids.forEach(function (s) {
+        var a = actFor(s, sub, id), t = null; if (!a) return;
+        try { t = a.targets(ov) || {}; } catch (e) { t = {}; }
+        label = label || t.label; none = none || t.none; note = note || t.note;
+        (t.list || []).forEach(function (x2) {
+          if (!x2 || !x2.spec) return;
+          var k = specKey(sub, x2.spec);
+          if (!map[k]) { map[k] = { key: k, label: x2.label, spec: x2.spec, who: {} }; out.push(map[k]); }
+          map[k].who[s.id] = true;
+        });
+      });
+      return { label: label || "Exercice", list: out, none: none, note: note };
+    }
+    function labelOf(sub, spec) {
+      for (var i = 0; i < kids.length; i++) { var k = kitOf(kids[i], sub); if (k && k.label) { try { return k.label(spec); } catch (e) {} } }
+      return sub === "calcul" ? "➕ Exercice de maths" : "📖 Exercice de français";
+    }
+    /* ① choisir l’exercice, ② choisir les élèves */
+    var pick = { sub: null, target: null, mode: "all", chosen: {} };
+    function step1() {
+      say(""); body.replaceChildren();
+      var subs = subjects();
+      if (!subs.length) { body.append(el("p", null, "Aucun exercice hors classe n’est disponible pour cette classe.")); var f0 = el("div", "hc-row"), c0 = btn("Fermer", "primary"); c0.onclick = close; f0.append(c0); body.append(f0); return; }
+      var sec = el("div", "hc-sec"); sec.append(el("h3", null, "1. L’exercice"));
+      var subj = subs.length > 1 ? sel("Matière", subs) : null, rest = el("div");
+      if (subj) sec.append(subj); sec.append(rest);
+      var who = el("div", "hc-sec hc-give-who"), go = btn("Continuer", "primary hc-give-next"), no = btn("Annuler", "secondary hc-give-cancel");
+      function paintWho() {
+        who.replaceChildren(el("h3", null, "2. Pour qui ?"));
+        var t = pick.target, ok = function (s) { return !!(t && t.who[s.id]); };
+        var rAll = el("label", "hc-switch"), iAll = el("input"), rSel = el("label", "hc-switch"), iSel = el("input");
+        iAll.type = iSel.type = "radio"; iAll.name = iSel.name = "hc-give-mode"; iAll.value = "all"; iSel.value = "some";
+        iAll.checked = pick.mode === "all"; iSel.checked = pick.mode !== "all";
+        rAll.append(iAll, el("span", null, "Toute la classe (" + kids.length + " élève" + (kids.length > 1 ? "s" : "") + ")"));
+        rSel.append(iSel, el("span", null, "Choisir des élèves"));
+        who.append(rAll, rSel);
+        var list = el("div", "hc-give-list");
+        if (pick.mode !== "all") kids.forEach(function (s) {
+          var l = el("label", "hc-out-rw"), cb = el("input"); cb.type = "checkbox"; cb.value = s.id; cb.checked = !!pick.chosen[s.id];
+          cb.onchange = function () { if (cb.checked) pick.chosen[s.id] = true; else delete pick.chosen[s.id]; go.disabled = !count(); };
+          l.append(cb, el("span", null, s.nickname + (t && !ok(s) ? " · indisponible pour cet exercice" : ""))); list.append(l);
+        });
+        who.append(list);
+        iAll.onchange = iSel.onchange = function () { pick.mode = iAll.checked ? "all" : "some"; paintWho(); };
+        go.disabled = !t || !count();
+      }
+      function count() { return pick.mode === "all" ? kids.length : kids.filter(function (s) { return pick.chosen[s.id]; }).length; }
+      function build() {
+        pick.sub = subj ? subj.sel.value : subs[0][0];
+        var la = sel("Activité", actsOf(pick.sub)), more = el("div");
+        rest.replaceChildren(la, more);
+        function fillA() {
+          var op = optsOf(pick.sub, la.sel.value), opw = op ? sel(op.label, op.list) : null, tw = el("div");
+          function fillT() {
+            var t = targetsOf(pick.sub, la.sel.value, opw ? opw.sel.value : undefined);
+            if (!t.list.length) { pick.target = null; tw.replaceChildren(el("p", "muted hc-out-none", t.none || "Aucun exercice disponible pour cette activité.")); paintWho(); return; }
+            var ts = sel(t.label, t.list.map(function (x2, i) { var n = Object.keys(x2.who).length; return [String(i), x2.label + (n < kids.length ? " (" + n + " élève" + (n > 1 ? "s" : "") + " sur " + kids.length + ")" : "")]; }));
+            tw.replaceChildren(ts); if (t.note) tw.append(el("small", "hc-out-max", t.note));
+            pick.target = t.list[0]; ts.sel.onchange = function () { pick.target = t.list[ts.sel.selectedIndex]; paintWho(); };
+            paintWho();
+          }
+          more.replaceChildren(); if (opw) { opw.sel.onchange = fillT; more.append(opw); } more.append(tw); fillT();
+        }
+        la.sel.onchange = fillA; fillA();
+      }
+      if (subj) subj.sel.onchange = build;
+      var acts = el("div", "hc-row"); acts.append(go, no);
+      body.append(sec, who, acts); build();
+      no.onclick = close;
+      go.onclick = function () { if (go.disabled) return; go.disabled = true; var ids = pick.mode === "all" ? kids : kids.filter(function (s) { return pick.chosen[s.id]; }); step2(ids, pick.sub, pick.target); };
+      var f1 = body.querySelector("select"); if (f1) f1.focus();
+    }
+    /* lecture des listes (3 élèves à la fois) puis tri : à attribuer / déjà présent / limite / indisponible / échec de lecture */
+    async function pool(items, fn) {
+      var i = 0, res = new Array(items.length);
+      async function worker() { while (i < items.length) { var k = i++; res[k] = await fn(items[k], k); } }
+      var ws = []; for (var w = 0; w < Math.min(POOL, items.length); w++) ws.push(worker());
+      await Promise.all(ws); return res;
+    }
+    function classify(s, d, sub, target) {
+      if (!target.who[s.id]) return "unavail";
+      var list = (d && d.list) || [];
+      if (list.some(function (a) { return specKey(a.subject, a.spec) === target.key; })) return "present";
+      if (list.length >= MAX) return "full";
+      return "todo";
+    }
+    var errs = {}, NAMES = { todo: "Recevront", done: "Attribué", present: "Déjà présent", full: "Limite de 10 atteinte", unavail: "Indisponible pour cet élève", fail: "Échec" };
+    function listLine(kind, arr) { var p = el("p", "hc-give-" + kind); p.append(el("strong", null, NAMES[kind] + " (" + arr.length + ") : "), document.createTextNode(arr.map(function (s) { return s.nickname; }).join(", "))); return p; }
+    async function survey(students, sub, target) {
+      var out = { todo: [], present: [], full: [], unavail: [], fail: [] };
+      await pool(students, async function (s) {
+        if (!target.who[s.id]) { out.unavail.push(s); return; }
+        try { var d = await call(client, "teacher_out_get", { p_student: s.id }); outCache[s.id] = d; out[classify(s, d, sub, target)].push(s); }
+        catch (e) { errs[s.id] = friendly(e); out.fail.push(s); }
+      });
+      return out;
+    }
+    async function step2(students, sub, target) {
+      running = true; say("Vérification des exercices déjà attribués…"); body.replaceChildren(el("p", "muted", "Vérification…"));
+      var sv = await survey(students, sub, target); running = false; say("");
+      var name = labelOf(sub, target.spec), sec = el("div", "hc-sec hc-give-recap");
+      sec.append(el("h3", null, "Récapitulatif"), el("p", null, "Exercice : " + name));
+      var n = sv.todo.length;
+      sec.append(el("p", "hc-give-count", n ? n + " élève" + (n > 1 ? "s recevront" : " recevra") + " cet exercice hors classe." : "Aucun élève ne recevra cet exercice."));
+      ["todo", "present", "full", "unavail", "fail"].forEach(function (k) { if (sv[k].length) sec.append(listLine(k, sv[k])); });
+      sec.append(el("p", "muted", "Les exercices déjà donnés, les résultats, la progression et les récompenses ne changent pas."));
+      var acts = el("div", "hc-row"), okb = btn(n ? "✅ Confirmer pour " + n + " élève" + (n > 1 ? "s" : "") : "Fermer", "primary hc-give-ok"), back = btn("← Modifier", "secondary hc-give-back"), no = btn("Annuler", "secondary hc-give-cancel");
+      acts.append(okb); if (n) acts.append(back, no);
+      body.replaceChildren(sec, acts); okb.focus();
+      no.onclick = close; back.onclick = step1;
+      okb.onclick = function () {
+        if (!n) { close(); return; }
+        if (running) return; okb.disabled = back.disabled = no.disabled = true; run(sv.todo, sub, target, sv);
+      };
+    }
+    /* attribution : 3 à la fois, chaque élève une seule fois ; puis bilan, et réessai des échecs (avec relecture : pas de doublon) */
+    async function run(students, sub, target, prev) {
+      running = true; x.disabled = true; say("Attribution en cours… 0 sur " + students.length);
+      var res = { done: (prev.done || []).slice(), present: prev.present.slice(), full: prev.full.slice(), unavail: prev.unavail.slice(), fail: prev.fail.slice() }, k = 0;
+      await pool(students, async function (s) {
+        try {
+          var d = await call(client, "teacher_out_assign", { p_student: s.id, p_subject: sub, p_spec: target.spec });
+          outCache[s.id] = d; res.done.push(s);
+        } catch (e) {
+          var m = String((e && e.message) || "");
+          if (/Dix exercices/.test(m)) res.full.push(s); else { errs[s.id] = friendly(e); res.fail.push(s); }
+        }
+        say("Attribution en cours… " + (++k) + " sur " + students.length);
+      });
+      running = false; x.disabled = false; report(res, sub, target);
+    }
+    function report(res, sub, target) {
+      var sec = el("div", "hc-sec hc-give-report"), d = res.done.length;
+      sec.append(el("h3", null, d ? "✓ Exercice hors classe attribué à " + d + " élève" + (d > 1 ? "s" : "") : "Aucune nouvelle attribution"), el("p", null, labelOf(sub, target.spec)));
+      ["done", "present", "full", "unavail", "fail"].forEach(function (k2) { if (res[k2].length) sec.append(listLine(k2, res[k2])); });
+      if (res.fail.length) sec.append(el("p", "muted", "Échec : " + String(errs[res.fail[0].id] || "le serveur n’a pas répondu.").replace(/\.?$/, ".") + " Vous pouvez réessayer : un élève qui l’a déjà reçu ne le recevra pas deux fois."));
+      var acts = el("div", "hc-row"), fin = btn("Fermer", "primary hc-give-close");
+      if (res.fail.length) {
+        var again = btn("↻ Réessayer pour " + res.fail.length + " élève" + (res.fail.length > 1 ? "s" : ""), "secondary hc-give-retry");
+        again.onclick = async function () {
+          if (running) return; again.disabled = fin.disabled = true; running = true; say("Vérification…");
+          var sv = await survey(res.fail, sub, target); running = false;
+          var base = { done: res.done, present: res.present.concat(sv.present), full: res.full.concat(sv.full), unavail: res.unavail.concat(sv.unavail), fail: sv.fail };
+          if (!sv.todo.length) { say(""); report(base, sub, target); return; }
+          run(sv.todo, sub, target, base);   /* les élèves attribués au premier passage restent dans le bilan */
+        };
+        acts.append(again);
+      }
+      fin.onclick = function () { close(); if (o.onDone) o.onDone(res); };
+      acts.append(fin);
+      body.replaceChildren(sec, acts); say(""); fin.focus();
+    }
+    step1();
+  }
+  window.ZooHorsClasse = { row: row, open: open, describe: describe, studentBox: studentBox, classGive: classGive, specKey: specKey };
 })();

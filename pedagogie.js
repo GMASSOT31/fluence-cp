@@ -368,6 +368,18 @@
     rows.forEach(function (r) { var k = state.calc && state.calc[r.s.id]; r.calc = k && k.started ? k : null; });
     if (state.calc && window.CalcTeacher.classActions) window.CalcTeacher.classActions(cls).forEach(function (b) { addAct(b.dataset.act, "math", b); });
     state.rows = rows; state.cls = cls;
+    /* « 🏠 Donner hors classe » (hors-classe.js classGive, 18/12/2026) : élèves actifs de cette classe, catalogues de la fiche élève (outKit) ; mêmes fonctions serveur */
+    if (menu && menu.setOutGive && window.ZooHorsClasse && window.ZooHorsClasse.classGive && C.client && !window.ZOO_DEMO && (cls.teacher_id === C.currentUser.id || C.currentRole === "admin")) {
+      var gb = mk("button", "secondary", "🏠 Donner hors classe"); gb.type = "button"; gb.dataset.hcGive = cls.id;
+      gb.onclick = function () {
+        window.ZooHorsClasse.classGive(C.client, { cls: cls, students: rows.map(function (r) {
+          var k = null; try { k = window.CalcTeacher && window.CalcTeacher.outKit ? window.CalcTeacher.outKit(r.s.id) : null; } catch (e) {}
+          var l = null; try { l = outKit(r); } catch (e) {}
+          return { id: r.s.id, nickname: r.s.nickname, lecture: l, calcul: k };
+        }) });
+      };
+      menu.setOutGive(gb);
+    }
     /* décisions déjà prises en compte par le Zoo de l'élève (la lecture n'est plus en attente) : on les retire */
     Object.keys(window.pedaRecDec).forEach(function (id) {
       var d = window.pedaRecDec[id], row = rows.filter(function (x) { return x.s.id === d.sid; })[0];
