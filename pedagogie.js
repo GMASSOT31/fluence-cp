@@ -1912,19 +1912,35 @@
     if (!Object.keys(G.inserts.students).length) delete G.inserts;
     if (C.queueSave) C.queueSave("pedaSave");
   }
+  /* placement manuel (gs-carte.js) : settings.paths.gs.place.students[id] = { path: { at, ts }, acts: { act: { k, ts } } } ; fn modifie la fiche de l’élève */
+  function gsxPlace(sid) { var K = window.ZooGSCarte, P = window.pedaPaths; return K && K.placeFor ? K.placeFor(P && P.gs && P.gs.place, sid) : null; }
+  function gsxPlaceSave(sid, fn) {
+    var G = window.pedaPaths && window.pedaPaths.gs; if (!G) return;
+    if (!G.place || !G.place.students) G.place = { students: {} };
+    var o = gsxPlace(sid) || {}; fn(o);
+    if (o.acts && !Object.keys(o.acts).length) delete o.acts;
+    if (o.path || o.acts) G.place.students[sid] = o; else delete G.place.students[sid];
+    if (!Object.keys(G.place.students).length) delete G.place;
+    if (C.queueSave) C.queueSave("pedaSave");
+  }
   function gsxEnv(r) {
-    var X = exo(), I = window.ZooInfer, U = window.ZooDuctus, p = r.p || {};
-    return { P: { xact: X.xaProgClean ? X.xaProgClean(p.xact) : {}, infer: I ? I.progressClean(p.infer) : {}, ductus: U ? U.progressClean(p.ductus) : {} },
-      cfg: { xact: window.pedaXact || null }, E: { exo: X, infer: I, ductus: U } };
+    var X = exo(), I = window.ZooInfer, U = window.ZooDuctus, p = r.p || {}, g = p.gs || {}, order = soundsOrder(), ph = p.phono && typeof p.phono === "object" ? p.phono : {};
+    /* « J’entends » : une unité par son de la progression qui a l’exercice (même test que le Zoo de l’élève) */
+    var sounds = order.filter(function (s) { return X.phonoOffered && X.phonoOffered(s.id, order) && (!X.phonoKey || X.phonoKey(s.id)); }).map(function (s) { return { id: s.id, label: s.label }; });
+    return { P: { xact: X.xaProgClean ? X.xaProgClean(p.xact) : {}, infer: I ? I.progressClean(p.infer) : {}, ductus: U ? U.progressClean(p.ductus) : {},
+        phono: { done: ph.done && typeof ph.done === "object" ? ph.done : {}, passes: ph.passes && typeof ph.passes === "object" ? ph.passes : {} }, carte: g.carte && typeof g.carte === "object" ? g.carte : {} },
+      cfg: { xact: window.pedaXact || null }, E: { exo: X, infer: I, ductus: U, sounds: sounds } };
   }
   function gsCarteView(r, g, route, own, again) {
     var K = window.ZooGSCarte, D = window.ZooGSData, box = mk("div", "gsx");
     if (!K || !route.items.length) return box;
     var sid = r.s.id, uiK = "gsx:" + sid, ui = state.folded[uiK] || (state.folded[uiK] = {}), env = gsxEnv(r), list = gsxList(sid);
-    var R = K.route(route.items, route.st, list, env.P, env.cfg, env.E), groups = R.groups, cfg = route.cfg, name = r.s.nickname;
+    var tp = gsxPlace(sid), RP = K.resolve(tp, g.place, route.items, route.st, env.P, env.cfg, env.E);
+    var R = K.route(route.items, route.st, list, env.P, env.cfg, env.E, RP), groups = R.groups, cfg = route.cfg, name = r.s.nickname;
     var series = Array.isArray(g.series) ? g.series : [], custom = !!route.chosen, diag = route.diagnostic || {};
     var first = custom ? null : (!diag.done && (Object.keys(diag.answers || {}).length || (!series.length && !(g.rituel && g.rituel.lecture))) ? "D’abord : le défi des lettres (26 lettres, une fois)" : !(g.rituel && g.rituel.lecture) ? "D’abord : la comptine des lettres (ou « Plus tard »)" : null);
-    function aheadOf(l, RR) { return K.ahead(RR, 6, { D: D, gcfg: cfg, st: route.st, P: env.P, cfg: env.cfg, E: env.E, list: l, last: g.suite, first: first }); }
+    var lecView = RP.path ? K.pathView(route.items, route.st, RP.path).st : route.st;   /* compteurs de séries vus par la mission (placement : étapes à refaire) */
+    function aheadOf(l, RR) { return K.ahead(RR, 6, { D: D, gcfg: cfg, st: lecView, P: env.P, cfg: env.cfg, E: env.E, list: l, last: g.suite, first: first, RP: RP }); }
     function gTitle(G, i) { return "Étape " + (i + 1) + " : " + (G.id === "prenom" ? "lettres du prénom " : "lettres ") + G.letters.join(" "); }
     var gi = -1; groups.forEach(function (G, i) { if (G.id === ui.step) gi = i; });
     if (gi < 0) groups.forEach(function (G, i) { if (G.id === R.gid) gi = i; });
@@ -1932,9 +1948,41 @@
     var G = groups[gi], curG = R.gid, doneAll = R.cur < 0;
     box.append(mk("h4", "gsx-h", "🧭 Son parcours"));
     /* frise générale : toutes les étapes, l’étape actuelle en rouge */
-    box.append(pathRow(groups.map(function (x, i) { return { txt: x.letters.slice(0, 3).join(""), title: gTitle(x, i), st: x.done >= x.total ? "ok" : x.id === curG ? "cur" : "todo" }; }), gi, function (k) { ui.step = groups[k].id; ui.draft = null; ui.focus = "loop"; again(); }));
-    var where = G.done >= G.total ? "terminée" : G.id === curG ? "en cours" : "à venir";
-    box.append(mk("p", "pb-c1sel", gTitle(G, gi) + " · " + where + " · " + G.done + " " + plw(G.done, "palier validé", "paliers validés") + " sur " + G.total));
+    box.append(pathRow(groups.map(function (x, i) { return { txt: x.letters.slice(0, 3).join(""), title: gTitle(x, i) + (x.again ? " · à refaire (placement)" : ""), st: x.id === curG ? "cur" : x.done >= x.total && !x.again ? "ok" : x.skip ? "skip" : "todo" }; }), gi, function (k) { ui.step = groups[k].id; ui.draft = null; ui.placing = null; ui.focus = "loop"; again(); }));
+    var where = G.id === curG ? "en cours" : G.skip && G.done < G.total ? "sautée par votre placement (ni validée, ni proposée)" : G.done >= G.total && !G.again ? "terminée" : "à venir";
+    box.append(mk("p", "pb-c1sel", gTitle(G, gi) + " · " + where + " · " + G.done + " " + plw(G.done, "palier validé", "paliers validés") + " sur " + G.total + (G.again ? " · " + G.again + " à refaire" : "")));
+    /* placement manuel : « Ma mission » reprend à l’étape choisie, en avant ou en arrière, sans diagnostic ; rien n’est validé ni effacé */
+    if (own) {
+      var pz = mk("div", "gsx-place"), atI = -1; groups.forEach(function (x, i) { if (RP.path && x.id === RP.path.at) atI = i; });
+      if (atI >= 0) {
+        var nRedo = 0; Object.keys(RP.path.redo || {}).forEach(function (c) { nRedo += RP.path.redo[c].length; });
+        var pl0 = mk("p", "gsx-placed"); pl0.setAttribute("data-placed", RP.path.at);
+        pl0.append(mk("strong", null, "📍 Placé par vous à l’étape " + (atI + 1) + " le " + shortDate(RP.path.ts)), mk("span", null, " · " + (nRedo ? nRedo + " " + plw(nRedo, "palier déjà validé reste à refaire", "paliers déjà validés restent à refaire") : "rien à refaire") + ". Les étapes d’avant ne sont ni validées ni effacées."));
+        var off = mk("button", "secondary gsx-placeoff", "Retirer le placement"); off.type = "button";
+        off.onclick = function () { gsxPlaceSave(sid, function (o) { delete o.path; }); ui.placing = null; ui.note = "Le placement est retiré : " + name + " reprend à sa première étape non validée. Rien n’a été effacé."; ui.focus = "note"; again(); };
+        pl0.append(off); pz.append(pl0);
+      }
+      if (G.id !== curG || G.again) {
+        if (ui.placing !== G.id) {
+          var pb = mk("button", "secondary gsx-placebtn", "📍 Placer " + name + " à cette étape"); pb.type = "button";
+          pb.onclick = function () { ui.placing = G.id; ui.draft = null; ui.focus = "place"; again(); };
+          pz.append(pb);
+        } else {
+          var ci0 = -1; groups.forEach(function (x, i) { if (x.id === curG) ci0 = i; });
+          var back = ci0 < 0 || gi < ci0, will = K.pathRedo(route.items, route.st, G.id) || {}, nW = 0; Object.keys(will).forEach(function (c) { nW += will[c].length; });
+          var cf = mk("div", "gsx-placecf"); cf.setAttribute("role", "group"); cf.setAttribute("aria-label", "Placer " + name + " à l’étape " + (gi + 1));
+          cf.append(mk("strong", null, (back ? "↩ Revenir" : "⏩ Avancer") + " à l’étape " + (gi + 1) + " : « Ma mission » de " + name + " reprendra ici."));
+          cf.append(mk("small", null, back ? "Ses validations sont gardées dans son historique. " + (nW ? nW + " " + plw(nW, "palier déjà validé sera à refaire", "paliers déjà validés seront à refaire") + " à partir de cette étape (même règle de réussite)." : "Rien n’est à refaire.") : "Les étapes d’avant ne sont pas validées à sa place : elles restent « non faites » dans son historique, simplement plus proposées." + (nW ? " " + nW + " " + plw(nW, "palier déjà validé sera à refaire", "paliers déjà validés seront à refaire") + "." : "")));
+          cf.append(mk("small", null, "Aucun diagnostic n’est demandé. Vous pouvez retirer ou changer le placement à tout moment."));
+          var okP = mk("button", "primary gsx-placeok", "✅ Placer ici"), noP = mk("button", "secondary", "Annuler"); okP.type = noP.type = "button";
+          if (ui.focus === "place") okP.setAttribute("data-gsx-focus", "1");
+          okP.onclick = function () { gsxPlaceSave(sid, function (o) { o.path = { at: G.id, ts: Date.now() }; }); ui.placing = null; ui.note = name + " est placé à l’étape " + (gi + 1) + ". Enregistré : sa mission reprendra ici à sa prochaine connexion."; ui.focus = "note"; again(); };
+          noP.onclick = function () { ui.placing = null; again(); };
+          var rowP = mk("div", "gsx-row"); rowP.append(okP, noP); cf.append(rowP); pz.append(cf);
+        }
+      }
+      if (pz.childNodes.length) box.append(pz);
+    }
     /* même paire d’actions que les autres parcours : « Modifier » montre les + de la boucle, « Simuler » déroule l’accueil GS pas à pas */
     var pvA = own ? pvGs(r, G, gi) : null, pvU = pvA ? pvUi(ui, "pv", pvA) : null, canEd = own && (!pvA || pvU.tool === "edit");
     if (pvA) box.append(pvTools(pvA, r, pvU, again));
@@ -1966,7 +2014,7 @@
       if (on) { b.classList.add("on"); if (ui.focus === "add") b.setAttribute("data-gsx-focus", "1"); }
       b.onclick = function () {
         if (on) { ui.draft = null; ui.focus = "add"; again(); return; }
-        ui.draft = { pos: pos, at: G.id, after: after, before: next && next.t === "ins" && (next.ins.after || "") === after ? next.ins.id : null, spot: spot, act: null, mode: "etape", rep: 0 }; ui.focus = "ed"; again();
+        ui.draft = { pos: pos, at: G.id, after: after, before: next && next.t === "ins" && (next.ins.after || "") === after ? next.ins.id : null, spot: spot, act: null, mode: "etape", rep: 0, n: 1 }; ui.placing = null; ui.focus = "ed"; again();
       };
       li.append(b);
       return li;
@@ -1984,11 +2032,24 @@
         else if (n.passed) txt = "déjà dépassée : pas jouée à cette étape";
         else if (s.st === "skip") txt = "sautée : " + s.why;
         else if (n.ins.act === "ductus" && n.ins.mode !== "complet") txt = (s.letters.length > 1 ? "lettres " : "lettre ") + s.letters.join(", ") + (s.more ? "…" : "");
-        else txt = I.unit + " " + (s.pal.next + 1) + " sur " + s.pal.total;
+        else txt = I.unit + " " + (s.pal.next + 1) + " sur " + s.pal.total + (s.need > 1 ? " · exercice " + (s.count + 1) + " sur " + s.need + " de ce tour" : "");
         li.classList.add(s.st === "done" ? "ok" : here ? "cur" : s.st === "skip" || n.passed ? "skip" : "todo");
         li.setAttribute("data-ins", n.ins.id);
         li.append(mk("strong", null, I.icon + " " + I.name + (n.ins.act === "ductus" ? (n.ins.mode === "complet" ? " (parcours complet)" : " (lettres de l’étape)") : "")), mk("small", null, (here ? "à faire maintenant · " : "") + txt));
         li.append(mk("small", "gsx-rep", n.ins.rep ? GSX_REP[n.ins.rep].toLowerCase() + (n.ins.at !== G.id ? " (depuis une étape précédente)" : "") : "cette étape seulement"));
+        /* quantité : nombre d’exercices à chaque tour (pas pour « les lettres de l’étape », réglé par les lettres) */
+        if (!(n.ins.act === "ductus" && n.ins.mode !== "complet")) {
+          if (canEd) {
+            var ql = mk("label", "gsx-qty"), qs = document.createElement("select"); qs.setAttribute("aria-label", "Nombre d’exercices de « " + I.name + " » à chaque tour");
+            for (var qn = 1; qn <= K.MAXN; qn++) { var qo = document.createElement("option"); qo.value = String(qn); qo.textContent = qn + " " + plw(qn, "exercice", "exercices") + " par tour"; if ((n.ins.n || 1) === qn) qo.selected = true; qs.append(qo); }
+            qs.onchange = function () {
+              var v = Number(qs.value);
+              gsxSave(sid, gsxList(sid).map(function (x) { if (x.id === n.ins.id) { if (v > 1) x.n = v; else delete x.n; } return x; }));
+              ui.note = "« " + I.name + " » : " + v + " " + plw(v, "exercice", "exercices") + " à chaque tour pour " + name + ". Enregistré. Sa progression dans l’activité est gardée."; ui.focus = "note"; again();
+            };
+            ql.append(qs); li.append(ql);
+          } else if ((n.ins.n || 1) > 1) li.append(mk("small", "gsx-rep", n.ins.n + " exercices par tour"));
+        }
         if (canEd) {
           var rm = mk("button", "gsx-rm", "✕ Retirer"); rm.type = "button"; rm.setAttribute("aria-label", "Retirer « " + I.name + " » du parcours de " + name + (n.ins.rep ? " (toutes les étapes)" : ""));
           rm.onclick = function () {
@@ -2029,7 +2090,7 @@
       ed.append(mk("h5", null, "Insérer " + dr.spot + " (étape " + (gi + 1) + ")"));
       var acts = mk("div", "gsx-acts"); acts.setAttribute("role", "group"); acts.setAttribute("aria-label", "Activité à insérer");
       K.ACTS.forEach(function (a, k) {
-        var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E), b = mk("button", "gsx-act" + (dr.act === a ? " on" : "")); b.type = "button";
+        var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E, RP.acts[a]), b = mk("button", "gsx-act" + (dr.act === a ? " on" : "")); b.type = "button";
         b.setAttribute("aria-pressed", String(dr.act === a)); b.setAttribute("data-act", a);
         b.append(mk("strong", null, I.icon + " " + I.name), mk("small", null, !pal.ready ? "indisponible pour le moment" : pal.next < 0 ? "terminée : " + pal.seen + " sur " + pal.total : I.unit + " " + (pal.next + 1) + " sur " + pal.total + " · " + pal.seen + " " + plw(pal.seen, "fait", "faits")));
         if (!pal.ready || pal.next < 0) b.disabled = true;
@@ -2038,6 +2099,11 @@
         acts.append(b);
       });
       ed.append(acts);
+      /* le reste du catalogue du Zoo : pas de bouton inopérant, mais la raison précise pour chaque activité */
+      var offD = mk("details", "gsx-off"), offS = mk("summary", null, "Autres activités du Zoo : pas encore insérables ici (" + K.OFF.length + ")"), offL = mk("ul", null);
+      offD.open = !!ui.offOpen; offD.ontoggle = function () { ui.offOpen = offD.open; };
+      K.OFF.forEach(function (o) { var li0 = mk("li", null); li0.setAttribute("data-off", o.id); li0.append(mk("strong", null, o.icon + " " + o.name), mk("span", null, " : " + o.why + ".")); offL.append(li0); });
+      offD.append(offS, offL); ed.append(offD);
       function radios(legend, nameK, opts, cur, set) {
         var fs = mk("fieldset", "gsx-fs"); fs.append(mk("legend", null, legend));
         opts.forEach(function (o) {
@@ -2053,9 +2119,18 @@
       if (dr.act) {
         var all = dr.act === "ductus" && dr.mode === "etape" ? "Sur toutes les étapes avec une lettre, au même endroit" : GSX_REP[1];
         ed.append(radios("Où l’insérer ?", "gsxr", [[0, GSX_REP[0]], [1, all, "à partir de cette étape"], [2, GSX_REP[2], "à partir de cette étape : un rythme plus léger"]], dr.rep, function (v) { dr.rep = v; }));
-        var neu = { id: "new", act: dr.act, at: dr.at, after: dr.after, rep: dr.rep }; if (dr.act === "ductus") neu.mode = dr.mode;
+        var qty = !(dr.act === "ductus" && dr.mode === "etape"), unitsN = K.INFO[dr.act].units;
+        if (qty) {
+          var qf = mk("label", "gsx-fs gsx-qtyed"), qsel = document.createElement("select"); qsel.setAttribute("data-qty", "1");
+          qf.append(mk("span", "gsx-qlab", "Combien d’exercices à chaque tour ?"));
+          for (var qv = 1; qv <= K.MAXN; qv++) { var qop = document.createElement("option"); qop.value = String(qv); qop.textContent = qv === 1 ? "1 exercice (comme avant)" : qv + " exercices : " + qv + " " + unitsN + " à la suite, là où il en est"; if ((dr.n || 1) === qv) qop.selected = true; qsel.append(qop); }
+          if (ui.focus === "gsxn") qsel.setAttribute("data-gsx-focus", "1");
+          qsel.onchange = function () { dr.n = Number(qsel.value); ui.focus = "gsxn"; again(); };
+          qf.append(qsel); ed.append(qf);
+        }
+        var neu = { id: "new", act: dr.act, at: dr.at, after: dr.after, rep: dr.rep }; if (dr.act === "ductus") neu.mode = dr.mode; if (qty && dr.n > 1) neu.n = dr.n;
         var l2 = list.slice(), bi = -1; l2.forEach(function (x, k) { if (x.id === dr.before) bi = k; }); if (bi >= 0) l2.splice(bi, 0, neu); else l2.push(neu);
-        var R2 = K.route(route.items, route.st, l2, env.P, env.cfg, env.E), lines = aheadOf(l2, R2), seen = lines.some(function (x) { return x.ins === "new"; });
+        var R2 = K.route(route.items, route.st, l2, env.P, env.cfg, env.E, RP), lines = aheadOf(l2, R2), seen = lines.some(function (x) { return x.ins === "new"; });
         var pv = mk("div", "gsx-pv"); pv.setAttribute("role", "region"); pv.setAttribute("aria-live", "polite"); pv.setAttribute("aria-label", "Aperçu avant enregistrement");
         pv.append(mk("h5", null, "👀 Ce que cet élève verra ensuite"), aheadList(lines, "new"));
         if (!seen) pv.append(mk("p", "gsx-far", "L’activité insérée n’est pas dans ses " + lines.length + " prochaines étapes de travail : elle arrivera à l’étape " + (gi + 1) + ", à l’endroit choisi."));
@@ -2066,9 +2141,10 @@
       ok.disabled = !dr.act;
       ok.onclick = function () {
         var fresh = gsxList(sid), item = { id: K.newId(fresh), act: dr.act, at: dr.at, after: dr.after, rep: dr.rep }, at = -1; if (dr.act === "ductus") item.mode = dr.mode;
+        if (dr.n > 1 && !(dr.act === "ductus" && dr.mode === "etape")) item.n = dr.n;
         fresh.forEach(function (x, k) { if (x.id === dr.before) at = k; }); if (at >= 0) fresh.splice(at, 0, item); else fresh.push(item);
         gsxSave(sid, fresh);
-        ui.note = "« " + K.INFO[dr.act].name + " » est insérée dans le parcours de " + name + " (" + (dr.rep ? GSX_REP[dr.rep].toLowerCase() : "cette étape seulement") + "). Enregistré.";
+        ui.note = "« " + K.INFO[dr.act].name + " » est insérée dans le parcours de " + name + " (" + (dr.rep ? GSX_REP[dr.rep].toLowerCase() : "cette étape seulement") + (item.n ? ", " + item.n + " exercices par tour" : "") + "). Enregistré.";
         ui.draft = null; ui.focus = "note"; again();
       };
       no.onclick = function () { ui.draft = null; ui.focus = "add"; ui.back = dr.pos; again(); };
@@ -2082,17 +2158,48 @@
     }
     /* progression propre de chaque activité insérée : ses vrais paliers, indépendants des étapes GS */
     var shown = []; list.forEach(function (x) { if (shown.indexOf(x.act) < 0) shown.push(x.act); });
+    Object.keys(RP.acts).forEach(function (a) { if (shown.indexOf(a) < 0) shown.push(a); });
     if (shown.length) {
       var au = mk("div", "gsx-autos"); au.append(mk("h5", null, "Progressions propres (indépendantes des étapes GS)"));
       shown.forEach(function (a) {
-        var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E), rowA = mk("div", "gsx-auto"); rowA.setAttribute("data-auto", a);
+        var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E, RP.acts[a]), rowA = mk("div", "gsx-auto"); rowA.setAttribute("data-auto", a);
+        var canPl = canEd && pal.ready && !(a === "ductus" && !list.some(function (x) { return x.act === "ductus" && x.mode === "complet"; }));   /* « lettres de l’étape » suit l’étape : pas de placement propre */
         var head = mk("p", null); head.append(mk("strong", null, I.icon + " " + I.name), mk("span", "gsx-count", pal.ready ? pal.done + " sur " + pal.total + " " + I.units + (a === "infer" ? " réussies" + (pal.seen > pal.done ? " · " + pal.seen + " écoutées" : "") : "") : "indisponible"));
         rowA.append(head);
         if (pal.ready) {
           var dots = mk("div", "gsx-dots" + (pal.total > 12 ? " many" : "")); dots.setAttribute("role", "img");
           dots.setAttribute("aria-label", I.name + " : " + pal.done + " sur " + pal.total + " " + I.units + (a === "infer" ? " réussies" : "") + (pal.next >= 0 ? ", prochain : " + I.unit + " " + (pal.next + 1) : ", terminé"));
-          pal.list.forEach(function (q, k) { var d = mk("i", q.done ? "ok" : k === pal.next ? "cur" : "", a === "ductus" ? q.k : String(k + 1)); d.title = q.name + (q.done ? " · fait" : k === pal.next ? " · prochain" : ""); dots.append(d); });
-          rowA.append(dots, mk("small", "muted", pal.next >= 0 ? "Prochain : " + I.unit + " " + (pal.next + 1) + (a === "infer" || a === "ductus" ? "" : " · " + pal.list[pal.next].name) : "Terminée : elle n’est plus proposée et ne retarde rien."));
+          if (canPl) { dots.removeAttribute("role"); dots.setAttribute("role", "group"); }
+          pal.list.forEach(function (q, k) {
+            var cls = (k === pal.next ? "cur" : q.done ? "ok" : q.skip ? "skip" : "") + (q.redo ? " redo" : ""), d = mk(canPl ? "button" : "i", cls, a === "ductus" ? q.k : String(k + 1));
+            d.title = q.name + (q.redo ? " · à refaire (placement)" : q.done ? " · fait" : q.skip ? " · sauté par votre placement (ni fait, ni proposé)" : k === pal.next ? " · prochain" : "");
+            if (canPl) {
+              d.type = "button"; d.setAttribute("data-unit", q.k); d.setAttribute("aria-label", d.title + ". Placer " + name + " ici");
+              if (ui.focus === "unit:" + a + ":" + q.k) d.setAttribute("data-gsx-focus", "1");
+              d.onclick = function () { ui.unit = ui.unit && ui.unit.act === a && ui.unit.k === q.k ? null : { act: a, k: q.k, i: k }; ui.focus = "unitcf"; again(); };
+            }
+            dots.append(d);
+          });
+          rowA.append(dots, mk("small", "muted", pal.next >= 0 ? "Prochain : " + I.unit + " " + (pal.next + 1) + (a === "infer" || a === "ductus" ? "" : " · " + pal.list[pal.next].name) + (pal.list[pal.next].redo ? " (à refaire)" : "") : "Terminée : elle n’est plus proposée et ne retarde rien."));
+          /* placement manuel dans l’activité : toucher une unité, confirmer ; rien n’est validé ni effacé */
+          if (pal.placed) {
+            var nR = pal.list.filter(function (q) { return q.redo; }).length, pa = mk("p", "gsx-placed"); pa.setAttribute("data-placed-act", a);
+            pa.append(mk("strong", null, "📍 Placé par vous : " + I.unit + " " + (pal.from + 1)), mk("span", null, " · " + (nR ? nR + " à refaire" : "rien à refaire") + " · ce qui précède n’est ni validé ni effacé."));
+            var offA = mk("button", "secondary gsx-placeoff", "Retirer le placement"); offA.type = "button";
+            offA.onclick = function () { gsxPlaceSave(sid, function (o) { if (o.acts) delete o.acts[a]; }); ui.unit = null; ui.note = "« " + I.name + " » : placement retiré. " + name + " reprend à la première unité qu’il n’a pas faite."; ui.focus = "note"; again(); };
+            pa.append(offA); rowA.append(pa);
+          } else if (canPl) rowA.append(mk("small", "muted gsx-help", "Touchez un rond pour placer " + name + " à cet endroit de l’activité (en avant ou en arrière)."));
+          if (canPl && ui.unit && ui.unit.act === a && pal.list[ui.unit.i] && pal.list[ui.unit.i].k === ui.unit.k) {
+            var uq = pal.list[ui.unit.i], willU = (K.unitRedo(a, uq.k, env.P, env.cfg, env.E) || []).length, backU = pal.next < 0 || ui.unit.i < pal.next;
+            var cu = mk("div", "gsx-placecf"); cu.setAttribute("role", "group"); cu.setAttribute("aria-label", "Placer " + name + " : " + uq.name);
+            cu.append(mk("strong", null, (backU ? "↩ Revenir" : "⏩ Avancer") + " à : " + I.unit + " " + (ui.unit.i + 1) + " sur " + pal.total + " (" + uq.name + ")"));
+            cu.append(mk("small", null, "« " + I.name + " » reprendra ici à son prochain tour. " + (willU ? willU + " " + plw(willU, "unité déjà faite sera rejouée", "unités déjà faites seront rejouées") + " (ses réussites restent dans son historique). " : "") + "Ce qui précède n’est pas validé à sa place."));
+            var okU = mk("button", "primary gsx-placeok", "✅ Placer ici"), noU = mk("button", "secondary", "Annuler"); okU.type = noU.type = "button";
+            if (ui.focus === "unitcf") okU.setAttribute("data-gsx-focus", "1");
+            okU.onclick = function () { gsxPlaceSave(sid, function (o) { o.acts = o.acts || {}; o.acts[a] = { k: uq.k, ts: Date.now() }; }); ui.unit = null; ui.note = "« " + I.name + " » : " + name + " est placé à " + I.unit + " " + (pal.list.indexOf(uq) + 1) + ". Enregistré."; ui.focus = "note"; again(); };
+            noU.onclick = function () { ui.unit = null; again(); };
+            var rowU = mk("div", "gsx-row"); rowU.append(okU, noU); cu.append(rowU); rowA.append(cu);
+          }
         }
         au.append(rowA);
       });
@@ -2100,7 +2207,7 @@
     }
     /* GS terminé : ce qui reste à poursuivre, à tour de rôle, sans rouvrir le parcours GS */
     if (doneAll && list.length) {
-      var S = K.suite(list, env.P, env.cfg, env.E, g.suite), su = mk("div", "gsx-suite");
+      var S = K.suite(list, env.P, env.cfg, env.E, g.suite, RP), su = mk("div", "gsx-suite");
       su.append(mk("h5", null, "🎯 À poursuivre (parcours GS terminé)"));
       if (!S.length) su.append(mk("p", null, "Tout est terminé : il ne reste rien à poursuivre."));
       else {
@@ -2558,6 +2665,8 @@
     if (gs && window.ZooGSData) {
       var D = window.ZooGSData, g = (r.p && r.p.gs) || {}, route = gsReadingRoute(r, g), gl = route.items, gst = route.st, sm = D.pathSummary(gst, gl, g.series || []), gc = sm.item;
       fr = card("📖 Français", "parcours GS · " + sm.done + " étapes sur " + sm.total);
+      /* placement manuel (gs-carte.js) : « En cours » suit l’endroit choisi ; le compteur d’étapes validées reste celui de l’historique */
+      if (window.ZooGSCarte && ZooGSCarte.resolve) { var tp0 = gsxPlace(r.s.id), rp0 = tp0 && tp0.path ? ZooGSCarte.resolve({ path: tp0.path }, g.place, gl, gst, {}, {}, {}) : null; if (rp0 && rp0.path) { var pv0 = ZooGSCarte.pathView(gl, gst, rp0.path); gst = pv0.st; gc = D.pathSummary(pv0.st, pv0.items, g.series || []).item; } }
       fr.body.append(mk("p", "pb-c1sel", gc ? "En cours : " + D.COMP[gc.comp].court + " · " + gc.step.targets.join(" ") + (gst[gc.comp].aid ? " (avec aide)" : "") : "🎉 Toutes les lettres sont faites"));
       if (window.ZooGSCarte) fr.body.append(gsCarteView(r, g, route, own, again));
     } else {
