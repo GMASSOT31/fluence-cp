@@ -42,6 +42,8 @@
     if (o && typeof o === "object") {
       if (o.done && typeof o.done === "object") Object.keys(o.done).slice(0, 60).forEach(function (k) { if (o.done[k] && has(k)) out.done[k] = 1; });
       if (o.loop && typeof o.loop === "object") Object.keys(o.loop).slice(0, 200).forEach(function (k) { if (o.loop[k] && k.length <= 20) out.loop[k] = 1; });
+      /* tour en cours d’une insertion à plusieurs lettres (parcours GS à la carte) */
+      if (o.pass && typeof o.pass === "object") { var pass = {}, np = 0; Object.keys(o.pass).slice(0, 40).forEach(function (k) { var c = Math.floor(Number(o.pass[k]) || 0); if (c > 0 && c < 10 && k.length <= 40 && !out.loop[k]) { pass[k] = c; np++; } }); if (np) out.pass = pass; }
       out.tries = Math.max(0, Math.min(99999, Math.floor(Number(o.tries) || 0)));
       out.miss = Math.max(0, Math.min(99999, Math.floor(Number(o.miss) || 0)));
     }

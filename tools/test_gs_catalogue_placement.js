@@ -363,6 +363,21 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
     ok("élève : aucun verrou au dernier tour (quantité 4, un seul palier restant)");
     await p.context().close();
 
+    /* b2) reprise : la page est fermée après le 1er exercice sur 2 de « J’entends le début » → à la réouverture il en reste un seul */
+    p = await pupil([{ id: "d1", act: "debut", at: "prenom", after: "", rep: 1, n: 2 }], { gs: gsProgress("Moi", () => false), xact: { debut: { lv: { long: 1 }, loop: {}, pass: { "gs:prenom:d1": 1 }, tries: 1 }, fin: { lv: {}, loop: {} } } });
+    assert.match(await hero(p), /Ma mission : j’entends le début/);
+    s = await prog(p);
+    assert.equal(s.xact.debut.pass["gs:prenom:d1"], 1, "le compteur du tour est gardé par la sauvegarde");
+    await go(p); await p.locator("#v-xact").waitFor({ state: "visible" });
+    await xaFinish(p, true);
+    s = await prog(p);
+    assert.equal(s.xact.debut.loop["gs:prenom:d1"], true, "2e exercice joué : le tour est fait");
+    assert.equal((s.xact.debut.pass || {})["gs:prenom:d1"], undefined);
+    assert.match(await home(p), /Ma mission : les lettres capitales/);
+    assert.deepEqual(await p.evaluate(() => ZooDuctus.progressClean({ done: {}, loop: { a: 1 }, pass: { "gs:g1:x": 1, a: 1, b: 0 } }).pass), { "gs:g1:x": 1 }, "Ductus : même garde");
+    ok("élève : reprise après fermeture au bon exercice du tour (début / fin, Ductus)");
+    await p.context().close();
+
     /* c) ancien tour déjà fait (sauvegarde d’avant ce lot) : toujours fait, même si la quantité est montée ensuite */
     p = await pupil([{ id: "r1", act: "debut", at: "prenom", after: "", rep: 0, n: 3 }], { gs: gsProgress("Moi", () => false), xact: { debut: { lv: { long: 1 }, loop: { "gs:prenom:r1": true }, tries: 1 }, fin: { lv: {}, loop: {} } } });
     assert.match(await hero(p), /Ma mission : les lettres capitales/);

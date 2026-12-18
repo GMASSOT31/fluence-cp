@@ -51,10 +51,10 @@ Ma classe › fiche d’un élève de GS › carte Français › « 🧭 Son par
 
 ## Essais
 
-`python3 tools/build_test_pages.py && node tools/test_gs_catalogue_placement.js` (19 contrôles, port 8823, `CAPTURES=dossier` pour les captures) :
+`python3 tools/build_test_pages.py && node tools/test_gs_catalogue_placement.js` (20 contrôles, port 8823, `CAPTURES=dossier` pour les captures) :
 - règles pures (5) : quantité et dernier tour, placement avant / arrière, anciennes données, catalogue ;
 - vrais écrans enseignant : catalogue et exceptions, quantité 2 + 1, enregistrement, placement en avant, Simuler pas à pas, placement dans une activité puis retrait, placement en arrière, téléphone 375 × 667 ;
-- vrais écrans élève : 2 « J’entends » puis 1 « J’infère » joués par les vrais boutons, dernier tour sans verrou, ancienne insertion, « Ma mission » à l’étape placée (avant, arrière), activité placée, « À poursuivre » après GS, élève de CP inchangé.
+- vrais écrans élève : 2 « J’entends » puis 1 « J’infère » joués par les vrais boutons, dernier tour sans verrou, reprise après fermeture au bon exercice, ancienne insertion, « Ma mission » à l’étape placée (avant, arrière), activité placée, « À poursuivre » après GS, élève de CP inchangé.
 
 `node tools/test_gs_carte.js` (21 contrôles de #553) passe sans modification.
 

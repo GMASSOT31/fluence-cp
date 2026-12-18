@@ -499,6 +499,10 @@
       Object.keys(x.lv && typeof x.lv === "object" ? x.lv : {}).slice(0, 20).forEach(function (k) { if (x.lv[k]) lv[k] = 1; });
       Object.keys(x.loop && typeof x.loop === "object" ? x.loop : {}).slice(0, 200).forEach(function (k) { if (x.loop[k]) loop[k] = true; });
       out[act] = { lv: lv, loop: loop, tries: xaNum(x.tries, 0, 0, 100000) };
+      /* tour en cours d’une insertion à plusieurs exercices (parcours GS à la carte) : exercices déjà joués, par clé de passage */
+      var pass = {}, np = 0;
+      Object.keys(x.pass && typeof x.pass === "object" ? x.pass : {}).slice(0, 40).forEach(function (k) { var c = Math.floor(Number(x.pass[k]) || 0); if (c > 0 && c < 10 && k.length <= 40 && !loop[k]) { pass[k] = c; np++; } });
+      if (np) out[act].pass = pass;
       if (act === "debut" || act === "fin") {
         var recent = xaRecent(x.hist);
         if (recent.length) out[act].hist = recent;
