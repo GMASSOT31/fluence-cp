@@ -1914,6 +1914,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 </script>
 <script src="exo-data.js?v=21"></script>
 <script src="progressions.js?v=1"></script>
+<script src="diagnostic-lecture.js?v=1"></script>
 <script src="inferences.js?v=3"></script>
 <script src="ductus-data.js?v=2"></script>
 <script src="ductus.js?v=1"></script>
@@ -2870,6 +2871,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     if (JSON.stringify(next) !== JSON.stringify(plan)) { data.phonemePlan[sid] = next; save(); }
     if (!soundById(data.sel.sound)) applySuggestion();
+    var st0 = window.ZooDiag ? ZooDiag.startClean(settings.start)[sid] : null, stSon = st0 ? st0.son : null;
+    if ((startSon[sid] || null) !== stSon) { startSon[sid] = stSon; changed = true; }
     if (applyReadingLevel(settings, sid)) changed = true;
     if (applyPath(settings, sid)) changed = true;
     if (window.ZooGS && studentById(sid) && ZooGS.track(sid, "lecture") === "gs" && ZooGS.applyPath(sid)) changed = true;
@@ -2943,9 +2946,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!data.path[sid] && !data.pathPlan[sid]) return true;
     return ZooExo.pathNeeds(pathSteps(sid), data.pathPlan[sid], data.sounds.map(function (x) { return x.id; }), id, act);
   }
+  /* Étape de départ confirmée par l’enseignant après un diagnostic (settings.start, diagnostic-lecture.js) :
+     les sons d’avant ne sont plus proposés dans « Ma mission ». Rien n’est validé ni effacé : ce qui était fait reste fait. */
+  var startSon = {};
   function phonemeSkipped(sid, id) {
     var entry = (data.phonemePlan[sid] || {})[id];
-    return !!(entry && entry[1]);
+    if (entry && entry[1]) return true;
+    return !!(startSon[sid] && window.ZooDiag && ZooDiag.before(data.sounds.map(function (x) { return x.id; }), startSon[sid], id));
   }
   var phonemeRefresh = null, phonemeChecked = 0;
   function refreshPhonemeOrder(force) {
