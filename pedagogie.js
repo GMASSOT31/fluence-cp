@@ -98,6 +98,9 @@
     var lxv = p.loopx && p.loopx.vocab && typeof p.loopx.vocab === "object" ? p.loopx.vocab : {}, vDone = p.remed && p.remed.vocabCompleted && typeof p.remed.vocabCompleted === "object" ? p.remed.vocabCompleted : {};
     var vLeft = (loop.indexOf("vocab") >= 0 || Object.keys(moduleSteps).some(function (id) { return moduleSteps[id].indexOf("vocab") >= 0; })) && window.ZooVocabulary && X.vocabOrderOf ? X.vocabOrderOf(window.ZooVocabulary.catalog.map(function (b) { return b.id; }), window.pedaVocabOrder, window.pedaVocabSkip).some(function (id) { return !vDone[id]; }) : false;
     var valid = {}, readDone = {}, next = null, grid = {};
+    /* Étape de départ confirmée après un diagnostic (settings.start, diagnostic-lecture.js) : les sons d’avant ne sont plus proposés.
+       Ils ne sont PAS comptés comme validés : « placed » = non évalué, ni fait ni raté. */
+    var stRec = window.ZooDiag && window.pedaStart ? window.pedaStart[s.id] : null, stSon = stRec && ids.indexOf(stRec.son) > 0 ? stRec.son : null, placed = {};
     /* Une activité allumée que le Zoo de l’élève n’a pas encore vue (il ne s’est pas reconnecté) : comme le fera le Zoo (applyPath),
        elle ne compte qu’à partir de son son en cours → premier passage avec l’ancienne boucle, puis le vrai passage. */
     var seen = plan && X.pathClean && X.pathClean(plan) ? X.pathClean(plan) : (X.PATH_ACTS || loop);
@@ -106,7 +109,7 @@
       order.forEach(walk);
       plan = X.pathPlanNext(plan, target, next ? next.id : null);
       loop = target; phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen");
-      valid = {}; readDone = {}; next = null; grid = {};
+      valid = {}; readDone = {}; next = null; grid = {}; placed = {};
     }
     order.forEach(walk);
     function walk(x, i) {
@@ -133,12 +136,13 @@
       var hasU = !!(need(id, "ductus") && duz && duz.forSound(id, window.pedaDuctus).length), U = !hasU || !!duLoop[id];
       grid[id].push(hasU ? U : null);
       if (L && W && P && R && Cd && V && D && I && B && F && mAll && U) valid[id] = true;
+      else if (stSon && window.ZooDiag.before(ids, stSon, id)) placed[id] = true;
       /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de sa boucle */
       else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V, decomp: !D, infer: !I, debut: !B, fin: !F, resous: !mOK.resous, compare: !mOK.compare, place: !mOK.place, ductus: !U }; next = { id: id, act: CODE[soundLoop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
     }
     var nValid = ids.filter(function (id) { return valid[id]; }).length, nRead = Object.keys(readDone).length;
     var curIdx = order.findIndex(function (x) {
-      if (cert[x.id]) return false;
+      if (cert[x.id] || placed[x.id]) return false;
       var kinds = ["s", "m", "t"].filter(function (k) { return C.hasReading(x.id, k); });
       return !kinds.length || kinds.some(function (k) {
         return !completed[x.id + ":" + k] && !res.some(function (r) {
@@ -198,7 +202,7 @@
       var sq = window.ZooProg.suite(["infer"], { infer: ifz.card(p.infer) }, null)[0];
       if (sq) suite = { act: sq.act, card: sq.card };
     }
-    return { s: s, row: row || null, loop: loop, loopBy: moduleSteps, suite: suite, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
+    return { s: s, row: row || null, loop: loop, loopBy: moduleSteps, suite: suite, next: next, grid: grid, liveAct: typeof p.liveAct === "string" ? p.liveAct : null, lectAt: liveAt, saved: saved, liveAt: liveAt, canRec: canRec, p: p, certified: cert, valid: valid, placed: placed, start: stSon, nValid: nValid, nRead: nRead, total: order.length, cur: cur, err: err, answers: answers, readTries: readTries, blocked: blocked,
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asgs: assignmentsOf(s.id), asg: currentAssignment(s.id, p.remed), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
@@ -1808,12 +1812,21 @@
     if (t.gs) return "Validée en " + t.n + " " + plw(t.n, "série", "séries");
     return t.n === 1 ? "Réussi du 1er coup" : "Réussi au " + ordTxt(t.n) + " essai";
   }
+  /* ce que l’écran du diagnostic (diagnostic-ui.js) a besoin de savoir d’un élève ; il n’écrit que dans les réglages de l’enseignant */
+  function diagKit(r) {
+    var ids = soundsOrder().map(function (x) { return x.id; }), cur = r.next ? r.next.id : r.cur ? r.cur.id : null, X = exo();
+    var worked = X.workedSounds ? Object.keys(X.workedSounds(r.p || {})).length > 0 : false;
+    return { sid: r.s.id, name: r.s.nickname, order: ids, label: soundName, cur: cur, engaged: !!cur && (r.nValid > 0 || worked || !!r.start), valid: r.valid || {},
+      kinds: function (id) { return ["s", "m", "t"].filter(function (k) { return C.hasReading(id, k); }); },
+      addExo: function (a) { return addAssignment(r, a); },
+      save: function () { if (C.queueSave) C.queueSave("pedaSave"); }, redraw: function () { render(); } };
+  }
   function pathRow(steps, sel, onSel) {
     var wrap = mk("div", "pb-cpath"), curEl = null;
     steps.forEach(function (s, i) {
       if (i) wrap.append(mk("i", "pb-cl"));
       var b = mk("button", "pb-cs " + s.st + (s.exp ? " exp" : "") + (i === sel ? " sel" : ""), s.txt); b.type = "button";
-      b.title = s.title + (s.st === "ok" ? " · fait" : s.st === "cur" ? " · en cours" : " · à venir") + (s.exp ? " · attendu à cette date" : ""); b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(i === sel));
+      b.title = s.title + (s.st === "ok" ? " · fait" : s.st === "cur" ? " · en cours" : s.st === "skip" ? " · non évalué (avant son étape de départ)" : " · à venir") + (s.exp ? " · attendu à cette date" : ""); b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(i === sel));
       b.onclick = function () { onSel(i); };
       if (s.st === "cur") curEl = b;
       wrap.append(b);
@@ -2551,9 +2564,14 @@
       var so = soundsOrder(), ids = so.map(function (x) { return x.id; }), curId = r.next ? r.next.id : r.cur ? r.cur.id : null, ci = ids.indexOf(curId), ei = Math.min(ids.length - 1, expected(r.total, nowT));
       fr = card("📖 Français", r.nValid + " " + plw(r.nValid, "son", "sons") + " sur " + r.total + " · " + st[1].toLowerCase());
       var stop = Math.min(ids.length, Math.max(ci, ei, 0) + 3), fsel = ids.indexOf(sel.fr); if (fsel < 0 || fsel >= stop) fsel = ci >= 0 ? ci : Math.max(0, stop - 1);
-      var fsteps = ids.slice(0, stop).map(function (id, k) { return { txt: soundName(id).length > 4 ? soundName(id).slice(0, 3) + "…" : soundName(id), title: "Son « " + soundName(id) + " »", st: r.valid[id] ? "ok" : id === curId ? "cur" : "todo", exp: k === ei && !r.valid[id] }; });
+      var fsteps = ids.slice(0, stop).map(function (id, k) { return { txt: soundName(id).length > 4 ? soundName(id).slice(0, 3) + "…" : soundName(id), title: "Son « " + soundName(id) + " »", st: r.valid[id] ? "ok" : r.placed && r.placed[id] ? "skip" : id === curId ? "cur" : "todo", exp: k === ei && !r.valid[id] && !(r.placed && r.placed[id]) }; });
       fr.body.append(pathRow(fsteps, fsel, function (k) { sel.fr = ids[k]; draw(); }));
       if (stop < ids.length) fr.body.append(mk("small", "muted pb-c1more", "… puis " + (ids.length - stop) + " autres sons"));
+      if (r.start) {   /* étape de départ confirmée après un diagnostic : visible, et retirable (rien n’est effacé) */
+        var stp = mk("p", "pb-c1start", "📍 Départ à l’étape « " + soundName(r.start) + " » (confirmé par vous) : les sons d’avant ne sont pas évalués. ");
+        if (own && window.ZooDiagUI) { var stb = mk("button", "secondary pb-startoff", "Retirer"); stb.type = "button"; stb.title = "La mission revient à la première activité non faite ; rien n’est effacé"; stb.onclick = function () { window.ZooDiagUI.clearStart(diagKit(r)); }; stp.append(stb); }
+        fr.body.append(stp);
+      }
       var sid = ids[fsel], gg = (r.grid && r.grid[sid]) || [], ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"];
       var NAMES = ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Mots", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place", "✍️ Je trace"], SK = { phono: "p", listen: "l", write: "w", compr: "c" };
       var snd = (((r.p || {}).stats || {}).snd || {})[sid] || {}, acts = mk("div", "pb-cacts"), tries = triesFor(r, sid), TK = { phono: "phono", listen: "listen", write: "write", compr: "compr" }, anyTry = false;
@@ -2647,6 +2665,9 @@
         side.append(pb, pick2);
       }
     }
+    /* ----- Diagnostic de lecture (diagnostic-ui.js) : élève de CP en lecture, ses propres élèves ; rien ne change sans confirmation ----- */
+    var dgK = own && !gs && window.ZooDiagUI && window.ZooDiag ? diagKit(r) : null;
+    if (dgK) { var dgb = big("b3", "🩺", "Diagnostic de lecture", "décodage · 3 à 5 min avec vous"); dgb.onclick = function () { window.ZooDiagUI.open(dgK); }; side.append(dgb); }
     /* ----- À régler : seulement ce qui demande un geste ----- */
     var reg = mk("section", "pb-c1card pb-c1reg"), items = mk("ul", "pb-now"), conf = studentConf(r);
     reg.append(mk("h3", "pb-c1h", "⚠️ À régler"));
@@ -2660,6 +2681,7 @@
     if (conf.length) item("🔀 Confond « " + conf[0][0].replace(" / ", " » et « ") + " »");
     (r.asgs || []).forEach(function (a) { item("🎯 " + asgLabel(a) + " · " + asgStatusText(a, r.remed), asgState(a, r.remed).ok ? "pb-now-ok" : null); });
     if (own && mAsg && mAsg.cur && !mAsg.cur.done && mAsg.label) item("🎯 " + mAsg.label + " · ⏳ exercice de maths en cours");
+    if (dgK) { var dgS = window.ZooDiagUI.summary(dgK); if (dgS) { var dli = mk("li", dgS.todo ? "pb-now-diag" : "pb-now-ok", dgS.text + " "); var dvb = mk("button", "secondary pb-diagsee", dgS.todo ? "Voir" : "Détail"); dvb.type = "button"; dvb.onclick = function () { window.ZooDiagUI.open(dgK); }; dli.append(dvb); items.append(dli); } }
     if (r.inactive) item("💤 Pas venu depuis " + (r.idle === null ? "le début" : r.idle + " jours"), "pb-now-warn");
     /* proposition de remédiation : seulement pour ses propres élèves, et seulement si elle est valide (sinon rien n’est affiché) */
     if (own) remedProps(r).forEach(function (pr) { items.append(remedItem(r, pr)); });

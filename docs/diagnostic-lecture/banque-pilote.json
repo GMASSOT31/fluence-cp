@@ -1,0 +1,1487 @@
+{
+ "format": "zoo-diagnostic-lecture",
+ "version": 1,
+ "statut": "banque pilote, non branchée, à relire par Gabriel ; aucun test sur élèves",
+ "date": "2026-12-17",
+ "regles": {
+  "ordre": "Aucun ordre n’est stocké. « cible » = identifiant d’étape du Zoo (DEFAULT_ORDER, settings.sounds) dont l’item vérifie le graphème. L’item ne sert à sonder cette étape que si toutes ses « etapes_requises » sont actives dans la progression effective de la classe et si « cible » est la plus tardive d’entre elles dans cet ordre ; sinon on ne l’utilise pas pour cette étape. « etapes_requises » se recalcule à partir de « graphemes » avec GRAPH_SOUND d’exo-data.js ; la liste stockée n’est qu’une aide à la relecture.",
+  "graphemes": "Notation de GRAPH_SOUND et de WORD_POOL (exo-data.js), découpage de segmente() de tools/exo_mots.py.",
+  "mot_image": "Aucune voix ne dit le mot : la consigne seulement. Emojis repris tels quels de COMPR_PICS.",
+  "dictee": "Séparée, facultative, jamais enchaînée au diagnostic ; ne change pas la recommandation.",
+  "pas_de_phrases": true
+ },
+ "items": [
+  {
+   "id": "syl-voy-a",
+   "type": "syllabe",
+   "cible": "voy",
+   "ecrit": "a",
+   "graphemes": ["a"],
+   "etapes_requises": ["voy"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-voy-i",
+   "type": "syllabe",
+   "cible": "voy",
+   "ecrit": "i",
+   "graphemes": ["i"],
+   "etapes_requises": ["voy"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-voy-o",
+   "type": "syllabe",
+   "cible": "voy",
+   "ecrit": "o",
+   "graphemes": ["o"],
+   "etapes_requises": ["voy"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-voy-u",
+   "type": "syllabe",
+   "cible": "voy",
+   "ecrit": "u",
+   "graphemes": ["u"],
+   "etapes_requises": ["voy"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-voy2-e-aigu",
+   "type": "syllabe",
+   "cible": "voy2",
+   "ecrit": "é",
+   "graphemes": ["é"],
+   "etapes_requises": ["voy2"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-voy2-e-grave",
+   "type": "syllabe",
+   "cible": "voy2",
+   "ecrit": "è",
+   "graphemes": ["è"],
+   "etapes_requises": ["voy2"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-l-la",
+   "type": "syllabe",
+   "cible": "l",
+   "ecrit": "la",
+   "graphemes": ["l", "a"],
+   "etapes_requises": ["voy", "l"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-l-li",
+   "type": "syllabe",
+   "cible": "l",
+   "ecrit": "li",
+   "graphemes": ["l", "i"],
+   "etapes_requises": ["voy", "l"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-l-lu",
+   "type": "syllabe",
+   "cible": "l",
+   "ecrit": "lu",
+   "graphemes": ["l", "u"],
+   "etapes_requises": ["voy", "l"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-l-il",
+   "type": "syllabe",
+   "cible": "l",
+   "ecrit": "il",
+   "graphemes": ["i", "l"],
+   "etapes_requises": ["voy", "l"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-m-mi",
+   "type": "syllabe",
+   "cible": "m",
+   "ecrit": "mi",
+   "graphemes": ["m", "i"],
+   "etapes_requises": ["voy", "m"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-m-mu",
+   "type": "syllabe",
+   "cible": "m",
+   "ecrit": "mu",
+   "graphemes": ["m", "u"],
+   "etapes_requises": ["voy", "m"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-m-me",
+   "type": "syllabe",
+   "cible": "m",
+   "ecrit": "mé",
+   "graphemes": ["m", "é"],
+   "etapes_requises": ["voy2", "m"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-r-ru",
+   "type": "syllabe",
+   "cible": "r",
+   "ecrit": "ru",
+   "graphemes": ["r", "u"],
+   "etapes_requises": ["voy", "r"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-r-re",
+   "type": "syllabe",
+   "cible": "r",
+   "ecrit": "ré",
+   "graphemes": ["r", "é"],
+   "etapes_requises": ["voy2", "r"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "syl-r-or",
+   "type": "syllabe",
+   "cible": "r",
+   "ecrit": "or",
+   "graphemes": ["o", "r"],
+   "etapes_requises": ["voy", "r"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "pse-m-lumi",
+   "type": "pseudo_mot",
+   "cible": "m",
+   "ecrit": "lumi",
+   "graphemes": ["l", "u", "m", "i"],
+   "etapes_requises": ["voy", "l", "m"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "note": "pseudo-mot : teste le décodage seul, sans aide du sens",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "pse-m-mali",
+   "type": "pseudo_mot",
+   "cible": "m",
+   "ecrit": "mali",
+   "graphemes": ["m", "a", "l", "i"],
+   "etapes_requises": ["voy", "l", "m"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "note": "pseudo-mot : teste le décodage seul, sans aide du sens",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "pse-r-rilo",
+   "type": "pseudo_mot",
+   "cible": "r",
+   "ecrit": "rilo",
+   "graphemes": ["r", "i", "l", "o"],
+   "etapes_requises": ["voy", "l", "r"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "note": "pseudo-mot : teste le décodage seul, sans aide du sens",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "pse-r-mura",
+   "type": "pseudo_mot",
+   "cible": "r",
+   "ecrit": "mura",
+   "graphemes": ["m", "u", "r", "a"],
+   "etapes_requises": ["voy", "m", "r"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "note": "pseudo-mot : teste le décodage seul, sans aide du sens",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-m-mule",
+   "type": "mot_lu",
+   "cible": "m",
+   "ecrit": "mule",
+   "graphemes": ["m", "u", "l", "e"],
+   "etapes_requises": ["voy", "l", "m"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-m-lame",
+   "type": "mot_lu",
+   "cible": "m",
+   "ecrit": "lame",
+   "graphemes": ["l", "a", "m", "e"],
+   "etapes_requises": ["voy", "l", "m"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-m-lime",
+   "type": "mot_lu",
+   "cible": "m",
+   "ecrit": "lime",
+   "graphemes": ["l", "i", "m", "e"],
+   "etapes_requises": ["voy", "l", "m"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "à vérifier",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu", "mot peut-être inconnu à l’oral"]
+  },
+  {
+   "id": "lu-r-mere",
+   "type": "mot_lu",
+   "cible": "r",
+   "ecrit": "mère",
+   "graphemes": ["m", "è", "r", "e"],
+   "etapes_requises": ["voy", "voy2", "m", "r"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-r-rira",
+   "type": "mot_lu",
+   "cible": "r",
+   "ecrit": "rira",
+   "graphemes": ["r", "i", "r", "a"],
+   "etapes_requises": ["voy", "r"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-r-rame",
+   "type": "mot_lu",
+   "cible": "r",
+   "ecrit": "ramé",
+   "graphemes": ["r", "a", "m", "é"],
+   "etapes_requises": ["voy", "voy2", "m", "r"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "à vérifier",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu", "mot peut-être inconnu à l’oral"]
+  },
+  {
+   "id": "lu-v-lave",
+   "type": "mot_lu",
+   "cible": "v",
+   "ecrit": "lavé",
+   "graphemes": ["l", "a", "v", "é"],
+   "etapes_requises": ["voy", "voy2", "l", "v"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-v-ovale",
+   "type": "mot_lu",
+   "cible": "v",
+   "ecrit": "ovale",
+   "graphemes": ["o", "v", "a", "l", "e"],
+   "etapes_requises": ["voy", "l", "v"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "à vérifier",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu", "mot peut-être inconnu à l’oral"]
+  },
+  {
+   "id": "lu-v-vive",
+   "type": "mot_lu",
+   "cible": "v",
+   "ecrit": "vive",
+   "graphemes": ["v", "i", "v", "e"],
+   "etapes_requises": ["voy", "v"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-t-pirate",
+   "type": "mot_lu",
+   "cible": "t",
+   "ecrit": "pirate",
+   "graphemes": ["p", "i", "r", "a", "t", "e"],
+   "etapes_requises": ["voy", "r", "p", "t"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-t-tetine",
+   "type": "mot_lu",
+   "cible": "t",
+   "ecrit": "tétine",
+   "graphemes": ["t", "é", "t", "i", "n", "e"],
+   "etapes_requises": ["voy", "voy2", "n", "t"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-t-tutu",
+   "type": "mot_lu",
+   "cible": "t",
+   "ecrit": "tutu",
+   "graphemes": ["t", "u", "t", "u"],
+   "etapes_requises": ["voy", "t"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-ou-toupie",
+   "type": "mot_lu",
+   "cible": "ou",
+   "ecrit": "toupie",
+   "graphemes": ["t", "ou", "p", "i", "e"],
+   "etapes_requises": ["voy", "p", "t", "ou"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-ou-fourmi",
+   "type": "mot_lu",
+   "cible": "ou",
+   "ecrit": "fourmi",
+   "graphemes": ["f", "ou", "r", "m", "i"],
+   "etapes_requises": ["voy", "f", "m", "r", "ou"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-ou-doudou",
+   "type": "mot_lu",
+   "cible": "ou",
+   "ecrit": "doudou",
+   "graphemes": ["d", "ou", "d", "ou"],
+   "etapes_requises": ["d", "ou"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-on-monde",
+   "type": "mot_lu",
+   "cible": "on",
+   "ecrit": "monde",
+   "graphemes": ["m", "on", "d", "e"],
+   "etapes_requises": ["voy", "m", "d", "on"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-on-ronde",
+   "type": "mot_lu",
+   "cible": "on",
+   "ecrit": "ronde",
+   "graphemes": ["r", "on", "d", "e"],
+   "etapes_requises": ["voy", "r", "d", "on"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-on-bonte",
+   "type": "mot_lu",
+   "cible": "on",
+   "ecrit": "bonté",
+   "graphemes": ["b", "on", "t", "é"],
+   "etapes_requises": ["voy2", "t", "b", "on"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-oi-tiroir",
+   "type": "mot_lu",
+   "cible": "oi",
+   "ecrit": "tiroir",
+   "graphemes": ["t", "i", "r", "oi", "r"],
+   "etapes_requises": ["voy", "r", "t", "oi"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-oi-miroir",
+   "type": "mot_lu",
+   "cible": "oi",
+   "ecrit": "miroir",
+   "graphemes": ["m", "i", "r", "oi", "r"],
+   "etapes_requises": ["voy", "m", "r", "oi"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu", "mot déjà dans les fiches de lecture (Je lis)"]
+  },
+  {
+   "id": "lu-oi-loir",
+   "type": "mot_lu",
+   "cible": "oi",
+   "ecrit": "loir",
+   "graphemes": ["l", "oi", "r"],
+   "etapes_requises": ["l", "r", "oi"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "à vérifier",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu", "mot peut-être inconnu à l’oral"]
+  },
+  {
+   "id": "lu-an-sandale",
+   "type": "mot_lu",
+   "cible": "an",
+   "ecrit": "sandale",
+   "graphemes": ["s", "an", "d", "a", "l", "e"],
+   "etapes_requises": ["voy", "l", "s", "d", "an"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-an-dimanche",
+   "type": "mot_lu",
+   "cible": "an",
+   "ecrit": "dimanche",
+   "graphemes": ["d", "i", "m", "an", "ch", "e"],
+   "etapes_requises": ["voy", "ch", "m", "d", "an"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu", "mot déjà dans les fiches de lecture (Je lis)"]
+  },
+  {
+   "id": "lu-in-patin",
+   "type": "mot_lu",
+   "cible": "in",
+   "ecrit": "patin",
+   "graphemes": ["p", "a", "t", "in"],
+   "etapes_requises": ["voy", "p", "t", "in"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-in-lutin",
+   "type": "mot_lu",
+   "cible": "in",
+   "ecrit": "lutin",
+   "graphemes": ["l", "u", "t", "in"],
+   "etapes_requises": ["voy", "l", "t", "in"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu", "mot déjà dans les fiches de lecture (Je lis)"]
+  },
+  {
+   "id": "lu-eu-moteur",
+   "type": "mot_lu",
+   "cible": "eu",
+   "ecrit": "moteur",
+   "graphemes": ["m", "o", "t", "eu", "r"],
+   "etapes_requises": ["voy", "m", "r", "t", "eu"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu"]
+  },
+  {
+   "id": "lu-eu-neuf",
+   "type": "mot_lu",
+   "cible": "eu",
+   "ecrit": "neuf",
+   "graphemes": ["n", "eu", "f"],
+   "etapes_requises": ["f", "n", "eu"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu", "mot déjà dans les fiches de lecture (Je lis)"]
+  },
+  {
+   "id": "lu-eu-leur",
+   "type": "mot_lu",
+   "cible": "eu",
+   "ecrit": "leur",
+   "graphemes": ["l", "eu", "r"],
+   "etapes_requises": ["l", "r", "eu"],
+   "passation": "adulte",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "a_valider": ["lecture à voix haute : un adulte note lu / pas lu", "mot déjà dans les fiches de lecture (Je lis)"]
+  },
+  {
+   "id": "img-r-mur",
+   "type": "mot_image",
+   "cible": "r",
+   "ecrit": "mur",
+   "graphemes": ["m", "u", "r"],
+   "etapes_requises": ["voy", "m", "r"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "mur",
+     "emoji": "🧱",
+     "ambiguite": "mur ou briques"
+    },
+    "distracteurs": [
+     {
+      "mot": "lune",
+      "emoji": "🌙",
+      "role": "même voyelle u",
+      "ambiguite": null
+     },
+     {
+      "mot": "rire",
+      "emoji": "😂",
+      "role": "même lettre r",
+      "ambiguite": "rire ou rigoler"
+     },
+     {
+      "mot": "pile",
+      "emoji": "🔋",
+      "role": "mot court, autre voyelle",
+      "ambiguite": "pile ou batterie"
+     }
+    ]
+   },
+   "a_valider": ["image cible ambiguë : mur ou briques", "mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-v-velo",
+   "type": "mot_image",
+   "cible": "v",
+   "ecrit": "vélo",
+   "graphemes": ["v", "é", "l", "o"],
+   "etapes_requises": ["voy", "voy2", "l", "v"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "vélo",
+     "emoji": "🚲",
+     "ambiguite": null
+    },
+    "distracteurs": [
+     {
+      "mot": "vache",
+      "emoji": "🐮",
+      "role": "même début v",
+      "ambiguite": null
+     },
+     {
+      "mot": "moto",
+      "emoji": "🏍️",
+      "role": "véhicule, même fin o",
+      "ambiguite": null
+     },
+     {
+      "mot": "navire",
+      "emoji": "🚢",
+      "role": "contient v",
+      "ambiguite": null
+     }
+    ]
+   },
+   "a_valider": ["mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-t-tomate",
+   "type": "mot_image",
+   "cible": "t",
+   "ecrit": "tomate",
+   "graphemes": ["t", "o", "m", "a", "t", "e"],
+   "etapes_requises": ["voy", "m", "t"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": false,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "tomate",
+     "emoji": "🍅",
+     "ambiguite": null
+    },
+    "distracteurs": [
+     {
+      "mot": "tortue",
+      "emoji": "🐢",
+      "role": "même début to",
+      "ambiguite": null
+     },
+     {
+      "mot": "patate",
+      "emoji": "🥔",
+      "role": "même fin ate",
+      "ambiguite": null
+     },
+     {
+      "mot": "tarte",
+      "emoji": "🥧",
+      "role": "même début t",
+      "ambiguite": null
+     }
+    ]
+   },
+   "a_valider": ["mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-b-bebe",
+   "type": "mot_image",
+   "cible": "b",
+   "ecrit": "bébé",
+   "graphemes": ["b", "é", "b", "é"],
+   "etapes_requises": ["voy2", "b"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "bébé",
+     "emoji": "👶",
+     "ambiguite": null
+    },
+    "distracteurs": [
+     {
+      "mot": "dé",
+      "emoji": "🎲",
+      "role": "d au lieu de b, même é",
+      "ambiguite": null
+     },
+     {
+      "mot": "robe",
+      "emoji": "👗",
+      "role": "contient b",
+      "ambiguite": null
+     },
+     {
+      "mot": "bol",
+      "emoji": "🥣",
+      "role": "même début b",
+      "ambiguite": null
+     }
+    ]
+   },
+   "a_valider": ["mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-ou-loupe",
+   "type": "mot_image",
+   "cible": "ou",
+   "ecrit": "loupe",
+   "graphemes": ["l", "ou", "p", "e"],
+   "etapes_requises": ["voy", "l", "p", "ou"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "loupe",
+     "emoji": "🔍",
+     "ambiguite": "loupe (mot peu courant ?)"
+    },
+    "distracteurs": [
+     {
+      "mot": "poule",
+      "emoji": "🐔",
+      "role": "mêmes lettres, autre ordre",
+      "ambiguite": "poule, poulet ou coq"
+     },
+     {
+      "mot": "soupe",
+      "emoji": "🍲",
+      "role": "même fin oupe",
+      "ambiguite": "soupe ou plat"
+     },
+     {
+      "mot": "lampe",
+      "emoji": "💡",
+      "role": "même début l, même fin pe",
+      "ambiguite": "lampe ou ampoule"
+     }
+    ]
+   },
+   "a_valider": ["image cible ambiguë : loupe (mot peu courant ?)", "mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-on-savon",
+   "type": "mot_image",
+   "cible": "on",
+   "ecrit": "savon",
+   "graphemes": ["s", "a", "v", "on"],
+   "etapes_requises": ["voy", "s", "v", "on"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "savon",
+     "emoji": "🧼",
+     "ambiguite": null
+    },
+    "distracteurs": [
+     {
+      "mot": "salade",
+      "emoji": "🥗",
+      "role": "même début sa",
+      "ambiguite": null
+     },
+     {
+      "mot": "sapin",
+      "emoji": "🌲",
+      "role": "même début sa",
+      "ambiguite": null
+     },
+     {
+      "mot": "mouton",
+      "emoji": "🐑",
+      "role": "même fin on",
+      "ambiguite": null
+     }
+    ]
+   },
+   "a_valider": ["mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-oi-poire",
+   "type": "mot_image",
+   "cible": "oi",
+   "ecrit": "poire",
+   "graphemes": ["p", "oi", "r", "e"],
+   "etapes_requises": ["voy", "r", "p", "oi"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "poire",
+     "emoji": "🍐",
+     "ambiguite": null
+    },
+    "distracteurs": [
+     {
+      "mot": "pomme",
+      "emoji": "🍎",
+      "role": "même début po, autre fruit",
+      "ambiguite": null
+     },
+     {
+      "mot": "roi",
+      "emoji": "👑",
+      "role": "même graphème oi",
+      "ambiguite": null
+     },
+     {
+      "mot": "poule",
+      "emoji": "🐔",
+      "role": "même début po",
+      "ambiguite": "poule, poulet ou coq"
+     }
+    ]
+   },
+   "a_valider": ["mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-an-lampe",
+   "type": "mot_image",
+   "cible": "an",
+   "ecrit": "lampe",
+   "graphemes": ["l", "am", "p", "e"],
+   "etapes_requises": ["voy", "l", "p", "an"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "lampe",
+     "emoji": "💡",
+     "ambiguite": "lampe ou ampoule"
+    },
+    "distracteurs": [
+     {
+      "mot": "jambe",
+      "emoji": "🦵",
+      "role": "même fin ampe/ambe",
+      "ambiguite": null
+     },
+     {
+      "mot": "loupe",
+      "emoji": "🔍",
+      "role": "même début l, même fin pe",
+      "ambiguite": "loupe (mot peu courant ?)"
+     },
+     {
+      "mot": "lapin",
+      "emoji": "🐰",
+      "role": "même début la",
+      "ambiguite": null
+     }
+    ]
+   },
+   "a_valider": ["image cible ambiguë : lampe ou ampoule", "mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-in-lapin",
+   "type": "mot_image",
+   "cible": "in",
+   "ecrit": "lapin",
+   "graphemes": ["l", "a", "p", "in"],
+   "etapes_requises": ["voy", "l", "p", "in"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "lapin",
+     "emoji": "🐰",
+     "ambiguite": null
+    },
+    "distracteurs": [
+     {
+      "mot": "sapin",
+      "emoji": "🌲",
+      "role": "une seule lettre change",
+      "ambiguite": null
+     },
+     {
+      "mot": "lampe",
+      "emoji": "💡",
+      "role": "même début la",
+      "ambiguite": "lampe ou ampoule"
+     },
+     {
+      "mot": "pain",
+      "emoji": "🍞",
+      "role": "même son in, autre écriture",
+      "ambiguite": null
+     }
+    ]
+   },
+   "a_valider": ["mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-eu-feu",
+   "type": "mot_image",
+   "cible": "eu",
+   "ecrit": "feu",
+   "graphemes": ["f", "eu"],
+   "etapes_requises": ["f", "eu"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "feu",
+     "emoji": "🔥",
+     "ambiguite": null
+    },
+    "distracteurs": [
+     {
+      "mot": "jeu",
+      "emoji": "🎮",
+      "role": "une seule lettre change",
+      "ambiguite": "jeu ou manette"
+     },
+     {
+      "mot": "fleur",
+      "emoji": "🌸",
+      "role": "contient f et eu",
+      "ambiguite": null
+     },
+     {
+      "mot": "fête",
+      "emoji": "🎉",
+      "role": "même début f",
+      "ambiguite": "fête ou confettis"
+     }
+    ]
+   },
+   "a_valider": ["mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "img-ill-fille",
+   "type": "mot_image",
+   "cible": "ill",
+   "ecrit": "fille",
+   "graphemes": ["f", "ill", "e"],
+   "etapes_requises": ["voy", "f", "ill"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "consigne_voix": "Lis le mot. Touche son image.",
+   "images": {
+    "cible": {
+     "mot": "fille",
+     "emoji": "👧",
+     "ambiguite": null
+    },
+    "distracteurs": [
+     {
+      "mot": "feuille",
+      "emoji": "🍁",
+      "role": "même début f, même fin ille",
+      "ambiguite": null
+     },
+     {
+      "mot": "fleur",
+      "emoji": "🌸",
+      "role": "même début f",
+      "ambiguite": null
+     },
+     {
+      "mot": "reine",
+      "emoji": "👸",
+      "role": "autre personnage",
+      "ambiguite": "reine ou princesse"
+     }
+    ]
+   },
+   "a_valider": ["mot déjà présent dans « Je comprends » : pas nouveau"]
+  },
+  {
+   "id": "dic-voy-u",
+   "type": "dictee",
+   "cible": "voy",
+   "ecrit": "u",
+   "graphemes": ["u"],
+   "etapes_requises": ["voy"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": null,
+   "a_valider": []
+  },
+  {
+   "id": "dic-l-li",
+   "type": "dictee",
+   "cible": "l",
+   "ecrit": "li",
+   "graphemes": ["l", "i"],
+   "etapes_requises": ["voy", "l"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": "homophones « lit », « lie » : n’accepter que « li »",
+   "a_valider": ["écriture ambiguë : homophones « lit », « lie » : n’accepter que « li »"]
+  },
+  {
+   "id": "dic-m-mu",
+   "type": "dictee",
+   "cible": "m",
+   "ecrit": "mu",
+   "graphemes": ["m", "u"],
+   "etapes_requises": ["voy", "m"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": null,
+   "a_valider": []
+  },
+  {
+   "id": "dic-r-ri",
+   "type": "dictee",
+   "cible": "r",
+   "ecrit": "ri",
+   "graphemes": ["r", "i"],
+   "etapes_requises": ["voy", "r"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": "homophones « riz », « rit » : n’accepter que « ri »",
+   "a_valider": ["écriture ambiguë : homophones « riz », « rit » : n’accepter que « ri »"]
+  },
+  {
+   "id": "dic-t-tutu",
+   "type": "dictee",
+   "cible": "t",
+   "ecrit": "tutu",
+   "graphemes": ["t", "u", "t", "u"],
+   "etapes_requises": ["voy", "t"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": null,
+   "a_valider": []
+  },
+  {
+   "id": "dic-t-moto",
+   "type": "dictee",
+   "cible": "t",
+   "ecrit": "moto",
+   "graphemes": ["m", "o", "t", "o"],
+   "etapes_requises": ["voy", "m", "t"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": "« o » peut s’écrire au, eau si ces étapes sont enseignées",
+   "a_valider": ["écriture ambiguë : « o » peut s’écrire au, eau si ces étapes sont enseignées", "mot déjà dans J’écoute / J’écris"]
+  },
+  {
+   "id": "dic-ou-roule",
+   "type": "dictee",
+   "cible": "ou",
+   "ecrit": "roulé",
+   "graphemes": ["r", "ou", "l", "é"],
+   "etapes_requises": ["voy2", "l", "r", "ou"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": "é final : « roulé » ou « rouler » si er est enseigné",
+   "a_valider": ["écriture ambiguë : é final : « roulé » ou « rouler » si er est enseigné"]
+  },
+  {
+   "id": "dic-on-bonte",
+   "type": "dictee",
+   "cible": "on",
+   "ecrit": "bonté",
+   "graphemes": ["b", "on", "t", "é"],
+   "etapes_requises": ["voy2", "t", "b", "on"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": "on/om ; é final",
+   "a_valider": ["écriture ambiguë : on/om ; é final"]
+  },
+  {
+   "id": "dic-an-manche",
+   "type": "dictee",
+   "cible": "an",
+   "ecrit": "manche",
+   "graphemes": ["m", "an", "ch", "e"],
+   "etapes_requises": ["voy", "ch", "m", "an"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": "an, am, en, em : même son",
+   "a_valider": ["écriture ambiguë : an, am, en, em : même son"]
+  },
+  {
+   "id": "dic-in-pepin",
+   "type": "dictee",
+   "cible": "in",
+   "ecrit": "pépin",
+   "graphemes": ["p", "é", "p", "in"],
+   "etapes_requises": ["voy2", "p", "in"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": true,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": "in, im, ain, ein : même son",
+   "a_valider": ["écriture ambiguë : in, im, ain, ein : même son"]
+  },
+  {
+   "id": "dic-r-mere",
+   "type": "dictee",
+   "cible": "r",
+   "ecrit": "mère",
+   "graphemes": ["m", "è", "r", "e"],
+   "etapes_requises": ["voy", "voy2", "m", "r"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": false,
+    "je_lis_fiches": false,
+    "je_comprends": false
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": "è, ai, ei, ê : même son",
+   "a_valider": ["écriture ambiguë : è, ai, ei, ê : même son"]
+  },
+  {
+   "id": "dic-eu-feu",
+   "type": "dictee",
+   "cible": "eu",
+   "ecrit": "feu",
+   "graphemes": ["f", "eu"],
+   "etapes_requises": ["f", "eu"],
+   "passation": "tablette",
+   "deja_vu": {
+    "ecoute_ecris": true,
+    "je_lis_fiches": true,
+    "je_comprends": true
+   },
+   "familiarite": "courant",
+   "facultatif": true,
+   "ecritures_ambigues": "eu, œu : même son",
+   "a_valider": ["écriture ambiguë : eu, œu : même son", "mot déjà dans J’écoute / J’écris"]
+  }
+ ]
+}
