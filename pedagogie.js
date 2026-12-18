@@ -2227,6 +2227,7 @@
     A.behind = function (walk, api) { var s = walk.start; return walk.before === 0 && walk.list.length && cs.past ? "⚠️ " + name + " a déjà dépassé ce palier : dès sa prochaine connexion, « Ma mission » le ramènera ici pour :" : ""; };
     A.skipWhy = function (a, av) { return av && !(av.acts[a] || []).length ? " (pas d’étape dans ce palier)" : " (déjà réussi)"; };
     A.stops = "« Ma mission » s’arrête avant ce palier pour l’instant (nombres à reconnaître d’abord)."; A.usual = "Remettre les activités habituelles de ce palier (à enregistrer ensuite)";
+    A.prog = function (a) { return g === "cp" && T.progKit ? T.progKit(sid, a) : null; };   /* tables en parallèle : carte et quota par passage */
     A.save = function (steps) { return !!C.calcStepSave(sid, pal, steps, g); };
     A.reload = true;   /* le résumé du Calcul est relu après l’enregistrement */
     A.saved = function (steps) { return steps ? "✓ Palier « " + pl + " » enregistré pour " + name + " seulement." : "✓ " + name + " reprend le parcours habituel pour le palier « " + pl + " »."; };

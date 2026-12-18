@@ -2,6 +2,8 @@
 
 État au 17/12/2026, sur `main` à `6acdd5d` (#565). **Tests seulement** : aucun code fonctionnel, contrat de données, démo, production ni compte touché. Élèves fictifs, faux serveurs, réseau coupé hors de 127.0.0.1.
 
+> **Suite (18/12/2026, lot 1 en brouillon)** : les six cas ATTENDU passent avec le [moteur commun des progressions indépendantes](moteur-progressions.md) (contrat retenu = `poserExercicesParPassage`, soit `settings.paths.perPass`). Les assertions de ce fichier de test n’ont pas été modifiées.
+
 ## Commandes
 
 ```bash
