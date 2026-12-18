@@ -205,7 +205,7 @@ function progAt(k, extra) {
       await saved(p, () => { const s = window.__auth.zooSettings.settings; return s.start && s.start.p0 && s.start.p0.son === "c"; });
       keptAhead = await settingsOf(p);
       assert.equal(keptAhead.diag.p0.decod.dec.how, "start"); assert.equal(keptAhead.diag.p0.decod.dec.t, "ok");
-      assert.match(await p.locator(".dg-done").innerText(), /étape « c » · sa mission commence à cette étape/);
+      assert.match(await p.locator(".dg-done").innerText(), /Étape enregistrée ✓[\s\S]*Ma mission commencera au son « c »/);
       await p.locator(".dg-close").click(); await p.locator(".pb-c1start").waitFor({ timeout: 15000 });
       assert.match(await p.locator(".pb-c1start").innerText(), /Départ à l’étape « c »/);
       assert.ok(await p.locator(".pb-cs.skip").count() >= 5, "sons d’avant : non évalués, pas « faits »");
@@ -350,6 +350,99 @@ function progAt(k, extra) {
       assert.equal(await progressOf(p), g0, "aperçu : aucun progrès écrit");
       assert.deepEqual(p.out.filter(u => !/get_voice_overrides/.test(u)), [], "aperçu : seule la liste publique des voix est demandée (lecture seule, coupée ici)");
       await p.context().close();
+    });
+
+    /* ======================= 3. « Votre décision » : état de l’enregistrement (18/12/2026) ======================= */
+    const decOf = p => p.locator(".dg-decide").evaluate(el => ({ save: el.getAttribute("data-save"), busy: el.getAttribute("aria-busy"), text: el.innerText.replace(/\s+/g, " "),
+      status: !!el.querySelector('[role="status"][aria-live="polite"] .dg-done'), disabled: Array.from(el.querySelectorAll("button,select")).every(b => b.disabled) }));
+    const readAsg = s => [].concat((s.assign && s.assign.p0) || []).filter(a => a && a.type === "read");
+    const toResult = async (p, prog, knows) => { await kid(p, "Lucas"); await openDiag(p); await p.locator(".dg-go").click(); await p.locator(".dg-word").waitFor(); await answer(p, knows); await p.locator(".dg-result").waitFor(); };
+    await cas("T8", "recul : double clic = un seul exercice « Je lis » ; « Enregistrement… » puis « Étape enregistrée ✓ » seulement après la sauvegarde ; effet réel affiché, date en second", async () => {
+      const p = await teacher({ carte: { progress: { p0: progAt(18) } } });
+      await toResult(p, 18, "l");
+      await p.evaluate(() => { window.__auth.zooHold = new Promise(ok => { window.__release = ok; }); });
+      await p.locator(".dg-confirm").evaluate(b => { b.click(); b.click(); });   /* deux touchers dans le même instant */
+      const d1 = await decOf(p);
+      assert.equal(d1.save, "saving"); assert.equal(d1.busy, "true"); assert.match(d1.text, /Enregistrement…/); assert.doesNotMatch(d1.text, /enregistrée ✓/); assert.ok(d1.disabled, "tout est bloqué pendant l’enregistrement");
+      await p.locator(".dg-edit").click({ force: true, timeout: 2000 }).catch(() => {});
+      assert.equal(await p.locator(".dg-confirm").count(), 0, "pendant l’enregistrement, « Modifier » ne rouvre rien");
+      const local1 = await p.evaluate(() => [].concat((window.pedaAssign || {}).p0 || []).filter(a => a.type === "read").length);
+      assert.equal(local1, 1, "un seul exercice ajouté malgré le double clic");
+      await p.evaluate(() => { window.__auth.zooHold = null; window.__release(); });
+      await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "ok", null, { timeout: 15000 });
+      const d2 = await decOf(p);
+      assert.ok(d2.status, "état annoncé (role=status, aria-live)"); assert.match(d2.text, /Étape enregistrée ✓/);
+      assert.match(d2.text, /Exercice « Je lis » sur le son « f » ajouté en tête de sa mission/); assert.match(d2.text, /Confirmée le \d+\/\d+\/\d{4}/);
+      assert.ok(d2.text.indexOf("Étape enregistrée ✓") < d2.text.indexOf("Exercice « Je lis »") && d2.text.indexOf("Exercice « Je lis »") < d2.text.indexOf("Confirmée le"), "état, puis effet, puis date");
+      const s = await settingsOf(p); assert.equal(readAsg(s).length, 1, "serveur : un seul exercice"); assert.equal(s.diag.p0.decod.dec.how, "exo");
+      /* même choix redonné après « Modifier » : rien de plus */
+      await p.locator(".dg-edit").click(); assert.match((await decOf(p)).text, /Étape enregistrée ✓/, "la décision actuelle reste affichée pendant la modification");
+      await p.locator(".dg-other").selectOption("f"); await p.locator(".dg-confirm").click();
+      await p.waitForTimeout(1500);
+      assert.equal(readAsg(await settingsOf(p)).length, 1, "même choix : aucun exercice en double");
+      assert.equal(await p.evaluate(() => [].concat((window.pedaAssign || {}).p0 || []).filter(a => a.type === "read").length), 1);
+      /* fermer, rouvrir : l’état enregistré revient tel quel */
+      await p.locator(".dg-close").click(); await p.locator(".pb-diagsee").click(); await p.locator(".dg-see").click();
+      const d3 = await decOf(p); assert.match(d3.text, /Étape enregistrée ✓/); assert.match(d3.text, /Exercice « Je lis » sur le son « f »/);
+      assert.deepEqual(p.errs, []); await p.context().close();
+    });
+    await cas("T9", "échec de la sauvegarde : « Pas encore enregistré » + « Réessayer » ; le réessai n’ajoute rien ; succès seulement quand le serveur l’a", async () => {
+      const p = await teacher({ carte: { progress: { p0: progAt(7) } } });
+      await toResult(p, 7, "t");
+      await p.evaluate(() => { window.__auth.zooFail = 1; });
+      await p.locator(".dg-confirm").click();
+      await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "err", null, { timeout: 15000 });
+      const d1 = await decOf(p);
+      assert.match(d1.text, /Pas encore enregistré/); assert.doesNotMatch(d1.text, /enregistrée ✓/); assert.match(d1.text, /Réessayer/); assert.match(d1.text, /Ma mission commencera au son « c »/);
+      const before = await settingsOf(p); assert.ok(!before.start || !before.start.p0, "rien sur le serveur : pas de succès affiché");
+      await p.evaluate(() => { window.__auth.zooFail = 1; }); await p.locator(".dg-retry").click();
+      await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "err", null, { timeout: 15000 });
+      await p.locator(".dg-retry").click();
+      await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "ok", null, { timeout: 15000 });
+      const s = await settingsOf(p); assert.equal(s.start.p0.son, "c"); assert.equal(s.diag.p0.decod.dec.how, "start"); assert.equal(readAsg(s).length, 0);
+      assert.match((await decOf(p)).text, /Étape enregistrée ✓/);
+      assert.deepEqual(p.errs, []); await p.context().close();
+    });
+    await cas("T10", "« Modifier la décision » : la décision reste tant que rien n’est confirmé ; Annuler la garde ; un nouveau choix la remplace ; trois effets (départ, même étape, recul)", async () => {
+      const p = await teacher({ carte: { progress: { p0: progAt(18) } } });   /* en cours sur « ou » */
+      await toResult(p, 18, "eu");
+      await p.locator(".dg-other").selectOption("on"); await p.locator(".dg-confirm").click();
+      await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "ok", null, { timeout: 15000 });
+      assert.match((await decOf(p)).text, /Ma mission commencera au son « on, om »/);
+      await p.locator(".dg-edit").click();
+      assert.equal(await p.locator(".dg-other").inputValue(), "on", "le choix rouvert part de la décision actuelle");
+      assert.equal(await p.locator(".dg-ignore").count(), 0, "« Ignorer » n’annule pas en douce une étape confirmée");
+      await p.locator(".dg-keep").click();
+      assert.equal(await p.locator(".dg-confirm").count(), 0); assert.equal((await settingsOf(p)).start.p0.son, "on", "annuler : décision gardée");
+      /* même étape que son étape en cours : parcours inchangé, l’étape de départ posée juste avant ne reste pas */
+      await p.locator(".dg-edit").click(); await p.locator(".dg-other").selectOption("ou"); await p.locator(".dg-confirm").click();
+      await saved(p, () => { const s = window.__auth.zooSettings.settings; return s.diag.p0.decod.dec.son === "ou" && !(s.start && s.start.p0); });
+      await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "ok");
+      assert.match((await decOf(p)).text, /Parcours inchangé : « ou » est déjà son étape en cours/);
+      /* recul */
+      await p.locator(".dg-edit").click(); await p.locator(".dg-other").selectOption("l"); await p.locator(".dg-confirm").click();
+      await saved(p, () => window.__auth.zooSettings.settings.diag.p0.decod.dec.son === "l");
+      await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "ok");
+      assert.match((await decOf(p)).text, /Exercice « Je lis » sur le son « l » ajouté/);
+      const s = await settingsOf(p); assert.equal(readAsg(s).length, 1); assert.ok(!s.start || !s.start.p0);
+      /* ce que voit l’élève : l’exercice de son maître(sse), ses 18 sons gardés */
+      const e = await eleve(progAt(18), forPupil(s, "p0")); assert.equal((await msOf(e)).kind, "remed"); await e.close();
+      assert.deepEqual(p.errs, []); await p.context().close();
+    });
+    await cas("T11", "téléphone 375 × 667 : état, effet et boutons de la décision lisibles, sans débordement ; « Ignorer » enregistré une seule fois", async () => {
+      const p = await teacher({ carte: { progress: { p0: progAt(7) } }, vp: { width: 375, height: 667 } });
+      await toResult(p, 7, "t");
+      await p.locator(".dg-decide").scrollIntoViewIfNeeded();
+      const b = await p.locator(".dg-confirm").boundingBox(); assert.ok(b.height >= 44 && b.x >= 0 && b.x + b.width <= 375, JSON.stringify(b));
+      await p.locator(".dg-ignore").evaluate(x => { x.click(); x.click(); });
+      await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "ok", null, { timeout: 15000 });
+      const d = await decOf(p); assert.match(d.text, /Décision enregistrée ✓/); assert.match(d.text, /Parcours inchangé : la recommandation a été ignorée/);
+      assert.ok(await p.evaluate(() => document.querySelector(".dg-over").scrollWidth <= window.innerWidth + 1), "pas de débordement");
+      const e2 = await p.locator(".dg-edit").boundingBox(); assert.ok(e2.height >= 40 && e2.x + e2.width <= 375);
+      const fs2 = await p.locator(".dg-done strong").evaluate(el => parseFloat(getComputedStyle(el).fontSize)); assert.ok(fs2 >= 16);
+      const s = await settingsOf(p); assert.equal(s.diag.p0.decod.dec.t, "ignore"); assert.ok(!s.start || !s.start.p0);
+      if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/decision-375.png", fullPage: false });
+      assert.deepEqual(p.errs, []); await p.context().close();
     });
   } finally {
     if (browser) await browser.close();

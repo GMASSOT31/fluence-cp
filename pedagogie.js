@@ -1819,7 +1819,11 @@
     return { sid: r.s.id, name: r.s.nickname, order: ids, label: soundName, cur: cur, engaged: !!cur && (r.nValid > 0 || worked || !!r.start), valid: r.valid || {},
       kinds: function (id) { return ["s", "m", "t"].filter(function (k) { return C.hasReading(id, k); }); },
       addExo: function (a) { return addAssignment(r, a); },
-      save: function () { if (C.queueSave) C.queueSave("pedaSave"); }, redraw: function () { render(); } };
+      /* un exercice « Je lis » sur ce son, pas encore réussi, déjà donné : le diagnostic n’en ajoute pas un second */
+      hasExo: function (son) { return assignmentsOf(r.s.id).some(function (a) { return a && a.type === "read" && [].concat(a.sons || []).indexOf(son) >= 0 && !asgState(a, r.remed).ok; }); },
+      save: function () { if (C.queueSave) C.queueSave("pedaSave"); }, redraw: function () { render(); },
+      /* promesse {ok, msg} : vrai seulement quand la sauvegarde existante a réussi (enseignants.html saveWait) */
+      saveWait: C.saveWait ? function () { return C.saveWait("pedaSave"); } : null };
   }
   function pathRow(steps, sel, onSel) {
     var wrap = mk("div", "pb-cpath"), curEl = null;
