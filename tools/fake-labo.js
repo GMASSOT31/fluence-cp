@@ -161,7 +161,7 @@
     student_get_teacher_settings: function () { needStudent(); if (lab.teacherFx) return lab.teacherFx; var o = opt("nopin", "0") === "1" ? { sfx: true, pinChange: false } : { sfx: true }; if (opt("parcours", "") || opt("parcourseleve", "")) { o.calcPaths = { classes: {}, students: {} }; if (opt("parcours", "")) o.calcPaths.classes.c1 = { steps: opt("parcours", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; if (opt("parcourseleve", "")) o.calcPaths.students.s1 = { steps: opt("parcourseleve", "").split("_"), chess: opt("echecs", "").split(",").filter(Boolean) }; }   /* ?parcours=nombres_addition (classe), &parcourseleve=nombres (élève) */
       if (opt("contenu", "0") === "1") o.calcItems = { "nombres:n0": { nums: [4, 5] }, "addition:a0": { calcs: ["2+2", "1+3"] } };   /* ?contenu=1 : contenu modifié par l'enseignant */
       if (window.__chessContentFixture) o.calcItems = window.__chessContentFixture;
-      if (lab.gsMode) o.tracks = { s1: { calcul: "gs" } }; if (lab.ce1Mode) o.tracks = { s1: { calcul: "ce1" } }; if (lab.gsCfg) o.gs = lab.gsCfg; if (opt("sansrecompense", "0") === "1") o.reward = false;
+      if (lab.gsMode) o.tracks = { s1: { calcul: "gs" } }; if (lab.ce1Mode) o.tracks = { s1: { calcul: "ce1" } }; if (lab.gsCfg) o.gs = lab.gsCfg; if (opt("sansrecompense", "0") === "1") o.reward = false; if (opt("sessmax", "")) o.sessionMax = { s1: Number(opt("sessmax", "")) };   /* ?sessmax=10 : durée de session (minutes) */
       if (opt("tables", "")) o.ce1 = { calcul: { mult: { tables: opt("tables", "").split("_").map(Number).filter(Boolean) } } };   /* tables de multiplication choisies par l'enseignant */
       if (opt("multdonne", "")) o.multGiven = { s1: { id: opt("multdonne", ""), ts: 1000 } };
       if (opt("scene", "")) o.multScenes = { s: { s1: +opt("scene", "") } };
@@ -292,5 +292,5 @@
     auth: { getUser: function () { return Promise.resolve({ data: { user: user }, error: null }); }, getSession: function () { return Promise.resolve({ data: { session: user ? { user: user } : null } }); },
             onAuthStateChange: function () { return { data: { subscription: { unsubscribe: function () {} } } }; } }
   }; } };
-  if (!window.__labNoClient) { if (who !== "none") sessionStorage.setItem("zoo_student_token", "a".repeat(64)); else sessionStorage.removeItem("zoo_student_token"); }
+  if (!window.__labNoClient) { if (who !== "none") sessionStorage.setItem("zoo_student_token", (/[?&]tk=(\w+)/.exec(location.search) || [0, "a".repeat(64)])[1]); else sessionStorage.removeItem("zoo_student_token"); }
 })();

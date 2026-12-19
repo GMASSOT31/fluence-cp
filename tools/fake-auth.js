@@ -51,6 +51,15 @@
          p3 (Mostafa) aussi, mais sans activité (page oubliée ouverte : pas de pastille) */
       st.progress["p" + i] = { student_id: "p" + i, updated_at: new Date(/[?&]enligne=1/.test(location.search) && i <= 3 ? now - 60000 : now - k[2] * DAY).toISOString(), pending_coins: 0, progress: { results: res, reviews: i === 1 ? (/[?&]fluence=3/.test(location.search) ? ["s", "m", "t"].map(function (kd) { return { id: "rv" + kd, sid: "p1", sound: "l", kind: kd, single: true, ts: now - DAY }; }) : /[?&]fluence=1/.test(location.search) ? [{ id: "rvS", sid: "p1", sound: "l", kind: "s", single: true, ts: now - DAY }] : []).concat([{ id: "rv1", sid: "p1", sound: order[k[1]], kind: "s", ts: now - DAY, secs: 60, tab: 3, auto: /[?&]aide=1/.test(location.search) ? { v: 1, end: 31, errs: [], n: 32, c: 32, mclm: 32, at: now - DAY } : undefined }]) : [], listen: { done: lis }, dictee: { done: dic }, stats: { snd: snd, conf: k[4], days: days }, liveAge: /[?&]enligne=1/.test(location.search) && i <= 2 ? 20000 : i === 3 ? 3600000 : undefined, liveAct: /[?&]enligne=1/.test(location.search) && i <= 2 ? ["lecture", "dictee", "jeu"][i] : undefined } };
     });
+    /* &sessions=1 (19/12/2026, élèves fictifs) : p0 = session terminée hier à 9 h 05 (25 min), p1 = session en cours depuis 20 min,
+       p2 = déjà venu sans relevé (« session non mesurée »), p11 = rien d’enregistré (« jamais connecté ») ; p3 réglé à 15 minutes */
+    if (/[?&]sessions=1/.test(location.search)) {
+      var y = new Date(now - DAY); y.setHours(9, 5, 0, 0);
+      st.progress.p0.progress.sess = { s: y.getTime(), l: y.getTime() + 25 * 60000, e: 1 };
+      st.progress.p1.progress.sess = { s: now - 20 * 60000, l: now - 30000 };
+      st.progress.p1.progress.sessPrev = { s: y.getTime(), l: y.getTime() + 10 * 60000, e: 1 };
+      st.progress.p11.updated_at = null; st.progress.p11.progress = {};
+    }
     /* &cadeaux=1 : Inaya a acheté 2 cadeaux de la boutique, Alya 1 (« 🎁 cadeaux à remettre ») */
     kids.forEach(function (k, i) { st.progress["p" + i].given_vouchers = []; });
     /* &infer=1 : « J’infère » — le premier élève a écouté 12 histoires (9 comprises), le deuxième 3 (1 comprise) */
@@ -69,6 +78,7 @@
     if (!st.zooSettings) st.zooSettings = { settings: { assign: { p0: { type: "tiles", pair: ["b", "d"], ts: T }, p1: { type: "listen", sons: ["m"], ts: now - DAY } } } };
     /* ?confe=1 : Lucas, Inaya et Amine confondent « è » et « é » ; &retirevoy2=1 : « é et è » retiré de la progression (rien ne doit être signalé) */
     if (/[?&]confe=1/.test(location.search)) ["p0", "p1", "p2"].forEach(function (id) { st.progress[id].progress.stats.conf["è|é"] = 3; });
+    if (/[?&]sessions=1/.test(location.search)) st.zooSettings.settings.sessionMax = { p3: 15 };
     if (/[?&]retirevoy2=1/.test(location.search)) st.zooSettings.settings.sounds = SOUNDS48.map(function (x) { return x.id === "voy2" ? { id: x.id, label: x.label, only: x.only, retired: true } : x; });
     /* ?gs=1 : Alya (p4) est en parcours GS en lecture, avec une étape validée, une série réussie et l'aide en cours */
     if (/[?&]gs=1/.test(location.search)) {
