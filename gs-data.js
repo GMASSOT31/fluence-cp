@@ -489,7 +489,44 @@
       return { k: id, name: w[1], nom: CCOMP[id].nom, done: done, total: total, exp: exp, v: exp ? Math.round(done * 100 / exp) : null, status: status };
     });
   }
-  var api = { LETTER_SAY: LETTER_SAY, NUM_SAY: NUM_SAY, RANGES: RANGES, CCOMP: CCOMP, WEB_CALC: WEB_CALC, calcConfig: calcConfig, calcSteps: calcSteps, calcPath: calcPath, calcState: calcState, calcItem: calcItem,
+  /* ----- Évaluation de fin de palier « Les trois écritures » (19/12/2026) -----
+     Une passation = une grille par lettre du groupe : la lettre cible écrite dans chaque écriture (capitale, script, cursive) parmi des lettres
+     qui lui ressemblent (VISUEL de la même écriture, puis CONFUS, puis au hasard), deux par écriture, toutes mélangées. L’élève doit toucher
+     TOUTES les écritures de la lettre et aucune autre. sig = empreinte du tirage : avoid = empreinte du tirage précédent, jamais rejoué tel quel. */
+  var EVAL_EXCL = { L: { cap: "I" }, I: { script: "L" } };   /* « I » capitale et « l » script se confondent à l’œil : jamais l’un en piège de l’autre */
+  function evalWritings(comps) {
+    var out = [];
+    ["cap", "script", "curs"].forEach(function (w) { if ((comps || []).some(function (c) { var K = COMP[c]; return K && (K.w === w && K.act === "nom" || K.a === w || K.b === w); })) out.push(w); });
+    return out;
+  }
+  function evalBuild(lettersIn, writings, rnd, avoid) {
+    rnd = rnd || Math.random;
+    var alphabet = Object.keys(LETTER_SAY), W = (writings || []).filter(function (w) { return w === "cap" || w === "script" || w === "curs"; }), tries = 0, out;
+    var list = (lettersIn || []).filter(function (L) { return alphabet.indexOf(L) >= 0; });
+    if (W.length < 2 || !list.length) return { qs: [], sig: "" };
+    do {
+      var order = shuffle(list.slice(), rnd).slice(0, 10), qs = order.map(function (L) {
+        var tiles = [];
+        W.forEach(function (w) {
+          tiles.push({ L: L, w: w, t: true });
+          var ex = ((EVAL_EXCL[L] || {})[w]) || "", cand = [], add = function (str) { String(str || "").split("").forEach(function (c) { if (c !== L && ex.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); }); };
+          add(shuffle((((VISUEL[w] || {})[L]) || "").split(""), rnd).join("")); add(shuffle((CONFUS[L] || "").split(""), rnd).join("")); add(shuffle(alphabet.slice(), rnd).join(""));
+          cand.slice(0, 2).forEach(function (c) { tiles.push({ L: c, w: w, t: false }); });
+        });
+        return { L: L, tiles: shuffle(tiles, rnd), need: W.length };
+      });
+      out = { qs: qs, sig: qs.map(function (q) { return q.L + ":" + q.tiles.map(function (t) { return t.L + t.w.charAt(1); }).join(""); }).join("|") };
+      tries++;
+    } while (avoid && out.sig === avoid && tries < 20);
+    return out;
+  }
+  /* réponse à une grille : juste seulement si toutes les écritures de la lettre sont touchées et aucune autre (picked = indices touchés) */
+  function evalCheck(q, picked) {
+    var miss = 0, extra = 0;
+    q.tiles.forEach(function (t, i) { var on = picked.indexOf(i) >= 0; if (t.t && !on) miss++; if (!t.t && on) extra++; });
+    return { ok: !miss && !extra, miss: miss, extra: extra };
+  }
+  var api = { evalBuild: evalBuild, evalCheck: evalCheck, evalWritings: evalWritings, LETTER_SAY: LETTER_SAY, NUM_SAY: NUM_SAY, RANGES: RANGES, CCOMP: CCOMP, WEB_CALC: WEB_CALC, calcConfig: calcConfig, calcSteps: calcSteps, calcPath: calcPath, calcState: calcState, calcItem: calcItem,
     calcCurrent: calcCurrent, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, VISUEL: VISUEL, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
     COMP: COMP, WEB: WEB, LECTURE_ACTS: LECTURE_ACTS, lectureDefaults: lectureDefaults, lecturePlan: lecturePlan, lecturePlanClean: lecturePlanClean, lecturePlanItems: lecturePlanItems, diagnosticState: diagnosticState, diagnosticQuestion: diagnosticQuestion, radar: radar, config: config, groupsFor: groupsFor, steps: steps, path: path, lecState: lecState, pathCurrent: pathCurrent, pathSummary: pathSummary, glyph: glyph, buildSeries: buildSeries, compState: compState, current: current, record: record, summary: summary, stepLabel: stepLabel, letters: letters };
   root.ZooGSData = api;

@@ -1,0 +1,181 @@
+/* Activités de grande section du cahier « Zoo des savoirs » (19/12/2026, demandé par Gabriel) : banque de mots et règles, sans écran.
+   Chargé par zoo-connecte.html (élève), enseignants.html (fiche, écoute des mots) et les essais (tools/test_gs_cahier.js). ES5 (anciens iPad).
+
+   1) « Je compte les syllabes » : l’enfant entend UN mot seul (sans article, sans texte, sans découpage audio) et répond 1, 2, 3 ou 4.
+   2) « Je trouve le son » : il entend un son puis un mot ; une case par syllabe ; il touche la case où il entend le son (le phonème entendu,
+      jamais la lettre écrite). Mots de 2 syllabes ou plus, où le son n’est présent que dans UNE syllabe.
+
+   Banque (BANK) : [mot, découpage écrit utilisé en classe, sons de chaque syllabe (codes de exo-data.js : A = an, O = on, I = in, U = ou, y = u,
+   e = é, E = è, 2 = eu, S = ch, Z = j, N = gn, j = ill, w = ou de « oi »), consonne double à la frontière de deux syllabes écrites].
+   Critères d’entrée : nombre de syllabes identique à l’oral dans les prononciations usuelles (y compris du Sud) et dans le découpage écrit ;
+   donc AUCUN mot avec un e final ou intérieur qui peut se dire ou non (biche, samedi, hippopotame, tomate), ni de voyelles qui se suivent et
+   peuvent se dire en une ou deux syllabes (lion, avion, piano, panier, radiateur).
+
+   CONTRÔLE AUDIO : un mot n’est « activable » que si
+     a) son enregistrement existe dans audio/gs-mots.json (clip + empreinte du fichier final, fabriqués par tools/build_gs_mots_audio.py), ET
+     b) un adulte a écouté CE fichier et l’a validé : OK_STATIC ci-dessous (liste du dépôt) ou réglage de l’enseignant
+        settings.gsMots = { ok: { mot: empreinte }, no: { mot: 1 } } (Ma classe › fiche GS › Son parcours › « 🎧 Mots à écouter »).
+   Une validation est liée à l’empreinte : si le son d’un mot est refait, il redevient « à écouter ». Un mot marqué douteux (no) est exclu.
+   La voix de synthèse et les contrôles automatiques ne valent PAS validation : OK_STATIC reste vide tant qu’aucun adulte n’a écouté. */
+(function (root) {
+  "use strict";
+  var BANK = [
+    /* 1 syllabe */
+    ["chat", "chat", "Sa"], ["lit", "lit", "li"], ["nez", "nez", "ne"], ["pont", "pont", "pO"], ["rat", "rat", "ra"], ["loup", "loup", "lU"],
+    ["main", "main", "mI"], ["pain", "pain", "pI"], ["dos", "dos", "do"], ["feu", "feu", "f2"], ["roi", "roi", "rwa"], ["chou", "chou", "SU"],
+    ["riz", "riz", "ri"], ["banc", "banc", "bA"], ["sac", "sac", "sak"], ["bol", "bol", "bol"], ["bus", "bus", "bys"], ["seau", "seau", "so"],
+    ["vent", "vent", "vA"], ["nid", "nid", "ni"],
+    /* 2 syllabes */
+    ["vélo", "vé-lo", "ve-lo"], ["cactus", "cac-tus", "kak-tys"], ["lapin", "la-pin", "la-pI"], ["bateau", "ba-teau", "ba-to"], ["moto", "mo-to", "mo-to"],
+    ["ballon", "bal-lon", "ba-lO", "l"], ["mouton", "mou-ton", "mU-tO"], ["cadeau", "ca-deau", "ka-do"], ["robot", "ro-bot", "ro-bo"], ["tapis", "ta-pis", "ta-pi"],
+    ["souris", "sou-ris", "sU-ri"], ["cochon", "co-chon", "ko-SO"], ["radis", "ra-dis", "ra-di"], ["gâteau", "gâ-teau", "ga-to"], ["château", "châ-teau", "Sa-to"],
+    ["panda", "pan-da", "pA-da"], ["bébé", "bé-bé", "be-be"], ["canard", "ca-nard", "ka-nar"], ["poussin", "pous-sin", "pU-sI", "s"], ["marteau", "mar-teau", "mar-to"],
+    ["chapeau", "cha-peau", "Sa-po"], ["bijou", "bi-jou", "bi-ZU"], ["hibou", "hi-bou", "i-bU"], ["judo", "ju-do", "Zy-do"], ["bonbon", "bon-bon", "bO-bO"],
+    ["sapin", "sa-pin", "sa-pI"], ["jardin", "jar-din", "Zar-dI"], ["rideau", "ri-deau", "ri-do"], ["lama", "la-ma", "la-ma"], ["ruban", "ru-ban", "ry-bA"],
+    ["citron", "ci-tron", "si-trO"], ["matin", "ma-tin", "ma-tI"], ["balai", "ba-lai", "ba-lE"], ["tutu", "tu-tu", "ty-ty"], ["pinceau", "pin-ceau", "pI-so"],
+    ["manteau", "man-teau", "mA-to"], ["toucan", "tou-can", "tU-kA"], ["fourmi", "four-mi", "fUr-mi"], ["bureau", "bu-reau", "by-ro"],
+    /* 3 syllabes */
+    ["domino", "do-mi-no", "do-mi-no"], ["lavabo", "la-va-bo", "la-va-bo"], ["pantalon", "pan-ta-lon", "pA-ta-lO"], ["kangourou", "kan-gou-rou", "kA-gU-rU"],
+    ["chocolat", "cho-co-lat", "So-ko-la"], ["éléphant", "é-lé-phant", "e-le-fA"], ["perroquet", "per-ro-quet", "pE-ro-kE", "r"], ["papillon", "pa-pil-lon", "pa-pi-jO", "j"],
+    ["toboggan", "to-bog-gan", "to-bo-gA", "g"], ["pyjama", "py-ja-ma", "pi-Za-ma"], ["cinéma", "ci-né-ma", "si-ne-ma"], ["ananas", "a-na-nas", "a-na-nas"],
+    ["animal", "a-ni-mal", "a-ni-mal"], ["canapé", "ca-na-pé", "ka-na-pe"], ["caméra", "ca-mé-ra", "ka-me-ra"], ["escargot", "es-car-got", "Es-kar-go"],
+    ["champignon", "cham-pi-gnon", "SA-pi-NO"], ["parasol", "pa-ra-sol", "pa-ra-sol"], ["abricot", "a-bri-cot", "a-bri-ko"], ["kimono", "ki-mo-no", "ki-mo-no"],
+    ["pélican", "pé-li-can", "pe-li-kA"], ["haricot", "ha-ri-cot", "a-ri-ko"], ["numéro", "nu-mé-ro", "ny-me-ro"], ["potiron", "po-ti-ron", "po-ti-rO"],
+    ["macaron", "ma-ca-ron", "ma-ka-rO"], ["salami", "sa-la-mi", "sa-la-mi"], ["artichaut", "ar-ti-chaut", "ar-ti-So"],
+    /* 4 syllabes */
+    ["rhinocéros", "rhi-no-cé-ros", "ri-no-se-ros"], ["ordinateur", "or-di-na-teur", "or-di-na-t2r"], ["aspirateur", "as-pi-ra-teur", "as-pi-ra-t2r"],
+    ["macaroni", "ma-ca-ro-ni", "ma-ka-ro-ni"], ["alligator", "al-li-ga-tor", "a-li-ga-tor", "l"], ["ventilateur", "ven-ti-la-teur", "vA-ti-la-t2r"],
+    ["escalator", "es-ca-la-tor", "Es-ka-la-tor"], ["supermarché", "su-per-mar-ché", "sy-pEr-mar-Se"], ["anaconda", "a-na-con-da", "a-na-kO-da"],
+    ["harmonica", "har-mo-ni-ca", "ar-mo-ni-ka"], ["panorama", "pa-no-ra-ma", "pa-no-ra-ma"], ["catamaran", "ca-ta-ma-ran", "ka-ta-ma-rA"],
+    ["éléphanteau", "é-lé-phan-teau", "e-le-fA-to"]
+  ];
+  /* Mots volontairement ÉCARTÉS (montrés à l’enseignant, jamais proposés) : la raison est celle du critère. */
+  var REFUS = [
+    ["biche", "e final : « bich » ou « bi-che »"], ["hippopotame", "e final : 4 ou 5 syllabes"], ["samedi", "e intérieur : « sam-di » ou « sa-me-di »"],
+    ["tomate", "e final"], ["tortue", "e final après voyelle"], ["girafe", "e final"], ["lion", "« lion » ou « li-on »"], ["avion", "« a-vion » ou « a-vi-on »"],
+    ["piano", "« pia-no » ou « pi-a-no »"], ["panier", "« pa-nier » ou « pa-ni-er »"], ["melon", "e intérieur : « mlon » ou « me-lon »"],
+    ["cheval", "e intérieur : « chval » ou « che-val »"], ["fenêtre", "e intérieur et e final"], ["hélicoptère", "e final : 4 ou 5 syllabes"],
+    ["taxi", "frontière de syllabe différente à l’oral (tak-si) et à l’écrit (ta-xi)"], ["koala", "voyelles qui se suivent"]
+  ];
+  /* Liste du dépôt des mots écoutés et validés par un adulte : { mot: empreinte du fichier écouté }. VIDE tant que personne n’a écouté. */
+  var OK_STATIC = {};
+  /* « Je trouve le son » : sons cibles dans l’ordre de « J’entends » ; say = ce qui est dit (enregistrement du Zoo), near = sons trop proches :
+     un mot qui en contient un n’est pas proposé pour ce son. Pas de « é / è » (prononciation différente selon les régions). */
+  var TARGETS = [
+    { id: "a", code: "a", say: "a", near: "Aw" }, { id: "i", code: "i", say: "i", near: "jY" }, { id: "o", code: "o", say: "o", near: "O" }, { id: "u", code: "y", say: "u", near: "Y" },
+    { id: "l", code: "l", say: "leu", near: "" }, { id: "f", code: "f", say: "feu", near: "v" }, { id: "ch", code: "S", say: "cheu", near: "Zs" }, { id: "s", code: "s", say: "seu", near: "zS" },
+    { id: "m", code: "m", say: "meu", near: "n" }, { id: "r", code: "r", say: "reu", near: "" }, { id: "n", code: "n", say: "neu", near: "mN" }, { id: "v", code: "v", say: "veu", near: "f" },
+    { id: "p", code: "p", say: "peu", near: "b" }, { id: "t", code: "t", say: "teu", near: "d" }, { id: "c", code: "k", say: "keu", near: "g" }, { id: "b", code: "b", say: "beu", near: "p" },
+    { id: "d", code: "d", say: "deu", near: "t" }, { id: "ou", code: "U", say: "ou", near: "w" }
+  ];
+  var SYL = { n: 8, err: 1, levels: [{ k: "n2", counts: [1, 2], name: "mots de 1 ou 2 syllabes" }, { k: "n3", counts: [1, 2, 3], name: "mots de 1 à 3 syllabes" }, { k: "n4", counts: [1, 2, 3, 4], name: "mots de 1 à 4 syllabes" }], min: 2 };
+  var TROUVE = { n: 6, err: 1, min: 4 };
+  var PHONO_MAX = 23, TROUVE_FROM = 10;   /* « J’entends en GS » : 23 étapes, pas une de plus ; « Je trouve le son » : après l’étape 10 par défaut */
+  var WORDS = BANK.map(function (b) { var ph = b[2].split("-"); return { w: b[0], cut: b[1].split("-"), ph: ph, n: ph.length, dbl: b[3] || "" }; });
+  var BY = {}; WORDS.forEach(function (x) { BY[x.w] = x; });
+  function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+  function empOK(e) { return typeof e === "string" && /^[0-9a-f]{6,16}$/.test(e); }
+  /* réglage de l’enseignant nettoyé : seulement des mots de la banque */
+  function confClean(raw) {
+    var out = { ok: {}, no: {} };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.ok)) Object.keys(raw.ok).forEach(function (w) { if (BY[w] && empOK(raw.ok[w])) out.ok[w] = raw.ok[w]; });
+    if (isObj(raw.no)) Object.keys(raw.no).forEach(function (w) { if (BY[w] && raw.no[w]) { out.no[w] = 1; delete out.ok[w]; } });
+    return out;
+  }
+  function confEmpty(c) { return !c || (!Object.keys(c.ok || {}).length && !Object.keys(c.no || {}).length); }
+  /* audio = contenu de audio/gs-mots.json : { src, sprite: { mot: [début, durée] }, emp: { mot: empreinte } } ; null = pas d’enregistrement */
+  function audioClean(a) {
+    var out = { src: "", sprite: {}, emp: {} };
+    if (!isObj(a) || typeof a.src !== "string" || !isObj(a.sprite) || !isObj(a.emp)) return out;
+    out.src = a.src;
+    Object.keys(a.sprite).forEach(function (w) { var s = a.sprite[w]; if (BY[w] && Array.isArray(s) && s[1] > 0 && empOK(a.emp[w])) { out.sprite[w] = [Number(s[0]), Number(s[1])]; out.emp[w] = a.emp[w]; } });
+    return out;
+  }
+  /* état de chaque mot : « ok » (activable), « no » (marqué douteux), « ecouter » (enregistré, pas encore validé), « sans » (pas d’enregistrement) */
+  function status(conf, audio) {
+    var c = confClean(conf), a = audioClean(audio), out = {};
+    WORDS.forEach(function (x) {
+      var e = a.emp[x.w];
+      out[x.w] = !e ? "sans" : c.no[x.w] ? "no" : (OK_STATIC[x.w] === e || c.ok[x.w] === e) ? "ok" : "ecouter";
+    });
+    return out;
+  }
+  function active(conf, audio) { var st = status(conf, audio), out = {}; Object.keys(st).forEach(function (w) { if (st[w] === "ok") out[w] = true; }); return out; }
+  function counts(conf, audio) { var st = status(conf, audio), o = { ok: 0, no: 0, ecouter: 0, sans: 0, total: WORDS.length }; Object.keys(st).forEach(function (w) { o[st[w]]++; }); return o; }
+  function shuffle(a, rnd) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  /* ----- Je compte les syllabes ----- */
+  function sylWords(level, act) { return WORDS.filter(function (x) { return act[x.w] && level.counts.indexOf(x.n) >= 0; }); }
+  function sylReady(level, act) {
+    var ws = sylWords(level, act);
+    return ws.length >= 6 && level.counts.every(function (c) { return ws.filter(function (x) { return x.n === c; }).length >= SYL.min; });
+  }
+  /* unités proposées (niveaux qui ont assez de mots validés), dans l’ordre ; did = { clé: date } */
+  function sylUnits(act, did) {
+    return SYL.levels.filter(function (L) { return sylReady(L, act); }).map(function (L) { return { k: L.k, name: L.name, done: !!(did && did[L.k]) }; });
+  }
+  /* une série : chaque nombre de syllabes revient à peu près autant, jamais le même mot deux fois tant qu’il en reste */
+  function sylBuild(k, act, rnd) {
+    rnd = rnd || Math.random;
+    var L = null; SYL.levels.forEach(function (x) { if (x.k === k) L = x; });
+    if (!L || !sylReady(L, act)) return [];
+    var by = {}, out = [], order = [], last = null;
+    L.counts.forEach(function (c) { by[c] = shuffle(sylWords(L, act).filter(function (x) { return x.n === c; }), rnd); });
+    while (order.length < SYL.n) order = order.concat(shuffle(L.counts, rnd));
+    order = order.slice(0, SYL.n);
+    order.forEach(function (c, i) {
+      var pool = by[c], x = pool.shift(); pool.push(x);
+      if (last && x.w === last.w && pool.length > 1) { x = pool.shift(); pool.push(x); }
+      last = x; out.push({ w: x.w, n: x.n, max: Math.max.apply(null, SYL.levels[SYL.levels.length - 1].counts), i: i });
+    });
+    return out;
+  }
+  /* ----- Je trouve le son ----- */
+  function hasCode(s, codes) { for (var i = 0; i < codes.length; i++) if (s.indexOf(codes.charAt(i)) >= 0) return true; return false; }
+  /* place (0…) de la seule syllabe où l’on entend le son ; -1 = mot refusé pour ce son */
+  function trouvePos(x, T) {
+    if (x.n < 2 || (x.dbl && x.dbl === T.code)) return -1;
+    var pos = -1, k;
+    for (k = 0; k < x.ph.length; k++) if (x.ph[k].indexOf(T.code) >= 0) { if (pos >= 0) return -1; pos = k; }
+    if (pos < 0) return -1;
+    if (T.near && hasCode(x.ph.join(""), T.near)) return -1;
+    return pos;
+  }
+  function target(id) { for (var i = 0; i < TARGETS.length; i++) if (TARGETS[i].id === id) return TARGETS[i]; return null; }
+  function trouveWords(T, act) { var out = []; WORDS.forEach(function (x) { var p = act[x.w] ? trouvePos(x, T) : -1; if (p >= 0) out.push({ w: x.w, n: x.n, pos: p }); }); return out; }
+  function trouveUnits(act, did) {
+    var out = [];
+    TARGETS.forEach(function (T) { if (trouveWords(T, act).length >= TROUVE.min) out.push({ k: "t-" + T.id, name: "son « " + T.id + " »", done: !!(did && did["t-" + T.id]) }); });
+    return out;
+  }
+  function trouveBuild(k, act, rnd) {
+    rnd = rnd || Math.random;
+    var T = target(String(k).replace(/^t-/, "")); if (!T) return [];
+    var all = shuffle(trouveWords(T, act), rnd); if (all.length < TROUVE.min) return [];
+    /* les places de la bonne case varient : un mot de chaque place à tour de rôle */
+    var by = {}, keys = [], ws = [], out = [], i = 0, k;
+    all.forEach(function (x) { if (!by[x.pos]) { by[x.pos] = []; keys.push(x.pos); } by[x.pos].push(x); });
+    keys = shuffle(keys, rnd);
+    while (ws.length < all.length) for (k = 0; k < keys.length; k++) if (by[keys[k]].length) ws.push(by[keys[k]].shift());
+    while (out.length < TROUVE.n && i < 60) { var x = ws[i % ws.length]; i++; if (out.length && out[out.length - 1].w === x.w) continue; out.push({ w: x.w, n: x.n, pos: x.pos, say: T.say, id: T.id }); }
+    return out;
+  }
+  /* ----- J’entends en GS : les N premières étapes de « J’entends » (sons de la progression qui ont l’exercice), jamais la suivante -----
+     sounds = [{ id, label }] dans l’ordre de l’enseignant ; phono = progress.phono (la même réussite que « J’entends » : rien n’est copié). */
+  function phonoUnits(sounds, phono) {
+    var pd = (phono && phono.done) || {}, pp = (phono && phono.passes) || {};
+    return (sounds || []).slice(0, PHONO_MAX).map(function (s, i) { return { k: s.id, name: "étape " + (i + 1) + " : son « " + (s.label || s.id) + " »", done: !!pd[s.id] || (pp[s.id] || 0) >= 1 }; });
+  }
+  /* « Je trouve le son » s’ouvre quand l’étape `from` de « J’entends en GS » est validée (0 = tout de suite) ; renvoie "" ou la raison */
+  function gate(from, units) {
+    from = Math.floor(Number(from)) || 0;
+    if (from < 1 || !units || !units.length) return "";
+    var u = units[Math.min(from, units.length) - 1];
+    return u && u.done ? "" : "disponible après l’étape " + Math.min(from, units.length) + " de « J’entends en GS » (pas encore validée)";
+  }
+  var api = { BANK: BANK, WORDS: WORDS, REFUS: REFUS, OK_STATIC: OK_STATIC, TARGETS: TARGETS, SYL: SYL, TROUVE: TROUVE, PHONO_MAX: PHONO_MAX, TROUVE_FROM: TROUVE_FROM,
+    word: function (w) { return BY[w] || null; }, confClean: confClean, confEmpty: confEmpty, audioClean: audioClean, status: status, active: active, counts: counts,
+    sylUnits: sylUnits, sylBuild: sylBuild, sylReady: sylReady, trouvePos: trouvePos, trouveWords: trouveWords, trouveUnits: trouveUnits, trouveBuild: trouveBuild, target: target,
+    phonoUnits: phonoUnits, gate: gate };
+  root.ZooGSCahier = api;
+})(typeof window === "undefined" ? module.exports : window);
