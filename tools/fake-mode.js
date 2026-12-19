@@ -104,36 +104,50 @@
   function gamesOf(o, sid) { var k = o.students[sid] && Number(o.students[sid].games); return k >= 1 && k <= 3 ? k : 1; }
   function left(g) { return g.played_at ? 0 : (g.games || 1) - (g.played || 0); }   /* parties restantes d'un gain (anciens gains : 1) */
   function creditsOf(o, sid) { return o.gains.filter(function (x) { return x.student_id === sid; }).reduce(function (n, x) { return n + left(x); }, 0); }
-  function outView(sid) {
+  /* plafond par classe (migration 20261230) : d.out.max = {classe: 10|15|20}, 10 sans réglage ; cls = classe de l'élève (fournie par fake-auth) */
+  function maxOf(o, cls) { var k = o.max && cls != null ? Number(o.max[cls]) : 0; return k === 15 || k === 20 ? k : 10; }
+  function activeOf(o, sid) { return o.assign.filter(function (a) { return a.student_id === sid && !a.removed_at; }).length; }
+  function outView(sid, cls) {
     var o = outData(load()), g = o.gains.filter(function (x) { return x.student_id === sid; });
-    return { rewards: rewardsOn(o, sid), games: gamesOf(o, sid),
+    return { rewards: rewardsOn(o, sid), games: gamesOf(o, sid), max: maxOf(o, cls),
       list: o.assign.filter(function (a) { return a.student_id === sid && !a.removed_at; }).map(function (a) { return { id: a.id, subject: a.subject, spec: a.spec, created_at: a.created_at, done_at: a.done_at, last_done_at: a.last_done_at, done_count: a.done_count }; }),
       stickers: g.map(function (x) { return x.sticker; }), credits: creditsOf(o, sid) };
   }
   var out = {
     sid: function (def) { return (/[?&]hcid=([\w-]+)/.exec(location.search) || [])[1] || def; },
     view: outView,
-    assign: function (sid, subject, spec) {
+    assign: function (sid, subject, spec, cls) {
       var d = load(), o = outData(d);
       if (subject !== "lecture" && subject !== "calcul") throw { message: "Matière inconnue" };
       if (!spec || typeof spec !== "object" || Array.isArray(spec) || JSON.stringify(spec).length > 1500) throw { message: "Exercice incorrect" };
       /* mêmes contrôles que teacher_out_assign (migration 20261227) : toute écriture est validée par le serveur */
       if (subject === "calcul" && (!/^[a-z_]{1,24}$/.test(String(spec.activity == null ? "" : spec.activity)) || !/^[A-Za-z0-9_-]{1,32}$/.test(String(spec.level == null ? "" : spec.level)))) throw { message: "Exercice incorrect" };
       if (subject === "lecture" && !/^[a-z]{1,16}$/.test(String(spec.type == null ? "" : spec.type))) throw { message: "Exercice incorrect" };
-      if (o.assign.filter(function (a) { return a.student_id === sid && !a.removed_at; }).length >= 10 && !window.FauxMode.outForce) throw { message: "Dix exercices hors classe au plus" };   /* 10 en tout, lecture et calcul réunis (FauxMode.outForce : poser un dépassement déjà présent) */
+      var mx = maxOf(o, cls);
+      if (activeOf(o, sid) >= mx && !window.FauxMode.outForce) throw { message: (mx === 10 ? "Dix" : mx === 15 ? "Quinze" : "Vingt") + " exercices hors classe au plus" };   /* plafond de la classe, lecture et calcul réunis (FauxMode.outForce : poser un dépassement déjà présent) */
       o.seq = (o.seq || 0) + 1;
       o.assign.push({ id: "hc" + o.seq, student_id: sid, subject: subject, spec: JSON.parse(JSON.stringify(spec)), created_at: nowDate().toISOString(), removed_at: null, done_at: null, last_done_at: null, done_count: 0 });
-      store(d); return outView(sid);
+      store(d); window.FauxMode.outCalls.push({ assign: sid }); return outView(sid, cls);
     },
-    remove: function (id) {
+    remove: function (id, clsOf) {
       var d = load(), o = outData(d), a = o.assign.filter(function (x) { return x.id === id; })[0];
       if (!a) throw { message: "Accès refusé" };
-      a.removed_at = a.removed_at || nowDate().toISOString(); store(d); return outView(a.student_id);
+      a.removed_at = a.removed_at || nowDate().toISOString(); store(d); return outView(a.student_id, clsOf ? clsOf(a.student_id) : null);
     },
-    rewards: function (sid, on) { var d = load(), o = outData(d); o.students[sid] = { rewards: !!on, games: gamesOf(o, sid) }; store(d); return outView(sid); },
-    games: function (sid, k) {
+    studentOf: function (id) { var a = outData(load()).assign.filter(function (x) { return x.id === id; })[0]; return a ? a.student_id : null; },
+    maxGet: function (cls, sids) {
+      var o = outData(load()), m = maxOf(o, cls);
+      return { max: m, set: !!(o.max && o.max[cls]), over: (sids || []).filter(function (sid) { return activeOf(o, sid) > m; }).length };
+    },
+    maxSet: function (cls, k, sids) {
+      if (k == null || [10, 15, 20].indexOf(Number(k)) < 0) throw { message: "Réglage inconnu" };
+      var d = load(), o = outData(d); o.max = o.max || {}; o.max[cls] = Number(k); store(d); window.FauxMode.outCalls.push({ max: cls, n: Number(k) });
+      return out.maxGet(cls, sids);
+    },
+    rewards: function (sid, on, cls) { var d = load(), o = outData(d); o.students[sid] = { rewards: !!on, games: gamesOf(o, sid) }; store(d); return outView(sid, cls); },
+    games: function (sid, k, cls) {
       if (k == null || [1, 2, 3].indexOf(Number(k)) < 0) throw { message: "Réglage inconnu" };
-      var d = load(), o = outData(d); o.students[sid] = { rewards: rewardsOn(o, sid), games: Number(k) }; store(d); window.FauxMode.outCalls.push({ games: sid, n: Number(k) }); return outView(sid);
+      var d = load(), o = outData(d); o.students[sid] = { rewards: rewardsOn(o, sid), games: Number(k) }; store(d); window.FauxMode.outCalls.push({ games: sid, n: Number(k) }); return outView(sid, cls);
     },
     state: function (sid, classId) {
       var v = outView(sid);
