@@ -16,7 +16,7 @@
      b) un adulte a écouté CE fichier et l’a validé : OK_STATIC ci-dessous (liste du dépôt) ou réglage de l’enseignant
         settings.gsMots = { ok: { mot: empreinte }, no: { mot: 1 } } (Ma classe › fiche GS › Son parcours › « 🎧 Mots à écouter »).
    Une validation est liée à l’empreinte : si le son d’un mot est refait, il redevient « à écouter ». Un mot marqué douteux (no) est exclu.
-   La voix de synthèse et les contrôles automatiques ne valent PAS validation : OK_STATIC reste vide tant qu’aucun adulte n’a écouté. */
+   La voix de synthèse et les contrôles automatiques ne valent PAS validation : OK_STATIC ne reçoit que des clips écoutés par un adulte. */
 (function (root) {
   "use strict";
   var BANK = [
@@ -57,8 +57,30 @@
     ["cheval", "e intérieur : « chval » ou « che-val »"], ["fenêtre", "e intérieur et e final"], ["hélicoptère", "e final : 4 ou 5 syllabes"],
     ["taxi", "frontière de syllabe différente à l’oral (tak-si) et à l’écrit (ta-xi)"], ["koala", "voyelles qui se suivent"]
   ];
-  /* Liste du dépôt des mots écoutés et validés par un adulte : { mot: empreinte du fichier écouté }. VIDE tant que personne n’a écouté. */
-  var OK_STATIC = {};
+  /* Liste du dépôt des mots écoutés et validés par un adulte : { mot: empreinte du clip écouté }.
+     VALIDATION HUMAINE du 19/12/2026 (05 h 57, Paris) : Gabriel a écouté les 99 clips de audio/gs-mots.mp3 du commit 855115c (fichier de
+     vérification fait des mêmes clips, silences ajoutés, 2 min 32) : « Ça semble correct », aucun mot signalé. Les empreintes ci-dessous
+     sont celles de audio/gs-mots.json de ce commit. Si un clip est refait, son empreinte change : le mot redevient « à écouter » tout seul.
+     Ne jamais ajouter ici une empreinte que personne n’a écoutée. Un enseignant peut toujours écarter un mot pour ses classes (settings.gsMots.no). */
+  var OK_STATIC = {
+    "chat": "6b0ca7d08f", "lit": "3d9da680e4", "nez": "f74f0d9724", "pont": "4a971fd0a5", "rat": "edd6c9c6c4", "loup": "b206025566",
+    "main": "0be5b49207", "pain": "98af0d7771", "dos": "5eac50c892", "feu": "6e99872285", "roi": "3c6dd8753a", "chou": "d309f68b5a",
+    "riz": "653894d112", "banc": "b7c5c5e963", "sac": "e2b9832562", "bol": "bcc28e4d7e", "bus": "a6dd67f62f", "seau": "683cbe75c9",
+    "vent": "053190a91a", "nid": "2766af925b", "vélo": "bba1410ac0", "cactus": "dfb1920222", "lapin": "429a0b1350", "bateau": "8dad1d56ca",
+    "moto": "8a7a1e4646", "ballon": "19748483a7", "mouton": "ae96a5e18f", "cadeau": "85a777482f", "robot": "63a0c8b57a", "tapis": "3e0c6afd6f",
+    "souris": "9c34d74e00", "cochon": "33ac81cb49", "radis": "2988d7a204", "gâteau": "77efa15f03", "château": "b2729d3938", "panda": "0b2e3acc70",
+    "bébé": "65c3626af2", "canard": "169241d90e", "poussin": "c6e7ce1460", "marteau": "76778595a9", "chapeau": "7e05d1e393", "bijou": "df55ba0241",
+    "hibou": "287ee81c1b", "judo": "9652e5b108", "bonbon": "8ca61a6697", "sapin": "18863c5aad", "jardin": "c41236fdf0", "rideau": "32769d0de4",
+    "lama": "8f69f40c03", "ruban": "e6efbd34b0", "citron": "b5e82457e8", "matin": "11c289df91", "balai": "f0f94c360b", "tutu": "fba60ce35a",
+    "pinceau": "e7bf22e3da", "manteau": "b85b1999e3", "toucan": "84ef378360", "fourmi": "721d83df4e", "bureau": "332638713b", "domino": "d7fb8d7f50",
+    "lavabo": "77a74b8506", "pantalon": "69ce76fe1c", "kangourou": "67409d377f", "chocolat": "27f2b6374b", "éléphant": "9e551acc06", "perroquet": "8aa9ebe9b3",
+    "papillon": "28c6ad0867", "toboggan": "61152f87a8", "pyjama": "b1f73c88ea", "cinéma": "7b35d79d67", "ananas": "1a9917f5d5", "animal": "3c58439a50",
+    "canapé": "46fcb14e3c", "caméra": "a2433dac4b", "escargot": "aebe81a339", "champignon": "4af8174944", "parasol": "608f61ebb9", "abricot": "99131dc091",
+    "kimono": "d4da03dd16", "pélican": "7d1d2078dc", "haricot": "d1d0fe3383", "numéro": "f19e1ae12d", "potiron": "042917bf8e", "macaron": "c122e76e97",
+    "salami": "3b0059ac4e", "artichaut": "6b73e26dc3", "rhinocéros": "78a2b8c943", "ordinateur": "eb36aa575c", "aspirateur": "dc6ba0f64f", "macaroni": "13d698c6df",
+    "alligator": "cf4d367a87", "ventilateur": "b73f95607a", "escalator": "a371e2ee37", "supermarché": "e0a9f99f44", "anaconda": "597042b4fc", "harmonica": "705ea4e371",
+    "panorama": "c2a9b4ff78", "catamaran": "206209bcf9", "éléphanteau": "67726f9979"
+  };
   /* « Je trouve le son » : sons cibles dans l’ordre de « J’entends » ; say = ce qui est dit (enregistrement du Zoo), near = sons trop proches :
      un mot qui en contient un n’est pas proposé pour ce son. Pas de « é / è » (prononciation différente selon les régions). */
   var TARGETS = [

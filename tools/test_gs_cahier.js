@@ -45,7 +45,19 @@ const phonoDone = k => { const o = { done: {}, passes: {} }; SOUNDS.slice(0, k).
 }
 {
   /* contrôle audio : rien n’est activable sans enregistrement ET sans écoute d’un adulte */
-  assert.deepEqual(H.OK_STATIC, {}, "la liste du dépôt des mots validés est vide : aucun adulte n’a encore écouté");
+  /* état livré : les 99 clips de audio/gs-mots.json ont été écoutés par Gabriel (19/12/2026) ; OK_STATIC porte exactement leurs empreintes */
+  const REAL = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "gs-mots.json"), "utf8"));
+  assert.equal(Object.keys(H.OK_STATIC).length, 99); assert.deepEqual(Object.keys(H.OK_STATIC).sort(), H.WORDS.map(x => x.w).sort());
+  H.WORDS.forEach(x => { assert.ok(REAL.sprite[x.w] && REAL.sprite[x.w][1] > 200, x.w + " : clip livré"); assert.equal(H.OK_STATIC[x.w], REAL.emp[x.w], x.w + " : empreinte validée = empreinte du clip livré"); });
+  assert.equal(Object.keys(H.active(null, REAL)).length, 99, "sans aucun réglage d’enseignant : les 99 mots sont activables");
+  assert.deepEqual(H.sylUnits(H.active(null, REAL), {}).map(u => u.k), ["n2", "n3", "n4"]); assert.equal(H.trouveUnits(H.active(null, REAL), {}).length, 16);
+  /* un clip refait (autre empreinte) redevient « à écouter » tout seul ; un enseignant peut écarter un mot validé */
+  const redo = JSON.parse(JSON.stringify(REAL)); redo.emp.chat = "0000000000";
+  assert.equal(H.status(null, redo).chat, "ecouter"); assert.equal(H.counts(null, redo).ok, 98); assert.ok(!H.active(null, redo).chat);
+  assert.equal(H.status({ no: { chat: 1 } }, REAL).chat, "no"); assert.ok(!H.active({ no: { chat: 1 } }, REAL).chat);
+  for (let i = 0; i < 30; i++) H.sylBuild("n2", H.active({ no: { chat: 1 } }, REAL)).forEach(q => assert.notEqual(q.w, "chat"));
+  /* la suite rejoue l’état « personne n’a écouté » : liste vidée dans cet essai seulement */
+  Object.keys(H.OK_STATIC).forEach(k => { delete H.OK_STATIC[k]; });
   assert.deepEqual(H.active(null, null), {}, "sans enregistrement : aucun mot activable");
   const audio = { src: "audio/gs-mots.mp3", sprite: {}, emp: {} }; H.WORDS.forEach((x, i) => { audio.sprite[x.w] = [i * 400, 300]; audio.emp[x.w] = (0xabc000 + i).toString(16); });
   assert.deepEqual(H.active(null, audio), {}, "enregistré mais pas écouté : aucun mot activable");
@@ -150,7 +162,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* enregistrement des mots : le vrai s’il est dans le dépôt, sinon un faux (bips) pour la mécanique */
 function audioFor() {
   const site = path.join(__dirname, "test-site", "audio"), real = path.join(__dirname, "..", "audio", "gs-mots.json");
-  if (fs.existsSync(real)) return { map: JSON.parse(fs.readFileSync(real, "utf8")), fake: false };
+  if (fs.existsSync(real)) { ["gs-mots.json", "gs-mots.mp3"].forEach(f => fs.copyFileSync(path.join(__dirname, "..", "audio", f), path.join(site, f))); return { map: JSON.parse(fs.readFileSync(real, "utf8")), fake: false }; }
   const dur = 260, gap = 90, map = { src: "audio/gs-mots.mp3?v=essai", sprite: {}, emp: {} };
   H.WORDS.forEach((x, i) => { map.sprite[x.w] = [i * (dur + gap), dur]; map.emp[x.w] = (0xabc000 + i).toString(16); });
   execFileSync("ffmpeg", ["-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=" + (H.WORDS.length * (dur + gap) / 1000 + 0.5), "-ac", "1", "-b:a", "32k", path.join(site, "gs-mots.mp3")], { stdio: "ignore" });
@@ -184,9 +196,9 @@ function audioFor() {
     const TEACH = { gs: ["p4", "p5"], progress: {
       p4: { gs: gsProgress("Alya", x => x.step.groupId === "prenom" && x.comp !== "ordre"), phono: phonoDone(3) },
       p5: { gs: gsProgress("Karim", () => false) } } };
-    const teacherInit = v => { window.speechSynthesis = undefined; window.__gsDefaut = true; try { localStorage.setItem("sb-test-auth-token", JSON.stringify({ access_token: "x" })); } catch (e) {} window.__carteFixture = v.fx; if (v.seed) { try { if (!sessionStorage.getItem("fake-zoo-settings")) sessionStorage.setItem("fake-zoo-settings", JSON.stringify(v.seed)); } catch (e) {} } };
-    async function teacher(opts, seed) {
-      const p = await page(opts, teacherInit, { fx: TEACH, seed: seed || null });
+    const teacherInit = v => { window.speechSynthesis = undefined; window.__gsDefaut = true; window.__gsSansEcoute = !v.livre; try { localStorage.setItem("sb-test-auth-token", JSON.stringify({ access_token: "x" })); } catch (e) {} window.__carteFixture = v.fx; if (v.seed) { try { if (!sessionStorage.getItem("fake-zoo-settings")) sessionStorage.setItem("fake-zoo-settings", JSON.stringify(v.seed)); } catch (e) {} } };
+    async function teacher(opts, seed, livre) {
+      const p = await page(opts, teacherInit, { fx: TEACH, seed: seed || null, livre: !!livre });
       await p.goto(url + "enseignants-test.html?teacher=1&pedago=1&gs=1");
       await p.locator(".teacher-nav [data-tab=pedagogie]").evaluate(el => el.click());
       await p.locator(".pb-kid").first().waitFor();
@@ -290,9 +302,9 @@ function audioFor() {
     ok("enseignant : un parcours déjà personnalisé garde exactement sa liste ; téléphone 375 × 667 sans défilement horizontal");
 
     /* ================= élève : vrai Zoo ================= */
-    const pupilInit = v => { window.speechSynthesis = undefined; if (v.def) window.__gsDefaut = true; window.__gsPathFixture = { inserts: v.inserts || undefined, place: v.place }; window.__progressFixture = v.progress; window.__gsMotsFixture = v.mots || undefined; if (v.old) { try { delete window.PointerEvent; } catch (e) { window.PointerEvent = undefined; } } };
+    const pupilInit = v => { window.speechSynthesis = undefined; window.__gsSansEcoute = !v.livre; if (v.def) window.__gsDefaut = true; window.__gsPathFixture = { inserts: v.inserts || undefined, place: v.place }; window.__progressFixture = v.progress; window.__gsMotsFixture = v.mots || undefined; if (v.old) { try { delete window.PointerEvent; } catch (e) { window.PointerEvent = undefined; } } };
     async function pupil(o) {
-      const p = await page(o.ctx || { viewport: { width: 375, height: 667 }, hasTouch: true }, pupilInit, { def: o.def !== false, inserts: o.inserts, progress: o.progress, mots: o.mots, old: o.old });
+      const p = await page(o.ctx || { viewport: { width: 375, height: 667 }, hasTouch: true }, pupilInit, { def: o.def !== false, inserts: o.inserts, progress: o.progress, mots: o.mots, old: o.old, livre: !!o.livre });
       await p.goto(url + "zoo-test.html?gs=1&sanscadeau=1");
       await p.locator("#home-body .home-hero .go-next").waitFor();
       await p.waitForFunction(() => !!window.ZooGSCahierUI.audioMap());
@@ -530,6 +542,77 @@ function audioFor() {
     c = await cur(p); await p.locator('#gs-body .gc-num[data-n="' + c.it.n + '"]').tap();
     await p.locator('#gs-body .gc-num.good').waitFor();
     await p.context().close();
+
+    /* ================= ÉTAT LIVRÉ : aucun réglage, aucune manipulation ; les 99 mots validés par Gabriel, le vrai son du dépôt ================= */
+    assert.equal(AUD.fake, false, "l’enregistrement livré (audio/gs-mots.*) doit être dans le dépôt");
+    /* le son du mot part vraiment : le lecteur a chargé audio/gs-mots.mp3 et joue le clip du mot en cours, à sa place dans le fichier */
+    const sound = async (pg, w) => {
+      await pg.waitForFunction(() => window.Howler && Howler._howls.some(h => /gs-mots\.mp3/.test(h._src) && h.state() === "loaded"));
+      const r = await pg.evaluate(word => new Promise(res => {
+        const h = Howler._howls.filter(x => /gs-mots\.mp3/.test(x._src))[0];
+        h.once("play", id => { const s = h._soundById(id); res({ sprite: s._sprite, start: Math.round(s._start * 1000), dur: Math.round(h.duration()), ctx: Howler.ctx.state }); });
+        if (!ZooGSCahierUI.playWord(word)) res(null);
+      }), w);
+      assert.ok(r, "« " + w + " » : le clip est joué");
+      assert.equal(r.sprite, w); assert.equal(r.start, AUD.map.sprite[w][0], "« " + w + " » : début du clip dans le fichier livré"); assert.ok(r.dur > 60, "fichier entier chargé (" + r.dur + " s)"); assert.equal(r.ctx, "running");
+    };
+    /* enseignant : rien à valider ; il peut écarter un mot pour ses classes */
+    t = await teacher({ viewport: { width: 1280, height: 900 } }, null, true);
+    await kid(t, "Karim");
+    ns = await nodes(t);
+    assert.match(ns[0], /Je compte les syllabes/); assert.doesNotMatch(ns[0], /sautée/, "Je compte les syllabes est jouable sans manipulation");
+    assert.match(await t.locator(".gsx-mots > summary").innerText(), /Mots à écouter : 99 validés sur 99$/);
+    assert.equal((await settings(t)).gsMots, undefined, "aucun réglage d’enseignant n’a été nécessaire");
+    await t.locator(".gsx-mots > summary").click();
+    const rw = w => t.locator('.gsx-mots .gsx-word[data-word="' + w + '"]');
+    assert.equal(await rw("chat").getAttribute("data-st"), "ok"); assert.equal((await rw("chat").locator(".gsx-wundo").innerText()).trim(), "❌ Écarter");
+    await rw("chat").locator(".gsx-wundo").click();
+    await t.waitForFunction(() => window.__auth.zooSettings.settings.gsMots && window.__auth.zooSettings.settings.gsMots.no.chat === 1);
+    assert.equal(await rw("chat").getAttribute("data-st"), "no"); assert.match(await t.locator(".gsx-mots > summary").innerText(), /98 validés sur 99/);
+    await rw("chat").locator(".gsx-wundo").click();
+    await t.waitForFunction(() => { const g = window.__auth.zooSettings.settings.gsMots; return !(g && g.no && g.no.chat); });
+    assert.equal(await rw("chat").getAttribute("data-st"), "ok", "remis : de nouveau validé (liste du dépôt)");
+    await t.context().close();
+    ok("état livré, enseignant : 99 mots validés sur 99 sans rien faire, « Je compte les syllabes » jouable ; un mot peut être écarté pour ses classes, puis remis");
+
+    /* élève neuf, parcours par défaut, AUCUN réglage : Je compte les syllabes se joue en entier avec le vrai son */
+    p = await pupil({ progress: { gs: fresh() }, livre: true });
+    assert.equal(Object.keys(await p.evaluate(() => ZooGSCahierUI.active())).length, 99);
+    assert.deepEqual((await units(p, "syll")).map(u => u.k), ["n2", "n3", "n4"]);
+    assert.match(await hero(p), /Je compte les syllabes/);
+    await go(p); await p.locator('#gs-body [data-gc="syll"]').waitFor();
+    assert.ok(!(await p.evaluate(() => ZooGSCahierUI.run.wait)), "pas d’écran d’attente : le son est prêt");
+    for (let i = 0; i < 8; i++) {
+      await p.locator('#gs-body [data-gc="syll"] .listen-count', { hasText: "Mot " + (i + 1) + " sur 8" }).waitFor({ timeout: 15000 });
+      c = await cur(p);
+      assert.equal(H.word(c.it.w).n, c.it.n); await sound(p, c.it.w);
+      await p.locator('#gs-body .gc-num[data-n="' + c.it.n + '"]').click();
+    }
+    await p.locator('#gs-body [data-gc-end="syll"]').waitFor({ timeout: 15000 });
+    assert.equal(await p.locator("#gs-body [data-gc-end]").getAttribute("data-ok"), "1");
+    s = await prog(p); assert.ok(s.gs.carte.did.syll.n2 > 0);
+    await back(p); await p.context().close();
+    /* Je trouve le son : après l’étape 10 de J’entends en GS (parcours par défaut), joué en entier avec le vrai son */
+    p = await pupil({ progress: { gs: gsProgress("Moi", x => x.step.groupId === "prenom", { carte: { loop: { "gs:prenom:d1": true, "gs:prenom:d2": true }, did: {} } }), phono: phonoDone(10) }, livre: true });
+    assert.match(await hero(p), /Je trouve le son/, "parcours par défaut, étape 10 validée, lettres de l’étape faites : Je trouve le son est proposé");
+    await go(p); await p.locator('#gs-body [data-gc="trouve"]').waitFor();
+    c = await cur(p);
+    for (let i = 0; i < c.total; i++) {
+      await p.locator('#gs-body [data-gc="trouve"] .listen-count', { hasText: "Mot " + (i + 1) + " sur " + c.total }).waitFor({ timeout: 15000 });
+      const q = await cur(p); await sound(p, q.it.w);
+      await p.locator('#gs-body .gc-box[data-pos="' + (q.it.pos + 1) + '"]').click();
+    }
+    await p.locator('#gs-body [data-gc-end="trouve"]').waitFor({ timeout: 15000 });
+    assert.equal(await p.locator("#gs-body [data-gc-end]").getAttribute("data-ok"), "1");
+    s = await prog(p); assert.ok(s.gs.carte.did.trouve["t-a"] > 0);
+    await back(p); await p.context().close();
+    /* un mot écarté par l’enseignant n’est jamais joué ; les 98 autres restent */
+    p = await pupil({ progress: { gs: fresh() }, livre: true, mots: { ok: {}, no: { chat: 1 } } });
+    const act = await p.evaluate(() => ZooGSCahierUI.active());
+    assert.equal(Object.keys(act).length, 98); assert.ok(!act.chat);
+    for (let i = 0; i < 20; i++) assert.ok((await p.evaluate(() => ZooGSCahier.sylBuild("n2", ZooGSCahierUI.active()).map(x => x.w))).indexOf("chat") < 0);
+    await p.context().close();
+    ok("état livré, élève : sans aucun réglage, « Je compte les syllabes » puis « Je trouve le son » se jouent en entier avec le vrai enregistrement (clip du mot joué à chaque question) ; un mot écarté par l’enseignant n’est jamais joué");
     const acorn = require("acorn");
     ["gs-cahier.js", "gs-cahier-ui.js", "gs-carte.js"].forEach(f => acorn.parse(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), { ecmaVersion: 5 }));
     ["gs-data.js", "gs-lecture.js"].forEach(f => acorn.parse(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), { ecmaVersion: 2018 }));

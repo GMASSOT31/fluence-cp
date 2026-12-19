@@ -47,19 +47,24 @@ l’oral et à l’écrit (taxi), hiatus (koala) ; liste et raisons dans `REFUS`
 `OK_STATIC` de `gs-cahier.js` (vide) ou `settings.gsMots = { ok: { mot: empreinte }, no: { mot: 1 } }` de l’enseignant.
 La validation est liée à l’empreinte du son du mot : un mot refait redevient « à écouter ». Un mot n’est jamais dit par la voix de l’appareil.
 
-### État au 19/12/2026
+### État au 19/12/2026 : les 99 mots sont validés à l’écoute
 
-- Les 99 enregistrements sont une **voix de synthèse** (fr-FR-DeniseNeural, débit normal, mot seul). Vérifié par programme : 99 clips,
-  durées plausibles (0,39 à 0,74 s). **Personne ne les a écoutés** : aucun n’est validé, donc « Je compte les syllabes » et « Je trouve le
-  son » restent fermées (sautées) pour tous les élèves tant que l’écoute n’est pas faite.
-- **Reste à écouter : les 99 mots.**
+- Les 99 enregistrements sont une voix de synthèse (fr-FR-DeniseNeural, débit normal, mot seul), fichier `audio/gs-mots.mp3` du commit
+  `855115c976f03542c02144e1f609861f46e6a1b7`, **non refait depuis**.
+- **Validation humaine** : Gabriel a écouté le fichier de vérification des 99 mots (les mêmes clips, dans l’ordre du manifeste, avec des
+  silences ajoutés, 2 min 32) et a répondu le 19/12/2026 à 05 h 57 (Paris) : « Ça semble correct go, continue ». Aucun mot signalé.
+- Cette validation est inscrite dans `OK_STATIC` de `gs-cahier.js` avec l’empreinte exacte de chacun des 99 clips : « Je compte les
+  syllabes » et « Je trouve le son » sont **jouables pour tous sans aucune manipulation**.
+- C’est une écoute d’ensemble (rien n’a été signalé), pas un pointage mot par mot du nombre de syllabes ; le découpage de chaque mot vient
+  des règles de la banque.
 
-### Recette d’écoute (adulte)
+### Garde-fous gardés
 
-Ma classe › fiche d’un élève de GS › Français › « Son parcours » › « 🎧 Mots à écouter » : pour chaque mot, ▶ (écoute entière obligatoire),
-puis « ✅ Valider » si le mot est dit seul, naturellement, et que le nombre de syllabes entendu est bien celui affiché ; au moindre doute
-« ❌ Douteux » (le mot est exclu). La validation vaut pour les classes de cet enseignant. Pour valider pour tout le monde : après écoute,
-recopier les empreintes dans `OK_STATIC` (une PR). Pour refaire un mot mal dit : `DIRE` de `tools/build_gs_mots_audio.py`, relancer, réécouter.
+- Un clip refait change d’empreinte : le mot redevient « à écouter » tout seul (fermé jusqu’à une nouvelle écoute).
+- Un enseignant peut écarter un mot pour ses classes : fiche GS › Son parcours › « 🎧 Mots à écouter » › « ❌ Écarter » (`settings.gsMots.no`),
+  puis le remettre. Il peut aussi valider lui-même un clip refait (▶ en entier, puis « ✅ Valider »).
+- Ne jamais ajouter dans `OK_STATIC` une empreinte que personne n’a écoutée. Pour refaire un mot mal dit : `DIRE` de
+  `tools/build_gs_mots_audio.py`, relancer, faire réécouter ce mot, puis mettre son empreinte à jour.
 
 ## Évaluation « Les trois écritures »
 
@@ -76,15 +81,15 @@ n’est jamais rejoué tel quel.
 
 ## Essais
 
-`node tools/test_gs_cahier.js` (15 contrôles, port 8853 ; `CAPTURES=dossier`) : règles, puis vrais écrans enseignant (fiche GS, « + »,
+`node tools/test_gs_cahier.js` (17 contrôles, port 8853 ; `CAPTURES=dossier`) : règles, puis vrais écrans enseignant (fiche GS, « + »,
 mots à écouter, seuil, retour au défaut, parcours déjà personnalisé, 375 px) et élève (parcours par défaut, arrêt à 23, syllabes, son,
-évaluation ratée / autre tirage / réussie, parcours personnalisé, CP, ancien iPad simulé). Dans cet essai les mots sont validés par un
-réglage fictif pour pouvoir jouer : ce n’est pas une écoute.
+évaluation ratée / autre tirage / réussie, parcours personnalisé, CP, ancien iPad simulé). Les deux derniers contrôles jouent l’**état livré** (aucun réglage, vrai son du dépôt : le clip de
+chaque mot est réellement lancé) ; les autres rejouent l’état « personne n’a écouté » (`window.__gsSansEcoute = true`, essai seulement).
 Les anciens essais GS tournent sans le parcours par défaut (`window.__gsDefaut = true` ou `?gsdefaut=1` pour l’avoir).
 
 ## Limites
 
-- Aucun essai sur un vrai iPad ni une vraie tablette (téléphone et ancien iPad simulés dans Chromium) ; le son n’a pas été écouté.
-- Validation des mots par enseignant (ou `OK_STATIC`) : pas de validation commune par l’admin sans nouvelle PR.
+- Aucun essai sur un vrai iPad ni une vraie tablette (téléphone et ancien iPad simulés dans Chromium) ; le son n’y a pas été entendu.
+- Une nouvelle validation commune (clip refait) passe par `OK_STATIC`, donc par une PR ; sinon chaque enseignant valide pour ses classes.
 - Les quatre activités ne sont pas dans le catalogue « Hors classe » ; pas de récompense ; pas de ligne dédiée dans la fiche PDF.
 - « Simuler » de l’enseignant montre l’ordre des activités, pas les nouveaux écrans élève.

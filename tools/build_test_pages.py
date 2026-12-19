@@ -78,6 +78,12 @@ def main():
     # Parcours GS par défaut (gs-carte.js › DEFAULT, lot du 19/12/2026) : les essais des lots précédents se jouent SANS lui (profil « parcours personnalisé ») ;
     # il est actif avec window.__gsDefaut = true ou ?gsdefaut=1 (tools/test_gs_cahier.js). Aucun interrupteur dans le code publié : seule la liste est vidée ici.
     GS_DEF = '<script>if(!window.__gsDefaut&&!/[?&]gsdefaut=1/.test(location.search)&&window.ZooGSCarte)ZooGSCarte.DEFAULT.length=0;</script>'
+    # Mots GS validés à l'écoute (gs-cahier.js › OK_STATIC) : window.__gsSansEcoute = true rejoue l'état « personne n'a écouté » (liste vidée ici seulement)
+    GS_ECO = '<script>if(window.__gsSansEcoute&&window.ZooGSCahier)Object.keys(ZooGSCahier.OK_STATIC).forEach(function(k){delete ZooGSCahier.OK_STATIC[k]});</script>'
+    CAH = '<script src="gs-cahier.js?v=2"></script>'
+    if zoo.count(CAH) != 1:
+        raise SystemExit("gs-cahier.js introuvable dans zoo-connecte.html")
+    zoo = zoo.replace(CAH, CAH + GS_ECO, 1)
     for tag in ['<script src="gs-carte.js?v=4"></script>']:
         if zoo.count(tag) != 1:
             raise SystemExit("gs-carte.js introuvable dans zoo-connecte.html")
@@ -89,6 +95,9 @@ def main():
     if ens.count('<script src="gs-carte.js?v=4"></script>') != 1:
         raise SystemExit("gs-carte.js introuvable dans enseignants.html")
     ens = ens.replace('<script src="gs-carte.js?v=4"></script>', '<script src="gs-carte.js?v=4"></script>' + GS_DEF, 1)
+    if ens.count(CAH) != 1:
+        raise SystemExit("gs-cahier.js introuvable dans enseignants.html")
+    ens = ens.replace(CAH, CAH + GS_ECO, 1)
     # le calcul intégré à l'espace enseignant : les appels lab_* de la page sont servis par l'API factice (sans remplacer le faux client de la page)
     ens = ens.replace('<script src="labo-config.js?v=1" defer></script>', '<script>window.__labNoClient=1</script><script src="fake-labo.js"></script><script src="fake-labo-fetch.js"></script>\n<script src="labo-config.js?v=1" defer></script>', 1)
     write("enseignants-test.html", ens)
