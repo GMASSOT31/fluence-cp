@@ -1920,6 +1920,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="exo-data.js?v=23"></script>
 <script src="progressions.js?v=1"></script>
 <script src="diagnostic-lecture.js?v=1"></script>
+<script src="session-eleve.js?v=1"></script>
 <script src="inferences.js?v=4"></script>
 <script src="positionnement-banque.js?v=1"></script>
 <script src="positionnement.js?v=1"></script>
@@ -2631,8 +2632,22 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       shop:data.shop, maxPlays:data.maxPlays, reward:HOME?HOME.reward:data.reward, sfx:data.sfx,
       homeHi:HOME?HOME.hi:undefined, homeLog:HOME?HOME.log:undefined,
       liveAge:LIVE_AT?Math.max(0,Date.now()-LIVE_AT):null,
+      /* session en cours et précédente, pour « Pilotage en direct » (session-eleve.js, 19/12/2026) */
+      sess:window.ZooSession&&ZooSession.record()||undefined, sessPrev:SESS_PREV,
       /* écran en cours, pour « Sur le Zoo » de Ma classe (07/12/2026) */
       liveAct:LIVE_VIEW||null };
+  }
+  /* Fin de session automatique (session-eleve.js) : 5 minutes sans toucher l’écran, ou durée maximale réglée par l’enseignant.
+     Ce qui attend d’être enregistré part d’abord (6 s au plus), puis retour à la connexion avec un message. */
+  var SESS_PREV;
+  function sessLeave(reason) {
+    try { stopEverything(); } catch (e) {}
+    var gone = false;
+    function go() { if (gone) return; gone = true; try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html" + (reason ? "?m=" + reason : ""); }
+    if (!cloudMode || !cloudStudentId || cloudConflict) { go(); return; }
+    cloudQueue(); clearTimeout(cloudTimer); cloudFlush();
+    var t0 = Date.now();
+    (function wait() { if ((!cloudBusy && !cloudDirty) || cloudConflict || Date.now() - t0 > (reason ? 6000 : 3000)) go(); else setTimeout(wait, 200); })();
   }
   function cloudQueue() {
     if(!cloudStudentId||!cloudToken||cloudConflict)return;
@@ -3369,6 +3384,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function logout() {
     if(cloudMode){
+      if(window.ZooSession&&ZooSession.finish&&ZooSession.record()){ZooSession.finish();sessLeave("");return;}   /* session terminée : dernière sauvegarde (avec le relevé) envoyée avant de quitter, 3 s au plus */
       if(cloudDirty&&!cloudConflict&&!cloudBusy)cloudFlush();
       sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");
       location.href="eleve.html";return;
@@ -10600,6 +10616,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(extra&&!extra.error&&extra.data&&typeof extra.data==="object")comprCustom=extra.data;
       var teacherSettings=!settingsResponse.error&&settingsResponse.data||{};
       if(teacherSettings.comprehension&&typeof teacherSettings.comprehension==="object")comprCustom=teacherSettings.comprehension;
+      var sessP=result.data.progress&&typeof result.data.progress==="object"?result.data.progress:{};
+      if(window.ZooSession&&!window.ZOO_DEMO){ZooSession.start({token:cloudToken,max:ZooSession.maxOf(teacherSettings,st.student_id),embed:/[?&]integre=1(&|$)/.test(location.search),busy:function(){return typeof S!=="undefined"&&S&&S.phase==="running";},leave:sessLeave});SESS_PREV=ZooSession.prevFrom(sessP.sess,sessP.sessPrev);}
       loadStudent(st,p,teacherSettings,homePra,result.data.why);
       if(!HOME)applyRecDecisions(teacherSettings.recDec, st.student_id);   /* lectures validées ou à refaire depuis l'espace enseignant */
       ses.role="student";ses.sid=st.student_id;ses.viaTeacher=false;ses.unlocked=false;ses.teacherAuth=false;

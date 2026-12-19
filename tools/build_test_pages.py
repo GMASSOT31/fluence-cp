@@ -48,7 +48,8 @@ def write(name, text):
 
 def swap_backend(text, fake, token=False):
     v = random.randint(100, 99999)
-    tag = ('<script>sessionStorage.setItem("zoo_student_token","tok");</script>' if token else "") + \
+    # ?tk= : autre jeton fictif (essais de session de tools/test_sessions.js)
+    tag = ('<script>sessionStorage.setItem("zoo_student_token",(/[?&]tk=(\\w+)/.exec(location.search)||[0,"tok"])[1]);</script>' if token else "") + \
           '<script src="fake-mode.js?v=%d"></script><script src="%s?v=%d"></script>' % (v, fake, v)
     if LOADER.search(text):
         return LOADER.sub(lambda m: tag, text, count=1)
@@ -82,7 +83,7 @@ def main():
     ens = ens.replace('<script src="labo-config.js?v=1" defer></script>', '<script>window.__labNoClient=1</script><script src="fake-labo.js"></script><script src="fake-labo-fetch.js"></script>\n<script src="labo-config.js?v=1" defer></script>', 1)
     write("enseignants-test.html", ens)
     write("eleve-test.html", swap_backend(read("eleve.html"), "fake-auth.js"))
-    for name in ["zoo-connecte.html", "enseignants.html", "eleve.html", "index.html", "mentions-legales.html", "confidentialite.html", "demo.js", "demo-tour.js", "share.js", "zoo-embed.js", "exo-data.js", "ductus.js", "ductus-data.js", "inferences.js", "progressions.js", "diagnostic-banque.js", "diagnostic-lecture.js", "diagnostic-ui.js", "positionnement-banque.js", "positionnement.js", "positionnement-ui.js", "vocabulaire.js", "vocabulaire-import.js", "profils.js", "install.js", "pedagogie.js", "mes-sons.js", "compr-admin.js", "gs-data.js", "gs-carte.js", "gs-lecture.js", "modules-pedagogie.js", "modules-pedagogie.css"]:
+    for name in ["zoo-connecte.html", "enseignants.html", "eleve.html", "index.html", "mentions-legales.html", "confidentialite.html", "demo.js", "demo-tour.js", "share.js", "zoo-embed.js", "exo-data.js", "ductus.js", "ductus-data.js", "inferences.js", "progressions.js", "diagnostic-banque.js", "diagnostic-lecture.js", "diagnostic-ui.js", "positionnement-banque.js", "positionnement.js", "positionnement-ui.js", "vocabulaire.js", "vocabulaire-import.js", "profils.js", "install.js", "session-eleve.js", "pedagogie.js", "mes-sons.js", "compr-admin.js", "gs-data.js", "gs-carte.js", "gs-lecture.js", "modules-pedagogie.js", "modules-pedagogie.css"]:
         shutil.copy(os.path.join(ROOT, name), os.path.join(OUT, name))
     shutil.copytree(os.path.join(ROOT, "img"), os.path.join(OUT, "img"), dirs_exist_ok=True)
     os.makedirs(os.path.join(OUT, "vendor"), exist_ok=True)   # client de secours pour anciens appareils (sans la vraie bibliothèque Supabase, remplacée par les faux serveurs)

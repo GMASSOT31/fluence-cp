@@ -371,6 +371,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="calcul/gs-calcul.js?v=8"></script>
 <script src="lionceau.js?v=6"></script>
+<script src="session-eleve.js?v=1"></script>
 <script src="intro-eleve.js?v=3"></script>
 <script>
 (function () {
@@ -476,6 +477,11 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         if (p) { S.coins = Math.max(0, Math.floor(Number(p.coins) || 0)); S.credits = Math.max(0, Math.floor(Number(p.credits) || 0)); }
         S.mult = E.multClean(p && p.mult); multSeen = S.mult.c;   /* mémoire des tables (puzzle de Pythagore) : rangée avec la progression du Zoo de Lecture, lue ici */
         setRoute(r[0].progress, r[3], r[1] && r[1].student_id, r[1] && r[1].class_id, r[4]);
+        /* session de l’élève (session-eleve.js) : même session que le Zoo de Lecture (même connexion), relevé pour « Pilotage en direct » */
+        if (window.ZooSession && !previewMode) {
+          ZooSession.start({ token: token, max: ZooSession.maxOf(r[3], r[1] && r[1].student_id), leave: sessLeave });
+          SESS_PREV = ZooSession.prevFrom(p && p.sess, p && p.sessPrev);
+        }
         /* « Activer la roue et les récompenses » décoché par l’enseignant (03/12/2026) : comme en Lecture, ni roue, ni pièces, ni jeux, ni boutique */
         /* Mode Maison (09/12/2026, décidé par le serveur) : entraînement seulement, ni pièce ni roue ni boutique ; les jeux restent ouverts (sans pièce) si l’enseignant les autorise */
         S.home = !!(r[0] && r[0].mode === "home"); S.modeSet = !!(r[0] && r[0].mode === "class");
@@ -1357,6 +1363,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         sent.forEach(function (b) { mem = multOne(mem, b).mem; });
         if (plan) mem.pp = plan;   /* passages des tables en parallèle : fusionnés avec la copie du serveur, jamais défaits */
         p.mult = mem; p.liveAge = null; p.liveAct = null;
+        var sr = window.ZooSession && ZooSession.record(); if (sr) { p.sess = sr; if (SESS_PREV) p.sessPrev = SESS_PREV; SESS_SENT = sr.l; }   /* relevé de session dans la même sauvegarde */
         return rpc("student_save_progress_v2", { p_token: token, p_progress: p, p_version: Number(r.version) || 0 }).then(function () { if (plan) ppDirty = false; return !!sent.length; });
       }).then(function (saved) {
         end(!!saved);   /* enregistrée : on relit pour retirer de la file les séries bien rangées */
@@ -2030,7 +2037,43 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     try { client.rpc("lab_student_time", { p_token: token, p_secs: n }).then(function () {}, function () {}); } catch (e) {}
   }, 15000);
   window.addEventListener("focus", function () { if (!R) claimGifts(); });
-  function logout() { try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html"; }
+  /* Relevé de la session (début, dernière interaction, fin) rangé dans la progression commune, pour « Pilotage en direct » :
+     relu puis réécrit (comme la mémoire des tables) : avec la mémoire des tables quand elle part, sinon après 3 minutes d’activité
+     sans autre envoi (jamais pendant une série), à la fin et à la déconnexion ; rien en Mode Maison. La présence « en cours » vient de student_here. */
+  var SESS_PREV, SESS_SENT = Date.now(), sessBusy = false;
+  function sessFlush(done) {
+    var rec = window.ZooSession && ZooSession.record();
+    if (!rec || !client || !token || sessBusy) { if (done) done(); return; }
+    sessBusy = true; var tries = 0;
+    function fin() { sessBusy = false; if (done) done(); }
+    function attempt() {
+      rpc("student_get_progress_v2", { p_token: token }).then(function (r) {
+        if (!r || r.mode === "home") return null;
+        var p = r.progress && typeof r.progress === "object" && !Array.isArray(r.progress) ? r.progress : {}, old = p.sess || {};
+        if (old.s === rec.s && old.l >= rec.l && (!rec.e || old.e)) return null;   /* déjà à jour */
+        p.sess = rec; if (SESS_PREV) p.sessPrev = SESS_PREV; p.liveAge = null; p.liveAct = null;
+        return rpc("student_save_progress_v2", { p_token: token, p_progress: p, p_version: Number(r.version) || 0 });
+      }).then(function () { SESS_SENT = rec.l; fin(); }, function (err) {
+        if (/SYNC_CONFLICT/.test(String((err && err.message) || err)) && ++tries < 4) { setTimeout(attempt, 250 * tries); return; }
+        fin();
+      });
+    }
+    attempt();
+  }
+  setInterval(function () { var rec = window.ZooSession && ZooSession.record(); if (rec && !document.hidden && !R && !multBusy && !claiming && rec.l - SESS_SENT >= 180000) sessFlush(); }, 30000);
+  /* fin de session automatique : les séries en cours d’envoi et la mémoire des tables partent d’abord (6 s au plus) */
+  function sessLeave(reason) {
+    var gone = false, t0 = Date.now();
+    function go() { if (gone) return; gone = true; try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html?vers=calcul&m=" + reason; }
+    setTimeout(go, 6000);
+    (function wait() { if (claiming > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 200); return; } multFlush(function () { sessFlush(go); }); })();
+  }
+  function logout() {
+    var gone = false;
+    function go() { if (gone) return; gone = true; try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html"; }
+    if (!window.ZooSession || !ZooSession.record() || previewMode) { go(); return; }
+    ZooSession.finish(); setTimeout(go, 3000); sessFlush(go);   /* session terminée : relevé envoyé (3 s au plus) */
+  }
   $("btn-logout").addEventListener("click", logout); $("me-logout").addEventListener("click", logout);
   /* Changer son code secret : ancien code, nouveau code deux fois ; le serveur vérifie tout (student_change_pin, comme dans le Zoo de Lecture) */
   function openPinDialog() {

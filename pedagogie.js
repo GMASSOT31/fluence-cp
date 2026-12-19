@@ -252,26 +252,96 @@
   setInterval(function () {
     var box = document.getElementById("pedaBoard");
     if (document.hidden || !box || !box.offsetParent || !LIVE.rows || !LIVE.ids.length || !C.client) return;
-    Promise.all([Promise.resolve(C.client.from("student_progress").select("student_id,updated_at,liveAge:progress->liveAge,liveAct:progress->liveAct").in("student_id", LIVE.ids)), seenRead(LIVE.ids)]).then(function (both) {
+    Promise.all([Promise.resolve(C.client.from("student_progress").select("student_id,updated_at,liveAge:progress->liveAge,liveAct:progress->liveAct,sess:progress->sess,sessPrev:progress->sessPrev").in("student_id", LIVE.ids)), seenRead(LIVE.ids)]).then(function (both) {
       var q = both[0], seen = both[1];
       if (!q || q.error || !LIVE.rows) return;
       var map = {}, acts = {}, changed = false;
       (q.data || []).forEach(function (x) {
         var t = Date.parse(x.updated_at || "") || 0, age = x.liveAge != null ? Number(x.liveAge) : (x.progress && x.progress.liveAge);
         map[x.student_id] = t && typeof age === "number" && age >= 0 ? t - age : 0;
-        acts[x.student_id] = [map[x.student_id], x.liveAct != null ? x.liveAct : (x.progress && x.progress.liveAct)];
+        acts[x.student_id] = [map[x.student_id], x.liveAct != null ? x.liveAct : (x.progress && x.progress.liveAct), x.sess, x.sessPrev];
       });
       Object.keys(seen).forEach(function (id) { if (seen[id] > (map[id] || 0)) map[id] = seen[id]; });
       LIVE.rows.forEach(function (r) {
         if (map[r.s.id] > (r.liveAt || 0)) r.liveAt = map[r.s.id];
         var la = acts[r.s.id];
         if (la && la[0]) { if (la[0] !== r.lectAt || (typeof la[1] === "string" && la[1] !== r.liveAct)) changed = changed || online(r); r.lectAt = la[0]; if (typeof la[1] === "string") r.liveAct = la[1]; }
+        if (la && r.p) { if (la[2] !== undefined) r.p.sess = la[2]; if (la[3] !== undefined) r.p.sessPrev = la[3]; }
         if (online(r) !== !!r.liveShown) changed = true;   /* arrivé ou parti depuis le dernier affichage */
+        if (r.sessShown != null && sessText(sessInfo(r)) !== r.sessShown) changed = true;   /* session commencée ou terminée */
       });
       if (changed && state.paint && !state.focus) state.paint();
     }, function () {});
   }, 60000);
   function hhmm(d) { return d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2); }
+  /* Dernière session (19/12/2026, session-eleve.js) : progress.sess = {s début, l dernière interaction, e fermée} et progress.sessPrev
+     = la session terminée d’avant. Rien n’est inventé : sans relevé, « session non mesurée » (élève déjà venu) ou « jamais connecté ».
+     Une session ni fermée ni touchée depuis 5 minutes est terminée (fermée sans dernière sauvegarde : fin = dernière interaction). */
+  var SESS_IDLE = 5 * 60000;
+  function sessOk(x) { return x && typeof x === "object" && Number(x.s) > 0 && Number(x.l) >= Number(x.s) ? x : null; }
+  function sessInfo(r, now) {
+    now = now || Date.now();
+    var p = r.p || {}, cur = sessOk(p.sess), prev = sessOk(p.sessPrev);
+    var running = cur && !cur.e && now - Number(cur.l) < SESS_IDLE;
+    if (running || online(r)) return { kind: "live", s: running ? Number(cur.s) : 0 };
+    var last = cur || prev;
+    if (last) return { kind: "done", s: Number(last.s), d: Number(last.l) - Number(last.s) };
+    return { kind: r.saved || r.liveAt ? "none" : "never" };
+  }
+  function durText(ms) {
+    var m = Math.round(ms / 60000);
+    if (ms < 60000) return "moins d’1 min";
+    return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + ("0" + (m % 60)).slice(-2);
+  }
+  function sessText(i, now) {
+    now = new Date(now || Date.now());
+    if (i.kind === "live") return "🟢 En cours" + (i.s ? " depuis " + hhmm(new Date(i.s)) : "");
+    if (i.kind === "done") {
+      var d = new Date(i.s), day = d.toDateString() === now.toDateString() ? "aujourd’hui" : ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2);
+      return "🕒 " + day + " · " + hhmm(d) + " · " + durText(i.d);
+    }
+    return i.kind === "none" ? "Session non mesurée" : "Jamais connecté";
+  }
+  function sessLine(r) {
+    var i = sessInfo(r), e = mk("span", "pb-ksess s-" + i.kind, r.sessShown = sessText(i));
+    e.title = i.kind === "done" ? "Dernière session terminée : début et durée" : i.kind === "none" ? "Aucune session mesurée (relevé en place depuis le 19/12/2026)" : "";
+    return e;
+  }
+  /* ⏱️ Durée de session (19/12/2026) : minutes par élève, vide = illimitée ; settings.sessionMax du compte enseignant (lu par
+     session-eleve.js à l’ouverture du Zoo). Aucune limite par jour. La fermeture après 5 minutes sans toucher reste toujours active. */
+  function sessMaxOf(id) { var m = Number((window.pedaSessMax || {})[id]); return m >= 5 && m <= 240 ? Math.round(m) : 0; }
+  function sessPanel(cls, studs) {
+    var box = mk("section", "pb-sessbox"); box.setAttribute("aria-label", "Durée de session");
+    box.append(mk("h3", null, "⏱️ Durée de session"), mk("p", "muted", "En minutes (5 à 240). Vide = illimitée. Pas de limite par jour. Le Zoo se ferme toujours après 5 minutes sans toucher l’écran."));
+    var msg = mk("p", "pb-sessmsg"); msg.setAttribute("role", "status");
+    var save = function (t) {
+      msg.textContent = "Enregistrement…";
+      if (C.saveWait) C.saveWait("pedaSave").then(function (r) { msg.textContent = r && r.ok === false ? "⚠️ " + (r.msg || "Non enregistré : réessayez.") : "✓ " + t; });
+      else { if (C.queueSave) C.queueSave("pedaSave"); msg.textContent = "✓ " + t; }
+    };
+    var clean = function (v) { var m = Math.round(Number(v)); return v === "" || !(m > 0) ? 0 : Math.max(5, Math.min(240, m)); };
+    var set = function (id, m) { window.pedaSessMax = window.pedaSessMax || {}; if (m) window.pedaSessMax[id] = m; else delete window.pedaSessMax[id]; };
+    var field = function (label, val, id) {
+      var l = mk("label", "pb-sessrow"), inp = mk("input"); inp.type = "number"; inp.min = "5"; inp.max = "240"; inp.step = "5"; inp.inputMode = "numeric";
+      inp.placeholder = "illimitée"; inp.value = val ? String(val) : ""; if (id) inp.setAttribute("data-sid", id);
+      l.append(mk("span", "pb-sessname", label), inp, mk("span", "muted", "min")); return { l: l, inp: inp };
+    };
+    var all = field("Toute la classe", 0), apply = mk("button", "secondary", "Appliquer à tous"); apply.type = "button";
+    all.l.classList.add("pb-sessall"); all.l.append(apply); box.append(all.l);
+    var list = mk("div", "pb-sesslist"), inputs = [];
+    studs.slice().sort(function (a, b) { return String(a.nickname).localeCompare(b.nickname); }).forEach(function (st) {
+      var f = field(st.nickname, sessMaxOf(st.id), st.id); inputs.push(f.inp);
+      f.inp.onchange = function () { var m = clean(f.inp.value); f.inp.value = m ? String(m) : ""; set(st.id, m); save(st.nickname + " : " + (m ? m + " min" : "illimitée") + "."); };
+      list.append(f.l);
+    });
+    apply.onclick = function () {
+      var m = clean(all.inp.value); all.inp.value = m ? String(m) : "";
+      studs.forEach(function (st) { set(st.id, m); }); inputs.forEach(function (i) { i.value = m ? String(m) : ""; });
+      save("Toute la classe : " + (m ? m + " min" : "illimitée") + ".");
+    };
+    box.append(list, msg, mk("p", "muted", "Prise en compte à la prochaine ouverture du Zoo par l’élève."));
+    return box;
+  }
   /* Retour sur la page (autre onglet, tablette remise en marche…) : « Ma classe » visible et chargée il y a plus d'une minute → on recharge */
   document.addEventListener("visibilitychange", function () {
     var box = document.getElementById("pedaBoard");
@@ -332,6 +402,17 @@
     var addAct = function (kind, subject, b) {
       if (menu && menu.setAction) menu.setAction(kind, subject, b); else acts.append(b);
     };
+    var sessBox = null;
+    if (studs.length && C.currentUser && cls.teacher_id === C.currentUser.id) {
+      var sb = mk("button", "secondary pb-sessbtn", "⏱️"); sb.type = "button"; sb.setAttribute("aria-expanded", "false"); sb.title = "Durée de session des élèves";
+      sb.append(mk("span", "pb-sesslbl", " Durée de session"));
+      sb.onclick = function () {
+        if (sessBox) { sessBox.remove(); sessBox = null; sb.setAttribute("aria-expanded", "false"); return; }
+        sessBox = sessPanel(cls, studs); head.after(sessBox); sb.setAttribute("aria-expanded", "true");
+        var f = sessBox.querySelector("input"); if (f) f.focus();
+      };
+      tools.append(sb);
+    }
     if (menu) tools.append(menu);
     state.headMenu = menu;
     if (pr) addAct("qr", "fr", pr);
@@ -990,7 +1071,7 @@
         if (trackOf(r.s.id) === "gs") { var tg = mk("span", "pb-gs", "GS"); tg.title = "Parcours de lecture : GS (les lettres)"; top.append(tg); }
         /* Tuile allégée (demandé par Gabriel le 08/12/2026) : trois barres de progression (Lecture, Calcul, Vocabulaire) au lieu des lignes de texte ;
            le détail (son et activité en cours, étape de calcul) est dans la bulle au survol et dans la fiche de l'élève. */
-        b.append(top);
+        b.append(top, sessLine(r));
         var kb = mk("span", "pb-kbars"), nowB = new Date();
         /* élève en GS : la barre mesure les étapes du parcours GS (14/12/2026, demandé par Gabriel) ; passé en CP, il retrouve la barre des sons */
         var gsb = trackOf(r.s.id) === "gs" ? gsSum(r) : null;
@@ -3698,5 +3779,5 @@
     return card;
   }
   function pick(id) { if (id && id !== state.classId) { state.classId = id; state.open = {}; state.filter = "all"; } }
-  window.ZooPeda = { openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
+  window.ZooPeda = { sessInfo: sessInfo, sessText: sessText, openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
 })();
