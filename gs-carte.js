@@ -37,10 +37,18 @@
       n’ont pas de réussite durable ailleurs : progress.gs.carte.did = { tuiles: { clé: date }, lettres: { clé: date } }.
       « maths » : une seule unité jamais « faite » (la prochaine étape de la mission de maths, tenue par le Zoo de Calcul et son serveur).
    9) FAMILIES = l’inventaire montré à l’enseignant : pour chaque famille, les entrées raccordées (in) et celles qui restent (out, avec la raison). */
+/* Lot du 19/12/2026 (activités GS du cahier « Zoo des savoirs »), sans migration :
+   10) CAH = quatre activités de plus, unités calculées par l’appelant comme pour GEN (gs-cahier.js, gs-data.js) : « phonogs » J’entends en GS
+       (les 23 premières étapes de « J’entends », même réussite progress.phono, jamais la 24e), « syll » Je compte les syllabes, « trouve » Je trouve
+       le son (ins.from = étape de « J’entends en GS » à valider avant : 10 par défaut, 0 = tout de suite), « trois » évaluation « Les trois écritures »
+       (une unité par groupe de lettres dont les écritures sont validées ; réussite = passation à 100 % : progress.gs.carte.did.trois).
+   11) Parcours GS par défaut : un élève SANS liste enregistrée reçoit DEFAULT (les quatre activités) ; dès que l’enseignant modifie le parcours
+       de l’élève, sa liste est enregistrée telle quelle (même vide) et gagne. Les listes déjà enregistrées ne changent pas. */
 (function (root) {
   "use strict";
+  var CAH = ["phonogs", "syll", "trouve", "trois"];
   var GEN = ["read", "write", "maths", "listen", "compr", "decomp", "vocab", "tuiles", "lettres"];
-  var ACTS = ["debut", "fin", "phono", "infer", "ductus"].concat(GEN), MAX = 8, DU_PER = 3, MAXN = 4;
+  var ACTS = ["debut", "fin", "phono", "infer", "ductus"].concat(GEN, CAH), MAX = 12, DU_PER = 3, MAXN = 4;
   var INFO = {
     debut: { icon: "🚀", name: "J’entends le début", unit: "palier", units: "paliers" },
     fin: { icon: "🏁", name: "J’entends la fin", unit: "palier", units: "paliers" },
@@ -55,8 +63,20 @@
     decomp: { icon: "✂️", name: "Je décompose", unit: "son", units: "sons" },
     vocab: { icon: "🗂️", name: "J’apprends des mots", unit: "imagier", units: "imagiers" },
     tuiles: { icon: "🎹", name: "Tuiles des sons", unit: "paire", units: "paires" },
-    lettres: { icon: "🔤", name: "Je révise mes lettres", unit: "révision", units: "révisions" }
+    lettres: { icon: "🔤", name: "Je révise mes lettres", unit: "révision", units: "révisions" },
+    phonogs: { icon: "🖼️", name: "J’entends en GS", unit: "étape", units: "étapes" },
+    syll: { icon: "👏", name: "Je compte les syllabes", unit: "niveau", units: "niveaux" },
+    trouve: { icon: "🔎", name: "Je trouve le son", unit: "son", units: "sons" },
+    trois: { icon: "📋", name: "Les trois écritures", unit: "groupe de lettres", units: "groupes de lettres", badge: "Évaluation" }
   };
+  /* parcours GS par défaut (voir 11) : au départ de chaque étape « Je compte les syllabes » puis « J’entends en GS » ; à la fin « Je trouve le son »
+     (après l’étape 10 de « J’entends en GS ») puis l’évaluation « Les trois écritures » (2 par tour : une évaluation ratée ne retarde pas la suivante) */
+  var DEFAULT = [
+    { id: "d1", act: "syll", at: "prenom", after: "", rep: 1 },
+    { id: "d2", act: "phonogs", at: "prenom", after: "", rep: 1 },
+    { id: "d3", act: "trouve", at: "prenom", after: "zfin", rep: 1, from: 10 },
+    { id: "d4", act: "trois", at: "prenom", after: "zfin", rep: 1, n: 2 }
+  ];
   /* ce que l’enseignant lit sous chaque activité raccordée : ce qu’un exercice du tour fait vraiment, et ce qui le fait réussir */
   var HOW = {
     read: { what: "une lecture d’une minute (syllabes, mots ou texte d’un son), une seule fois, comme dans la mission du CP", rule: "Lecture terminée = faite, quel que soit le score ; la fluence reste à mesurer par l’enseignant (« À faire aujourd’hui »)", ok: "Lecture terminée : la lecture suivante au prochain exercice", ko: "Lecture quittée avant la fin : la même lecture reviendra" },
@@ -67,9 +87,13 @@
     vocab: { what: "un bloc de six mots d’un imagier (découverte puis test)", rule: "Bloc réussi à 4 sur 6 ; imagier terminé quand tous ses blocs sont réussis", ok: "Bloc réussi : le bloc suivant au prochain exercice", ko: "Bloc pas réussi : le même bloc reviendra" },
     tuiles: { what: "une partie de Tuiles des sons sur deux écritures qui se ressemblent (ni partie de jeu dépensée, ni record)", rule: "Paire gagnée avec 20 bonnes tuiles", ok: "20 bonnes tuiles : la paire est gagnée", ko: "Moins de 20 : la même paire reviendra" },
     lettres: { what: "une série d’entraînement sur un palier de lettres déjà validé (rien n’est validé ni retiré dans le parcours des lettres)", rule: "Révision réussie au seuil habituel des lettres", ok: "Série réussie : la révision est faite", ko: "Série pas réussie : la même révision reviendra" },
+    phonogs: { what: "les images où l’on entend le son, comme « J’entends » (8 images, mêmes mots, mêmes règles)", rule: "Étape gagnée avec une erreur permise ; 23 étapes, jamais la 24e", ok: "Exercice réussi : l’étape est gagnée (elle le reste pour « J’entends » au CP)", ko: "Exercice pas réussi : la même étape reviendra" },
+    syll: { what: "8 mots à écouter un par un (ni texte, ni article, ni découpage) : toucher 1, 2, 3 ou 4 syllabes", rule: "Niveau gagné avec une erreur permise sur 8 mots", ok: "Série réussie : le niveau est gagné", ko: "Série pas réussie : le même niveau reviendra" },
+    trouve: { what: "6 mots à écouter : une case par syllabe, toucher la case où l’on entend le son", rule: "Son gagné avec une erreur permise sur 6 mots", ok: "Série réussie : le son est gagné", ko: "Série pas réussie : le même son reviendra" },
+    trois: { what: "évaluation : pour chaque lettre du groupe, toucher toutes ses écritures (capitale, script, cursive) parmi des lettres qui se ressemblent", rule: "Évaluation réussie seulement à 100 % : aucune écriture oubliée, aucune lettre en trop ; chaque passation est un nouveau tirage", ok: "100 % : le groupe de lettres est validé dans les trois écritures", ko: "Un oubli ou une lettre en trop : l’évaluation de ce groupe reviendra, avec un autre tirage" },
     maths: { what: "l’élève part dans le Zoo de Calcul, fait la prochaine série de sa mission de maths, puis revient ici", rule: "Une série de maths terminée (réussie ou non) compte pour un exercice ; la réussite est tenue par le Zoo de Calcul", ok: "Série terminée : retour au parcours des lettres", ko: "Rien à jouer en maths ce jour-là : l’activité est sautée jusqu’au lendemain" }
   };
-  function gen(act) { return GEN.indexOf(act) >= 0; }
+  function gen(act) { return GEN.indexOf(act) >= 0 || CAH.indexOf(act) >= 0; }
   /* inventaire par famille : entrées raccordées au « + » (in = activités de ACTS) et entrées qui restent (out), avec la raison montrée telle quelle */
   var FAMILIES = [
     { id: "read", icon: "📖", name: "Je lis", in: ["read"], out: [
@@ -101,6 +125,7 @@
     var o = { id: x.id, act: x.act, at: x.at, after: typeof x.after === "string" && /^[a-z]{1,12}$/.test(x.after) ? x.after : "", rep: x.rep === 1 || x.rep === 2 ? x.rep : 0 };
     if (x.act === "ductus") o.mode = x.mode === "complet" ? "complet" : "etape";
     var n = Math.floor(Number(x.n)); if (n >= 2 && n <= MAXN && !(x.act === "ductus" && o.mode === "etape")) o.n = n;
+    if (x.act === "trouve") { var f = Math.floor(Number(x.from)); o.from = f >= 0 && f <= 23 ? f : 10; }
     return o;
   }
   function listClean(a) {
@@ -110,10 +135,13 @@
   }
   function clean(raw) {
     var out = { students: {} }, src = isObj(raw) && isObj(raw.students) ? raw.students : {};
-    Object.keys(src).slice(0, 400).forEach(function (id) { var l = listClean(src[id]); if (l.length) out.students[id] = l; });
+    /* une liste vide enregistrée est gardée : l’enseignant a retiré toutes les activités (sinon le parcours par défaut reviendrait) */
+    Object.keys(src).slice(0, 400).forEach(function (id) { if (Array.isArray(src[id])) out.students[id] = listClean(src[id]); });
     return out;
   }
-  function listFor(inserts, sid) { return listClean(isObj(inserts) && isObj(inserts.students) ? inserts.students[sid] : null); }
+  /* personnalisé = une liste est enregistrée pour cet élève (même vide) ; sinon il suit le parcours GS par défaut */
+  function custom(inserts, sid) { return isObj(inserts) && isObj(inserts.students) && Array.isArray(inserts.students[sid]); }
+  function listFor(inserts, sid) { return custom(inserts, sid) ? listClean(inserts.students[sid]) : listClean(DEFAULT); }
   /* ----- placement manuel ----- */
   function unitOK(k) { return typeof k === "string" && /^[a-zA-Z0-9àâçéèêëîïôöûùüœ_:\-]{1,40}$/.test(k); }
   function tsOK(t) { return typeof t === "number" && isFinite(t) && t > 0; }
@@ -223,6 +251,24 @@
       if (!(st && st[it.comp] && st[it.comp].val && st[it.comp].val[it.step.key])) return;
       var k = it.comp + ":" + it.step.key;
       if (unitOK(k)) out.push({ k: k, name: ((COMP && COMP[it.comp] && (COMP[it.comp].court || COMP[it.comp].nom)) || it.comp) + " · " + (it.step.targets || []).join(" "), done: !!(did && did[k]) });
+    });
+    return out;
+  }
+  /* « Les trois écritures » : une unité par groupe de lettres dont toutes les activités « nom des lettres » et « associations » du parcours de l’élève
+     sont validées (fin de palier) ; writings = écritures travaillées par l’élève (au moins deux) ; faite = passation réussie à 100 % (did). */
+  function troisUnits(items, st, D, did) {
+    var out = [], by = {}, ids = [];
+    if (!D || !D.evalWritings) return out;
+    (items || []).forEach(function (it) {
+      var id = it.step.groupId, g = by[id]; if (!g) { g = by[id] = { id: id, n: it.step.group, comps: [], letters: [], all: true }; ids.push(id); }
+      var K = D.COMP[it.comp]; if (!K || K.act === "ordre") return;
+      if (g.comps.indexOf(it.comp) < 0) g.comps.push(it.comp);
+      (it.step.targets || []).forEach(function (L) { if (g.letters.indexOf(L) < 0) g.letters.push(L); });
+      if (!(st && st[it.comp] && st[it.comp].val && st[it.comp].val[it.step.key])) g.all = false;
+    });
+    ids.forEach(function (id) {
+      var g = by[id], W = D.evalWritings(g.comps);
+      if (g.all && W.length >= 2 && g.letters.length && unitOK(id)) out.push({ k: id, name: "lettres " + g.letters.join(" "), done: !!(did && did[id]), letters: g.letters.slice(), writings: W });
     });
     return out;
   }
@@ -339,12 +385,18 @@
     var pal = paliers(ins.act, P, cfg, E, RP && RP.acts ? RP.acts[ins.act] : null);
     if (!pal.ready) { out.st = "skip"; out.why = pal.why || "activité indisponible pour le moment"; return out; }
     if (pal.next < 0) { out.st = "skip"; out.why = "activité terminée (" + pal.seen + " sur " + pal.total + ")"; return out; }
+    var g = gateWhy(ins, E); if (g) { out.st = "skip"; out.why = g; out.gate = true; return out; }
     out.pal = pal;
     /* quantité : exercices déjà terminés à ce tour, et combien il en faut en tout (moins s’il ne reste pas assez d’unités) */
     out.count = Math.max(0, Math.floor(Number(M.pass && M.pass[key]) || 0));
     out.need = Math.max(out.count + 1, Math.min(ins.n || 1, out.count + pal.left));
     if (ins.act === "ductus") out.letters = [pal.list[pal.next].k];
     return out;
+  }
+  /* « Je trouve le son » : fermé tant que l’étape ins.from de « J’entends en GS » n’est pas validée (E.gate = règle de gs-cahier.js) */
+  function gateWhy(ins, E) {
+    if (!ins || ins.act !== "trouve" || !ins.from || !E || typeof E.gate !== "function") return "";
+    return E.gate(ins.from, (E.units && E.units.phonogs) || []) || "";
   }
   /* Chemin réel de l’élève : seq = paliers des lettres et insertions dans l’ordre ; cur = ce qu’il fera maintenant (-1 = tout est fait).
      Une insertion placée avant un palier déjà validé est « dépassée » : pas de retour en arrière. */
@@ -380,8 +432,8 @@
     var k = order.indexOf(last);
     if (k >= 0) order = order.slice(k + 1).concat(order.slice(0, k + 1));
     order.forEach(function (act) {
-      var pal = paliers(act, P, cfg, E, RP && RP.acts ? RP.acts[act] : null);
-      if (pal.ready && pal.next >= 0) out.push({ act: act, pal: pal, letters: act === "ductus" ? [pal.list[pal.next].k] : null });
+      var pal = paliers(act, P, cfg, E, RP && RP.acts ? RP.acts[act] : null), shut = (list || []).filter(function (x) { return x.act === act; }).every(function (x) { return !!gateWhy(x, E); });
+      if (pal.ready && pal.next >= 0 && !shut) out.push({ act: act, pal: pal, letters: act === "ductus" ? [pal.list[pal.next].k] : null });
     });
     return out;
   }
@@ -447,7 +499,7 @@
     }
     return out;
   }
-  var api = { ACTS: ACTS, GEN: GEN, gen: gen, HOW: HOW, FAMILIES: FAMILIES, INFO: INFO, OFF: OFF, MAX: MAX, MAXN: MAXN, DU_PER: DU_PER, placeClean: placeClean, placeFor: placeFor, ackClean: ackClean, pathRedo: pathRedo, unitRedo: unitRedo,
+  var api = { CAH: CAH, DEFAULT: DEFAULT, custom: custom, gateWhy: gateWhy, troisUnits: troisUnits, ACTS: ACTS, GEN: GEN, gen: gen, HOW: HOW, FAMILIES: FAMILIES, INFO: INFO, OFF: OFF, MAX: MAX, MAXN: MAXN, DU_PER: DU_PER, placeClean: placeClean, placeFor: placeFor, ackClean: ackClean, pathRedo: pathRedo, unitRedo: unitRedo,
     resolve: resolve, sync: sync, pathView: pathView, pathCommit: pathCommit, unitCommit: unitCommit, passM: passM, lettresUnits: lettresUnits, insClean: insClean, listClean: listClean, clean: clean, listFor: listFor, newId: newId, auto: auto, keyOf: keyOf,
     paliers: paliers, groupsOf: groupsOf, applies: applies, loopOf: loopOf, insState: insState, route: route, suite: suite, ahead: ahead, nth: nth };
   root.ZooGSCarte = api;

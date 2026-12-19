@@ -20,7 +20,7 @@ const fakeDuctus = { letters: () => "abcdefghijklmnopqrstuvwxyz".split("").conca
 const E = { exo: fakeExo, infer: fakeInfer, ductus: fakeDuctus };
 {
   const c = K.clean({ students: { a: [{ id: "x1", act: "debut", at: "g1", after: "cap", rep: 1 }, { id: "x1", act: "fin", at: "g1" }, { id: "zz", act: "tiles", at: "g1" }, { id: "x2", act: "ductus", at: "nulle", after: "cap" }, { id: "x3", act: "ductus", at: "prenom", mode: "complet", rep: 7 }], b: [] } });
-  assert.deepEqual(c, { students: { a: [{ id: "x1", act: "debut", at: "g1", after: "cap", rep: 1 }, { id: "x3", act: "ductus", at: "prenom", after: "", rep: 0, mode: "complet" }] } });
+  assert.deepEqual(c, { students: { a: [{ id: "x1", act: "debut", at: "g1", after: "cap", rep: 1 }, { id: "x3", act: "ductus", at: "prenom", after: "", rep: 0, mode: "complet" }], b: [] } });   /* liste vide gardée depuis le 19/12/2026 : parcours personnalisé sans activité */
   assert.equal(K.listClean(Array.from({ length: 12 }, (_, i) => ({ id: "y" + i, act: "fin", at: "g1" }))).length, K.MAX);
   ok("réglage nettoyé : activités inconnues, doublons et étapes invalides écartés, 8 insertions au plus");
 }

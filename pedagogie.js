@@ -2006,9 +2006,31 @@
   function gsxSave(sid, list) {
     var G = window.pedaPaths && window.pedaPaths.gs; if (!G) return;
     if (!G.inserts || !G.inserts.students) G.inserts = { students: {} };
-    if (list.length) G.inserts.students[sid] = list; else delete G.inserts.students[sid];
+    /* la liste enregistrée gagne sur le parcours GS par défaut, même vide (toutes les activités retirées) ; null = revenir au parcours par défaut */
+    if (list) G.inserts.students[sid] = list; else delete G.inserts.students[sid];
     if (!Object.keys(G.inserts.students).length) delete G.inserts;
     if (C.queueSave) C.queueSave("pedaSave");
+  }
+  function gsxCustom(sid) { var K = window.ZooGSCarte, P = window.pedaPaths; return !!(K && K.custom && K.custom(P && P.gs && P.gs.inserts, sid)); }
+  /* enregistrements des mots GS (audio/gs-mots.json) : chargés une fois ; les mots « activables » = enregistrés ET validés à l’écoute (gs-cahier.js) */
+  var gsxAudio = { asked: false, map: null, again: null, el: null, timer: null };
+  function gsxAudioLoad() {
+    if (gsxAudio.asked || !window.ZooGSCahier) return; gsxAudio.asked = true;
+    try {
+      var x = new XMLHttpRequest(); x.open("GET", "audio/gs-mots.json?v=1");
+      x.onload = function () { var j = null; if (x.status >= 200 && x.status < 300) { try { j = JSON.parse(x.responseText); } catch (e) {} } if (j) { gsxAudio.map = window.ZooGSCahier.audioClean(j); if (gsxAudio.again) { try { gsxAudio.again(); } catch (e) {} } } };
+      x.send();
+    } catch (e) {}
+  }
+  function gsxWordPlay(w, done) {
+    var m = gsxAudio.map, sp = m && m.sprite[w]; if (!sp) return false;
+    try {
+      if (!gsxAudio.el) gsxAudio.el = new Audio(m.src);
+      var a = gsxAudio.el; clearTimeout(gsxAudio.timer); a.pause(); a.currentTime = sp[0] / 1000;
+      var pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
+      gsxAudio.timer = setTimeout(function () { a.pause(); if (done) done(); }, sp[1] + 120);
+      return true;
+    } catch (e) { return false; }
   }
   /* placement manuel (gs-carte.js) : settings.paths.gs.place.students[id] = { path: { at, ts }, acts: { act: { k, ts } } } ; fn modifie la fiche de l’élève */
   function gsxPlace(sid) { var K = window.ZooGSCarte, P = window.pedaPaths; return K && K.placeFor ? K.placeFor(P && P.gs && P.gs.place, sid) : null; }
@@ -2050,6 +2072,17 @@
     W.vocab = "aucun imagier dans la progression du vocabulaire";
     U.lettres = route && K && K.lettresUnits && window.ZooGSData ? K.lettresUnits(route.items, route.st, window.ZooGSData.COMP, did.lettres || {}) : [];
     W.lettres = "aucun palier de lettres validé à réviser pour le moment";
+    /* activités GS du cahier (mêmes règles que gsUnits du Zoo de l’élève) */
+    var H = window.ZooGSCahier;
+    if (H) {
+      var ph = p.phono && typeof p.phono === "object" ? p.phono : {}, act = gsxAudio.map ? H.active(window.pedaGsMots, gsxAudio.map) : {};
+      U.phonogs = H.phonoUnits(order.filter(function (s0) { return X.phonoOffered && X.phonoOffered(s0.id, order) && (!X.phonoKey || X.phonoKey(s0.id)); }).map(function (s0) { return { id: s0.id, label: s0.label }; }), ph);
+      U.syll = H.sylUnits(act, did.syll || {}); U.trouve = H.trouveUnits(act, did.trouve || {});
+      W.phonogs = "aucun son de la progression n’a cet exercice";
+      W.syll = W.trouve = "aucun mot validé à l’écoute par un adulte pour le moment";
+      U.trois = route && K && K.troisUnits && window.ZooGSData ? K.troisUnits(route.items, route.st, window.ZooGSData, did.trois || {}) : [];
+      W.trois = "aucun groupe de lettres terminé à évaluer pour le moment";
+    }
     return { units: U, why: W };
   }
   function gsxEnv(r, route) {
@@ -2059,7 +2092,58 @@
     var sounds = order.filter(function (s) { return X.phonoOffered && X.phonoOffered(s.id, order) && (!X.phonoKey || X.phonoKey(s.id)); }).map(function (s) { return { id: s.id, label: s.label }; });
     return { P: { xact: X.xaProgClean ? X.xaProgClean(p.xact) : {}, infer: I ? I.progressClean(p.infer) : {}, ductus: U ? U.progressClean(p.ductus) : {},
         phono: { done: ph.done && typeof ph.done === "object" ? ph.done : {}, passes: ph.passes && typeof ph.passes === "object" ? ph.passes : {} }, carte: g.carte && typeof g.carte === "object" ? g.carte : {} },
-      cfg: { xact: window.pedaXact || null }, E: { exo: X, infer: I, ductus: U, sounds: sounds, units: gu.units, why: gu.why } };
+      cfg: { xact: window.pedaXact || null }, E: { exo: X, infer: I, ductus: U, sounds: sounds, units: gu.units, why: gu.why, gate: window.ZooGSCahier ? window.ZooGSCahier.gate : null } };
+  }
+  /* « 🎧 Mots à écouter » : contrôle audio des mots de « Je compte les syllabes » et « Je trouve le son ». Un mot n’est proposé aux élèves
+     qu’après l’écoute de SON enregistrement par l’enseignant (▶ jusqu’au bout, puis « ✅ Valider ») ; « ❌ Douteux » l’écarte. Réglage settings.gsMots. */
+  function gsxMots(ui, own, again) {
+    var H = window.ZooGSCahier, map = gsxAudio.map, conf = H.confClean(window.pedaGsMots), st = H.status(conf, map), n = H.counts(conf, map);
+    var det = mk("details", "gsx-mots"), sum = mk("summary", null, "🎧 Mots à écouter : " + n.ok + " " + plw(n.ok, "validé", "validés") + " sur " + n.total + (n.ecouter ? " · " + n.ecouter + " à écouter" : "") + (n.sans ? " · " + n.sans + " sans enregistrement" : "") + (n.no ? " · " + n.no + " " + plw(n.no, "écarté", "écartés") : ""));
+    det.open = !!ui.motsOpen; det.ontoggle = function () { ui.motsOpen = det.open; };
+    det.setAttribute("data-mots-ok", String(n.ok)); det.setAttribute("data-mots-ecouter", String(n.ecouter)); det.setAttribute("data-mots-sans", String(n.sans));
+    det.append(sum);
+    det.append(mk("p", "gsx-help", "« Je compte les syllabes » et « Je trouve le son » ne proposent que des mots dont vous avez écouté l’enregistrement et que vous avez validés. Écoutez chaque mot jusqu’au bout (▶) : il doit être dit seul, naturellement, et avoir le nombre de syllabes indiqué. Au moindre doute, écartez-le (❌). La voix est une voix de synthèse : seule votre écoute vaut validation. Vos validations valent pour vos classes."));
+    if (!map) det.append(mk("p", "msg gsx-nomots", "Aucun enregistrement des mots n’est publié pour le moment : les deux activités restent fermées pour les élèves (elles sont sautées, le parcours continue)."));
+    ui.heard = ui.heard || {};
+    function setW(w, v) {
+      var c = H.confClean(window.pedaGsMots); delete c.ok[w]; delete c.no[w];
+      if (v === "ok") c.ok[w] = map.emp[w]; else if (v === "no") c.no[w] = 1;
+      window.pedaGsMots = c; if (C.queueSave) C.queueSave("pedaSave"); ui.focus = "mot:" + w; again();
+    }
+    [1, 2, 3, 4].forEach(function (k) {
+      var ws = H.WORDS.filter(function (x) { return x.n === k; }), ul = mk("ul", "gsx-words");
+      det.append(mk("h5", null, k + " " + plw(k, "syllabe", "syllabes") + " (" + ws.filter(function (x) { return st[x.w] === "ok"; }).length + " sur " + ws.length + " " + plw(ws.length, "validé", "validés") + ")"));
+      ws.forEach(function (x) {
+        var li = mk("li", "gsx-word " + st[x.w]); li.setAttribute("data-word", x.w); li.setAttribute("data-st", st[x.w]);
+        var play = mk("button", "secondary gsx-wplay", "▶"); play.type = "button"; play.setAttribute("aria-label", "Écouter l’enregistrement du mot « " + x.w + " »");
+        if (st[x.w] === "sans") play.disabled = true;
+        play.onclick = function () { play.disabled = true; if (!gsxWordPlay(x.w, function () { ui.heard[x.w] = map.emp[x.w]; ui.focus = "ok:" + x.w; again(); })) play.disabled = false; };
+        if (ui.focus === "mot:" + x.w) play.setAttribute("data-gsx-focus", "1");
+        li.append(play, mk("strong", null, x.w), mk("span", "gsx-cut", x.cut.join(" · ") + " (" + k + ")"));
+        li.append(mk("em", "gsx-wst", st[x.w] === "ok" ? "✅ validé à l’écoute" : st[x.w] === "no" ? "❌ écarté (douteux)" : st[x.w] === "sans" ? "pas d’enregistrement" : "🎧 à écouter"));
+        if (own && st[x.w] !== "sans") {
+          var heard = ui.heard[x.w] === map.emp[x.w];
+          if (st[x.w] === "ecouter") {
+            var ok = mk("button", "primary gsx-wok", "✅ Valider"); ok.type = "button"; ok.disabled = !heard; ok.title = heard ? "Valider ce mot" : "Écoutez d’abord le mot jusqu’au bout";
+            ok.setAttribute("aria-label", "Valider le mot « " + x.w + " » (" + (heard ? "écouté" : "à écouter d’abord") + ")");
+            if (ui.focus === "ok:" + x.w) ok.setAttribute("data-gsx-focus", "1");
+            ok.onclick = function () { setW(x.w, "ok"); };
+            var no = mk("button", "secondary gsx-wno", "❌ Douteux"); no.type = "button"; no.setAttribute("aria-label", "Écarter le mot « " + x.w + " »"); no.onclick = function () { setW(x.w, "no"); };
+            li.append(ok, no);
+          } else {
+            var un = mk("button", "secondary gsx-wundo", st[x.w] === "ok" && H.OK_STATIC[x.w] === map.emp[x.w] && !conf.ok[x.w] ? "❌ Écarter" : "↩ Annuler"); un.type = "button";
+            un.setAttribute("aria-label", (st[x.w] === "no" ? "Remettre à écouter le mot « " : "Retirer la validation du mot « ") + x.w + " »");
+            un.onclick = function () { setW(x.w, st[x.w] === "ok" && H.OK_STATIC[x.w] === map.emp[x.w] && !conf.ok[x.w] ? "no" : ""); };
+            li.append(un);
+          }
+        }
+        ul.append(li);
+      });
+      det.append(ul);
+    });
+    var rf = mk("details", "gsx-refus"); rf.append(mk("summary", null, "Mots écartés d’office (" + H.REFUS.length + " exemples) : nombre de syllabes pas stable"));
+    var rul = mk("ul", null); H.REFUS.forEach(function (x) { var l = mk("li", null); l.append(mk("strong", null, x[0]), mk("span", null, " : " + x[1])); rul.append(l); }); rf.append(rul); det.append(rf);
+    return det;
   }
   function gsCarteView(r, g, route, own, again) {
     var K = window.ZooGSCarte, D = window.ZooGSData, box = mk("div", "gsx");
@@ -2077,6 +2161,16 @@
     if (gi < 0) gi = groups.length - 1;
     var G = groups[gi], curG = R.gid, doneAll = R.cur < 0;
     box.append(mk("h4", "gsx-h", "🧭 Son parcours"));
+    gsxAudio.again = again; gsxAudioLoad();
+    /* parcours GS par défaut (gs-carte.js › DEFAULT) ou liste enregistrée pour cet élève */
+    var isCustom = gsxCustom(sid), dp = mk("p", "gsx-default"); dp.setAttribute("data-gsx-default", isCustom ? "0" : "1");
+    dp.append(mk("span", null, isCustom ? "Parcours personnalisé pour " + name + " : ses activités insérées sont celles que vous avez enregistrées." : "Parcours GS par défaut : « Je compte les syllabes », « J’entends en GS », « Je trouve le son » et l’évaluation « Les trois écritures » sont dans la boucle. Dès que vous ajoutez ou retirez une activité, le parcours de " + name + " devient personnalisé."));
+    if (isCustom && own) {
+      var rb = mk("button", "secondary gsx-reset", "↩ Revenir au parcours GS par défaut"); rb.type = "button";
+      rb.onclick = function () { gsxSave(sid, null); ui.draft = null; ui.note = name + " suit de nouveau le parcours GS par défaut. Sa progression dans chaque activité est gardée."; ui.focus = "note"; again(); };
+      dp.append(document.createTextNode(" "), rb);
+    }
+    box.append(dp);
     /* frise générale : toutes les étapes, l’étape actuelle en rouge */
     box.append(pathRow(groups.map(function (x, i) { return { txt: x.letters.slice(0, 3).join(""), title: gTitle(x, i) + (x.again ? " · à refaire (placement)" : ""), st: x.id === curG ? "cur" : x.done >= x.total && !x.again ? "ok" : x.skip ? "skip" : "todo" }; }), gi, function (k) { ui.step = groups[k].id; ui.draft = null; ui.placing = null; ui.focus = "loop"; again(); }));
     var where = G.id === curG ? "en cours" : G.skip && G.done < G.total ? "sautée par votre placement (ni validée, ni proposée)" : G.done >= G.total && !G.again ? "terminée" : "à venir";
@@ -2165,7 +2259,22 @@
         else txt = I.unit + " " + (s.pal.next + 1) + " sur " + s.pal.total + (s.need > 1 ? " · exercice " + (s.count + 1) + " sur " + s.need + " de ce tour" : "");
         li.classList.add(s.st === "done" ? "ok" : here ? "cur" : s.st === "skip" || n.passed ? "skip" : "todo");
         li.setAttribute("data-ins", n.ins.id);
-        li.append(mk("strong", null, I.icon + " " + I.name + (n.ins.act === "ductus" ? (n.ins.mode === "complet" ? " (parcours complet)" : " (lettres de l’étape)") : "")), mk("small", null, (here ? "à faire maintenant · " : "") + txt));
+        li.append(mk("strong", null, I.icon + " " + I.name + (n.ins.act === "ductus" ? (n.ins.mode === "complet" ? " (parcours complet)" : " (lettres de l’étape)") : "")));
+        if (I.badge) { li.classList.add("pv-eval"); li.append(mk("span", "pv-badge", "📋 " + I.badge)); }
+        li.append(mk("small", null, (here ? "à faire maintenant · " : "") + txt));
+        if (n.ins.act === "trouve") {   /* seuil d’ouverture : étape de « J’entends en GS » à valider avant (réglage de l’insertion, pas un réglage global) */
+          var fromV = n.ins.from == null ? 10 : n.ins.from;
+          if (canEd) {
+            var fl = mk("label", "gsx-qty"), fs0 = document.createElement("select"); fs0.setAttribute("aria-label", "« Je trouve le son » s’ouvre après quelle étape de « J’entends en GS » ?"); fs0.setAttribute("data-from", "1");
+            [0, 5, 10, 15, 23].concat([0, 5, 10, 15, 23].indexOf(fromV) < 0 ? [fromV] : []).sort(function (a, b) { return a - b; }).forEach(function (v) { var fo = document.createElement("option"); fo.value = String(v); fo.textContent = v ? "ouvert après l’étape " + v + " de « J’entends en GS »" : "ouvert tout de suite"; if (v === fromV) fo.selected = true; fs0.append(fo); });
+            fs0.onchange = function () {
+              var v = Number(fs0.value);
+              gsxSave(sid, gsxList(sid).map(function (x) { if (x.id === n.ins.id) x.from = v; return x; }));
+              ui.note = "« Je trouve le son » : " + (v ? "ouvert après l’étape " + v + " de « J’entends en GS »" : "ouvert tout de suite") + " pour " + name + ". Enregistré."; ui.focus = "note"; again();
+            };
+            fl.append(fs0); li.append(fl);
+          } else li.append(mk("small", "gsx-rep", fromV ? "ouvert après l’étape " + fromV + " de « J’entends en GS »" : "ouvert tout de suite"));
+        }
         li.append(mk("small", "gsx-rep", n.ins.rep ? GSX_REP[n.ins.rep].toLowerCase() + (n.ins.at !== G.id ? " (depuis une étape précédente)" : "") : "cette étape seulement"));
         /* quantité : nombre d’exercices à chaque tour (pas pour « les lettres de l’étape », réglé par les lettres) */
         if (!(n.ins.act === "ductus" && n.ins.mode !== "complet")) {
@@ -2222,7 +2331,8 @@
       K.ACTS.forEach(function (a, k) {
         var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E, RP.acts[a]), b = mk("button", "gsx-act" + (dr.act === a ? " on" : "")); b.type = "button";
         b.setAttribute("aria-pressed", String(dr.act === a)); b.setAttribute("data-act", a);
-        b.append(mk("strong", null, I.icon + " " + I.name), mk("small", null, !pal.ready ? "indisponible : " + (pal.why || "pour le moment") : a === "maths" ? "la prochaine étape de sa mission de maths" : pal.next < 0 ? "terminée : " + pal.seen + " sur " + pal.total : I.unit + " " + (pal.next + 1) + " sur " + pal.total + " · " + pal.seen + " " + plw(pal.seen, "fait", "faits")));
+        b.append(mk("strong", null, I.icon + " " + I.name)); if (I.badge) { b.classList.add("pv-eval"); b.append(mk("span", "pv-badge", "📋 " + I.badge)); }
+        b.append(mk("small", null, !pal.ready ? "indisponible : " + (pal.why || "pour le moment") : a === "maths" ? "la prochaine étape de sa mission de maths" : pal.next < 0 ? "terminée : " + pal.seen + " sur " + pal.total : I.unit + " " + (pal.next + 1) + " sur " + pal.total + " · " + pal.seen + " " + plw(pal.seen, "fait", "faits")));
         if (!pal.ready || pal.next < 0) b.disabled = true;
         if (ui.focus === "ed" && (dr.act ? dr.act === a : !acts.querySelector("[data-gsx-focus]") && !b.disabled)) b.setAttribute("data-gsx-focus", "1");
         b.onclick = function () { dr.act = a; ui.focus = "ed"; again(); };
@@ -2288,6 +2398,7 @@
     }
     /* ce que l’élève verra ensuite, sans rien changer (replié) */
     if (!dr) {
+      if (window.ZooGSCahier) box.append(gsxMots(ui, own, again));
       var det = mk("details", "gsx-det"), sum = mk("summary", null, "👀 Ce que cet élève verra ensuite");
       det.open = !!ui.aheadOpen; det.ontoggle = function () { ui.aheadOpen = det.open; };
       det.append(sum, aheadList(aheadOf(list, R), null)); box.append(det);

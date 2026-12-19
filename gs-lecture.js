@@ -115,13 +115,15 @@
       Object.keys(pc.pass && typeof pc.pass === "object" ? pc.pass : {}).slice(0, 60).forEach(function (k) { var n = Math.floor(Number(pc.pass[k])); if (n >= 1 && n <= 9 && k.length <= 40 && !cl[k]) cp[k] = n; });
       /* familles raccordées : réussites qui n’ont pas d’autre mémoire (paires des Tuiles, révisions des lettres) et jour où les maths n’avaient rien à proposer */
       var dd = {}, nd = 0;
-      ["tuiles", "lettres"].forEach(function (a) {
+      ["tuiles", "lettres", "syll", "trouve", "trois"].forEach(function (a) {
         var src = pc.did && typeof pc.did === "object" && pc.did[a] && typeof pc.did[a] === "object" ? pc.did[a] : {}, o = {};
         Object.keys(src).slice(0, 200).forEach(function (k) { var t = Number(src[k]); if (t > 0 && k.length <= 40) { o[k] = t; nd++; } });
         if (Object.keys(o).length) dd[a] = o;
       });
+      /* évaluation « Les trois écritures » : par groupe, nombre de passations et empreinte du dernier tirage (jamais rejoué tel quel) */
+      var ev = {}; Object.keys(pc.ev && typeof pc.ev === "object" ? pc.ev : {}).slice(0, 12).forEach(function (k) { var v = pc.ev[k]; if (v && typeof v === "object" && k.length <= 12) ev[k] = { n: Math.max(0, Math.min(99, Math.floor(Number(v.n)) || 0)), sig: typeof v.sig === "string" ? v.sig.slice(0, 400) : "" }; });
       var mn = typeof pc.mnone === "string" && /^\d{4}-\d\d-\d\d$/.test(pc.mnone) ? pc.mnone : "";
-      if (Object.keys(cl).length || Object.keys(cp).length || nd || mn) { out.carte = { loop: cl }; if (Object.keys(cp).length) out.carte.pass = cp; if (nd) out.carte.did = dd; if (mn) out.carte.mnone = mn; }
+      if (Object.keys(cl).length || Object.keys(cp).length || nd || mn || Object.keys(ev).length) { out.carte = { loop: cl }; if (Object.keys(cp).length) out.carte.pass = cp; if (nd) out.carte.did = dd; if (mn) out.carte.mnone = mn; if (Object.keys(ev).length) out.carte.ev = ev; }
     }
     /* placement manuel reçu de l’enseignant : la liste « à refaire » figée à la réception (gs-carte.js) */
     if (K && K.ackClean && p.place) { var ak = K.ackClean(p.place); if (ak.path || ak.acts) out.place = ak; }
@@ -155,6 +157,9 @@
     E.units = E.units || {}; E.why = E.why || {};
     E.units.lettres = K.lettresUnits(pathFull(sid), G.lecture, D.COMP, did);
     E.why.lettres = "aucun palier de lettres validé à réviser pour le moment";
+    /* évaluation « Les trois écritures » : les groupes de lettres dont les écritures sont validées (gs-carte.js) */
+    E.units.trois = K.troisUnits ? K.troisUnits(pathFull(sid), G.lecture, D, carteDid(sid).trois || {}) : [];
+    E.why.trois = "aucun groupe de lettres terminé à évaluer pour le moment";
     return E;
   }
   function placeOf(sid) {
@@ -173,6 +178,7 @@
   var CARTE_SAY = { debut: "Tu vas écouter un mot et trouver ce qui commence par le même son.", fin: "Tu vas écouter un mot et trouver l’image qui finit par le même son.",
     infer: "Tu vas écouter des petites histoires et répondre à une question.", phono: "Tu vas trouver les images où tu entends le son.", ductus: "Tu vas apprendre à tracer une lettre en écriture attachée.",
     read: "Tu vas lire pendant une minute.", write: "Tu vas écouter et écrire avec les lettres.", maths: "Tu vas faire un exercice de maths, puis tu reviendras ici.", listen: "Tu vas écouter et retrouver ce que tu entends.",
+    phonogs: "Tu vas trouver les images où tu entends le son.", syll: "Tu vas écouter des mots et compter leurs syllabes.", trouve: "Tu vas écouter un mot et trouver où tu entends le son.", trois: "Tu vas retrouver une lettre dans toutes ses écritures.",
     compr: "Tu vas lire des mots et trouver leur image.", decomp: "Tu vas découper un mot et l’écrire.", vocab: "Tu vas apprendre des mots avec des images.", tuiles: "Tu vas toucher les bonnes tuiles.", lettres: "Tu vas rejouer avec des lettres que tu connais déjà." };
   function carteNow(sid) {
     var C = ctx(), list = K && C.carte ? C.carte.list(sid) : [];
@@ -215,7 +221,7 @@
     list.forEach(function (x) { if (x.id === id && x.act === act) n = x.n || 1; });
     if (act === "phono" || K.gen(act)) M = carteMine(sid); else M = K.passM(act, P);
     /* Tuiles et révision des lettres : la réussite n’a pas d’autre mémoire que celle-ci (jamais notée sans série réussie) */
-    if (ok && (act === "tuiles" || act === "lettres") && carteRun && carteRun.sid === sid && carteRun.act === act && carteRun.key === key && carteRun.unit) {
+    if (ok && (act === "tuiles" || act === "lettres" || act === "syll" || act === "trouve" || act === "trois") && carteRun && carteRun.sid === sid && carteRun.act === act && carteRun.key === key && carteRun.unit) {
       M.did = M.did || {}; M.did[act] = M.did[act] || {}; if (!M.did[act][carteRun.unit]) M.did[act][carteRun.unit] = Date.now();
     }
     if (carteRun && carteRun.sid === sid && carteRun.act === act && carteRun.key === key && carteRun.unit && G.place && (ok || act === "infer" || act === "ductus")) K.unitCommit(G.place, act, carteRun.unit);
@@ -227,6 +233,7 @@
     var C = ctx(), t = carteTarget(sid, now, true);
     if (now.suite) C.save();
     if (t.act === "lettres") { carteRevise(sid, t); return; }
+    if (t.act === "trois") { var tu = null; (carteE(sid).units.trois || []).forEach(function (u) { if (u.k === t.unit) tu = u; }); t.trois = tu; t.ev = (carteMine(sid).ev || {})[t.unit] || null; }
     C.carte.play(sid, t.act, t.key, t.letters, t);
   }
   /* ce que l’accueil propose maintenant : une seule décision, lue par l’accueil et par la simulation pas à pas de l’enseignant
@@ -253,7 +260,7 @@
     if (n.t === "diag") { o.btn = "🔤 Le défi des lettres"; o.sub = "26 lettres, une fois chacune"; }
     else if (n.t === "wheel") o.btn = "🎡 Lance ta roue !";
     else if (n.t === "rituel") { o.btn = "🎵 La comptine des lettres"; o.sub = "écoutée, passée ou « Plus tard »"; }
-    else if (n.t === "ins" || n.t === "suite") { var t = carteTarget(sid, n.now, false), I = K.INFO[t.act]; o.act = t.act; o.btn = I.icon + " " + I.name; o.sub = n.t === "suite" ? "à poursuivre : parcours GS terminé" : "activité insérée dans la boucle" + (t.need > 1 ? " · exercice " + (t.count + 1) + " sur " + t.need : ""); o.letters = t.letters || null; o.unit = t.unit || null; }
+    else if (n.t === "ins" || n.t === "suite") { var t = carteTarget(sid, n.now, false), I = K.INFO[t.act]; o.act = t.act; o.btn = I.icon + " " + (I.badge ? I.badge + " · " : "") + I.name; o.sub = n.t === "suite" ? "à poursuivre : parcours GS terminé" : "activité insérée dans la boucle" + (t.need > 1 ? " · exercice " + (t.count + 1) + " sur " + t.need : ""); o.letters = t.letters || null; o.unit = t.unit || null; }
     else if (n.t === "item") {
       var it = n.items[n.i], st = lecOf(sid)[it.comp], c = cfg()[it.comp];
       o.comp = it.comp; o.key = it.step.key; o.btn = "🔤 Je joue avec les lettres"; o.sub = D.COMP[it.comp].court + " · " + it.step.targets.join(" ");
@@ -406,7 +413,7 @@
     if (testing) { audioLoad(); btn = "🔤 Le défi des lettres"; key = null; text = "Écoute le nom de la lettre, puis touche-la."; go = function () { diagnostic(sid, false, true); }; }
     else if (wheels) { btn = "🎡 Lance ta roue !"; key = "c:roue"; text = "Une roue t’attend. Touche le gros bouton pour la lancer."; go = function () { C.openWheel(sid); }; }
     else if (first) { btn = "🎵 La comptine des lettres"; key = "c:rituel"; text = "D’abord, écoute la comptine des lettres. Touche le gros bouton."; go = function () { rituel(sid); }; }
-    else if (now) { btn = info.icon + " " + info.name; key = null; text = (now.suite ? "Bravo, tu connais toutes les lettres ! " : "") + CARTE_SAY[act] + " Touche le gros bouton."; go = function () { cartePlay(sid, now); }; }
+    else if (now) { btn = info.icon + " " + (info.badge ? info.badge + " · " : "") + info.name; key = null; text = (now.suite ? "Bravo, tu connais toutes les lettres ! " : "") + CARTE_SAY[act] + " Touche le gros bouton."; go = function () { cartePlay(sid, now); }; }
     else if (i < 0) { btn = "🔤 Je m’entraîne avec les lettres"; key = "c:fini"; text = "Bravo, tu connais toutes les lettres ! Tu peux t’entraîner encore."; go = function () { start(sid); }; }
     else { btn = "🔤 Je joue avec les lettres"; key = "c:mission"; text = "Ta mission : " + D.COMP[items[i].comp].mission + ". Touche le gros bouton."; go = function () { start(sid); }; }
     card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
@@ -514,6 +521,7 @@
   }
   function render() {
     var C = ctx(); clear(); css();
+    if (!R && window.ZooGSCahierUI && ZooGSCahierUI.running()) { ZooGSCahierUI.render(); return; }   /* activités du cahier GS (gs-cahier-ui.js) : même écran */
     if (!R) { C.goTo("home"); return; }
     if (R.rituel) { renderRituel(); return; }
     if (R.diagnostic) { var gesture = R.gesture; R.gesture = false; C.listenFocus(true); diagnosticQuestion(gesture); return; }
@@ -703,6 +711,8 @@
     say(voice[0], voice[1]);
     R = null;
   }
-  function stop() { clear(); sayAll.tok = null; audioStop(); R = null; if (X) { X.listenStopVoice(); X.listenFocus(false); } }
-  window.ZooGS = { out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A };
+  /* évaluation « Les trois écritures » : une passation commence (empreinte du tirage gardée, compteur) */
+  function evalMark(sid, k, sig) { var M = carteMine(sid); M.ev = M.ev || {}; var e = M.ev[k] || { n: 0, sig: "" }; e.n = Math.min(99, e.n + 1); e.sig = String(sig || "").slice(0, 400); M.ev[k] = e; }
+  function stop() { clear(); sayAll.tok = null; audioStop(); if (window.ZooGSCahierUI) ZooGSCahierUI.stop(); R = null; if (X) { X.listenStopVoice(); X.listenFocus(false); } }
+  window.ZooGS = { say: say, css: css, letBtn: letBtn, audioLoad: audioLoad, evalMark: evalMark, out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A };
 })();
