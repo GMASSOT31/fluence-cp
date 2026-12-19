@@ -73,3 +73,7 @@ Deuxième étape du parcours complet d’échecs, juste après le repérage. Les
 - **Correctif** (`calcul/voice.js` v4, `xQuestion` de labo-calcul.html) : une seule coupure entre deux paroles (1 s au plus) ; « Ligne suivante » / « Problème suivant » ne passe qu’une fois, affiche la ligne suivante d’abord et coupe la voix ensuite ; si l’écran n’a pas changé (erreur imprévue), le bouton reste utilisable. La correction reste dite, rien ne change pour les scores, les récompenses ni la progression.
 - **Ce qui est prouvé** : simulation Chromium (`node tools/test_je_place_ligne_suivante.js`, voix imitée comme Safari) : l’ancien code fait 4 doubles coupures dans l’onglet Safari, le nouveau 0 ; touchers répétés, voix absente ou en panne, « Arrêter », série complète (un seul envoi). **Non reproduit sur un vrai iPad** : la cause reste la plus probable, pas certaine.
 - **Observation qui manque** : sur l’iPad, après une erreur, toucher « ← Arrêter » quand « Ligne suivante » ne répond pas. S’il répond, c’était le bouton ; s’il ne répond pas non plus, la page entière était figée (voix) ; noter aussi Réglages › Général › Informations › Version, et Safari ou icône d’accueil.
+
+## Activités du cahier de maths (19/12/2026, à valider)
+
+« Je lis les cubes », « Je trouve le voisin », « Je décompose » : activités à ajouter au parcours de maths, sans migration. Tout est dans [la passation](../cahier-maths/avancement.md).

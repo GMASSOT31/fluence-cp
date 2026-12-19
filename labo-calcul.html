@@ -190,10 +190,41 @@
   :root, body[data-path="nombres"], .go-nombres { --go1: #a78bfa; --go2: #6d28d9; --go-bd: #5b21b6; --go-glow: 109, 40, 217; --go-glow2: 139, 92, 246; --go-pale: #f3efff; }
   body[data-path="addition"], .go-addition { --go1: #fb923c; --go2: #ea580c; --go-bd: #c2410c; --go-glow: 234, 88, 12; --go-glow2: 251, 146, 60; --go-pale: #fff3e8; }
   /* activités ajoutées au parcours (Je résous, Je compare, Je place) : bleu */
-  body[data-path="resous"], body[data-path="compare"], body[data-path="place"], .go-resous, .go-compare, .go-place { --go1: #60a5fa; --go2: #2563eb; --go-bd: #1d4ed8; --go-glow: 37, 99, 235; --go-glow2: 96, 165, 250; --go-pale: #eef5ff; }
+  body[data-path="resous"], body[data-path="compare"], body[data-path="place"], body[data-path="cubes"], body[data-path="voisin"], body[data-path="dizaines"], .go-resous, .go-compare, .go-place, .go-cubes, .go-voisin, .go-dizaines { --go1: #60a5fa; --go2: #2563eb; --go-bd: #1d4ed8; --go-glow: 37, 99, 235; --go-glow2: 96, 165, 250; --go-pale: #eef5ff; }
   .xa-pair { display: flex; justify-content: center; margin: 14px 0; } .xa-pair .choice { width: 40%; max-width: 240px; min-height: 130px; font-size: 3.4rem; margin: 0 10px; }
   /* le nombre touché est barré d’un trait, comme dans les évaluations nationales (14/12/2026, demandé par Gabriel) */
   .xa-pair .choice { position: relative; overflow: hidden; } .xa-pair .choice.xa-cross::after { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; height: 7px; margin-top: -3px; border-radius: 4px; background: currentColor; -webkit-transform: rotate(-24deg); transform: rotate(-24deg); }
+  /* Activités du cahier de maths (calcul/cahier-maths.js) : cubes, voisin, décompositions. Sans flex gap ni aspect-ratio (anciens iPad). */
+  .cm-cubes { margin: 6px auto 8px; text-align: center; } .cm-cubes svg { width: auto; max-width: 100%; height: 162px; }
+  .cm-cubes:not(.cm-bars) svg { height: 62px; }
+  @media (min-width: 700px) and (min-height: 700px) { .cm-cubes svg { height: max(162px, min(30vh, 300px)); } .cm-cubes:not(.cm-bars) svg { height: max(62px, min(13vh, 120px)); } }
+  .cm-card .say { min-height: 46px; padding: 6px 18px; font-size: 1.05rem; margin: 2px auto 6px; }
+  .cm-hole.good { background: #d9f1e5; border-color: #17794f; color: #17794f; } .cm-hole.bad { background: #fbd9d5; border-color: #b3261e; color: #b3261e; } .cm-hole.empty { color: #b27a00; }
+  .cm-box.filled { width: auto; min-width: 104px; padding: 0 10px; }
+  .cm-ten { fill: #5b9cf0; stroke: #173a73; stroke-width: 1.4; } .cm-unit { fill: #ffc94d; stroke: #7a4b00; stroke-width: 1.4; } .cm-barbox { fill: #dbe9ff; stroke: #173a73; stroke-width: 1.6; }
+  .cm-pad { max-width: 430px; margin: 0 auto; }
+  .cm-out { min-width: 110px; min-height: 58px; display: inline-block; padding: 4px 18px; margin: 2px auto 8px; border: 4px solid var(--calc); border-radius: 16px; background: #fff; font: 700 2.4rem/50px Fredoka, Figtree, sans-serif; color: var(--ink); box-sizing: border-box; }
+  .cm-out.empty { color: #8a8fa3; border-style: dashed; } .cm-out.good { background: #d9f1e5; border-color: #17794f; color: #17794f; } .cm-out.bad { background: #fbd9d5; border-color: #b3261e; color: #b3261e; }
+  .cm-keys { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0 -4px; }
+  .cm-key { min-height: 56px; margin: 4px; font: 700 1.9rem Fredoka, Figtree, sans-serif; border-radius: 14px; border: 3px solid var(--calc); background: var(--card); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .cm-key[disabled] { opacity: .5; cursor: default; }
+  .cm-acts { display: flex; justify-content: center; margin: 4px -4px 0; } .cm-acts .cm-key { flex: 1 1 0; max-width: 240px; font-size: 1.25rem; padding: 0 10px; }
+  .cm-ok { background: var(--go2, #2563eb); border-color: var(--go-bd, #1d4ed8); color: #fff; }
+  .cm-voisin { display: flex; justify-content: center; align-items: flex-start; margin: 4px 0 8px; }
+  .cm-cell { margin: 0 8px; text-align: center; } .cm-box { width: 104px; height: 84px; border-radius: 16px; font: 700 2.8rem/78px Fredoka, Figtree, sans-serif; box-sizing: border-box; border: 4px solid #172447; background: #fff; color: #172447; }
+  .cm-hole { border-style: dashed; border-color: #b27a00; background: #fff8d6; color: #b27a00; } .cm-hole.filled { border-style: solid; }
+  .cm-tag { display: block; margin-top: 4px; font: 700 1.05rem Figtree, sans-serif; color: var(--ink); }
+  .cm-num { font: 700 3.2rem/1.1 Fredoka, Figtree, sans-serif; color: var(--ink); margin: 0 0 6px; }
+  .cm-choices { display: grid; grid-template-columns: repeat(2, 1fr); max-width: 760px; margin: 0 auto; }
+  .cm-choice { position: relative; min-height: 64px; margin: 5px; padding: 8px 10px 8px 44px; text-align: left; font: 700 1.3rem/1.25 Fredoka, Figtree, sans-serif; border-radius: 16px; border: 3px solid var(--calc); background: var(--card); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .cm-choice .cm-mark { position: absolute; left: 8px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border: 3px solid currentColor; border-radius: 8px; font: 700 1.1rem/22px Figtree, sans-serif; text-align: center; box-sizing: border-box; }
+  .cm-choice.on { border-width: 5px; padding: 6px 8px 6px 42px; background: var(--calc-l); } .cm-choice.on .cm-mark { background: var(--go2, #2563eb); border-color: var(--go2, #2563eb); color: #fff; }
+  .cm-choice[disabled] { cursor: default; }
+  .cm-choice.right, .cm-choice.wrong { padding-left: 86px; } .cm-choice.right .cm-mark, .cm-choice.wrong .cm-mark { width: 70px; font-size: .9rem; border-color: transparent; background: transparent; color: inherit; }
+  .cm-choice.right { background: #d9f1e5; border-color: #17794f; color: #17794f; } .cm-choice.wrong { background: #fbd9d5; border-color: #b3261e; color: #b3261e; }
+  .cm-count { margin: 6px 0 2px; font: 600 1.05rem Figtree, sans-serif; color: var(--ink); min-height: 1.4em; }
+  .cm-card .exo-ask { margin-bottom: 6px; }
+  @media (max-width: 600px) { .cm-key { min-height: 50px; font-size: 1.6rem; margin: 3px; } .cm-box { width: 88px; height: 72px; font-size: 2.3rem; line-height: 66px; } .cm-choices { grid-template-columns: 1fr; } .cm-choice { min-height: 50px; font-size: 1.12rem; margin: 3px 0; } .cm-num { font-size: 2.4rem; } .cm-out { min-height: 50px; font-size: 2rem; line-height: 42px; } }
   .xa-timer { font: 700 1.6rem Fredoka, Figtree, sans-serif; margin: 4px 0; } .xa-line { max-width: 640px; margin: 6px auto 10px; } .xa-line svg { width: 100%; height: auto; display: block; }
   .xa-dots { display: flex; flex-wrap: wrap; justify-content: center; max-width: 360px; margin: 0 auto 10px; } .xa-dot { width: 28px; height: 28px; margin: 3px; border-radius: 50%; border: 2px solid #9aa6c4; background: #fff; padding: 0; cursor: pointer; } .xa-dot.on { background: #f5b82e; border-color: #c98a00; }
   .xa-tip { margin: 6px 0 2px; font-size: .95rem; color: var(--muted); } .xa-score { font-weight: 700; min-height: 1.4em; margin: 4px 0; }
@@ -363,7 +394,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="exo-data.js?v=23"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
 <script src="progressions.js?v=1"></script>
-<script src="calcul/engine.js?v=23"></script>
+<script src="calcul/engine.js?v=24"></script>
+<script src="calcul/cahier-maths.js?v=1"></script>
 <script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
@@ -392,7 +424,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     /* tables de multiplication du CE1 (15/12/2026) : étapes, questions et règle de maîtrise dans calcul/engine.js (MULT), puzzle dans calcul/mult.js */
     mult: { icon: "✖️", title: "Multiplication", sub: "J’apprends les tables de multiplication", say: "J’apprends les tables de multiplication." }
   };
-  var XACTS = ["resous", "compare", "place", "echecs"], X = window.ZooExo;
+  /* activités du cahier de maths (19/12/2026) : Je lis les cubes, Je trouve le voisin, Je décompose ; questions et écrans dans calcul/cahier-maths.js, étapes dans calcul/engine.js */
+  var CM = window.CalcCahier || null;
+  if (CM) Object.keys(CM.ACTS).forEach(function (a) { ACT[a] = CM.ACTS[a]; });
+  var XACTS = ["resous", "compare", "place", "echecs"].concat(CM ? Object.keys(CM.ACTS) : []), X = window.ZooExo;
   function xCfgRaw() { return previewExercise ? previewExercise.xact : S.teacher && S.teacher.xact; }
   var GSC = window.ZooGSCalc && window.ZooGSData ? window.ZooGSCalc : null;
   var ANIMALS = ["🐥", "🦁", "🐸", "🐘", "🦒", "🐼", "🐢", "🦊"];
@@ -832,6 +867,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (!previewMode && !canPlay(mission(), act, id)) { goTo("home"); return; }
     setPath(act);
     if (act === "echecs") { chessStart(id); return; }
+    if (CM && CM.has(act)) { cmStart(act, id); return; }
     if (E.XLEVELS[act]) { xStart(act, id); return; }
     if (act === "mult") { multStart(id); return; }
     var n = Math.max(5, Math.min(20, parseInt(S.settings.questions, 10) || 10));
@@ -1198,6 +1234,44 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function xNeed(r) { return r.act === "compare" ? "Il en faut " + r.goal + ", avec " + nb(r.err, "erreur", "erreurs") + " au plus." : "Il en faut " + (r.list.length - r.err) + "."; }
   function xSpeak(text, then) { if (S.settings.voice === false) { if (then) then(); return; } V.speak(text, then); }
   function xLater(run, fn, ms) { setTimeout(function () { if (R === run) fn(); }, ms); }
+  /* ===== Activités du cahier de maths : 🧊 Je lis les cubes, 👫 Je trouve le voisin, 🔟 Je décompose (calcul/cahier-maths.js) =====
+     Une série ordinaire (nombre de questions et seuil de la classe, comme l’addition) : une réponse par question, la correction s’affiche, puis « Suivant ».
+     Le serveur range l’étape avec l’addition (E.wire, identifiants « qc… », « qv… », « qd… ») : aucune migration. */
+  function cmStart(act, id) {
+    var n = Math.max(5, Math.min(20, parseInt(S.settings.questions, 10) || 10)), list = CM.build(act, E.levelInfo(act, id), n);
+    if (!list.length) { goTo("home"); return; }
+    R = { cm: true, act: act, lv: id, qs: list, i: 0, good: 0, bad: 0, replays: 0, helps: 0, times: [], id: uuid(), res: [], q: null, nums: [], calcs: [] };
+    document.body.classList.add("listen-focus"); cmQuestion();
+  }
+  function cmQuestion() {
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+    var run = R, it = R.qs[R.i], box = $("view"), card = el("div", "card calc-card exo cm-card cm-a-" + R.act), st = el("div", "stage"), t0 = Date.now(), heard = false, answered = false;
+    clear(box); R.q = it; xTop(card); card.appendChild(st);
+    var ask = CM.ask(R.act, it), sp = el("button", "say", "🔊 Écouter"); sp.type = "button"; sp.setAttribute("aria-label", "Réécouter la consigne");
+    sp.addEventListener("click", function () { if (answered) return; if (heard) R.replays++; heard = true; if (!V.speak(ask)) msg.textContent = "Ton appareil ne sait pas lire à voix haute : la consigne est écrite au-dessus."; });
+    st.appendChild(sp);
+    var msg = el("div", "msg"); msg.setAttribute("role", "status");
+    CM.render(R.act, it, st, { done: function (good) {
+      if (answered || R !== run) return; answered = true;
+      R.res[R.i] = good ? 1 : 0; R.times.push(Math.min(120000, Date.now() - t0));
+      if (good) { R.good++; if (window.ZooFx) { ZooFx.tone(784, 0, 0.09, "triangle", 0.07); ZooFx.tone(1175, 0.08, 0.14, "triangle", 0.07); } } else R.bad++;
+      var fix = CM.fix(R.act, it);
+      msg.className = "msg " + (good ? "good" : "bad"); msg.textContent = good ? "Bravo !" : "Pas tout à fait. " + fix;
+      var nx = el("button", "primary big-btn go-next", R.i + 1 < R.qs.length ? "Suivant ▶" : "Continuer"); nx.type = "button";
+      var moved = false;   /* un seul passage par bouton, l’écran suivant d’abord (comme « Ligne suivante ») */
+      nx.addEventListener("click", function () {
+        if (moved || R !== run) return; moved = true; var at = R.i;
+        try { R.i = at + 1; if (R.i < R.qs.length) cmQuestion(); else finish(); }
+        catch (e) { if (R === run && $("view").contains(nx)) { R.i = at; moved = false; } }
+      });
+      card.appendChild(nx);
+      try { nx.scrollIntoView({ block: "nearest" }); } catch (e) {}
+      setTimeout(function () { if (R !== run || R.q !== it) return; if (good) V.stop(); else xSpeak(fix); }, 0);
+    } });
+    card.appendChild(msg); box.appendChild(card);
+    setTimeout(function () { if (R === run && R.q === it) V.stop(); }, 0);
+    setTimeout(function () { if (R === run && R.q === it && !answered) { heard = true; xSpeak(ask); } }, 350);
+  }
   function xTop(card) {
     var top = el("div", "exo-top"), quit = el("button", "exo-quit", "← Arrêter"); quit.type = "button";
     quit.addEventListener("click", function () { if (!R.res.length && !R.good && !R.bad) { goTo("home"); return; } stopConfirm(); });
@@ -1719,7 +1793,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         gsbMark();   /* série terminée pendant un tour de maths de la boucle GS : l’accueil ramènera au parcours des lettres */
         clear(box); var card = el("div", "card calc-card stage"), act2 = act;
         card.appendChild(el("h2", "", "Série terminée !")); var stars = starsOf(after, "bstars"); if (S.out) stars.hidden = true; card.appendChild(stars);
-        var score = xr ? xScore(xr) : "Tu as trouvé " + g + (act2 === "nombres" ? (g > 1 ? " nombres" : " nombre") : (g > 1 ? " calculs" : " calcul")) + " du premier coup sur " + n + ".";
+        var score = xr ? xScore(xr) : R.cm ? "Tu as " + nb(g, "bonne réponse", "bonnes réponses") + " sur " + n + "." : "Tu as trouvé " + g + (act2 === "nombres" ? (g > 1 ? " nombres" : " nombre") : (g > 1 ? " calculs" : " calcul")) + " du premier coup sur " + n + ".";
         if (mr && mr.bn) score += " Rappels : " + mr.bg + " sur " + mr.bn + ".";
         var enc = after >= 2 ? "Tu es un champion de cette étape !" : after === 1 ? "Tu as gagné ta première étoile !" : "Réussis une série pour gagner ta première étoile !";
         var soft = !!(mr && info2.part === "r" && after < 1), cells = 0;   /* « Je révise » : une série suffit pour continuer, même sans étoile */

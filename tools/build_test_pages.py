@@ -135,7 +135,8 @@ def main():
             page = page.replace("R = { act: act, lv: id,", "R = window.__R = { act: act, lv: id,")   # tests : la série en cours (bonne réponse de chaque question)
             page = page.replace('R = { x: true, act: "echecs"', 'R = window.__R = { x: true, act: "echecs"')
             page = page.replace("R = { x: true, act: act, lv: id, list: list", "R = window.__R = { x: true, act: act, lv: id, list: list")   # Je résous, Je compare, Je place
-            page = page.replace('R = { m: true, act: "mult", lv: id,', 'R = window.__R = { m: true, act: "mult", lv: id,')   # tables de multiplication : la série en cours (questions et réponses)
+            page = page.replace('R = { m: true, act: "mult", lv: id,', 'R = window.__R = { m: true, act: "mult", lv: id,')
+            page = page.replace("R = { cm: true, act: act, lv: id,", "R = window.__R = { cm: true, act: act, lv: id,")   # cubes, voisin, décompositions : la série en cours   # tables de multiplication : la série en cours (questions et réponses)
             page = page.replace("  function xEnd() {", "  window.__x = { xEnd: function () { xEnd(); } };\n  function xEnd() {")   # tests : la vraie fin de série des activités ajoutées
             page = page.replace("zoo-connecte.html", "zoo-test.html")
             # le cadre garde la classe et l'élève fictifs de la page (dans la vraie vie : le même jeton élève)

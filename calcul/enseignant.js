@@ -12,6 +12,8 @@
   var ACT = { nombres: { icon: "👂", title: "Écouter" }, addition: { icon: "➕", title: "Addition" }, soustraction: { icon: "➖", title: "Soustraction" } };   /* mêmes mots que chez l’élève */
   /* activités ajoutées au parcours (10/12/2026) : Je résous, Je compare, Je place (CalcEngine.XLEVELS) ; ALL = les trois habituelles + celles-ci, pour le suivi */
   var XACT = { echecs: { icon: "♟️", title: "J’apprends les échecs" }, resous: { icon: "🧩", title: "Je résous" }, compare: { icon: "⚖️", title: "Je compare" }, place: { icon: "📏", title: "Je place" },
+    /* activités du cahier de maths (19/12/2026, CalcEngine.CAHIER_ACTS, calcul/cahier-maths.js) : rangées par le serveur avec l’addition (« qc… », « qv… », « qd… ») */
+    cubes: { icon: "🧊", title: "Je lis les cubes" }, voisin: { icon: "👫", title: "Je trouve le voisin" }, dizaines: { icon: "🔟", title: "Je décompose" },
     /* tables de multiplication du CE1 (CalcEngine.MULT, 16/12/2026) : le serveur les range avec l’addition (niveaux « x… », E.wire / E.unwire / E.clientKey) */
     mult: { icon: "✖️", title: "Multiplication" } }, ALL = {};
   Object.keys(ACT).concat(Object.keys(XACT)).forEach(function (a) { ALL[a] = ACT[a] || XACT[a]; });
@@ -1313,7 +1315,7 @@
       window.CalcTeacher.itemsChanged = function () { if (box.isConnected && box.getAttribute("data-cv") === "contenu") paintItems(); };
       /* ===== Parcours des élèves (lot C) : la « boucle par palier ». settings.calcPaths (window.pedaCalcPaths) = {classes:{id:{steps, all}}, students:{…}},
          steps = activités allumées dans l'ordre, all = ordre d'affichage des trois blocs (les éteints gardent leur place). Enregistré avec les réglages de lecture (queueSave). ===== */
-      var PA = E.PATH_ACTS, PX = E.PATH_EXTRA, PNAME = { echecs: "♟️ J’apprends les échecs", nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place", mult: "✖️ Multiplication (CE1)" }, PPLAIN = { echecs: "J’apprends les échecs", nombres: "Écouter", addition: "Addition", soustraction: "Soustraction", resous: "Je résous", compare: "Je compare", place: "Je place", mult: "Multiplication" };
+      var PA = E.PATH_ACTS, PX = E.PATH_EXTRA, PNAME = { echecs: "♟️ J’apprends les échecs", nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place", cubes: "🧊 Je lis les cubes", voisin: "👫 Je trouve le voisin", dizaines: "🔟 Je décompose", mult: "✖️ Multiplication (CE1)" }, PPLAIN = { echecs: "J’apprends les échecs", nombres: "Écouter", addition: "Addition", soustraction: "Soustraction", resous: "Je résous", compare: "Je compare", place: "Je place", cubes: "Je lis les cubes", voisin: "Je trouve le voisin", dizaines: "Je décompose", mult: "Multiplication" };
       /* « mult » = tables de multiplication : le bloc ne joue que pour les élèves du parcours CE1 (les autres le passent). Sans parcours réglé, un élève de CE1 suit
          les nombres et les tables (CE1DEF) ; dans un parcours réglé, les tables ne sont proposées que si le bloc y est. */
       var CE1DEF = ["nombres", MULT];
@@ -1545,6 +1547,7 @@
           if (pLock) return;   /* réglages communs à toutes les classes : pas depuis le parcours d'un élève */
           if (selectedAct === "nombres" && previewGrade !== "cp") lens.appendChild(button("Régler la progression " + previewGrade.toUpperCase(), function () { pv = previewGrade; openSettings("prog"); }));
           if (selectedAct === MULT) lens.appendChild(button("Choisir les tables de multiplication", function () { pv = "ce1"; openSettings("prog"); }));
+          else if (E.CAHIER_ACTS[selectedAct]) lens.appendChild(button("▶ Essayer l’exercice", function () { window.ZooExercisePreview("labo-calcul.html", { act: selectedAct, id: E.XLEVELS[selectedAct][0].id, settings: collect() }); }));   /* cubes, voisin, décompositions : rien à régler, on peut essayer */
           else if (!ACT[selectedAct]) lens.appendChild(button("Régler les niveaux et les séries", function () { openSettings("contenu"); var extra = itemPane.querySelector(".cvd-xact"); if (extra) extra.scrollIntoView({block:"start"}); }));
         }
         function paint(keepBand) {
@@ -1796,7 +1799,7 @@
       var o = view.sum && view.sum[sid];
       if (!o) return null;
       var D = window.ZooGSData, path = o.row.path, acts = [];
-      function lv(act, ids) { return ids.map(function (id) { var li = E.levelInfo(act, id); return li ? { value: id, label: li.label, spec: { activity: act, level: id } } : null; }).filter(Boolean); }
+      function lv(act, ids) { return ids.map(function (id) { var li = E.levelInfo(act, id); return li ? { value: id, label: li.label, spec: E.wire(act, id) } : null; }).filter(Boolean); }   /* E.wire : cubes, voisin, décompositions = rangés avec l’addition */
       function add(id, title, list, none, note) { acts.push({ id: id, title: title, opt: null, targets: function () { return { label: "Étape", list: list, none: none, note: note }; } }); }
       E.PATH_ACTS.forEach(function (act) { add(act, ALL[act].icon + " " + ALL[act].title, lv(act, E.missionLevels(act))); });
       add("nombres-ce1", "👂 Écouter jusqu’à 1 000 (CE1)", lv("nombres", E.CE1.nombres.map(function (l) { return l.id; })));
