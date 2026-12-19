@@ -18,6 +18,7 @@
       ".hc-out-rm{flex:none}.hc-out-add{display:block;margin:0 0 4px}.hc-out-rw{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.hc-out-rw input{width:20px;height:20px;flex:none}.hc-out .hc-out-games{margin:8px 0 4px 28px}.hc-out .hc-out-games select{width:120px;max-width:100%}.hc-out .hc-out-games select:disabled{opacity:.55}" +
       ".hc-out-hint{display:block;color:#706A60;margin:2px 0 6px 28px}.hc-out-gains{margin:6px 0 0}.hc-out-form{border:1px solid #e3dccb;border-radius:14px;padding:12px;margin:10px 0;background:#fbfaf6}" +
       ".hc-out-form h4{margin:0 0 8px}.hc-out-f{display:flex;flex-direction:column;gap:3px;margin:0 0 8px}.hc-out-f select{min-height:42px;max-width:100%}.hc-out-acts{display:flex;flex-wrap:wrap;gap:8px}" +
+      ".hc-cap .hc-cap-f select{width:170px;max-width:100%}.hc-cap-over{margin:6px 0 0;color:#8a4b00;font-weight:600}" +
       ".hc-give-list{max-height:40vh;overflow:auto;margin:6px 0 0;padding:0 2px}.hc-give-list .hc-out-rw{min-height:40px}.hc-give-recap p,.hc-give-report p{margin:4px 0;overflow-wrap:anywhere}.hc-give .hc-switch{margin:6px 0}" +
       ".hc-veil{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(34,34,34,.5);z-index:300;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px 10px}" +
       ".hc-card{background:#fff;color:#222;border-radius:18px;max-width:580px;width:100%;padding:16px 16px 18px;box-shadow:0 16px 40px rgba(34,34,34,.3);text-align:left}" +
@@ -94,6 +95,7 @@
     var now = el("div", "hc-now"); now.setAttribute("role", "status"); now.setAttribute("aria-live", "polite"); now.append(el("strong", null, "Chargement…"));
     card.append(now);
     var body = el("div", "hc-body"); card.append(body);
+    var capSlot = el("div"); capSlot.hidden = true; card.append(capSlot);   /* plafond d’exercices hors classe par élève (migration 20261230) */
     var msg = el("p", "hc-msg"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite"); card.append(msg);
     var foot = el("div", "hc-row"), done = btn("Fermer", "primary"); foot.append(done); card.append(foot);
     veil.append(card); document.body.append(veil);
@@ -101,7 +103,7 @@
     function key(e) {
       if (e.key === "Escape") { e.stopPropagation(); close(); return; }
       if (e.key !== "Tab") return;
-      var f = Array.prototype.filter.call(card.querySelectorAll("button:not([disabled]),input:not([disabled])"), function (n) { return n.offsetParent !== null; });
+      var f = Array.prototype.filter.call(card.querySelectorAll("button:not([disabled]),input:not([disabled]),select:not([disabled])"), function (n) { return n.offsetParent !== null; });
       if (!f.length) return;
       if (e.shiftKey && (document.activeElement === f[0] || !card.contains(document.activeElement))) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
@@ -218,10 +220,40 @@
       body.append(s4);
     }
     function cleanSched(sched) { var o = {}; Object.keys(sched).forEach(function (k) { if (sched[k].length) o[k] = sched[k]; }); return o; }
+    capBox(client, c, capSlot, say);
     call(client, "teacher_class_mode_get", { p_class: c.id }).then(function (d) { st = d; paintNow(); paint(); h.focus(); })
       .catch(function (e) { now.replaceChildren(el("strong", null, friendly(e))); h.focus(); });
   }
   /* Ligne du panneau « Actions de la classe » : le mode en ce moment + le bouton du réglage. load() est appelé à l’ouverture du panneau. */
+  /* ===== Plafond d’exercices hors classe par élève, réglé pour la classe (migration 20261230) =====
+     10 (défaut, aussi sans réglage), 15 ou 20. Le serveur (teacher_out_assign) applique la limite à chaque attribution :
+     fiche élève et « Donner hors classe » suivent donc le même plafond. Abaisser ne retire rien ; un élève au-dessus ne reçoit plus rien
+     tant qu’il n’est pas repassé sous la limite. Serveur sans la migration : rien d’affiché. */
+  var CAPS = [10, 15, 20];
+  function capWord(n) { return n === 10 ? "Dix" : n === 15 ? "Quinze" : n === 20 ? "Vingt" : String(n); }
+  function isFull(e) { return /exercices hors classe au plus/.test(String((e && e.message) || e || "")); }
+  function capBox(client, c, slot, say) {
+    var busy = false;
+    function paintCap(d) {
+      slot.replaceChildren(); slot.hidden = false; slot.className = "hc-sec hc-cap";
+      var id = "hc-cap-" + String(c.id).replace(/[^\w-]/g, ""), w = el("label", "hc-out-f hc-cap-f"), s2 = el("select");
+      s2.id = id; s2.className = "hc-cap-sel"; w.htmlFor = id;
+      CAPS.forEach(function (k) { var op = el("option", null, k + " exercices"); op.value = String(k); if (k === d.max) op.selected = true; s2.append(op); });
+      s2.setAttribute("aria-describedby", id + "-h");
+      w.append(el("span", null, "Exercices hors classe par élève, au plus"), s2);
+      var hint = el("small", "hc-out-max", (d.set ? "" : "10 par défaut. ") + "Français et maths réunis. Baisser ce nombre ne retire aucun exercice déjà donné : il empêche seulement d’en ajouter.");
+      hint.id = id + "-h";
+      slot.append(el("h3", null, "Exercices hors classe"), w, hint);
+      if (d.over) slot.append(el("p", "hc-cap-over", d.over + " élève" + (d.over > 1 ? "s ont" : " a") + " déjà plus de " + d.max + " exercices hors classe : rien n’est retiré, mais plus aucun ajout tant qu’il" + (d.over > 1 ? "s ne sont pas repassés" : " n’est pas repassé") + " sous " + d.max + "."));
+      s2.onchange = async function () {
+        if (busy) return; busy = true; s2.disabled = true; var k = Number(s2.value);
+        try { var r = await call(client, "teacher_out_max_set", { p_class: c.id, p_max: k }); paintCap(r); say("✓ " + k + " exercices hors classe au plus par élève"); var f = slot.querySelector("select"); if (f) f.focus(); }
+        catch (e) { say(friendly(e), true); paintCap(d); }
+        finally { busy = false; }
+      };
+    }
+    call(client, "teacher_out_max_get", { p_class: c.id }).then(paintCap).catch(function () { slot.hidden = true; });
+  }
   function row(client, c, closeMenu) {
     css();
     var w = el("div", "hc-line"), chip = el("span", "hc-chip", "…"), b = btn("🏠 Régler le mode hors classe", "secondary cp-choice");
@@ -261,12 +293,14 @@
     function send(fn, args, okText) {
       msg.className = "hc-msg"; msg.textContent = "Enregistrement…";
       return call(client, fn, args).then(function (d) { outCache[sid] = d; paint(d); msg.textContent = okText || ""; if (okText) msg.classList.add("ok"); return d; })
-        .catch(function (e) { msg.classList.add("err"); msg.textContent = /Dix exercices/.test(String(e && e.message)) ? FULL : friendly(e); paint(outCache[sid]); });
+        .catch(function (e) { msg.classList.add("err"); msg.textContent = isFull(e) ? fullText() : friendly(e); if (isFull(e)) return call(client, "teacher_out_get", { p_student: sid }).then(function (d) { outCache[sid] = d; paint(d); }, function () { paint(outCache[sid]); }); paint(outCache[sid]); });
     }
-    var MAX = 10, FULL = "Dix exercices hors classe au plus pour un élève, français et maths réunis. Retirez-en un pour en attribuer un autre.";
+    /* plafond lu au serveur (« max », réglé par classe) ; 10 si le serveur ne le donne pas */
+    var MAX = 10;
+    function fullText() { return capWord(MAX) + " exercices hors classe au plus pour un élève, français et maths réunis. Retirez-en un pour en attribuer un autre."; }
     function paint(d) {
       body.replaceChildren(); if (!d) return;
-      box.hidden = false;
+      box.hidden = false; MAX = Number(d.max) || 10;
       var all = (d.list || []).length, fait = (d.list || []).filter(function (a) { return !!a.done_at; }).length;
       count.textContent = all ? fait + " sur " + all + " fait" + (fait > 1 ? "s" : "") : ""; count.hidden = !all;
       tog.setAttribute("aria-label", "Hors classe" + (all ? " : " + count.textContent : "") + ". Ouvrir ou fermer les exercices hors classe de " + name);
@@ -284,10 +318,10 @@
       if (o.lecture || o.calcul) {
         var add = btn("➕ Attribuer un exercice hors classe", "secondary hc-out-add");
         add.onclick = function () {
-          if (all >= MAX) { formSlot.replaceChildren(); msg.className = "hc-msg err"; msg.textContent = FULL; return; }   /* limite expliquée ici ; un dépassement déjà présent n’est jamais effacé */
+          if (all >= MAX) { formSlot.replaceChildren(); msg.className = "hc-msg err"; msg.textContent = fullText(); return; }   /* limite expliquée ici ; un dépassement déjà présent n’est jamais effacé */
           msg.className = "hc-msg"; msg.textContent = ""; formSlot.replaceChildren(form()); var f = formSlot.querySelector("select,button"); if (f) f.focus();
         };
-        body.append(add, el("small", "hc-out-max", all + " sur " + MAX + " exercices hors classe au plus (français et maths réunis)."));
+        body.append(add, el("small", "hc-out-max", all + " sur " + MAX + " exercices hors classe au plus (français et maths réunis)." + (all > MAX ? " Le plafond de la classe a baissé : rien n’est retiré, mais il faut en retirer " + (all - MAX + 1) + " pour en ajouter un." : "")));
       }
       var rw = el("label", "hc-out-rw"), cb = el("input"), n = (d.stickers || []).length;
       cb.type = "checkbox"; cb.checked = d.rewards !== false; cb.className = "hc-out-cb";
@@ -363,7 +397,8 @@
      Mêmes fonctions serveur et mêmes droits que la fiche élève : teacher_out_get (liste de l’élève) puis teacher_out_assign, élève par élève.
      o = { cls: {id, name}, students: [{ id, nickname, lecture: kit|null, calcul: kit|null }] } (élèves actifs de la classe, fournis par pedagogie.js).
      Le choix d’exercice réunit les catalogues des élèves ; chaque élève ne reçoit que ce que SON catalogue propose (sinon « indisponible »).
-     Jamais de doublon (même matière + même cible déjà dans sa liste, fait ou non), jamais au-delà de 10, rien d’autre n’est touché. */
+     Jamais de doublon (même matière + même cible déjà dans sa liste, fait ou non), jamais au-delà du plafond de la classe (10, 15 ou 20,
+     lu dans la réponse du serveur ; le serveur le revérifie à chaque attribution), rien d’autre n’est touché. */
   function specKey(subject, spec) {
     function norm(v) {
       if (Array.isArray(v)) return v.map(norm);
@@ -379,7 +414,7 @@
     var kids = (o.students || []).filter(function (s) { return s && s.id; }).slice().sort(function (a, b) { return String(a.nickname).localeCompare(String(b.nickname), "fr"); });
     if (!kids.length) return;
     giving[o.cls.id] = true;
-    var MAX = 10, POOL = 3;
+    var MAX = 10, POOL = 3;   /* MAX : remplacé par le plafond de la classe dès la première liste lue */
     var veil = el("div", "hc-veil"), card = el("div", "hc-card hc-give"), last = document.activeElement, running = false;
     card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-labelledby", "hc-give-title");
     var head = el("div", "hc-head"), ht = el("div"), h = el("h2", null, "🏠 Donner hors classe"); h.id = "hc-give-title"; h.tabIndex = -1;
@@ -504,12 +539,13 @@
     function classify(s, d, sub, target) {
       if (!target.who[s.id]) return "unavail";
       var list = (d && d.list) || [];
+      if (d && Number(d.max)) MAX = Number(d.max);
       if (list.some(function (a) { return specKey(a.subject, a.spec) === target.key; })) return "present";
       if (list.length >= MAX) return "full";
       return "todo";
     }
-    var errs = {}, NAMES = { todo: "Recevront", done: "Attribué", present: "Déjà présent", full: "Limite de 10 atteinte", unavail: "Indisponible pour cet élève", fail: "Échec" };
-    function listLine(kind, arr) { var p = el("p", "hc-give-" + kind); p.append(el("strong", null, NAMES[kind] + " (" + arr.length + ") : "), document.createTextNode(arr.map(function (s) { return s.nickname; }).join(", "))); return p; }
+    var errs = {}, NAMES = { todo: "Recevront", done: "Attribué", present: "Déjà présent", full: "Limite atteinte", unavail: "Indisponible pour cet élève", fail: "Échec" };
+    function listLine(kind, arr) { var p = el("p", "hc-give-" + kind); p.append(el("strong", null, (kind === "full" ? "Limite de " + MAX + " atteinte" : NAMES[kind]) + " (" + arr.length + ") : "), document.createTextNode(arr.map(function (s) { return s.nickname; }).join(", "))); return p; }
     async function survey(students, sub, target) {
       var out = { todo: [], present: [], full: [], unavail: [], fail: [] };
       await pool(students, async function (s) {
@@ -547,7 +583,7 @@
           outCache[s.id] = d; res.done.push(s);
         } catch (e) {
           var m = String((e && e.message) || "");
-          if (/Dix exercices/.test(m)) res.full.push(s); else { errs[s.id] = friendly(e); res.fail.push(s); }
+          if (isFull(m)) res.full.push(s); else { errs[s.id] = friendly(e); res.fail.push(s); }
         }
         say("Attribution en cours… " + (++k) + " sur " + students.length);
       });

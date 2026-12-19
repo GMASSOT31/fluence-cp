@@ -186,12 +186,20 @@
         catch (e) { return Promise.resolve({ data: null, error: { message: e.message || String(e) } }); }
       }
       /* Exercices et récompenses hors classe (migration 20261227) ; ?horsko=1 : serveur sans cette migration */
-      if (/^teacher_out_(get|assign|remove|rewards|games)$/.test(name)) {
-        if (/[?&](horsko|modeko)=1/.test(location.search)) return Promise.resolve({ data: null, error: { message: "Could not find the function public." + name } });
+      if (/^teacher_out_(get|assign|remove|rewards|games|max_get|max_set)$/.test(name)) {
+        if (/[?&](horsko|modeko)=1/.test(location.search) || (/^teacher_out_max_/.test(name) && /[?&]plafondko=1/.test(location.search))) return Promise.resolve({ data: null, error: { message: "Could not find the function public." + name } });
         try {
           var O = window.FauxMode.out, tme = st.teachers[0], own = function (sid) { var k = st.students.filter(function (x) { return x.id === sid; })[0]; if (!k && /^s\d+$/.test(sid)) return; if (!k || (k.teacher_id !== tme.id && tme.role !== "admin")) throw { message: "Accès refusé" }; };
-          if (name !== "teacher_out_remove") own(a.p_student);
-          return Promise.resolve({ data: name === "teacher_out_get" ? O.view(a.p_student) : name === "teacher_out_assign" ? O.assign(a.p_student, a.p_subject, a.p_spec) : name === "teacher_out_remove" ? O.remove(a.p_id) : name === "teacher_out_games" ? O.games(a.p_student, a.p_games) : O.rewards(a.p_student, a.p_on), error: null });
+          var clsOf = function (sid) { var k = st.students.filter(function (x) { return x.id === sid; })[0]; return k ? k.class_id : null; };
+          if (/^teacher_out_max_/.test(name)) {   /* plafond par classe (migration 20261230) : propriétaire de la classe ou admin */
+            var oc = st.classes.filter(function (x) { return x.id === a.p_class; })[0];
+            if (!oc || (oc.teacher_id !== tme.id && tme.role !== "admin")) throw { message: "Accès refusé" };
+            var sids = st.students.filter(function (x) { return x.class_id === a.p_class; }).map(function (x) { return x.id; });
+            return Promise.resolve({ data: name === "teacher_out_max_get" ? O.maxGet(a.p_class, sids) : O.maxSet(a.p_class, a.p_max, sids), error: null });
+          }
+          if (name === "teacher_out_remove") own(O.studentOf(a.p_id)); else own(a.p_student);
+          var cl = clsOf(a.p_student);
+          return Promise.resolve({ data: name === "teacher_out_get" ? O.view(a.p_student, cl) : name === "teacher_out_assign" ? O.assign(a.p_student, a.p_subject, a.p_spec, cl) : name === "teacher_out_remove" ? O.remove(a.p_id, clsOf) : name === "teacher_out_games" ? O.games(a.p_student, a.p_games, cl) : O.rewards(a.p_student, a.p_on, cl), error: null });
         } catch (e) { return Promise.resolve({ data: null, error: { message: e.message || String(e) } }); }
       }
       /* présence commune (03/12/2026) : &enligne=1 → Alya (p4) et s1 sont sur le Zoo de Calcul */
