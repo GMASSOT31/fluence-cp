@@ -287,7 +287,7 @@ function poserExercicesParPassage(settings, eleve, act, n) {
       assert.deepEqual(await cards(T), ["read", "compr"], "l’élève hérite du modèle de sa classe");
       await T.locator('.pv-add[data-pos="1"]').click();
       const opts = await T.locator(".pv-opt").evaluateAll(l => l.map(x => x.getAttribute("data-act")));
-      const want = J(X.PATH_ACTS.concat(X.PATH_EXTRA)).filter(a => a !== "read" && a !== "compr");
+      const want = J(X.PATH_ACTS.concat(X.PATH_EXTRA)).filter(a => a !== "read" && a !== "compr").concat(["posit"]);   /* + l’évaluation « Diagnostic de positionnement » (18/12/2026), qui n’est pas une activité du parcours */
       assert.deepEqual(opts.slice().sort(), want.slice().sort(), "toutes les activités du catalogue proposées");
       await T.locator(".pv-optx").click(); await T.locator(".pv-cancel").click();
       await T.evaluate(() => { delete window.pedaPaths.classes.c1; });
