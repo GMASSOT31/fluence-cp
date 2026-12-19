@@ -99,6 +99,8 @@ Le serveur (`lab_teacher_assign`) vérifie l’activité **et** l’étape contr
 - `sh tools/sql/run_mode_maison_tests.sh` (base PostgreSQL locale jetable) : `test_exercice_donne_cahier.sql`, 32 contrôles : refus AVANT la migration ; après, anciens identifiants (nombres, addition, soustraction, échecs), les 32 nouvelles étapes, 11 refus (étape inexistante, autre activité, nom du navigateur, tables, échecs, élève hors classe, élève sans compte enseignant) ; un seul exercice par élève ; série ratée, autre étape ou autre activité = exercice toujours à faire ; série réussie = terminé par le serveur ; progression et acquis intacts ; retrait. Le script lançait les essais des échecs dans des sessions séparées et s’arrêtait avant la fin (erreur d’avant ce lot) : ils sont maintenant dans une même session (`aides_essais.sql`).
 - `python3 tools/build_test_pages.py && node tools/test_exercice_donne_maths.js` : 31 contrôles au vrai point d’entrée (fiche de l’enseignant fictif, puis Zoo de Calcul de l’élève fictif) : libellés, étapes proposées, envoi, confirmation, remplacement, retrait, serveur d’avant la migration, série choisie jouée, échec puis réussite, reprise du parcours, décompositions, CE1, ancien exercice.
 
+- Non-régression : les 53 essais `tools/test_*.js` relancés sur cette branche ; tous passent, sauf `test_gs_recette` (T03, « Script ») et `test_intro_eleve`, qui échouent à l’identique sur `main`. `test_multiplication.js` : deux attentes mises à jour (la liste des activités de « Exercice de maths » contient maintenant les trois activités du cahier). `python3 tools/check_syntax.py` : OK.
+
 ### Non vérifié / limites
 
 - Aucun essai sur une vraie tablette. La migration n’a été essayée que sur la base locale jetable, jamais en production.

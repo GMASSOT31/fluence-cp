@@ -848,7 +848,7 @@ function model() {
       await T2.locator(".pb-c1big.b1").click();
       await T2.locator(".pb-c1pick button", { hasText: "Exercice de maths" }).click();
       const f2 = T2.locator("form.pb-assign");
-      assert.deepEqual(await f2.locator('select[aria-label="Activité de calcul"] option').evaluateAll(l => l.map(o => o.value)), ["nombres", "addition", "soustraction", "mult", "echecs"], "élève de CP : les activités du CP et la multiplication");
+      assert.deepEqual(await f2.locator('select[aria-label="Activité de calcul"] option').evaluateAll(l => l.map(o => o.value)), ["nombres", "addition", "soustraction", "cubes", "voisin", "dizaines", "mult", "echecs"], "élève de CP : les activités du CP, celles du cahier de maths et la multiplication");
       await f2.locator('select[aria-label="Activité de calcul"]').selectOption("mult");
       await f2.locator('select[aria-label="Étape de calcul"]').selectOption("x2a");
       await f2.locator('button[type="submit"]').click();
