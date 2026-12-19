@@ -163,7 +163,7 @@ function model() {
     await T.locator(".pb-c1big.b1").click();
     await T.locator(".pb-c1pick button", { hasText: "Exercice de maths" }).click();
     const form = T.locator("form.pb-assign");
-    assert.deepEqual(await form.locator('select[aria-label="Activité de calcul"] option').evaluateAll(l => l.map(o => o.value)), ["mult", "echecs"], "élève de CE1 : la multiplication (et les échecs)");
+    assert.deepEqual(await form.locator('select[aria-label="Activité de calcul"] option').evaluateAll(l => l.map(o => o.value)), ["cubes", "voisin", "dizaines", "mult", "echecs"], "élève de CE1 : les activités du cahier de maths, la multiplication (et les échecs)");
     await form.locator('select[aria-label="Activité de calcul"]').selectOption("mult");
     assert.equal(await form.locator('select[aria-label="Étape de calcul"] optgroup').count(), 12, "une liste par table");
     await form.locator('select[aria-label="Étape de calcul"]').selectOption("x5c");

@@ -351,7 +351,7 @@
     var msg = el("p", "msg", "Chargement…"); msg.id = "calcMsg"; msg.setAttribute("role", "status"); box.appendChild(msg);
     var board = el("div", "calc-board pb-scope"); box.appendChild(board);
     Promise.all([rpc("lab_teacher_settings_get").catch(function () { return {}; }), rpc("lab_teacher_results"), rpc("lab_teacher_assignments").catch(function () { return null; })]).then(function (r) {
-      settings = r[0] || {}; view.assignments = r[2]; msg.textContent = view.notice || ""; if (msg.isConnected) view.notice = null;   /* un chargement remplacé entre-temps ne « mange » pas le message */ view.all = r[1] || []; view.loadedAt = new Date(); paintBoard(board);
+      settings = r[0] || {}; view.assignments = asgIn(r[2]); msg.textContent = view.notice || ""; if (msg.isConnected) view.notice = null;   /* un chargement remplacé entre-temps ne « mange » pas le message */ view.all = r[1] || []; view.loadedAt = new Date(); paintBoard(board);
     }).catch(function () { msg.className = "msg err"; msg.textContent = "Impossible de charger les résultats de calcul. Réessayez dans un instant."; });
   }
   function paintBoard(board) {
@@ -508,6 +508,18 @@
     if (a && !a.done) return a;
     return m && a ? (tsOf(a.assigned_at) > m.ts ? a : m) : m || a;
   }
+  /* exercices donnés lus du serveur : une étape du cahier de maths y est rangée sous « addition » (« qc… », « qv… », « qd… ») ; ici elle reprend son vrai nom */
+  function asgIn(map) {
+    if (!map || typeof map !== "object") return map;
+    var out = {};
+    Object.keys(map).forEach(function (k) {
+      var a = map[k], u = a && E.unwire(a.activity, a.level);
+      out[k] = a && u.act !== a.activity ? Object.assign({}, a, { activity: u.act, level: u.id }) : a;
+    });
+    return out;
+  }
+  /* activités du cahier de maths proposées dans « Insérer un exercice de maths » (CP et CE1 ; le serveur vérifie l’étape : migration 20261229) */
+  var GIVE_CAHIER = Object.keys(E.CAHIER_ACTS || {});
   function exerciseLabel(x) { return ALL[x.activity].icon + " " + ((E.levelInfo(x.activity, x.level) || {}).label || ALL[x.activity].title); }
   /* image réservée aux élèves d’une de SES classes qui travaillent les tables (parcours CE1, table donnée, image déjà fixée) ; vrai si la réservation a changé */
   function multReserve(classId) {
@@ -556,8 +568,8 @@
     activities.setAttribute("aria-label", "Activité de calcul"); levels.setAttribute("aria-label", "Étape de calcul");
     feedback.setAttribute("role", "status");
     /* tables de multiplication : en CP comme en CE1 (pas en GS), toutes les tables, quelle que soit la progression de la classe */
-    (r.gs || r.ce1 ? [] : Object.keys(ACT)).concat(r.gs ? [] : [MULT]).concat("echecs").forEach(function (act) {
-      var option = el("option", "", ALL[act].title); option.value = act; activities.appendChild(option);
+    (r.gs || r.ce1 ? [] : Object.keys(ACT)).concat(r.gs ? [] : GIVE_CAHIER).concat(r.gs ? [] : [MULT]).concat("echecs").forEach(function (act) {
+      var option = el("option", "", ALL[act].icon + " " + ALL[act].title); option.value = act; activities.appendChild(option);
     });
     if (current) activities.value = current.activity;
     if (!activities.value && activities.options.length) activities.selectedIndex = 0;   /* activité de l’exercice en cours absente de la liste (élève passé en GS entre-temps) */
@@ -568,14 +580,16 @@
         E.multStepsOf(t).forEach(function (id) { var o = el("option", "", E.levelInfo(MULT, id).label); o.value = id; grp.appendChild(o); });
         levels.appendChild(grp);
       });
-      else (activities.value === "echecs" ? ["traversee"] : E.missionLevels(activities.value)).forEach(function (id) {
+      else (activities.value === "echecs" ? ["traversee"] : GIVE_CAHIER.indexOf(activities.value) >= 0 ? E.XLEVELS[activities.value].map(function (l) { return l.id; }) : E.missionLevels(activities.value)).forEach(function (id) {
         var option = el("option", "", E.levelInfo(activities.value, id).label);
         option.value = id; levels.appendChild(option);
       });
       if (current && current.activity === activities.value) levels.value = current.level;
+      if (!levels.value && levels.options.length) levels.selectedIndex = 0;
+      give.disabled = !levels.value;   /* aucune étape valide : rien à donner */
     }
-    fill(); activities.addEventListener("change", fill);
     var actions = el("div", "pb-as-acts"), give = el("button", "primary", current ? "Donner un nouvel exercice" : "Donner l’exercice");
+    fill(); activities.addEventListener("change", fill);
     var cancel = el("button", "secondary", "Annuler"), remove = el("button", "secondary", "Retirer l’exercice");
     cancel.type = remove.type = "button"; give.type = "submit";
     function save(act, level) {
@@ -583,7 +597,7 @@
       var sid = r.s.student_id, srv = view.assignments && view.assignments[sid], after = done || renderProgress;
       /* un seul exercice de maths : une table donnée (réglages de l’enseignant) retire l’exercice du serveur encore en cours ; tout autre choix retire la table donnée */
       (act === MULT ? (srv && !srv.done ? rpc("lab_teacher_assign", { p_student: sid, p_activity: null, p_level: null }) : Promise.resolve(null))
-        : rpc("lab_teacher_assign", { p_student: sid, p_activity: act, p_level: level })).then(function (x) {
+        : rpc("lab_teacher_assign", act ? (function (w) { return { p_student: sid, p_activity: w.activity, p_level: w.level }; })(E.wire(act, level)) : { p_student: sid, p_activity: null, p_level: null })).then(function (x) {
         multGive(sid, act === MULT ? level : null);
         return after(x);
       }).catch(function () {
@@ -596,7 +610,9 @@
     cancel.addEventListener("click", function () { if (close) { close(); return; } if (box.previousElementSibling) box.previousElementSibling.querySelector(".pb-asb").click(); });
     actions.appendChild(give); if (current) actions.appendChild(remove); actions.appendChild(cancel);
     box.appendChild(title); box.appendChild(el("p", "muted", "L’élève verra cette série en tête de sa mission jusqu’à sa réussite."));
-    box.appendChild(activities); box.appendChild(levels); box.appendChild(actions); box.appendChild(feedback);
+    var la = el("label", "pb-as-lab", "Activité"), ll = el("label", "pb-as-lab", "Exercice (étape)");
+    la.appendChild(activities); ll.appendChild(levels);
+    box.appendChild(la); box.appendChild(ll); box.appendChild(actions); box.appendChild(feedback);
     return box;
   }
   function lineCalc(r, tot, repaint) {
@@ -1739,7 +1755,7 @@
     /* Ma classe commune (pedagogie.js) : résumé du Calcul par élève, fiche du Calcul d'un élève, actions de classe du Calcul */
     summary: function () {
       return Promise.all([rpc("lab_teacher_settings_get").catch(function () { return {}; }), rpc("lab_teacher_results"), rpc("lab_teacher_assignments").catch(function () { return null; })]).then(function (q) {
-        settings = q[0] || {}; view.assignments = q[2]; view.all = q[1] || []; view.loadedAt = new Date();
+        settings = q[0] || {}; view.assignments = asgIn(q[2]); view.all = q[1] || []; view.loadedAt = new Date();
         var byClass = {}, out = {}, now = Date.now();
         view.all.forEach(function (x) { (byClass[x.class_id] = byClass[x.class_id] || []).push(x); });
         Object.keys(byClass).forEach(function (cid) {
@@ -1860,7 +1876,7 @@
         give: function (done) {
           rpc("lab_teacher_assignments").then(function (now) {   /* relu juste avant : jamais de remplacement d’un exercice donné entre-temps */
             var c2 = now && now[sid], m2 = multGivenOf(sid);
-            if ((c2 && !c2.done) || (m2 && !m2.done)) { view.assignments = now; done(true, "Un exercice de maths est déjà en cours pour " + r.s.nickname + " : rien n’a été remplacé.", true); return null; }
+            if ((c2 && !c2.done) || (m2 && !m2.done)) { view.assignments = asgIn(now); done(true, "Un exercice de maths est déjà en cours pour " + r.s.nickname + " : rien n’a été remplacé.", true); return null; }
             return rpc("lab_teacher_assign", { p_student: sid, p_activity: best.act, p_level: best.id }).then(function () {
               done(true, "🎯 Exercice attribué à " + r.s.nickname + " : " + label + ". Il apparaîtra en tête de sa mission de calcul.", true);
             });
