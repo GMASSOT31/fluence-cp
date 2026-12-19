@@ -285,6 +285,7 @@
   if (!window.__labNoClient) window.supabase = { createClient: function () { return {
     rpc: function (name, args) {
       lab.calls.push(name);
+      if (name === "lab_student_submit_round") (lab.sent = lab.sent || []).push(JSON.parse(JSON.stringify(args)));   /* séries envoyées, telles que le serveur les reçoit */
       return new Promise(function (res) { setTimeout(function () {
         try { if (!api[name]) throw { message: "fonction inconnue : " + name }; var out = api[name](args); res({ data: JSON.parse(JSON.stringify(out === undefined ? null : out)), error: null }); } catch (e) { res({ data: null, error: e }); }
       }, 15); });

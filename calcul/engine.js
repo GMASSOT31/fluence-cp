@@ -228,8 +228,14 @@
     return out;
   }
   /* activité et niveau tels que le serveur les range, et retour */
-  function wire(act, id) { return { activity: act === MULT_ACT ? "addition" : act, level: id }; }
-  function unwire(activity, level) { return activity === "addition" && /^x\d/.test(String(level)) ? { act: MULT_ACT, id: String(level) } : { act: activity, id: level }; }
+  function wire(act, id) { return { activity: act === MULT_ACT || WIRED[act] ? "addition" : act, level: id }; }
+  /* activités du cahier de maths (cubes, voisin, dizaines) : rangées elles aussi sous « addition », identifiants « qc… », « qv… », « qd… » */
+  var WIRED = { cubes: "c", voisin: "v", dizaines: "d" }, UNWIRED = { c: "cubes", v: "voisin", d: "dizaines" };
+  function unwire(activity, level) {
+    var m = activity === "addition" ? /^q([cvd])\d/.exec(String(level)) : null;
+    if (m) return { act: UNWIRED[m[1]], id: String(level) };
+    return activity === "addition" && /^x\d/.test(String(level)) ? { act: MULT_ACT, id: String(level) } : { act: activity, id: level };
+  }
   function clientKey(key) { var s = String(key), i = s.indexOf(":"), u; if (i < 0) return s; u = unwire(s.slice(0, i), s.slice(i + 1)); return u.act + ":" + u.id; }
   function clientLevels(levels) { var out = {}; Object.keys(levels || {}).forEach(function (k) { out[clientKey(k)] = levels[k]; }); return out; }
   /* heure d'une série rangée par le serveur (« 2026-11-18T10:00:00+00 » : Date.parse ne le lit pas partout) */
@@ -597,7 +603,30 @@
      🧩 Je résous, ⚖️ Je compare, 📏 Je place. Les questions et les règles (questions par série, erreurs permises) sont dans exo-data.js (ZooExo.XACTS, xaBuild, xaRule,
      réglage settings.xact) ; ici : un animal par niveau et le plus grand nombre utilisé (cap), qui range le niveau dans le premier palier dont les nombres vont jusque-là.
      Résultats rangés par le serveur comme les autres étapes : progress.levels["resous:ajout"] (migration 20261219). */
-  var PATH_EXTRA = ["resous", "compare", "place", "echecs"];
+  var PATH_EXTRA = ["resous", "compare", "place", "echecs", "cubes", "voisin", "dizaines"];
+  /* Activités du cahier de maths (19/12/2026, docs/cahier-maths/avancement.md) : 🧊 Je lis les cubes, 👫 Je trouve le voisin, 🔟 Je décompose (un nombre).
+     Une étape par domaine de nombres (celui d'un palier d'« Écouter ») : lo…hi = nombres montrés, cap = hi range l'étape dans le palier de ses nombres (xPalier).
+     Questions et écrans : calcul/cahier-maths.js (CalcCahier). Jamais dans le parcours par défaut : l'enseignant les ajoute.
+     Côté serveur, ces étapes sont rangées sous « addition » (comme les tables « x… ») : identifiants « qc… », « qv… », « qd… », wire() / unwire(). Aucune migration. */
+  var CAHIER_ACTS = { cubes: "qc", voisin: "qv", dizaines: "qd" };
+  var CAHIER_DOMS = [[0, 5], [0, 10], [11, 16], [17, 20], [20, 29], [30, 39], [40, 49], [50, 59], [60, 69], [70, 79], [80, 89], [90, 99]];
+  var CAHIER_ANIMALS = {
+    cubes: [["🐛", "la chenille"], ["🐝", "l’abeille"], ["🐸", "la grenouille"], ["🐥", "le poussin"], ["🦆", "le canard"], ["🦢", "le cygne"], ["🦉", "la chouette"], ["🦇", "la chauve-souris"], ["🐿️", "l’écureuil"], ["🦊", "le renard"], ["🐺", "le loup"], ["🦅", "l’aigle"]],
+    voisin: [["🐠", "le poisson"], ["🐟", "la sardine"], ["🐡", "le poisson-globe"], ["🦐", "la crevette"], ["🦀", "le crabe"], ["🦞", "le homard"], ["🐙", "la pieuvre"], ["🦑", "le calmar"], ["🐬", "le dauphin"], ["🦈", "le requin"], ["🐳", "la baleine"], ["🐋", "le cachalot"]],
+    dizaines: [["🐨", "le koala"], ["🐼", "le panda"], ["🦘", "le kangourou"], ["🦙", "le lama"], ["🦒", "la girafe"], ["🐘", "l’éléphant"], ["🦏", "le rhinocéros"], ["🦁", "le lion"]]
+  };
+  function cahierLevels(act) {
+    var out = [];
+    CAHIER_DOMS.forEach(function (d) {
+      var lo = d[0], hi = d[1], label;
+      if (act === "cubes") { lo = Math.max(1, lo); label = "Les cubes, de " + lo + " à " + hi; }   /* zéro cube ne se montre pas */
+      else if (act === "voisin") label = "Le voisin, de " + lo + " à " + hi;
+      else { if (hi < 29) return; lo = lo + 1; label = "Dizaines et unités, de " + lo + " à " + hi; }   /* deux écritures différentes : à partir de 21, sans les dizaines entières */
+      var a = CAHIER_ANIMALS[act][out.length];
+      out.push({ id: CAHIER_ACTS[act] + hi, label: label, lo: lo, hi: hi, cap: hi, cahier: act, animal: { e: a[0], nom: a[1] } });
+    });
+    return out;
+  }
   var CHESS = [
     ["reperage", "Se repérer sur l’échiquier", "🦉", "la chouette"],
     ["traversee", "Fais traverser ton pion !", "🦦", "la loutre"], ["placement", "Placer les pièces", "🐿️", "l’écureuil"],
@@ -630,7 +659,8 @@
       { id: "l10", label: "La ligne des nombres, de 0 à 10", cap: 10, animal: { e: "🐠", nom: "le poisson" } },
       { id: "l20", label: "La ligne des nombres, de 0 à 20", cap: 20, animal: { e: "🦀", nom: "le crabe" } },
       { id: "lx", label: "La ligne des nombres, de 10 à 50", cap: 50, animal: { e: "🦈", nom: "le requin" } },
-      { id: "l100", label: "La ligne des nombres, de 10 en 10 jusqu’à 100", cap: 100, animal: { e: "🐳", nom: "la baleine" } }]
+      { id: "l100", label: "La ligne des nombres, de 10 en 10 jusqu’à 100", cap: 100, animal: { e: "🐳", nom: "la baleine" } }],
+    cubes: cahierLevels("cubes"), voisin: cahierLevels("voisin"), dizaines: cahierLevels("dizaines")
   };
   PATH_EXTRA.forEach(function (a) { XLEVELS[a].forEach(function (lv) { lv.x = true; lv.animal.kmh = null; }); });
   /* niveaux proposés d'une activité ajoutée : tous, sauf ceux que l'enseignant a éteints (settings.xact[act].off ; tout éteindre = tout rallumer, comme ZooExo.xaCfgClean) */
@@ -1079,7 +1109,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, gradeSteps: gradeSteps, gradeBands: gradeBands, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
+    mission: mission, gradeSteps: gradeSteps, gradeBands: gradeBands, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, CAHIER_ACTS: CAHIER_ACTS, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     MULT: { act: MULT_ACT, order: MULT_ORDER, max: MULT_MAX, levels: MULT_LEVELS, scenes: MULT_SCENES, base: MULT_BASE, reviewDays: MULT_REVIEW_DAYS },
     multTables: multTables, multStepsOf: multStepsOf, multLevels: multLevels, ce1Steps: ce1Steps, wire: wire, unwire: unwire, clientKey: clientKey, clientLevels: clientLevels, stamp: stamp,
