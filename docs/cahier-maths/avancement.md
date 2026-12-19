@@ -38,7 +38,7 @@ Une étape par **domaine de nombres** (celui d’un palier d’« Écouter »), 
 - Fiche élève › « 🧭 Changer son parcours » (maths) et « ✏️ Modifier » d’un palier (CP, GS, CE1) : mêmes boutons (même éditeur ; non rejoués un par un dans la recette).
 - Fiche élève › « 🏠 Hors classe » › Maths : les trois activités avec leurs étapes.
 - Fiche élève, carte Maths : ronds 🧊 👫 🔟 à leur palier, détail (réussie, essais, du premier coup).
-- Non proposé : « 🎯 Insérer un exercice de maths » (le serveur n’y accepte qu’une liste fixe d’étapes ; il faudrait une migration).
+- « 🎯 Insérer un exercice de maths » : voir plus bas « Exercice donné » (lot du 19/12/2026, demande une migration avant publication).
 
 ## Technique
 
@@ -66,3 +66,45 @@ Une étape par **domaine de nombres** (celui d’un palier d’« Écouter »), 
 ## Non-régression (19/12/2026)
 
 Les 52 essais `tools/test_*.js` du dépôt ont été relancés sur cette branche : tous passent, sauf deux qui échouent de la même façon sur `main` sans ce lot (`test_gs_recette` : T03 et « Script » ; `test_intro_eleve` : attente de l’accueil dans cet environnement). `python3 tools/check_syntax.py` : OK.
+
+## Exercice donné : « Insérer un exercice de maths » (19/12/2026, PR à valider, migration `20261229` NON appliquée)
+
+Demandé par Gabriel : dans la fiche d’un élève › « 🎯 Insérer un exercice » › « ➕ Exercice de maths », pouvoir donner une étape précise des trois activités du cahier.
+
+### Ce qui change à l’écran
+
+- Deux choix avec leur libellé écrit : **Activité** (avec son pictogramme) puis **Exercice (étape)**. Pour un élève de CP : les activités d’avant, plus Je lis les cubes, Je trouve le voisin, Je décompose. Pour un élève de CE1 : ces trois activités, la multiplication, les échecs. Élève de GS : inchangé (échecs seulement).
+- La liste « Exercice (étape) » ne contient que les étapes qui existent pour l’activité choisie (12 pour les cubes, 12 pour le voisin, 8 pour les décompositions), avec leur nom (« Le voisin, de 0 à 10 »).
+- Le reste est le mécanisme d’avant, inchangé : un seul exercice de maths par élève (le nouveau remplace l’ancien, « Retirer l’exercice »), en tête de la mission jusqu’à la première série réussie, puis le parcours reprend où il en était ; la fiche rouverte montre l’exercice en cours.
+- L’élève joue exactement l’étape choisie (pas l’étape suivante de son parcours, pas un autre domaine) ; une série ratée le laisse en tête de mission.
+
+### Pourquoi une migration est indispensable
+
+Le serveur (`lab_teacher_assign`) vérifie l’activité **et** l’étape contre une liste écrite dans la fonction, et refuse tout le reste (« Exercice inconnu »). Les étapes `qc…`, `qv…`, `qd…` n’y sont pas. Deux façons de s’en passer existaient et ont été écartées : ranger l’exercice dans les réglages de l’enseignant (comme les tables), ce qui retire le contrôle du serveur et la fin d’exercice décidée par lui ; ou envoyer une étape acceptée à la place, ce qui contourne la vérification. La demande interdit les deux.
+
+`supabase/migrations/20261229_exercice_donne_cahier_maths.sql` : **une seule fonction remplacée**, `lab_teacher_assign`, recopiée de sa définition en ligne (lue le 19/12/2026, identique à `20261224`), avec 32 identifiants ajoutés à la liste de l’addition. Aucune table, aucune ligne, aucune contrainte, aucun droit, aucune autre fonction : la contrainte de la table accepte déjà « addition », la fin d’exercice (`lab__complete_assignment`) compare déjà activité et étape, les séries de ces étapes sont déjà enregistrées sous « addition » depuis #583.
+
+- **Risque** : faible. La fonction garde les mêmes contrôles (compte enseignant autorisé, élève de sa classe et non suspendu, liste fermée) ; seule la liste de l’addition s’allonge. Une erreur de recopie toucherait « Insérer un exercice de maths » pour tous les enseignants : l’essai local rejoue les anciens identifiants pour cela.
+- **Retour arrière** : réappliquer la fonction de `20261224_traversee_du_pion.sql` (la même sans les trois lignes `q…`). Les exercices du cahier déjà donnés resteraient dans la table (activité « addition », acceptée par la contrainte) et se termineraient normalement ; on ne pourrait simplement plus en donner de nouveaux.
+- **Ordre** : appliquer la migration **avant** de publier la PR. Si la page est publiée sans elle, rien ne casse : choisir une étape du cahier affiche « Impossible d’enregistrer. Réessayez. » et rien n’est écrit ; les autres exercices se donnent comme avant (essayé : faux serveur `?sansmigration=1`).
+
+### Technique
+
+- Enseignant (`calcul/enseignant.js` v88) : `assignmentEditor` (activités `GIVE_CAHIER`, étapes `E.XLEVELS`), envoi par `E.wire` (« addition · qv10 »), lecture par `asgIn` (`E.unwire`) ; styles `.pb-as-lab`.
+- Élève (`labo-calcul.html`) : `asgIn` dans `setRoute` et `refreshAssignment` ; une étape inconnue n’est pas inventée (mission habituelle).
+- Hors classe, récompenses, parcours, « Je place » : non touchés.
+
+### Essais
+
+- `sh tools/sql/run_mode_maison_tests.sh` (base PostgreSQL locale jetable) : `test_exercice_donne_cahier.sql`, 32 contrôles : refus AVANT la migration ; après, anciens identifiants (nombres, addition, soustraction, échecs), les 32 nouvelles étapes, 11 refus (étape inexistante, autre activité, nom du navigateur, tables, échecs, élève hors classe, élève sans compte enseignant) ; un seul exercice par élève ; série ratée, autre étape ou autre activité = exercice toujours à faire ; série réussie = terminé par le serveur ; progression et acquis intacts ; retrait. Le script lançait les essais des échecs dans des sessions séparées et s’arrêtait avant la fin (erreur d’avant ce lot) : ils sont maintenant dans une même session (`aides_essais.sql`).
+- `python3 tools/build_test_pages.py && node tools/test_exercice_donne_maths.js` : 31 contrôles au vrai point d’entrée (fiche de l’enseignant fictif, puis Zoo de Calcul de l’élève fictif) : libellés, étapes proposées, envoi, confirmation, remplacement, retrait, serveur d’avant la migration, série choisie jouée, échec puis réussite, reprise du parcours, décompositions, CE1, ancien exercice.
+
+- Non-régression : les 53 essais `tools/test_*.js` relancés sur cette branche ; tous passent, sauf `test_gs_recette` (T03, « Script ») et `test_intro_eleve`, qui échouent à l’identique sur `main`. `test_multiplication.js` : deux attentes mises à jour (la liste des activités de « Exercice de maths » contient maintenant les trois activités du cahier). `python3 tools/check_syntax.py` : OK.
+
+### Non vérifié / limites
+
+- Aucun essai sur une vraie tablette. La migration n’a été essayée que sur la base locale jetable, jamais en production.
+- Dans la recette navigateur, l’enseignant et l’élève sont deux pages à faux serveur séparé : l’élève reçoit l’exercice tel que le serveur de l’enseignant l’a enregistré (« addition · qv10 »), recopié par l’essai ; le lien réel entre les deux est couvert par l’essai SQL.
+- Je résous, Je compare, Je place ne sont pas ajoutés à « Exercice de maths » (non demandés ; ils demanderaient aussi le serveur).
+- Seuil et nombre de questions : ceux de la classe.
+

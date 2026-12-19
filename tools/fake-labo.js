@@ -114,6 +114,11 @@
       needTeacher();
       if (["s1", "s2"].indexOf(a.p_student) < 0) throw err("Élève hors de votre classe");
       if (!a.p_activity && !a.p_level) { delete lab.assignments[a.p_student]; return null; }
+      /* mêmes listes que le serveur (migration 20261229) ; ?sansmigration=1 = serveur d’avant, qui refuse les étapes du cahier de maths */
+      var okLv = { nombres: /^(n(0|1|2|3|4|5|6|7|8|9|10|11)|d(20|30|40|50))$/, soustraction: /^(s[0-5]|sp(20|30|40|50|60|70|80|90)|sc30)$/, echecs: /^traversee$/,
+        addition: /[?&]sansmigration=1/.test(q) ? /^(a[0-8]|ad10|ap(20|30|40|50|60|70|80|90)|ac30)$/ : /^(a[0-8]|ad10|ap(20|30|40|50|60|70|80|90)|ac30|q[cv](5|10|16|20|29|39|49|59|69|79|89|99)|qd(29|39|49|59|69|79|89|99))$/ }[a.p_activity];
+      if (!okLv || !okLv.test(String(a.p_level))) throw err("Exercice inconnu");
+      (lab.assignLog = lab.assignLog || []).push({ student: a.p_student, activity: a.p_activity, level: a.p_level });
       return lab.assignments[a.p_student] = { activity: a.p_activity, level: a.p_level, assigned_at: new Date().toISOString(), done: false };
     },
     lab_student_time: function (a) { needStudent(); lab.secs = (lab.secs || 0) + (a.p_secs || 0); return null; },   /* temps actif (09/12/2026) */

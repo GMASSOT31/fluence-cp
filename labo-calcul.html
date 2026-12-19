@@ -549,7 +549,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* Ce qui décide de « Ma mission » : réglages de l’enseignant, parcours, niveau (GS / CP / CE1), exercice donné.
      La connexion de l’élève (boot) et la simulation pas à pas de l’enseignant (bootSim, aperçu sans compte) passent par ici. */
   function setRoute(progress, teacher, sid, classId, assignment) {
-    S.assignment = assignment || null;
+    S.assignment = asgIn(assignment);
     /* parcours GS du calcul (settings.tracks[élève].calcul = "gs", choisi par l'enseignant) : l'accueil et les séries sont ceux de calcul/gs-calcul.js */
     S.teacher = teacher || {}; S.sid = sid;
     var tr = S.teacher.tracks && sid && S.teacher.tracks[sid], g = tr && /^(gs|ce1)$/.test(tr.calcul) ? tr.calcul : "cp";
@@ -621,8 +621,17 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     } else if (mg && !mg.done) route.next = { act: "mult", id: mg.id, assigned: true };   /* table donnée par l’enseignant (réglage multGiven) : en tête jusqu’à la première série réussie */
     return route;
   }
+  /* exercice donné lu du serveur : une étape du cahier de maths y est rangée sous « addition » (« qc… », « qv… », « qd… ») ; ici elle reprend son vrai nom */
+  function asgIn(a) {
+    if (!a) return null;
+    var u = E.unwire(a.activity, a.level);
+    if (u.act === a.activity) return a;
+    var out = {}; Object.keys(a).forEach(function (k) { out[k] = a[k]; }); out.activity = u.act; out.level = u.id;
+    return out;
+  }
   function refreshAssignment() {
     return rpc("lab_student_assignment", { p_token: token }).then(function (a) {
+      a = asgIn(a);
       var changed = JSON.stringify(a) !== JSON.stringify(S.assignment);
       S.assignment = a;
       return changed;

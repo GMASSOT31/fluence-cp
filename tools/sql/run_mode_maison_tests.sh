@@ -24,6 +24,6 @@ su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=
 su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f test_calcul_activites.sql" 2>&1
 # Temps actif du Calcul : migration 20261220, même base
 su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f test_calcul_temps.sql" 2>&1
-su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f test_echecs.sql" 2>&1
-su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f test_traversee_du_pion.sql" 2>&1
+# Échecs, traversée du pion, puis exercice donné du cahier de maths (migration 20261229) : une seule session (aides pg_temp communes), même base
+su postgres -c "cd $(pwd) && $BIN/psql -h /tmp -p $P -d calcul -v ON_ERROR_STOP=1 -q -f aides_essais.sql -f test_echecs.sql -f test_traversee_du_pion.sql -f test_exercice_donne_cahier.sql" 2>&1
 echo "=== TOUS LES CONTROLES SQL PASSENT ==="
