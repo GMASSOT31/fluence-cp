@@ -83,5 +83,5 @@ L’aperçu, comme tous les aperçus existants, lit les sons du Zoo (`audio/syll
 ## Catalogue comme entrée unique (20/12/2026)
 
 - Les anciens blocs d’accueil blancs ne s’affichent plus si le Catalogue est chargé ; ils restent disponibles en repli. Aucun éditeur n’a été supprimé.
-- Sur fond noir, les raccourcis communs sont regroupés sous leur matière : contenu, progression, critères et médailles pour le français ; contenu, progressions GS–CP–CE1 et critères pour les comptes ayant accès au Zoo de Calcul. La fiche de chaque module conserve les réglages qui lui sont propres.
+- Sur fond noir, les raccourcis français restent dans les fiches où ils se trouvaient. Seuls les trois accès manquants de maths sont ajoutés sous les tuiles de leur matière : contenu, progressions GS–CP–CE1 et critères, pour les comptes ayant accès au Zoo de Calcul. La fiche de chaque module conserve les réglages qui lui sont propres.
 - Aucun changement de données, de règles de réussite ni de Pilotage. Recette sur serveur fictif : accueil, quatre raccourcis français, trois raccourcis maths, retours et accès à l’éditeur de lecture. Suite Chromium complète à rejouer en CI.

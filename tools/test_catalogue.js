@@ -165,7 +165,6 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).getByRole("button", {name: "Index des activités"}).count(), 1);
     A.equal(await p.locator("#pedaModules .zm-card").count() > 0, true, "l’accueil existant (ZooModules) est toujours là, dessous");
     A(await p.locator("#pedaModules").isHidden() && await p.locator("#pedaLegacy").isHidden(), "les anciens blocs ne sont plus visibles sur l’accueil Catalogue");
-    A.equal(await cat(p).locator("[data-cat-legacy]").filter({hasText: /Contenu des exercices|Ordre des progressions|Critères de réussite|Médailles/}).count() >= 4, true);
     ok("accueil Catalogue : 14 tuiles en trois groupes, 3 « À venir », « Index des activités », anciens blocs masqués, raccourcis intégrés");
     await shot(p, "accueil-1280");
     await noScroll(p, 1280);
@@ -290,7 +289,8 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await cat(p).getByRole("button", {name: "← Retour"}).click();
     A.equal(await cat(p).locator("[data-cat-legacy^=math-]").count(), 0, "pas de réglages maths sans accès Calcul");
     for (const [label, target] of [["Contenu des exercices", "#contenuTabs"], ["Ordre des progressions", "#orderSettings"], ["Critères de réussite", "#sonCrit"], ["Médailles", "#evalSettings"]]) {
-      await cat(p).getByRole("button", {name: label, exact: true}).click();
+      await cat(p).locator("[data-cat-module=lire]").click();
+      await cat(p).locator("[data-cat-legacy]").filter({hasText: label}).click();
       await p.locator(target).waitFor();
       await p.locator("#pedaHomeBtn").press("Enter"); await cat(p).locator(".cat-tile").first().waitFor();
     }
