@@ -164,8 +164,9 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.deepEqual(await cat(p).locator(".cat-tile[data-status=future] strong").allInnerTexts(), ["Apprendre des faits numériques", "Apprendre à diviser", "Apprendre les fractions"]);
     A.equal(await cat(p).getByRole("button", {name: "Index des activités"}).count(), 1);
     A.equal(await p.locator("#pedaModules .zm-card").count() > 0, true, "l’accueil existant (ZooModules) est toujours là, dessous");
-    A(await p.locator("#doorContenu").isVisible() && await p.locator("#doorCrit").isVisible(), "accès historiques : contenu, critères");
-    ok("accueil Catalogue : 14 tuiles en trois groupes, 3 « À venir », « Index des activités », accueil existant et accès historiques toujours visibles dessous");
+    A(await p.locator("#pedaModules").isHidden() && await p.locator("#pedaLegacy").isHidden(), "les anciens blocs ne sont plus visibles sur l’accueil Catalogue");
+    A.equal(await cat(p).locator("[data-cat-legacy]").filter({hasText: /Contenu des exercices|Ordre des progressions|Critères de réussite|Médailles/}).count() >= 4, true);
+    ok("accueil Catalogue : 14 tuiles en trois groupes, 3 « À venir », « Index des activités », anciens blocs masqués, raccourcis intégrés");
     await shot(p, "accueil-1280");
     await noScroll(p, 1280);
 
@@ -192,7 +193,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.match(await cat(p).locator(".cat-pane").nth(1).innerText(), /Le voisin, de 0 à 5[\s\S]*Je trouve le voisin/);
     ok("fiche Numération : 5 rubriques, GS 3 paliers × 7 activités dont « Je trace le chiffre » À venir, Droite graduée En veille sans bouton d’ordre, 32 étapes cubes / voisin / dizaines, Essayer / Attribuer / Modifier inertes");
     await cat(p).getByRole("button", {name: "← Retour"}).click();
-    A.equal(await cat(p).locator(".cat-tile").count(), 14); A(await p.locator("#pedaModules").isVisible());
+    A.equal(await cat(p).locator(".cat-tile").count(), 14); A(await p.locator("#pedaModules").isHidden());
 
     /* --- 2.4 index : nom puis « Dans », bouton → bonne fiche --- */
     await cat(p).getByRole("button", {name: "Index des activités"}).click();
@@ -287,8 +288,13 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.match(await cat(p).locator(".cat-legacy").innerText(), /qui ont le Zoo de Calcul/);
     A.equal(await cat(p).locator("[data-cat-future]").evaluateAll(l => l.every(x => x.disabled)), true);
     await cat(p).getByRole("button", {name: "← Retour"}).click();
+    A.equal(await cat(p).locator("[data-cat-legacy^=math-]").count(), 0, "pas de réglages maths sans accès Calcul");
+    for (const [label, target] of [["Contenu des exercices", "#contenuTabs"], ["Ordre des progressions", "#orderSettings"], ["Critères de réussite", "#sonCrit"], ["Médailles", "#evalSettings"]]) {
+      await cat(p).getByRole("button", {name: label, exact: true}).click();
+      await p.locator(target).waitFor();
+      await p.locator("#pedaHomeBtn").press("Enter"); await cat(p).locator(".cat-tile").first().waitFor();
+    }
     await cat(p).locator("[data-cat-module=lire]").click();
-    A.equal(await cat(p).locator(".cat-legacy [data-cat-legacy]").count() >= 4, true, "français : accès historiques proposés");
     await cat(p).locator(".cat-legacy [data-cat-legacy^='Régler']").first().click();
     await p.locator("#pedaModules .zm-hero").first().waitFor();
     A.equal(await cat(p).locator(".cat-tile").count(), 14, "le Catalogue revient à l’accueil, le réglage existant s’ouvre dessous");
@@ -302,7 +308,15 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await cat(p).locator(".cat-legacy [data-cat-legacy^='Régler']").first().click();
     await p.locator("#pedaModules .zm-hero").first().waitFor();
     A.equal(await p.evaluate(() => document.body.classList.contains("calc-mode")), false);
-    ok("avec le Zoo de Calcul (admin) : réglages de maths proposés, ouvrent le réglage existant, aucun changement de matière");
+    await openCat(p);
+    for (const [key, view] of [["contenu", "contenu"], ["prog", "prog"], ["crit", "contenu"]]) {
+      await cat(p).locator("[data-cat-legacy=math-" + key + "]").click();
+      await p.locator("#calcSettings[data-cv=" + view + "]").waitFor();
+      if (key === "crit") await p.locator("#calcCrit").waitFor();
+      await p.locator('.teacher-nav [data-tab="calc-reglages"]').click();
+      await cat(p).locator(".cat-tile").first().waitFor();
+    }
+    ok("avec accès Calcul : contenu, progressions et critères ouvrent les éditeurs, retour au Catalogue");
     A.deepEqual(p.errors, []); await p.ctx.close();
 
     /* --- 2.11 mode Calcul déjà choisi, page d’arrivée --- */

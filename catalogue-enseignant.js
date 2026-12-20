@@ -25,7 +25,7 @@
   function hasModal() { return typeof document.createElement("dialog").showModal === "function"; }
   function btn(txt, cls, fn) { var n = el("button", cls, txt); n.type = "button"; if (fn) n.addEventListener("click", fn); return n; }
   function norm(s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "").toLowerCase(); }
-  function hasCalc() { return !!window.CalcTeacher; }
+  function hasCalc() { return !!(window.CalcTeacher && window.CalcTeacher.modulesReady && window.CalcTeacher.modulesReady()); }
   function tag(st) { var t = el("span", "cat-tag" + (st === "paused" ? " paused" : ""), STATUS[st] || st); t.dataset.catStatus = st; return t; }
   function spacesOf(id) {
     var a = id && R.ACTIVITIES[id], out = [];
@@ -166,7 +166,7 @@
   function crumbs(text) { var n = el("div", "cat-crumbs"); n.append(btn("← Retour", "cat-back", back), el("span", "", text)); return n; }
   function foot() {
     var n = el("footer", "cat-foot");
-    n.append(el("span", "", "Consultation seule : le Catalogue ne modifie rien. Les réglages restent dans « Réglages actuels », plus bas."));
+    n.append(el("span", "", "Les raccourcis de réglage ouvrent les éditeurs existants. La consultation du Catalogue et les essais n’enregistrent aucun résultat."));
     return n;
   }
 
@@ -190,6 +190,7 @@
       var grid = el("div", "cat-grid" + (g === "Mathématiques" ? " math" : g === "Échecs" ? " chess" : ""));
       mods.forEach(function (m) { grid.append(tile(m)); });
       root.append(grid);
+      if (g === "Français" || (g === "Mathématiques" && hasCalc())) root.append(subjectSettings(g));
     });
     var d = el("details", "cat-outside");
     d.append(el("summary", "", "Où retrouver les évaluations, les réglages et les jeux ?"));
@@ -218,27 +219,43 @@
     fill(); root.append(p, list, foot());
   }
 
+  function settingsBox(title) {
+    var box = el("section", "cat-legacy"), row = el("div", "cat-toolbar");
+    box.append(el("h4", "", title));
+    function shortcut(label, action, key) {
+      var b = btn(label, "cat-chip", function () { reset(); draw(); action(); });
+      b.dataset.catLegacy = key || label; row.append(b);
+    }
+    function proxy(label, getter) {
+      shortcut(label, function () { var target = getter(); if (target) target.click(); });
+    }
+    return {box: box, row: row, shortcut: shortcut, proxy: proxy};
+  }
+  function subjectSettings(group) {
+    var french = group === "Français", x = settingsBox(french ? "Réglages du français" : "Réglages des maths");
+    if (french) {
+      x.proxy("Contenu des exercices", function () { return document.getElementById("doorContenu"); });
+      x.proxy("Ordre des progressions", function () { return document.querySelector('#pedaLegacy [data-sub-btn="sons"]'); });
+      x.proxy("Critères de réussite", function () { return document.getElementById("doorCrit"); });
+      x.proxy("Médailles", function () { return document.querySelector('#pedaLegacy [data-sub-btn="eval"]'); });
+    } else {
+      [["contenu", "Contenu des exercices"], ["prog", "Progressions GS, CP et CE1"], ["crit", "Critères de réussite"]].forEach(function (item) {
+        x.shortcut(item[1], function () { if (hasCalc()) window.CalcTeacher.moduleOpen(item[0]); }, "math-" + item[0]);
+      });
+    }
+    x.box.append(x.row); return x.box;
+  }
+
   /* ---------- fiche d’un module ---------- */
   function legacyBlock(m) {
-    var calc = hasCalc(), maths = !!MATHS[m.id], box = el("section", "cat-legacy");
-    box.append(el("h4", "", "Réglages actuels"), el("p", "cat-note", "Le Catalogue se consulte ici. Pour modifier, passez par les réglages existants (les boutons ci-dessous les ouvrent) :"));
-    var row = el("div", "cat-toolbar");
-    function proxy(label, getter) {
-      var b = btn(label, "cat-chip", function () { var t = getter(); if (t) { reset(); draw(); t.click(); } });
-      b.dataset.catLegacy = label; row.append(b); return b;
-    }
-    if (!maths) {
-      proxy("📚 Contenu des exercices", function () { return document.getElementById("doorContenu"); });
-      proxy("🔤 Progressions", function () { return document.querySelector('#pedaLegacy [data-sub-btn="sons"]'); });
-      proxy("🎯 Critères de réussite", function () { return document.getElementById("doorCrit"); });
-      proxy("🏅 Médailles", function () { return document.querySelector('#pedaLegacy [data-sub-btn="eval"]'); });
-    }
+    var calc = hasCalc(), maths = !!MATHS[m.id], x = settingsBox("Réglages du module");
+    var box = x.box, row = x.row, proxy = x.proxy;
     (LEGACY[m.id] || []).forEach(function (k) {
       if (MATHS[m.id] && !calc) return;
       proxy("Régler « " + LEGACY_NAME[k] + " »", function () { return document.querySelector('#pedaModules [data-module="' + k + '"]'); });
     });
     if (maths && !calc) box.append(el("p", "cat-note muted", "Les réglages de maths s’affichent pour les comptes qui ont le Zoo de Calcul. Cette fiche les décrit seulement."));
-    else if (!row.children.length) box.append(el("p", "cat-note muted", "Pas encore de réglage pour ce module."));
+    else if (!row.children.length) return null;
     else box.append(row);
     return box;
   }
@@ -330,37 +347,25 @@
     if (!s.acts.length) right.append(el("p", "cat-note", "Aucune activité n’est encore définie pour cette entrée."));
     right.append(future(anyCmd));
     work.append(left, right);
-    root.append(work, legacyBlock(m), foot());
+    root.append(work); var settings = legacyBlock(m); if (settings) root.append(settings); root.append(foot());
     if (active && state.s > 4) scroll.scrollTop = active.offsetTop - scroll.offsetTop;
-  }
-
-  /* Sous le Catalogue, l’accueil existant devient « Réglages actuels » ; sans Catalogue (repli), son titre d’origine revient. */
-  function title(on) {
-    var h = null;
-    if (home) for (var i = 0; i < home.children.length; i++) {
-      if (home.children[i].tagName === "H2") { h = home.children[i]; break; }
-    }
-    if (!h) return;
-    if (h.dataset.catOrig == null) h.dataset.catOrig = h.innerHTML;
-    h.innerHTML = on ? "🎓 Réglages actuels <small>tout s’enregistre automatiquement</small>" : h.dataset.catOrig;
   }
 
   /* ---------- dessin ---------- */
   function draw(moved) {
     host = document.getElementById("pedaCatalogue"); home = document.getElementById("pedaHome");
     if (!host || !home) return;
-    if (!R || !R.MODULES) { host.hidden = true; showContent(host); home.classList.remove("cat-on", "cat-detail"); title(false); return; }
+    if (!R || !R.MODULES) { host.hidden = true; showContent(host); home.classList.remove("cat-on", "cat-detail"); return; }
     try {
       var root = document.createDocumentFragment();
       if (state.page === "index") drawIndex(root); else if (state.page === "module") drawModule(root); else drawHome(root);
       showContent(host, root);
       host.hidden = false; home.classList.add("cat-on"); home.classList.toggle("cat-detail", state.page !== "home");
-      title(true);
       host.dataset.catPage = state.page;
       if (moved) { host.scrollIntoView({ block: "start" }); var h = host.querySelector("h2"); if (h) h.focus({ preventScroll: true }); }
     } catch (e) {
       /* repli : l’accueil existant reste affiché */
-      host.hidden = true; showContent(host); home.classList.remove("cat-on", "cat-detail"); title(false);
+      host.hidden = true; showContent(host); home.classList.remove("cat-on", "cat-detail");
       if (window.console) console.warn("Catalogue : repli sur l’accueil existant", e);
     }
   }
@@ -378,7 +383,7 @@
   /* Un clic sur « Catalogue » (menu) ramène à l’accueil du Catalogue ; l’ouverture elle-même reste celle de showTab. */
   document.addEventListener("click", function (e) {
     var t = e.target && e.target.closest ? e.target.closest('.teacher-nav [data-tab="reglages"], .teacher-nav [data-tab="calc-reglages"]') : null;
-    if (t) reset();
+    if (t) { reset(); if (t.dataset.tab === "reglages" && window.ZooModules && window.ZooModules.home) window.ZooModules.home(); }
   }, true);
 
   window.ZooCatalogue = {

@@ -191,6 +191,7 @@
   function draw(){
     stop();while(root.firstChild)root.removeChild(root.firstChild);root.className="zm";root.dataset.tone=active&&active.math?"math":"fr";
     var isMath=!!(window.CalcTeacher&&CalcTeacher.modulesReady&&CalcTeacher.modulesReady());
+    root.dataset.view=view===1||!active?"home":"editor";
     var how=document.getElementById("pedaLegacy");if(how)how.hidden=!(view===1||!active);   /* « 2 · Module : Comment on l’apprend ? » seulement sur l’accueil des modules */
     if(view===1||!active){
       root.append(hero("1 · Module","Qu’est-ce qu’on apprend ?","Choisissez un module : vous verrez ses étapes, puis les activités que l’élève fera à chacune."));
@@ -241,5 +242,5 @@
     var note=newEl("p","zm-status"+(error?" err":""),notice);note.setAttribute("role","status");root.append(note);
   }
   /* Les tuiles du vocabulaire et des inférences ouvrent leur vue existante ; l’ordre des imagiers reste ici (bouton « Ordonner les imagiers » du corpus). */
-  window.ZooModules={draw:draw,open:function(id){var t=tools.filter(function(x){return x.id===id;})[0];if(t)pickModule(t);}};draw();
+  window.ZooModules={draw:draw,home:function(){if(view!==1){view=1;active=null;stop();draw();}},open:function(id){var t=tools.filter(function(x){return x.id===id;})[0];if(t)pickModule(t);}};draw();
 })();

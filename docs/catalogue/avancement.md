@@ -79,3 +79,9 @@ L’aperçu, comme tous les aperçus existants, lit les sons du Zoo (`audio/syll
 - Dans l’essai de J’écoute, les bonnes réponses sont retrouvées d’après le son joué : la série est parfois perdue (écran de fin « Presque ! »), parfois gagnée ; la preuve sans écriture ne dépend pas du score. J’entends et J’encode sont gagnés à chaque essai (8 sur 8).
 - La portée « classes avec une copie de réglages de l’admin » est expliquée, pas vérifiée dans l’essai (le faux serveur n’a pas de `zoo_class_pedagogy`).
 - Aucun rôle réel n’est refusé pour ce réglage : le refus testé est celui des réglages non chargés ; un rôle hors matrice est refusé par le code.
+
+## Catalogue comme entrée unique (20/12/2026)
+
+- Les anciens blocs d’accueil blancs ne s’affichent plus si le Catalogue est chargé ; ils restent disponibles en repli. Aucun éditeur n’a été supprimé.
+- Sur fond noir, les raccourcis communs sont regroupés sous leur matière : contenu, progression, critères et médailles pour le français ; contenu, progressions GS–CP–CE1 et critères pour les comptes ayant accès au Zoo de Calcul. La fiche de chaque module conserve les réglages qui lui sont propres.
+- Aucun changement de données, de règles de réussite ni de Pilotage. Recette sur serveur fictif : accueil, quatre raccourcis français, trois raccourcis maths, retours et accès à l’éditeur de lecture. Suite Chromium complète à rejouer en CI.
