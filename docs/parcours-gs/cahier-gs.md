@@ -22,7 +22,7 @@ Un élève de GS **sans liste enregistrée** reçoit `ZooGSCarte.DEFAULT` (les q
 Une liste enregistrée, **même vide**, gagne : les parcours déjà personnalisés et les placements manuels ne changent pas.
 Dans la fiche : bandeau « Parcours GS par défaut » ; toute modification en fait un parcours personnalisé (les quatre activités y restent,
 on peut les retirer) ; « ↩ Revenir au parcours GS par défaut » efface la liste de cet élève seulement.
-Comme toute activité insérée, elles ne bloquent jamais les lettres ; ni pièce ni roue.
+Comme toute activité insérée, elles ne bloquent jamais les lettres. « J’entends en GS » conserve les pièces de la première validation d’un son. Une série réussie de « Je compte les syllabes », « Je trouve le son » ou « Les trois écritures » déclenche un seul tour de la roue commune, sauf si les récompenses sont coupées ou si le mode n’offre pas de gain.
 
 ## Choix d’interprétation (à confirmer par Gabriel)
 
@@ -91,5 +91,5 @@ Les anciens essais GS tournent sans le parcours par défaut (`window.__gsDefaut 
 
 - Aucun essai sur un vrai iPad ni une vraie tablette (téléphone et ancien iPad simulés dans Chromium) ; le son n’y a pas été entendu.
 - Une nouvelle validation commune (clip refait) passe par `OK_STATIC`, donc par une PR ; sinon chaque enseignant valide pour ses classes.
-- Les quatre activités ne sont pas dans le catalogue « Hors classe » ; pas de récompense ; pas de ligne dédiée dans la fiche PDF.
+- Les quatre activités ne sont pas dans le catalogue « Hors classe » ; pas de ligne dédiée dans la fiche PDF.
 - « Simuler » de l’enseignant montre l’ordre des activités, pas les nouveaux écrans élève.

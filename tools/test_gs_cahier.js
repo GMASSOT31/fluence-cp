@@ -305,7 +305,7 @@ function audioFor() {
     const pupilInit = v => { window.speechSynthesis = undefined; window.__gsSansEcoute = !v.livre; if (v.def) window.__gsDefaut = true; window.__gsPathFixture = { inserts: v.inserts || undefined, place: v.place }; window.__progressFixture = v.progress; window.__gsMotsFixture = v.mots || undefined; if (v.old) { try { delete window.PointerEvent; } catch (e) { window.PointerEvent = undefined; } } };
     async function pupil(o) {
       const p = await page(o.ctx || { viewport: { width: 375, height: 667 }, hasTouch: true }, pupilInit, { def: o.def !== false, inserts: o.inserts, progress: o.progress, mots: o.mots, old: o.old, livre: !!o.livre });
-      await p.goto(url + "zoo-test.html?gs=1&sanscadeau=1");
+      await p.goto(url + "zoo-test.html?gs=1&sanscadeau=1" + (o.noReward ? "&sansrecompense=1" : ""));
       await p.locator("#home-body .home-hero .go-next").waitFor();
       await p.waitForFunction(() => !!window.ZooGSCahierUI.audioMap());
       await p.waitForFunction(() => !document.querySelector("#v-home").hidden);
@@ -317,7 +317,23 @@ function audioFor() {
     const prog = p => p.evaluate(() => { const d = __t.getData(), sid = __t.getSes().sid; return JSON.parse(JSON.stringify({ gs: ZooGS.clean(d.gs[sid]), phono: d.phono[sid] || {}, coins: d.coins[sid] || 0 })); });
     const go = p => p.locator("#home-body .home-hero .go-next").click();
     const units = (p, a) => p.evaluate(x => (ZooGSCtx().carte.engines(__t.getSes().sid).units[x] || []), a);
-    const back = async p => { const b = p.locator("#gs-body [data-gc-end] button"); assert.deepEqual(await b.evaluateAll(a => a.map(x => x.textContent.trim())), ["Continuer ➜"], "un seul bouton de fin"); await b.click(); await p.locator("#home-body .home-hero .go-next").waitFor(); return hero(p); };
+    const wheels = p => p.evaluate(() => ZooGSCtx().pendingWheels(__t.getSes().sid).map(w => w.id));
+    const back = async (p, rewarded = false) => {
+      assert.equal((await wheels(p)).length, rewarded ? 1 : 0, "un seul tour si la réussite est récompensée");
+      if (rewarded) {
+        assert.match((await wheels(p))[0], /^gs:cahier:/);
+        await p.locator("#v-roue").waitFor();
+        await p.locator("#btn-spin").click();
+        await p.locator("#btn-wheel-done").click();
+        assert.equal((await wheels(p)).length, 0, "le tour est consommé une seule fois");
+      } else {
+        const b = p.locator("#gs-body [data-gc-end] button");
+        assert.deepEqual(await b.evaluateAll(a => a.map(x => x.textContent.trim())), ["Continuer ➜"]);
+        await b.click();
+      }
+      await p.locator("#home-body .home-hero .go-next").waitFor();
+      return hero(p);
+    };
     const cur = p => p.evaluate(() => { const R = ZooGSCahierUI.run; return R ? JSON.parse(JSON.stringify({ act: R.act, n: R.n, total: R.items.length, it: R.items[R.n - 1], unit: R.unit, key: R.key, failed: R.failed })) : null; });
     const fresh = () => gsProgress("Moi", () => false);
 
@@ -330,7 +346,7 @@ function audioFor() {
     assert.deepEqual(await p.evaluate(() => [__t.PH.run.sound.id, __t.PH.run.gs, __t.PH.run.gsAct, __t.PH.run.items.length]), ["voy", "gs:prenom:d2", "phonogs", 8], "le moteur de « J’entends », étape 1, 8 images");
     await p.evaluate(() => { __t.PH.run.failed = 0; __t.PH.run.n = __t.PH.run.items.length; __t.phonoEnd(); });
     let s = await prog(p);
-    assert.equal(s.phono.done.voy, true, "même réussite que « J’entends » (progress.phono)"); assert.equal(s.gs.carte.loop["gs:prenom:d2"], true);
+    assert.equal(s.phono.done.voy, true, "même réussite que « J’entends » (progress.phono)"); assert.ok(s.coins >= 2, "récompense en pièces de la première validation du son"); assert.equal(s.gs.carte.loop["gs:prenom:d2"], true);
     assert.match(await home(p), /Je joue avec les lettres/, "le tour est fait : les lettres reprennent");
     await p.context().close();
     ok("élève, parcours par défaut : « J’entends en GS » étape 1 par le vrai moteur de « J’entends » ; sans mot validé, « Je compte les syllabes » est sautée");
@@ -356,7 +372,7 @@ function audioFor() {
     ok("élève : « J’entends en GS » s’arrête à l’étape 23 (an) ; la 24e (ai) n’est ni proposée, ni lançable, ni « à poursuivre »");
 
     /* --- Je compte les syllabes : mots validés seulement, vrais boutons --- */
-    p = await pupil({ progress: { gs: fresh() }, mots: okAll });
+    p = await pupil({ progress: { gs: fresh() }, mots: okAll, noReward: true });
     assert.deepEqual((await units(p, "syll")).map(u => u.k), ["n2", "n3", "n4"]);
     assert.match(await hero(p), /Je compte les syllabes/);
     await go(p); await p.locator('#gs-body [data-gc="syll"]').waitFor();
@@ -379,7 +395,7 @@ function audioFor() {
         assert.equal(await p.locator("#gs-body .gc-num.bad .gc-mark").innerText(), "✗"); assert.equal(await p.locator("#gs-body .gc-num.good .gc-mark").innerText(), "✓");
       } else await p.locator('#gs-body .gc-num[data-n="' + c.it.n + '"]').click();
     }
-    await p.locator('#gs-body [data-gc-end="syll"]').waitFor({ timeout: 15000 });
+    await p.locator('#gs-body [data-gc-end="syll"]').waitFor({ state: "attached", timeout: 15000 });
     assert.equal(await p.locator("#gs-body [data-gc-end]").getAttribute("data-ok"), "1", "une erreur permise sur 8");
     sylSeen.forEach(w => assert.ok(okAll.ok[w], w));
     s = await prog(p);
@@ -394,7 +410,7 @@ function audioFor() {
       c = await cur(p);
       await p.locator('#gs-body .gc-num[data-n="' + (i < 2 ? (c.it.n === 1 ? 2 : 1) : c.it.n) + '"]').click();
     }
-    await p.locator('#gs-body [data-gc-end="syll"]').waitFor({ timeout: 15000 });
+    await p.locator('#gs-body [data-gc-end="syll"]').waitFor({ state: "attached", timeout: 15000 });
     assert.equal(await p.locator("#gs-body [data-gc-end]").getAttribute("data-ok"), "0");
     s = await prog(p); assert.ok(!(s.gs.carte.did && s.gs.carte.did.syll), "deux erreurs : niveau pas gagné"); assert.equal(s.gs.carte.loop["gs:prenom:d1"], true, "exercice compté dans le tour");
     await back(p); await p.context().close();
@@ -440,10 +456,10 @@ function audioFor() {
         assert.equal(await p.locator("#gs-body .gc-box.bad .gc-mark").innerText(), "✗");
       } else await p.locator('#gs-body .gc-box[data-pos="' + (c.it.pos + 1) + '"]').click();
     }
-    await p.locator('#gs-body [data-gc-end="trouve"]').waitFor({ timeout: 15000 });
+    await p.locator('#gs-body [data-gc-end="trouve"]').waitFor({ state: "attached", timeout: 15000 });
     assert.equal(await p.locator("#gs-body [data-gc-end]").getAttribute("data-ok"), "1");
     s = await prog(p); assert.ok(s.gs.carte.did.trouve["t-a"] > 0, "son « a » gagné");
-    await back(p); await p.context().close();
+    await back(p, true); await p.context().close();
     ok("élève, Je trouve le son : fermé avant l’étape 10 de « J’entends en GS », ouvert après (ou tout de suite au seuil 0) ; une case par syllabe, mot jamais écrit, son et mot réécoutables, une erreur permise");
 
     /* --- Évaluation « Les trois écritures » : fin d’étape, 100 % exigé, autre tirage à chaque passation --- */
@@ -488,7 +504,7 @@ function audioFor() {
     await p.locator("#gs-body [data-gc-done]").click();
     assert.match(await p.locator("#gs-body .listen-msg").innerText(), /1 lettre en trop/); assert.equal(await p.locator("#gs-body .gs-let.bad .gc-tick").innerText(), "✗");
     await p.locator("#gs-body .gc-done button").click();
-    await p.locator('#gs-body [data-gc-end="trois"]').waitFor();
+    await p.locator('#gs-body [data-gc-end="trois"]').waitFor({ state: "attached" });
     assert.equal(await p.locator("#gs-body [data-gc-end]").getAttribute("data-ok"), "0", "un oubli et une lettre en trop : évaluation non réussie");
     s = await prog(p);
     assert.ok(!(s.gs.carte.did && s.gs.carte.did.trois), "le palier n’est pas validé"); assert.equal(s.gs.carte.ev.prenom.n, 1); assert.equal(s.gs.carte.ev.prenom.sig, sig1);
@@ -501,7 +517,7 @@ function audioFor() {
       await p.locator('#gs-body .listen-count', { hasText: "Lettre " + (i + 1) + " sur 3" }).waitFor();
       await answer(ts => targets(ts).slice(0, 1)); await p.locator("#gs-body [data-gc-done]").click(); await p.locator("#gs-body .gc-done button").click();
     }
-    await p.locator('#gs-body [data-gc-end="trois"]').waitFor();
+    await p.locator('#gs-body [data-gc-end="trois"]').waitFor({ state: "attached" });
     assert.doesNotMatch(await back(p), /Évaluation/, "tour fini : le parcours n’attend pas, la suite arrive");
     assert.ok(!((await prog(p)).gs.carte.did || {}).trois, "toujours pas validé");
     await p.context().close();
@@ -517,10 +533,10 @@ function audioFor() {
       await p.locator('#gs-body .listen-count', { hasText: "Lettre " + (i + 1) + " sur " + c.total }).waitFor();
       await answer(targets); await p.locator("#gs-body [data-gc-done]").click(); await p.locator("#gs-body .gc-done button").click();
     }
-    await p.locator('#gs-body [data-gc-end="trois"]').waitFor();
+    await p.locator('#gs-body [data-gc-end="trois"]').waitFor({ state: "attached" });
     assert.equal(await p.locator("#gs-body [data-gc-end]").getAttribute("data-ok"), "1");
     s = await prog(p); assert.ok(s.gs.carte.did.trois.prenom > 0, "100 % : palier validé"); assert.ok(s.gs.carte.ev.prenom.n >= 2);
-    assert.match(await back(p), /📋 Évaluation · Les trois écritures/, "2 évaluations par tour : celle du groupe suivant arrive ensuite");
+    assert.match(await back(p, true), /📋 Évaluation · Les trois écritures/, "2 évaluations par tour : celle du groupe suivant arrive ensuite");
     await go(p); await p.locator('#gs-body [data-gc="trois"]').waitFor();
     assert.equal((await cur(p)).unit, "g1");
     await p.context().close();
@@ -588,10 +604,10 @@ function audioFor() {
       assert.equal(H.word(c.it.w).n, c.it.n); await sound(p, c.it.w);
       await p.locator('#gs-body .gc-num[data-n="' + c.it.n + '"]').click();
     }
-    await p.locator('#gs-body [data-gc-end="syll"]').waitFor({ timeout: 15000 });
+    await p.locator('#gs-body [data-gc-end="syll"]').waitFor({ state: "attached", timeout: 15000 });
     assert.equal(await p.locator("#gs-body [data-gc-end]").getAttribute("data-ok"), "1");
     s = await prog(p); assert.ok(s.gs.carte.did.syll.n2 > 0);
-    await back(p); await p.context().close();
+    await back(p, true); await p.context().close();
     /* Je trouve le son : après l’étape 10 de J’entends en GS (parcours par défaut), joué en entier avec le vrai son */
     p = await pupil({ progress: { gs: gsProgress("Moi", x => x.step.groupId === "prenom", { carte: { loop: { "gs:prenom:d1": true, "gs:prenom:d2": true }, did: {} } }), phono: phonoDone(10) }, livre: true });
     assert.match(await hero(p), /Je trouve le son/, "parcours par défaut, étape 10 validée, lettres de l’étape faites : Je trouve le son est proposé");
@@ -602,10 +618,10 @@ function audioFor() {
       const q = await cur(p); await sound(p, q.it.w);
       await p.locator('#gs-body .gc-box[data-pos="' + (q.it.pos + 1) + '"]').click();
     }
-    await p.locator('#gs-body [data-gc-end="trouve"]').waitFor({ timeout: 15000 });
+    await p.locator('#gs-body [data-gc-end="trouve"]').waitFor({ state: "attached", timeout: 15000 });
     assert.equal(await p.locator("#gs-body [data-gc-end]").getAttribute("data-ok"), "1");
     s = await prog(p); assert.ok(s.gs.carte.did.trouve["t-a"] > 0);
-    await back(p); await p.context().close();
+    await back(p, true); await p.context().close();
     /* un mot écarté par l’enseignant n’est jamais joué ; les 98 autres restent */
     p = await pupil({ progress: { gs: fresh() }, livre: true, mots: { ok: {}, no: { chat: 1 } } });
     const act = await p.evaluate(() => ZooGSCahierUI.active());

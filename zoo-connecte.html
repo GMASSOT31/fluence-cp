@@ -1930,7 +1930,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="gs-cahier.js?v=2"></script>
 <script src="gs-carte.js?v=4"></script>
 <script src="gs-lecture.js?v=19"></script>
-<script src="gs-cahier-ui.js?v=1"></script>
+<script src="gs-cahier-ui.js?v=2"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
@@ -8094,6 +8094,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     $("confetti").innerHTML = "";
   }
+  /* Une série réussie du cahier GS utilise la roue ordinaire, jamais un mode sans gain. */
+  function awardGSCahierWheel(sid, runId, ok) {
+    if (!ok || !runId || previewMode || HOME || OUT || !data.reward || ses.role !== "student" || ses.sid !== sid) return false;
+    var id = "gs:cahier:" + runId;
+    if (pendingWheels(sid).some(function (w) { return w.id === id; })) return false;
+    data.wheels.push({ id: id, sid: sid, ts: Date.now() });
+    return true;
+  }
   /* Fin d’activité : ouvrir seulement un tour gagné, jamais un aperçu ou le mode Maison.
      Les raccourcis vers des tours déjà en attente restent disponibles. */
   function showEarnedWheel(sid, earned, intro) {
@@ -10518,7 +10526,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   window.ZooGSCtx = function () {
     return { get data() { return data; }, el: el, $: $, save: save, renderPanels: renderPanels, listenSpeak: listenSpeak, listenStopVoice: listenStopVoice,
       diagnosticPop: function () { tone(245, 0, .07, "sine", .15); tone(760, .035, .10, "sine", .07); },
-      get home() { return !!HOME; }, homeCheer: homeCheer, sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, showEarnedWheel: showEarnedWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
+      get home() { return !!HOME; }, awardGSCahierWheel: awardGSCahierWheel, homeCheer: homeCheer, sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, showEarnedWheel: showEarnedWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
       listenFocus: listenFocus, studentById: studentById, gsActivities: function (sid) { return gsActivities[sid] || null; }, gsMots: function () { return gsMots; }, statDay: statDay, statExercise: statExercise,
       /* activités insérées dans la boucle GS : réglage, progression propre de chaque moteur, lancement par le moteur existant (aucune copie) */
       outMark: function (sid, step) { return OUT ? remedMark(sid, "gs", step, true) : null; }, outShow: function (card, res, sid) { return remedShow(card, res, sid); },
