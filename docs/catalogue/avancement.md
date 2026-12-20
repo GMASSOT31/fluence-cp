@@ -1,0 +1,81 @@
+# Catalogue enseignant (lots A2, A2b, A3)
+
+État : lots A2, A2b et A3 préparés sur une branche de travail locale, **rien de publié** (ni push, ni PR, ni fusion, ni migration). A3 raccorde « Essayer » (3 activités) et « Modifier » (1 réglage) ; « Attribuer » reste inerte.
+
+## Ce que le lot fait
+
+- **Menu de l’espace enseignant** : les libellés visibles deviennent « Pilotage » (à gauche, ex-« Ma classe », `data-tab="pedagogie"`) et « Catalogue » (à droite, ex-« Pédagogie », `data-tab="reglages"`). Les `data-tab`, `showTab`, la navigation, le mode Calcul, la page d’arrivée, les pastilles et l’intro ne changent pas. Pilotage garde tous ses libellés internes (« Ma classe », « Pilotage en direct »…).
+- **Catalogue** : `ZooCatalogue.draw()` (catalogue-enseignant.js) dessine l’accueil, les fiches de module et l’index dans `#pedaCatalogue`, en tête de `#pedaHome`, juste après `ZooModules.draw()` dans `showTab`. Dessous, l’accueil existant (tuiles de ZooModules, contenu, critères, médailles) reste affiché sous le titre « Réglages actuels » : aucun accès n’est retiré. Une fiche ouverte cache ce bloc, « ← Retour » le ramène.
+- **Repli** : registre absent, vide ou cassé → `#pedaCatalogue` reste caché, l’accueil d’origine (titre « Pédagogie » compris) s’affiche seul.
+- **Lecture seule (A2)** : aucun RPC, réseau, stockage local, `setMode`, aucune écriture. « Essayer », « Attribuer » et « Modifier », ainsi que « Modifier l’ordre », étaient montrés **inertes** (« bientôt ») ; depuis A3, seules les commandes de la matrice ci-dessous sont actives, les autres restent inertes. Les accès historiques (boutons « Réglages actuels » d’une fiche) cliquent les boutons qui existent déjà ; ils n’ajoutent aucun chemin d’écriture.
+
+## Données (`catalogue-registre.js`)
+
+- L’arbre de la maquette (14 modules, 300 étapes, 76 titres d’activités) est recopié sans rien tronquer ; `tools/fixtures/catalogue-reference.json` est la copie de la source de la maquette, comparée par `tools/test_catalogue.js` (les chaînes vides sont ignorées).
+- **Identité stable** par activité (`lec.phono`, `cal.compare`, `gs.comp.ordre`…), références **par espace** (`lecture` : clés de `ZooExo`, `gs` : clés de `gs-carte.js` et `comp:` / `ccomp:` de `gs-data.js`, `calcul` : clés de `CalcEngine`). Le test vérifie que chaque activité réelle de `PATH_ACTS` / `PATH_EXTRA` (Lecture et Calcul) est référencée et qu’aucune clé n’est inventée.
+- **Paires séparées** : « Je décompose » (mot, `lec.decomp`) ≠ « Je décompose un nombre » (`cal.dizaines`) ; « Je compare deux collections » (GS, `ccomp:compare`) ≠ « Je compare des nombres » (Calcul) ; COMP (lettres, `comp:ordre`) ≠ CCOMP (nombres, `ccomp:ordre`) ; « Je comprends » ≠ « Je compare ».
+- **Statuts** (affichage seulement) : « Je place » En veille (reste dans `CalcEngine.PATH_EXTRA`) ; faits numériques, division, fractions, sons proches, motifs, mots en attaché, étapes d’échecs sans exercice, lettres liées : À venir ; graphies proches : actives ; bilan des tables : diagnostic non bloquant ; modules de maths décrits même sans droit Calcul.
+- **Indices grammaticaux** : fiche visible et lien nommé « Voir J’infère · thème « Comprendre la phrase » » ; pas de moteur dédié, pas de redirection.
+- **Imagiers** : lus à l’affichage dans `ZooVocabulary.catalog` (titre, nombre de mots), jamais recopiés dans le registre.
+
+## Écarts assumés avec la maquette
+
+- Vouvoiement (« Explorez… ») : règle du projet pour l’espace enseignant ; la maquette tutoie.
+- Le fond sombre est limité au panneau du Catalogue (le reste de l’espace enseignant reste ivoire, comme Pilotage dans la maquette). Depuis A2b, le menu est une barre horizontale anthracite sur ordinateur (voir plus bas).
+- La boîte de dialogue des réglages de la capture 2 et l’ordre modifiable ne sont **pas** reproduits ; A3 ne raccorde qu’un seul réglage existant (voir plus bas), aucun faux champ.
+- Pas de pied de page « Maquette indépendante » : remplacé par « Consultation seule… ».
+
+## Essais
+
+`python3 tools/build_test_pages.py && node tools/test_catalogue.js` (port 8861 ; `CAPTURES=dossier` pour les images). Le test joue le registre sous Node, puis Chromium à 375, 768, 1024 et 1280 px (WebKit si disponible) ; il compte les écritures (stockage, réseau, balises, RPC du faux serveur) avant et après la consultation.
+
+## Limites
+
+- Non vérifié sur un vrai Safari ni sur un vrai iPad : Chromium émulé (et WebKit de Playwright si installé) seulement.
+- `zoo-connecte.html` n’a pas été modifié : il garde `demo.js?v=29` (le cache de 10 minutes peut servir l’ancien texte de la visite guidée) ; `enseignants.html` charge `demo.js?v=30`.
+
+## A2b : bandeau anthracite (CSS seulement, commit `ed0cd59`)
+
+- À partir de 901 px, le menu existant `.teacher-nav` devient une barre horizontale anthracite sous le bandeau : « Pilotage » à gauche de « Catalogue », onglet actif souligné d’or. Mêmes nœuds, `data-tab`, événements et droits ; aucun second exemplaire des onglets. Identité, rôle, « Espace élève » et déconnexion inchangés.
+- En dessous de 901 px, rien ne change (vérifié à 375 et 768 px, sans débordement).
+- Fichiers : `catalogue-enseignant.css` (styles), `enseignants.html` (numéro de version), `tools/test_catalogue.js` (contrôles du bandeau).
+
+## A3 : « Essayer » et « Modifier » (commits `2b8ffbb`, `1f21acb`, `9d7ac38`)
+
+### Pont `window.ZooCatalogueCtx` (enseignants.html)
+
+Le grand script d’enseignants.html est fermé : il passe au Catalogue `role`, `ready` (réglages chargés), `sounds` (progression, sans h ni sz), `preview(type, son)` (copie des réglages, jamais de jeton élève, comme les aperçus existants), `listenPasses()` et `setListenPasses(n)`. Sans le pont (page ancienne), aucune commande n’apparaît et la fiche reste consultable.
+
+### Matrice des commandes
+
+| Activité | « ▶ Essayer » | « ✏️ Modifier » | « Attribuer » |
+|---|---|---|---|
+| J’écoute (`lec.listen`) | aperçu `exoecoute` | « Séries à réussir » (`#lxPasses`) | inerte |
+| J’entends (`lec.phono`) | aperçu `phono` | inerte | inerte |
+| J’encode (`lec.write`) | aperçu `dictee` | inerte | inerte |
+| Toutes les autres | inerte (« bientôt ») | inerte | inerte |
+
+- « Essayer » n’apparaît que sur une étape dont le son est dans la progression de l’enseignant (étapes « À partir du CP ») : jamais sur une étape GS. Il ouvre l’aperçu existant `ZooExercisePreview` (`zoo-connecte.html?apercu=1`), le son de l’étape présélectionné, modifiable. Pas de raccourci vers `ZooReadingRun`, ni `ZooShowExercise`, ni le Zoo de Calcul, ni les échecs.
+- **Non raccordés faute de preuve** : Je lis (micro et lecture chronométrée), Je comprends (contenu relu au serveur par `get_comprehension_exercises`), J’infère, Je décompose, Ductus, GS, toutes les activités de maths, les échecs.
+- « Modifier » remplit le champ existant `#lxPasses` (Critères de réussite) et déclenche son `change` : mêmes bornes (1 à 10), même enregistrement automatique `lxSave` des réglages du compte. L’enregistrement `lxSave` n’écrit jamais `app_settings.exo_defaults` (modèle des nouveaux comptes), même pour l’admin.
+- Fenêtre « Modifier » : portée expliquée (classes qui suivent les réglages du compte ; une classe à laquelle l’admin a appliqué une copie garde la sienne ; aucun élève déplacé), acquis expliqués, − / +, valeur bornée, « Annuler » (rien d’écrit), « Confirmer » (désactivé tant que la valeur ne change pas ; un double clic = un seul enregistrement), « ↩ Revenir à N ». Perte réseau : « ⚠️ Non enregistré », « Annuler la modification » ou nouvel essai automatique toutes les 5 s (affiché quand il réussit).
+- Refus : réglages non chargés (`settingsBase` absent) ou rôle hors matrice = bouton désactivé avec la raison, aucune fenêtre. Les deux rôles réels (enseignant, admin) ont déjà ce champ dans « Critères de réussite » : ils ont donc tous deux « Modifier ».
+
+### Acquis (moteur du Zoo, inchangé)
+
+`listenDone` = son marqué fait OU séries réussies ≥ réglage (+ 1 à partir de « r »). Monter le réglage : un son déjà validé reste validé, les séries réussies restent comptées. Baisser : un son commencé peut être validé tout de suite. Vérifié dans `zoo-test.html` avec une progression fictive (`voy` validé, `l` à 1 série) pour 3, 1 et 2 séries.
+
+### Réseau en production
+
+L’aperçu, comme tous les aperçus existants, lit les sons du Zoo (`audio/syllabes.*`), appelle en lecture la fonction publique `get_voice_overrides` et charge les polices Google. Aucune écriture.
+
+### Essai
+
+`python3 tools/build_test_pages.py && node tools/test_catalogue_essayer.js` (port 8862, 12 contrôles, Chromium) : témoins posés dans chaque cadre (Storage, fetch/XHR/WebSocket, `sendBeacon`, IndexedDB, micro, reconnaissance vocale) + journal des requêtes non-GET du navigateur + comparaison du faux serveur avant/après ; contrôle positif fictif (chaque témoin voit une écriture) ; séries jouées jusqu’au bout pour les trois activités ; Modifier : bornes, annuler, double clic, retour, perte réseau, admin, réglages non chargés, acquis ; sans le pont. Contacts extérieurs coupés.
+
+### Limites A3
+
+- Chromium seulement ; pas de vrai Safari ni d’iPad.
+- Dans l’essai de J’écoute, les bonnes réponses sont retrouvées d’après le son joué : la série est parfois perdue (écran de fin « Presque ! »), parfois gagnée ; la preuve sans écriture ne dépend pas du score. J’entends et J’encode sont gagnés à chaque essai (8 sur 8).
+- La portée « classes avec une copie de réglages de l’admin » est expliquée, pas vérifiée dans l’essai (le faux serveur n’a pas de `zoo_class_pedagogy`).
+- Aucun rôle réel n’est refusé pour ce réglage : le refus testé est celui des réglages non chargés ; un rôle hors matrice est refusé par le code.

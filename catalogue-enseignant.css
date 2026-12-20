@@ -1,0 +1,157 @@
+/* Catalogue enseignant (A2) : habillage sombre de la maquette « Zoo-Catalogue », limité à #pedaCatalogue.
+   Rien ici ne touche au reste de l’espace enseignant (Pilotage garde son habillage clair). */
+#pedaCatalogue[hidden]{display:none!important}
+#pedaCatalogue{--bg:#141519;--ink:#f3eee7;--green:#ebca8b;--muted:#bcbac0;--line:#45464c;--card:#202127;--gold:#e5c692;
+ color:var(--ink);font:16px/1.48 system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid #554b39;border-radius:16px;padding:22px 24px 18px;margin:0 0 22px;
+ background:radial-gradient(ellipse at 70% 0%,#3a352c80 0,transparent 37rem),radial-gradient(ellipse at 0% 40%,#30354170 0,transparent 50rem),linear-gradient(145deg,#101114,#18191e 52%,#111216);text-align:left}
+#pedaCatalogue *{box-sizing:border-box}
+#pedaCatalogue p{margin:.45rem 0;color:var(--muted)}
+#pedaCatalogue button{font:inherit;color:inherit;cursor:pointer;min-height:0;box-shadow:none}
+#pedaCatalogue button:focus-visible,#pedaCatalogue input:focus-visible,#pedaCatalogue summary:focus-visible{outline:2px solid #f3cf92;outline-offset:3px}
+#pedaCatalogue button:disabled{opacity:.48;cursor:default}
+#pedaCatalogue .cat-kicker{color:#d6bd93;font-size:.73rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+#pedaCatalogue .cat-title{font-family:Baskerville,"Palatino Linotype",Georgia,serif;font-weight:500;line-height:1.04;letter-spacing:-.04em;margin:.2em 0;color:var(--ink);font-size:clamp(2rem,4.7vw,3.8rem)}
+#pedaCatalogue .cat-dhead .cat-title{font-size:clamp(1.9rem,4vw,3rem)}
+#pedaCatalogue .cat-sub{margin:.45rem 0;color:var(--muted)}
+#pedaCatalogue .cat-intro{padding-block:6px 20px;display:flex;justify-content:space-between;align-items:end;gap:16px}
+#pedaCatalogue .cat-intro .cat-chip{flex:none}
+#pedaCatalogue .cat-chip,#pedaCatalogue .cat-back{display:inline-flex;align-items:center;min-height:39px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:6px 12px;font-weight:650;margin:0}
+#pedaCatalogue .cat-chip:hover:not(:disabled),#pedaCatalogue .cat-back:hover{border-color:#c5a774;background:#33302b}
+#pedaCatalogue .cat-chip[aria-pressed=true]{background:#dfbf89;color:#181411;border-color:#dfbf89;font-weight:750}
+#pedaCatalogue .cat-group{font:800 .73rem/1.55 system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase;margin:19px 0 8px;color:#d6bd93;display:flex;align-items:center;gap:12px}
+#pedaCatalogue .cat-group::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#8a7654,#67666c44)}
+#pedaCatalogue .cat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#pedaCatalogue .cat-tile{min-height:97px;display:grid;grid-template-columns:auto 1fr auto;align-content:center;align-items:start;gap:11px;width:100%;text-align:left;background:linear-gradient(145deg,#27292f,#1c1d22);border:1px solid #51525a;border-radius:12px;padding:14px;box-shadow:0 6px 21px #0002}
+#pedaCatalogue .cat-tile:hover{border-color:#c5a774;background:#33302b}
+#pedaCatalogue .cat-tile strong{display:block;font-size:1.05rem;line-height:1.2;color:var(--ink)}
+#pedaCatalogue .cat-tile small{display:block;color:#c1bec5;line-height:1.28;margin-top:5px;font-size:.875rem}
+#pedaCatalogue .cat-arrow{font-size:1.12rem;font-weight:800;color:#e7c994}
+#pedaCatalogue .cat-badge{width:37px;height:37px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(145deg,#3b3e45,#2c2d33);color:#e5dfd6;border:1px solid #62626a;font-size:1.24rem;font-weight:740}
+#pedaCatalogue .math .cat-badge{color:#ead0a4;border-color:#78674d}
+#pedaCatalogue .chess .cat-badge{color:#ebdac0}
+#pedaCatalogue [data-status="future"],#pedaCatalogue [data-status="paused"]{background:#222328;border-color:#45464c;color:#d0ccd0}
+#pedaCatalogue .cat-tile[data-status] .cat-badge{color:#bbb8be;border-color:#55565d}
+#pedaCatalogue .cat-tile[data-status] .cat-arrow{color:#bebac0}
+#pedaCatalogue .cat-tag{display:inline-block;background:#35353c;color:#e3dee4;white-space:nowrap;margin-left:auto;border:1px solid #5b5b63;border-radius:30px;padding:4px 8px;font-size:.74rem;vertical-align:middle}
+#pedaCatalogue .cat-tag.inline{margin:6px 0 0}
+#pedaCatalogue .cat-tag.paused{background:#392e29;border-color:#715d50;color:#eed0b7}
+#pedaCatalogue .cat-outside{margin-top:12px}
+#pedaCatalogue .cat-outside summary{cursor:pointer;color:var(--green);font-weight:700}
+#pedaCatalogue .cat-outside li{margin:5px 0;color:var(--ink)}
+#pedaCatalogue .cat-foot{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:.86rem}
+#pedaCatalogue .cat-crumbs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.84rem;color:var(--muted);padding-top:2px}
+#pedaCatalogue .cat-dhead{margin:15px 0}
+#pedaCatalogue .cat-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 17px}
+#pedaCatalogue .cat-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
+#pedaCatalogue .cat-pane{background:linear-gradient(145deg,#27292f,#1c1d22);border:1px solid #51525a;border-radius:12px;padding:15px;min-width:0;box-shadow:0 6px 21px #0002}
+#pedaCatalogue .cat-pane h3{margin:0 0 7px;font-size:1.12rem;color:var(--ink)}
+#pedaCatalogue .cat-scroller{max-height:430px;overflow:auto;overscroll-behavior:contain}
+#pedaCatalogue .cat-step{display:flex;width:100%;align-items:center;gap:10px;min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;text-align:left;margin-bottom:5px;color:var(--ink)}
+#pedaCatalogue .cat-step:hover{border-color:#a58c64}
+#pedaCatalogue .cat-step[aria-current=true]{background:#373128;border-color:#d0aa72;font-weight:690}
+#pedaCatalogue .cat-step .cat-tag{padding:2px 6px}
+#pedaCatalogue .cat-no{flex:none;font-variant-numeric:tabular-nums;color:#d5b686;font-size:.83rem}
+#pedaCatalogue .cat-act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:6px}
+#pedaCatalogue .cat-act b{font-size:.95rem;min-width:0;color:var(--ink)}
+#pedaCatalogue .cat-actnote{flex-basis:100%;margin:0}
+#pedaCatalogue .cat-spaces{flex-basis:100%;color:#a9a6ad;font-size:.78rem}
+#pedaCatalogue .cat-via{margin-top:2px}
+#pedaCatalogue .cat-note{font-size:.87rem}
+#pedaCatalogue .cat-notebox{border-left:2px solid #ab8e5c;padding-left:9px;margin:10px 0}
+#pedaCatalogue .muted{color:var(--muted)}
+#pedaCatalogue .cat-search{display:block;width:100%;max-width:480px;background:#18191e;color:#f3eee7;border:1px solid #66666f;border-radius:8px;padding:9px 12px;margin:0 0 12px;font:inherit}
+#pedaCatalogue .cat-all{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#pedaCatalogue .cat-row{background:linear-gradient(145deg,#27292f,#1c1d22);border:1px solid #51525a;border-radius:8px;padding:8px 11px}
+#pedaCatalogue .cat-row strong{display:block;color:var(--ink)}
+#pedaCatalogue .cat-locations{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px}
+#pedaCatalogue .cat-locations .cat-chip{min-height:36px}
+#pedaCatalogue .cat-imagiers{margin-top:10px;border-top:1px solid #4b4650;padding-top:8px}
+#pedaCatalogue .cat-imagiers h4,#pedaCatalogue .cat-legacy h4{margin:0 0 6px;font-size:1rem;color:var(--green)}
+#pedaCatalogue .cat-imagier-list{margin:0;padding-left:20px;color:var(--ink);font-size:.9rem;columns:2}
+#pedaCatalogue .cat-future{margin-top:10px;padding-top:10px;border-top:1px solid #4b4650;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#pedaCatalogue .cat-future .cat-note{flex-basis:100%;margin:0}
+#pedaCatalogue .cat-legacy{margin-top:16px;border:1px dashed #6a5d46;border-radius:12px;padding:12px 14px}
+#pedaCatalogue .cat-toolbar{display:flex;flex-wrap:wrap;gap:8px}
+/* accueil de Pédagogie : le Catalogue passe en premier ; l’accueil existant devient « Réglages actuels » ; une fiche ouverte cache ce dernier */
+#pedaHome.cat-on>h2{margin-top:6px}
+#pedaHome.cat-detail>:not(#pedaCatalogue){display:none!important}
+@media(max-width:850px){#pedaCatalogue .cat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:590px){
+ #pedaCatalogue{padding:14px 12px 12px;border-radius:12px}
+ #pedaCatalogue .cat-intro{display:block;padding-top:8px}#pedaCatalogue .cat-intro .cat-chip{margin-top:10px}
+ #pedaCatalogue .cat-grid,#pedaCatalogue .cat-work,#pedaCatalogue .cat-all{grid-template-columns:1fr}
+ #pedaCatalogue .cat-tile{min-height:75px}#pedaCatalogue .cat-badge{width:33px;height:33px}
+ #pedaCatalogue .cat-scroller{max-height:205px}#pedaCatalogue .cat-pane{padding:12px}#pedaCatalogue .cat-imagier-list{columns:1}
+}
+
+/* ===== A2b : onglets « Pilotage | Catalogue » dans le bandeau anthracite (ordinateur, ≥ 901 px) =====
+   Mise en page seulement : ce sont les boutons existants du menu (mêmes nœuds, mêmes identifiants,
+   mêmes événements, mêmes badges), posés dans la zone du bandeau. Aucun second exemplaire.
+   En dessous de 901 px, rien ne change (menu en barre / grille d’origine). */
+@media (min-width: 901px) {
+  /* le menu passe au-dessus du bandeau (z-index 30) pour que ses deux onglets restent cliquables dans le bandeau */
+  body.teacher-mode .teacher-header { z-index: 31; }
+  /* cadre commun des deux onglets, dessiné par un pseudo-élément du menu (non cliquable) */
+  body.teacher-mode .teacher-header .teacher-nav::before {
+    content: ""; position: fixed; z-index: 34; top: 12px; left: 296px; width: 232px; height: 36px;
+    border-radius: 12px; background: #1b1a18; border: 1px solid #4a463f; pointer-events: none;
+  }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) {
+    position: fixed; z-index: 35; top: 15px; height: 30px; margin: 0; padding: 0 14px;
+    border-radius: 9px; border: 1px solid transparent; background: transparent; color: #d9d3c5;
+    display: flex; align-items: center; justify-content: center; gap: 0; font-size: .95rem; font-weight: 750;
+    box-shadow: none; transform: none;
+  }
+  body.teacher-mode .teacher-header .teacher-nav button[data-tab="pedagogie"] { left: 301px; width: 104px; }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="reglages"], [data-tab="calc-reglages"]) { left: 409px; width: 116px; }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) .nav-ico { display: none; }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) .nav-label {
+    position: static; opacity: 1; transform: none; padding: 0; background: transparent; color: inherit;
+    font-size: inherit; font-weight: inherit; pointer-events: auto;
+  }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]):hover:not(.active) {
+    background: rgba(255, 255, 255, .08); color: #fff;
+  }
+  /* onglet actif : accent doré */
+  body.teacher-mode .teacher-header .teacher-nav button.active:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) {
+    background: rgba(201, 164, 92, .18); color: #ecd49a; border-color: #C9A45C;
+  }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]):focus-visible {
+    outline: 2px solid #C9A45C; outline-offset: 2px;
+  }
+  /* pastilles (lectures à écouter, cadeaux) : sur l’angle de l’onglet */
+  body.teacher-mode .teacher-header .teacher-nav button[data-tab="pedagogie"] .nav-badge { top: -7px; right: -5px; left: auto; bottom: auto; }
+  body.teacher-mode .teacher-header .teacher-nav button[data-tab="pedagogie"] .nav-badge.nav-gift { top: auto; bottom: -10px; right: auto; left: 4px; }
+  /* le bloc identité garde sa place à droite : l’adresse se tronque avant de toucher les onglets */
+  body.teacher-mode #bannerUser #who { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (min-width: 901px) and (max-width: 1099px) {
+  body.teacher-mode #bannerUser #who { max-width: 90px; }
+  body.teacher-mode #bannerUser .bu-label { font-size: .85rem; }
+}
+/* 901 à 1000 px : « Espace élève » ne garde que le 🎒 à l’écran (le texte reste lu par les lecteurs d’écran) */
+@media (min-width: 901px) and (max-width: 1000px) {
+  body.teacher-mode #bannerUser #who { max-width: 56px; }
+  body.teacher-mode #bannerUser #toStudent .bu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* ===== A3 : commandes raccordées (Essayer, Modifier) et leurs fenêtres ===== */
+#pedaCatalogue .cat-act .cat-cmd { margin: 6px 8px 0 0; border-color: #C9A45C; color: #ecd49a; }
+#pedaCatalogue .cat-act .cat-cmd:hover { background: rgba(201, 164, 92, .16); }
+dialog.cat-dialog { max-width: min(460px, calc(100vw - 24px)); width: 100%; border: 1px solid #4a463f; border-radius: 16px; padding: 20px 20px 16px; background: #1f1e1c; color: #f2eee6; font-family: inherit; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); }
+dialog.cat-dialog::backdrop { background: rgba(20, 19, 17, .55); }
+dialog.cat-dialog h3 { margin: 0 0 10px; font-size: 1.1rem; }
+dialog.cat-dialog .cat-note { color: #cfc8ba; font-size: .9rem; line-height: 1.45; margin: 0 0 12px; }
+dialog.cat-dialog .cat-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; font-weight: 700; }
+dialog.cat-dialog select, dialog.cat-dialog input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid #5a554c; background: #2a2926; color: #f2eee6; }
+dialog.cat-dialog .cat-dactions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+dialog.cat-dialog button { font: inherit; font-weight: 700; border-radius: 10px; padding: 9px 14px; cursor: pointer; border: 1px solid #5a554c; background: transparent; color: #f2eee6; }
+dialog.cat-dialog button.cat-primary { background: #C9A45C; border-color: #C9A45C; color: #1b1a18; }
+dialog.cat-dialog button:disabled { opacity: .55; cursor: default; }
+dialog.cat-dialog button:focus-visible, dialog.cat-dialog select:focus-visible, dialog.cat-dialog input:focus-visible { outline: 2px solid #C9A45C; outline-offset: 2px; }
+dialog.cat-dialog .cat-msg { min-height: 1.3em; margin: 8px 0 0; font-size: .9rem; color: #ecd49a; }
+dialog.cat-dialog .cat-msg.err { color: #ffb4a8; }
+dialog.cat-dialog .cat-stepper { display: flex; align-items: center; gap: 8px; }
+dialog.cat-dialog .cat-stepper input { width: 84px; text-align: center; font-size: 1.1rem; }
+dialog.cat-dialog .cat-stepper button { min-width: 44px; min-height: 44px; font-size: 1.2rem; padding: 0; }
+#pedaCatalogue .cat-act .cat-off { display: block; color: #b8b0a2; margin-top: 4px; }
