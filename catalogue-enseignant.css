@@ -83,3 +83,54 @@
  #pedaCatalogue .cat-tile{min-height:75px}#pedaCatalogue .cat-badge{width:33px;height:33px}
  #pedaCatalogue .cat-scroller{max-height:205px}#pedaCatalogue .cat-pane{padding:12px}#pedaCatalogue .cat-imagier-list{columns:1}
 }
+
+/* ===== A2b : onglets « Pilotage | Catalogue » dans le bandeau anthracite (ordinateur, ≥ 901 px) =====
+   Mise en page seulement : ce sont les boutons existants du menu (mêmes nœuds, mêmes identifiants,
+   mêmes événements, mêmes badges), posés dans la zone du bandeau. Aucun second exemplaire.
+   En dessous de 901 px, rien ne change (menu en barre / grille d’origine). */
+@media (min-width: 901px) {
+  /* le menu passe au-dessus du bandeau (z-index 30) pour que ses deux onglets restent cliquables dans le bandeau */
+  body.teacher-mode .teacher-header { z-index: 31; }
+  /* cadre commun des deux onglets, dessiné par un pseudo-élément du menu (non cliquable) */
+  body.teacher-mode .teacher-header .teacher-nav::before {
+    content: ""; position: fixed; z-index: 34; top: 12px; left: 296px; width: 232px; height: 36px;
+    border-radius: 12px; background: #1b1a18; border: 1px solid #4a463f; pointer-events: none;
+  }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) {
+    position: fixed; z-index: 35; top: 15px; height: 30px; margin: 0; padding: 0 14px;
+    border-radius: 9px; border: 1px solid transparent; background: transparent; color: #d9d3c5;
+    display: flex; align-items: center; justify-content: center; gap: 0; font-size: .95rem; font-weight: 750;
+    box-shadow: none; transform: none;
+  }
+  body.teacher-mode .teacher-header .teacher-nav button[data-tab="pedagogie"] { left: 301px; width: 104px; }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="reglages"], [data-tab="calc-reglages"]) { left: 409px; width: 116px; }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) .nav-ico { display: none; }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) .nav-label {
+    position: static; opacity: 1; transform: none; padding: 0; background: transparent; color: inherit;
+    font-size: inherit; font-weight: inherit; pointer-events: auto;
+  }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]):hover:not(.active) {
+    background: rgba(255, 255, 255, .08); color: #fff;
+  }
+  /* onglet actif : accent doré */
+  body.teacher-mode .teacher-header .teacher-nav button.active:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) {
+    background: rgba(201, 164, 92, .18); color: #ecd49a; border-color: #C9A45C;
+  }
+  body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]):focus-visible {
+    outline: 2px solid #C9A45C; outline-offset: 2px;
+  }
+  /* pastilles (lectures à écouter, cadeaux) : sur l’angle de l’onglet */
+  body.teacher-mode .teacher-header .teacher-nav button[data-tab="pedagogie"] .nav-badge { top: -7px; right: -5px; left: auto; bottom: auto; }
+  body.teacher-mode .teacher-header .teacher-nav button[data-tab="pedagogie"] .nav-badge.nav-gift { top: auto; bottom: -10px; right: auto; left: 4px; }
+  /* le bloc identité garde sa place à droite : l’adresse se tronque avant de toucher les onglets */
+  body.teacher-mode #bannerUser #who { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (min-width: 901px) and (max-width: 1099px) {
+  body.teacher-mode #bannerUser #who { max-width: 90px; }
+  body.teacher-mode #bannerUser .bu-label { font-size: .85rem; }
+}
+/* 901 à 1000 px : « Espace élève » ne garde que le 🎒 à l’écran (le texte reste lu par les lecteurs d’écran) */
+@media (min-width: 901px) and (max-width: 1000px) {
+  body.teacher-mode #bannerUser #who { max-width: 56px; }
+  body.teacher-mode #bannerUser #toStudent .bu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

@@ -130,7 +130,21 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     const labels = await p.locator(".teacher-nav [data-tab] .nav-label").evaluateAll(l => l.map(x => x.textContent.replace(/\s+/g, " ").trim()));
     A.deepEqual(labels.slice(0, 3), ["Pilotage", "Réglages généraux", "Réglages généraux"].slice(0, 1).concat(["Catalogue", "Réglages généraux"]), "Pilotage à gauche, Catalogue à droite");
     const order = await p.evaluate(() => { const a = document.querySelector('[data-tab="pedagogie"]').getBoundingClientRect(), c = document.querySelector('[data-tab="reglages"]').getBoundingClientRect(); return {a, c}; });
-    A(order.a.top < order.c.top, "Pilotage avant Catalogue dans le menu");
+    A(order.a.left < order.c.left && Math.abs(order.a.top - order.c.top) < 2, "Pilotage à gauche de Catalogue, sur la même ligne (bandeau)");
+    /* A2b : les deux onglets sont dans le bandeau anthracite commun, jamais en double */
+    for (const t of ["pedagogie", "reglages"]) A.equal(await p.locator('.teacher-nav [data-tab="' + t + '"]').count(), 1, "un seul onglet " + t + " dans le menu");
+    const bandeau = async pg => pg.evaluate(() => { const r = e => e.getBoundingClientRect(), h = r(document.querySelector("header .zoo-hero")), a = r(document.querySelector('.teacher-nav [data-tab="pedagogie"]')), c = r(document.querySelector('.teacher-nav [data-tab="reglages"]')), u = r(document.querySelector("#bannerUser")), br = r(document.querySelector(".brand"));
+      const inside = x => x.top >= h.top && x.bottom <= h.bottom && x.left >= h.left && x.right <= h.right;
+      return {inside: inside(a) && inside(c), apart: a.right <= c.left && c.right <= u.left && br.right <= a.left, bg: getComputedStyle(document.querySelector("header .zoo-hero")).backgroundColor, fixed: getComputedStyle(document.querySelector('.teacher-nav [data-tab="pedagogie"]')).position}; });
+    for (const w of [1280, 1000, 901]) { const pw = w === 1280 ? p : await ens("?teacher=1&role=teacher&pedago=1", w);
+      const g = await bandeau(pw); A(g.inside, "onglets dans le bandeau à " + w); A(g.apart, "onglets sans chevauchement avec l’identité à " + w); A.equal(g.bg, "rgb(36, 35, 33)");
+      await pw.locator('.teacher-nav [data-tab="reglages"]').click(); await pw.locator("#pedaCatalogue .cat-tile").first().waitFor();
+      A.equal(await pw.locator('.teacher-nav [data-tab="reglages"]').evaluate(e => getComputedStyle(e).borderTopColor), "rgb(201, 164, 92)", "accent doré sur l’onglet actif à " + w);
+      await pw.locator('.teacher-nav [data-tab="pedagogie"]').click(); await pw.locator("#pedaBoard").waitFor();
+      A.equal(await pw.locator('.teacher-nav [data-tab="pedagogie"]').evaluate(e => getComputedStyle(e).borderTopColor), "rgb(201, 164, 92)", "accent doré sur Pilotage actif à " + w);
+      for (const id of ["who", "toStudent", "logout"]) A(await pw.locator("#" + id).isVisible(), "#" + id + " visible à " + w);
+      if (pw !== p) { A.deepEqual(pw.errors, []); await pw.ctx.close(); } else await p.locator('.teacher-nav [data-tab="reglages"]').click(); }
+    for (const w of [768, 375]) { const pw = await ens("?teacher=1&role=teacher&pedago=1", w); A.notEqual((await bandeau(pw)).fixed, "fixed", "menu d’origine (non fixé) sous 901 px (" + w + ")"); await noScroll(pw, w); await pw.ctx.close(); }
     for (const id of ["bannerUser", "adminRole", "who", "toStudent", "logout", "pageTitle"]) A(await p.locator("#" + id).count() === 1, "#" + id + " est gardé");
     A.equal((await p.locator("#pageTitle").innerText()).replace(/\s+/g, " "), "Zoo des savoirs");
     ok("menu : « Pilotage » puis « Catalogue », data-tab pedagogie / reglages / general inchangés, bandeau (bannerUser, adminRole, who, toStudent, logout, pageTitle) intact");
