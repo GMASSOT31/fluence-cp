@@ -189,7 +189,7 @@
     paint();
   }
   function draw(){
-    stop();root.replaceChildren();root.className="zm";root.dataset.tone=active&&active.math?"math":"fr";
+    stop();while(root.firstChild)root.removeChild(root.firstChild);root.className="zm";root.dataset.tone=active&&active.math?"math":"fr";
     var isMath=!!(window.CalcTeacher&&CalcTeacher.modulesReady&&CalcTeacher.modulesReady());
     var how=document.getElementById("pedaLegacy");if(how)how.hidden=!(view===1||!active);   /* « 2 · Module : Comment on l’apprend ? » seulement sur l’accueil des modules */
     if(view===1||!active){
