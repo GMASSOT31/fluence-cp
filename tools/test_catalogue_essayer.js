@@ -5,6 +5,8 @@
      Progression, récompenses, historique et exercices donnés du faux serveur : identiques avant / après.
      Contrôle positif : une écriture fictive de chaque sorte est bien vue par les témoins, et le comparateur voit un changement du faux serveur.
    - Les requêtes vers l’extérieur sont coupées (aucun contact externe) et listées.
+   - Modifier : le seul réglage raccordé (Séries à réussir de J’écoute) : portée, bornes, annuler, confirmer (double clic), retour, perte réseau,
+     rôles (enseignant, admin, réglages non chargés), acquis des élèves dans le moteur du Zoo (son validé, son commencé).
    Lancer : python3 tools/build_test_pages.py && node tools/test_catalogue_essayer.js */
 const {chromium} = require("playwright"), {spawn} = require("child_process"), {once} = require("events"), path = require("path"), A = require("assert");
 const port = 8862, base = "http://127.0.0.1:" + port + "/";
@@ -149,6 +151,123 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     await p.evaluate(() => { window.__auth.progress.s1.progress.coins--; });
     ok("contrôle positif : Storage (2), IndexedDB (open, put, delete), balise, fetch POST et requête non-GET sont vus ; une pièce ajoutée au faux serveur est vue par le comparateur");
     await p.ctx.close();
+
+    /* ---------- 4. « Modifier » : un seul réglage existant (Séries à réussir de J’écoute), portée, bornes, annuler, confirmer, retour ---------- */
+    const passesOf = pg => pg.evaluate(() => { const z = window.__auth.zooSettings; return z && z.settings && z.settings.listenCfg ? z.settings.listenCfg.passes : undefined; });
+    /* compteur des enregistrements de réglages : chaque écriture de window.__auth.zooSettings par le faux serveur (upsert de teacher_zoo_settings) */
+    const countSaves = pg => pg.evaluate(() => { const a = window.__auth; let v = a.zooSettings; a.__saves = 0; Object.defineProperty(a, "zooSettings", {configurable: true, get: () => v, set: x => { a.__saves++; v = x; }}); });
+    const ups = pg => pg.evaluate(() => window.__auth.__saves);
+    const m = await page("?teacher=1&role=teacher&pedago=1");
+    await openStep(m, "lire", "CP", "03"); await countSaves(m);
+    const m0 = await serverSnap(m), u0 = await ups(m);
+    A.equal(await m.locator('[data-cat-edit="lec.listen"]').count(), 1, "« Modifier » sur J’écoute seulement");
+    A.equal(await m.locator("[data-cat-edit]").count(), 1);
+    await m.locator('[data-cat-edit="lec.listen"]').click();
+    const dlg = m.locator("dialog.cat-dialog");
+    A(/Portée : vos classes qui suivent vos réglages/.test(await dlg.innerText()), "portée écrite");
+    A(/de 1 à 10, 2 par défaut/.test(await dlg.innerText()), "bornes écrites");
+    A(/Acquis gardés/.test(await dlg.innerText()), "acquis expliqués");
+    const val = m.locator("[data-cat-edit-value]");
+    A.equal(await val.inputValue(), "2"); A(await m.locator("[data-cat-edit-ok]").isDisabled(), "Confirmer inactif tant que rien ne change");
+    /* bornes */
+    await val.fill("0"); await val.dispatchEvent("change"); A.equal(await val.inputValue(), "1", "0 ramené à 1");
+    A(await dlg.getByRole("button", {name: "Une série de moins"}).isDisabled(), "− inactif à 1");
+    await val.fill("25"); await val.dispatchEvent("change"); A.equal(await val.inputValue(), "10", "25 ramené à 10");
+    A(await dlg.getByRole("button", {name: "Une série de plus"}).isDisabled(), "+ inactif à 10");
+    /* annuler : rien n’est écrit */
+    await val.fill("4"); await val.dispatchEvent("change");
+    await m.locator("[data-cat-edit-cancel]").click();
+    A.equal(await dlg.count(), 0); await m.waitForTimeout(1600);
+    A.equal(await ups(m), u0, "Annuler : aucun enregistrement"); A.equal(await m.locator("#lxPasses").inputValue(), "2", "Annuler : le champ existant n’a pas bougé");
+    ok("Modifier (J’écoute) : portée, bornes 1 à 10 (0 → 1, 25 → 10, − / + bloqués aux bornes), « Annuler » n’écrit rien");
+    /* confirmer en double clic : un seul enregistrement */
+    await m.locator('[data-cat-edit="lec.listen"]').click();
+    await dlg.getByRole("button", {name: "Une série de plus"}).click();
+    A.equal(await val.inputValue(), "3");
+    await m.locator("[data-cat-edit-ok]").dblclick();
+    await m.locator("[data-cat-edit-msg]").filter({hasText: "✓ Enregistré"}).waitFor();
+    A.equal(await ups(m), u0 + 1, "double clic : un seul enregistrement");
+    A.equal(await passesOf(m), 3, "réglage du compte : 3 séries");
+    A.equal(await m.locator("#lxPasses").inputValue(), "3", "même valeur dans Critères de réussite (champ existant)");
+    const m1 = await serverSnap(m);
+    for (const k of ["progress", "students", "app"]) A.equal(m1[k], m0[k], "inchangé après Confirmer : " + k);
+    const s0 = JSON.parse(m0.settings).settings, s1 = JSON.parse(m1.settings).settings;
+    A.deepEqual(s1.assign, s0.assign, "exercices donnés inchangés");
+    const strip = o => { const x = JSON.parse(JSON.stringify(o)); if (x.listenCfg) delete x.listenCfg.passes; if (x.listenCfg && !Object.keys(x.listenCfg).length) delete x.listenCfg; return x; };
+    /* clés déjà enregistrées : inchangées (sauf listenCfg.passes) ; le reste = ce qu’écrit déjà l’enregistrement automatique (vérifié plus bas contre le même geste fait à la main) */
+    { const a = strip(s1), b = strip(s0); for (const k of Object.keys(b)) A.deepEqual(a[k], b[k], "clé déjà enregistrée inchangée : " + k); }
+    /* retour à la valeur d’avant */
+    await m.locator("[data-cat-edit-undo]").click();
+    await m.locator("[data-cat-edit-msg]").filter({hasText: "✓ Enregistré : 2"}).waitFor();
+    A.equal(await passesOf(m), 2, "↩ Revenir à 2"); A.equal(await ups(m), u0 + 2);
+    await m.locator("[data-cat-edit-close]").click(); A.equal(await dlg.count(), 0);
+    /* témoin : le même passage à 3 fait à la main dans le champ existant (Critères de réussite) écrit exactement la même chose */
+    await m.evaluate(() => { const f = document.getElementById("lxPasses"); f.value = "3"; f.dispatchEvent(new Event("change")); });
+    await m.waitForFunction(() => window.__auth.zooSettings.settings.listenCfg.passes === 3);
+    await m.waitForTimeout(800);
+    const vol = o => { const x = JSON.parse(JSON.stringify(o)); delete x.ts; delete x.updated_at; return x; };
+    A.deepEqual(vol(JSON.parse((await serverSnap(m)).settings).settings), vol(s1), "Confirmer = même écriture que le champ existant");
+    await m.evaluate(() => { const f = document.getElementById("lxPasses"); f.value = "2"; f.dispatchEvent(new Event("change")); });
+    await m.waitForFunction(() => window.__auth.zooSettings.settings.listenCfg.passes === 2); await m.waitForTimeout(800);
+    A.equal(await ups(m), u0 + 4);
+    A.deepEqual(m.errors, []);
+    ok("Confirmer (double clic) : un seul enregistrement, listenCfg.passes = 3, clés déjà enregistrées inchangées, même écriture que le champ existant fait à la main (progression, élèves, exercices donnés, modèle admin inchangés) ; « ↩ Revenir à 2 » rétablit");
+    /* perte réseau : non enregistré, nouvel essai automatique ; « Annuler la modification » ramène la valeur d’avant */
+    await m.evaluate(() => { window.__auth.zooFail = 1; });
+    await m.locator('[data-cat-edit="lec.listen"]').click();
+    await val.fill("5"); await val.dispatchEvent("change"); await m.locator("[data-cat-edit-ok]").click();
+    await m.locator("[data-cat-edit-msg]").filter({hasText: "Non enregistré"}).waitFor();
+    A.equal(await passesOf(m), 2, "rien d’écrit pendant la coupure");
+    await m.locator("[data-cat-edit-revert]").click();
+    await m.locator("[data-cat-edit-msg]").filter({hasText: "✓ Enregistré"}).waitFor({timeout: 15000});
+    A.equal(await passesOf(m), 2, "valeur d’avant gardée");
+    A.equal(await m.locator("#lxPasses").inputValue(), "2");
+    await m.locator("[data-cat-edit-close]").click();
+    /* coupure puis retour du réseau sans rien toucher : le nouvel essai automatique enregistre la valeur choisie */
+    await m.evaluate(() => { window.__auth.zooFail = 1; });
+    await m.locator('[data-cat-edit="lec.listen"]').click();
+    await val.fill("3"); await val.dispatchEvent("change"); await m.locator("[data-cat-edit-ok]").click();
+    await m.locator("[data-cat-edit-msg]").filter({hasText: "Non enregistré"}).waitFor();
+    await m.locator("[data-cat-edit-msg]").filter({hasText: "nouvel essai : 3"}).waitFor({timeout: 15000});
+    A.equal(await passesOf(m), 3, "nouvel essai réussi");
+    await m.keyboard.press("Escape"); A.equal(await dlg.count(), 0, "Échap ferme la fenêtre après l’enregistrement");
+    const mEnd = await serverSnap(m); A.equal(mEnd.progress, m0.progress, "progression jamais touchée");
+    A.deepEqual(m.errors, []); await m.ctx.close();
+    ok("perte réseau : « Non enregistré », rien d’écrit, « Annuler la modification » garde 2 ; sans geste, le nouvel essai automatique enregistre 3 et le dit");
+
+    /* ---------- 5. rôles : admin (même champ, ses réglages seulement, jamais le modèle des nouveaux comptes) ; réglages non chargés = refus ---------- */
+    const ad = await page("?role=admin&pedago=1");
+    await openStep(ad, "lire", "CP", "03");
+    const a0 = await serverSnap(ad);
+    await ad.locator('[data-cat-edit="lec.listen"]').click();
+    await ad.locator("dialog.cat-dialog").getByRole("button", {name: "Une série de plus"}).click();
+    await ad.locator("[data-cat-edit-ok]").click();
+    await ad.locator("[data-cat-edit-msg]").filter({hasText: "✓ Enregistré"}).waitFor();
+    A.equal(await passesOf(ad), 3);
+    A.equal((await serverSnap(ad)).app, a0.app, "admin : app_settings (modèle des nouveaux comptes) inchangé");
+    A.deepEqual(ad.errors, []); await ad.ctx.close();
+    const ko = await page("?teacher=1&role=teacher&pedago=1&reglagesko=1");
+    await openStep(ko, "lire", "CP", "03"); await countSaves(ko);
+    const kb = ko.locator('[data-cat-edit="lec.listen"]');
+    A(await kb.isDisabled(), "réglages non chargés : « Modifier » refusé");
+    A(/pas chargés/.test(await ko.locator('.cat-act[data-cat-act="lec.listen"]').innerText()), "raison affichée");
+    await kb.click({force: true}).catch(() => {}); await ko.waitForTimeout(1500);
+    A.equal(await ko.locator("dialog.cat-dialog").count(), 0, "aucune fenêtre ouverte"); A.equal(await ups(ko), 0, "aucun enregistrement");
+    A.deepEqual(ko.errors, []); await ko.ctx.close();
+    ok("rôles : l’admin a le même champ et n’écrit que ses réglages (modèle des nouveaux comptes inchangé) ; réglages non chargés (?reglagesko=1) = « Modifier » refusé avec la raison, aucune écriture");
+
+    /* ---------- 6. acquis des élèves (moteur du Zoo, faux serveur élève) : son validé gardé, son commencé gardé ---------- */
+    for (const [n, want] of [[3, {voy: true, l: false, lPasses: 1}], [1, {voy: true, l: true, lPasses: 1}], [2, {voy: true, l: false, lPasses: 1}]]) {
+      const ctx = await b.newContext({reducedMotion: "reduce"}), z = await ctx.newPage(); z.errors = []; z.on("pageerror", e => z.errors.push(e.message));
+      await ctx.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+      await z.addInitScript(k => { window.speechSynthesis = undefined; window.__progressFixture = {listen: {passes: {voy: 2, voy2: 2, l: 1}, done: {voy: true, voy2: true}, tries: 5}}; window.__teacherSettingsFixture = {listenCfg: {passes: k}}; }, n);
+      await z.goto(base + "zoo-test.html?sanscadeau=1"); await z.waitForFunction(k => window.__t && window.__t.data && window.__t.data.listenCfg && window.__t.data.listenCfg.passes === k && window.__t.data.sel && (window.__t.listenMine(window.__t.data.sel.sid).passes || {}).l === 1, n, {timeout: 15000}); await z.waitForTimeout(500);
+      const got = await z.evaluate(() => { const t = window.__t, sid = t.data.sel.sid, L = t.listenMine(sid), d = id => !!L.done[id] || (L.passes[id] || 0) >= t.listenNeed(id); return {cfg: t.data.listenCfg.passes, voy: d("voy"), l: d("l"), lPasses: L.passes.l, ou: t.listenNeed("ou")}; });
+      A.equal(got.cfg, n); A.equal(got.voy, want.voy, "son validé reste validé (" + n + ")"); A.equal(got.l, want.l, "son commencé (" + n + ")"); A.equal(got.lPasses, want.lPasses, "séries réussies gardées (" + n + ")");
+      A.equal(got.ou, n + 1, "à partir de r : une série de plus");
+      A.deepEqual(z.errors, []); await ctx.close();
+    }
+    ok("acquis (moteur du Zoo) : son « voy » validé reste validé à 3 séries ; son commencé « l » (1 série) garde sa série, validé seulement si on baisse à 1 ; « ou » (après r) = réglage + 1");
 
     /* ---------- 3. sans le pont (page ancienne, pont absent) : aucune commande, fiche consultable ---------- */
     const q = await page("?teacher=1&role=teacher&pedago=1");

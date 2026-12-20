@@ -2,7 +2,8 @@
    Il dessine le registre (catalogue-registre.js) dans #pedaCatalogue, à l’accueil de l’onglet Catalogue (data-tab="reglages").
    Il n’appelle ni RPC, ni réseau, ni stockage ; il ne change pas de matière (pas de setMode) et ne déplace aucun élève.
    A3 : « Essayer » ouvre l’aperçu existant (window.ZooExercisePreview, page ?apercu=1 sans compte élève) pour les seules activités
-   de la matrice TRY ; le contenu de l’aperçu vient du pont en lecture window.ZooCatalogueCtx (enseignants.html).
+   de la matrice TRY ; le contenu de l’aperçu vient du pont window.ZooCatalogueCtx (enseignants.html). « Modifier » (matrice EDIT) ne touche qu’un
+   réglage qui existe déjà, par la commande existante du pont, après « Confirmer ».
    Les accès historiques (contenu, progressions, critères, médailles, réglages d’un module) passent par les boutons qui existent déjà.
    Repli : si le registre manque ou si le dessin échoue, le conteneur reste caché et l’accueil existant (ZooModules + « Réglages actuels ») s’affiche seul. */
 (function () {
@@ -46,12 +47,75 @@
     dialogBusy = true;
     var d = el("dialog", "cat-dialog"), trigger = document.activeElement, h = el("h3", "", titleTxt);
     d.setAttribute("aria-label", titleTxt); d.append(h);
-    function close() { if (!d.isConnected) return; dialogBusy = false; d.remove(); if (trigger && trigger.focus && trigger.isConnected) trigger.focus(); }
+    function close() { if (!d.isConnected) return; if (d.__stop) d.__stop(); dialogBusy = false; d.remove(); if (trigger && trigger.focus && trigger.isConnected) trigger.focus(); }
     d.addEventListener("cancel", function (e) { e.preventDefault(); if (!d.dataset.locked) close(); });
     build(d, close);
     document.body.append(d);
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
     return d;
+  }
+  /* EDIT : activité du registre → UN réglage qui existe déjà (même champ, mêmes bornes, même enregistrement que « Critères de réussite »).
+     Rôles : ceux qui ont déjà ce champ dans l’écran existant (enseignant, admin). Rien n’est écrit sans « Confirmer ». */
+  var EDIT = { "lec.listen": { roles: ["teacher", "admin"], name: "J’écoute", what: "Séries à réussir pour valider un son" } };
+  function editState(a, status) {
+    var e = a && a.id && EDIT[a.id], c = e && !status && ctx();
+    if (!e || status || !c || typeof c.setListenPasses !== "function") return null;
+    if (e.roles.indexOf(c.role) < 0) return { off: "Ce réglage n’est pas proposé pour ce compte." };
+    if (!c.ready) return { off: "Vos réglages ne sont pas chargés : rechargez la page avant de modifier." };
+    return { ok: true };
+  }
+  function editDialog(a) {
+    var e = EDIT[a.id], c = ctx(); if (!e || !c) return;
+    var cur = c.listenPasses(), prev = cur.value;
+    modal("Modifier « " + e.name + " » · " + e.what, function (d, close) {
+      var inp = el("input"), minus = btn("−", "", null), plus = btn("+", "", null), msg = el("p", "cat-msg"), busy = false, poll = null;
+      inp.type = "number"; inp.min = String(cur.min); inp.max = String(cur.max); inp.step = "1"; inp.value = String(prev); inp.inputMode = "numeric";
+      inp.setAttribute("aria-label", e.what); inp.dataset.catEditValue = "";
+      msg.setAttribute("role", "status"); msg.dataset.catEditMsg = "";
+      function val() { var n = Math.round(Number(inp.value)); return isFinite(n) ? Math.min(cur.max, Math.max(cur.min, n)) : prev; }
+      function sync() { var v = val(); minus.disabled = busy || v <= cur.min; plus.disabled = busy || v >= cur.max; okB.disabled = busy || v === prev; inp.disabled = busy; }
+      minus.setAttribute("aria-label", "Une série de moins"); plus.setAttribute("aria-label", "Une série de plus");
+      minus.addEventListener("click", function () { inp.value = String(Math.max(cur.min, val() - 1)); sync(); });
+      plus.addEventListener("click", function () { inp.value = String(Math.min(cur.max, val() + 1)); sync(); });
+      inp.addEventListener("input", sync);
+      inp.addEventListener("change", function () { inp.value = String(val()); sync(); });
+      var stepper = el("div", "cat-stepper"); stepper.append(minus, inp, plus);
+      var lab = el("label", "cat-field"); lab.append(el("span", "", e.what + " (de " + cur.min + " à " + cur.max + ", " + cur.def + " par défaut)"), stepper);
+      var cancel = btn("Annuler", "cat-chip", function () { if (!busy) { stop(); close(); } }); cancel.dataset.catEditCancel = "";
+      var okB = btn("Confirmer", "cat-primary", function () { if (okB.disabled || busy) return; save(val(), "set"); }); okB.dataset.catEditOk = "";
+      var row = el("div", "cat-dactions"); row.append(cancel, okB);
+      function stop() { if (poll) { clearInterval(poll); poll = null; } }
+      d.__stop = stop;
+      function done(text, err) { msg.textContent = text; msg.className = "cat-msg" + (err ? " err" : ""); }
+      function after(target, res) {
+        busy = false; delete d.dataset.locked;
+        var undoTo = prev;
+        row.replaceChildren();
+        if (res.ok) {
+          done("✓ Enregistré : " + target + " série" + (target > 1 ? "s" : "") + " à réussir. Les acquis des élèves sont gardés.");
+          if (target !== undoTo) { var u = btn("↩ Revenir à " + undoTo, "cat-chip", function () { if (busy) return; prev = target; save(undoTo, "undo"); }); u.dataset.catEditUndo = String(undoTo); row.append(u); }
+        } else {
+          done("⚠️ Non enregistré : " + (res.msg || "vérifiez la connexion") + ". Un nouvel essai automatique est en cours.", true);
+          var back = btn("Annuler la modification", "cat-chip", function () { if (busy) return; prev = target; save(undoTo, "undo"); }); back.dataset.catEditRevert = String(undoTo); row.append(back);
+          stop(); poll = setInterval(function () { var s = c.listenPasses(); if (!s.pending) { stop(); done("✓ Enregistré au nouvel essai : " + s.value + " série" + (s.value > 1 ? "s" : "") + " à réussir."); } }, 1000);
+        }
+        var fin = btn("Fermer", "cat-primary", function () { stop(); close(); }); fin.dataset.catEditClose = ""; row.append(fin);
+        /* double clic sur « Confirmer » : le second clic ne doit pas tomber sur le bouton qui vient d’apparaître à la même place */
+        Array.prototype.forEach.call(row.querySelectorAll("button"), function (x) { x.disabled = true; setTimeout(function () { x.disabled = false; }, 500); });
+        cur = c.listenPasses(); prev = cur.value; inp.value = String(prev); sync(); inp.disabled = true; minus.disabled = plus.disabled = true;
+      }
+      function save(target, kind) {
+        busy = true; d.dataset.locked = "1"; stop(); sync(); okB.disabled = true;
+        done(kind === "undo" ? "Retour à " + target + "…" : "Enregistrement…");
+        var p; try { p = c.setListenPasses(target); } catch (x) { p = Promise.resolve({ ok: false, msg: "Erreur" }); }
+        Promise.resolve(p).then(function (r) { after(target, r || { ok: false }); }, function () { after(target, { ok: false }); });
+      }
+      d.append(
+        el("p", "cat-note", "Portée : vos classes qui suivent vos réglages de lecture (élèves de CP, et de GS quand « J’écoute » est dans leur parcours). Une classe à laquelle l’administration a appliqué une copie de réglages garde la sienne. Aucun élève n’est déplacé."),
+        el("p", "cat-note", "À partir du son « r », une série de plus est demandée, en mots. Acquis gardés : un son déjà validé reste validé, les séries déjà réussies restent comptées ; si vous baissez le nombre, un son commencé peut être validé tout de suite."),
+        lab, row, msg);
+      sync();
+    });
   }
   function tryDialog(a, step) {
     var t = TRY[a.id], c = ctx(); if (!t || !c) return;
@@ -228,6 +292,12 @@
       if (a.note) row.append(el("p", "cat-note cat-actnote", a.note));
       if (sp.length && !status) { var ps = el("small", "cat-spaces", "Dans le Zoo : " + sp.join(" · ")); row.append(ps); }
       if (canTry(a, status)) { var tb = btn("▶ Essayer", "cat-chip cat-cmd", function () { tryDialog(a, s); }); tb.dataset.catTry = a.id; row.append(tb); anyCmd = true; }
+      var es = editState(a, status);
+      if (es) {
+        var eb = btn("✏️ Modifier", "cat-chip cat-cmd", es.ok ? function () { editDialog(a); } : null); eb.dataset.catEdit = a.id;
+        if (!es.ok) { eb.disabled = true; eb.setAttribute("aria-disabled", "true"); eb.title = es.off; row.append(eb, el("small", "cat-note cat-off", es.off)); }
+        else { row.append(eb); anyCmd = true; }
+      }
       var def = a.id && R.ACTIVITIES[a.id];
       if (def && def.via) {   /* indices grammaticaux : pas de moteur dédié, un lien nommé et c’est tout */
         var v = btn("Voir " + def.via.label, "cat-chip cat-via", function () {

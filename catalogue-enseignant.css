@@ -151,3 +151,7 @@ dialog.cat-dialog button:disabled { opacity: .55; cursor: default; }
 dialog.cat-dialog button:focus-visible, dialog.cat-dialog select:focus-visible, dialog.cat-dialog input:focus-visible { outline: 2px solid #C9A45C; outline-offset: 2px; }
 dialog.cat-dialog .cat-msg { min-height: 1.3em; margin: 8px 0 0; font-size: .9rem; color: #ecd49a; }
 dialog.cat-dialog .cat-msg.err { color: #ffb4a8; }
+dialog.cat-dialog .cat-stepper { display: flex; align-items: center; gap: 8px; }
+dialog.cat-dialog .cat-stepper input { width: 84px; text-align: center; font-size: 1.1rem; }
+dialog.cat-dialog .cat-stepper button { min-width: 44px; min-height: 44px; font-size: 1.2rem; padding: 0; }
+#pedaCatalogue .cat-act .cat-off { display: block; color: #b8b0a2; margin-top: 4px; }
