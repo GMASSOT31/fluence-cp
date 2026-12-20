@@ -154,7 +154,7 @@ Demande de Gaby : fiche élève › « 🏠 Hors classe », sous la case « Réc
 - **Essais** : `sh tools/sql/run_mode_maison_tests.sh` (35 contrôles `test_hors_classe_parties.sql` sur base locale jetable), `node tools/test_parties_hors_classe.js` (32 contrôles, téléphone 375 × 667, faux serveurs).
 - **Limites** : « réussi » = premier achèvement comme aujourd’hui (« Fait hors classe » quel que soit le score) ; deux touchers simultanés sur « Jouer » peuvent répondre « plus de partie » alors qu’il en reste (jamais l’inverse) ; non vérifié sur une vraie tablette.
 
-## Plafond d’exercices hors classe par classe (19/12/2026, à valider : migration `20261230` NON appliquée)
+## Plafond d’exercices hors classe par classe (19/12/2026, publié : PR #585, migration `20261230` appliquée)
 
 Demande de Gaby : Ma classe › ⋯ › Temps de classe › « 🏠 Régler le mode hors classe », choisir pour la classe 10, 15 ou 20 exercices hors classe au plus par élève (10 par défaut et sans réglage).
 
@@ -163,7 +163,7 @@ Demande de Gaby : Ma classe › ⋯ › Temps de classe › « 🏠 Régler le m
 - **Baisse** : rien n’est retiré ni modifié ; un élève au-dessus garde tout, ne reçoit plus rien jusqu’à repasser sous la limite (« 16 sur 10… il faut en retirer 7 pour en ajouter un ») ; un exercice retiré libère une place, comme avant. L’élève voit toujours tous ses exercices hors classe.
 - **Message** : « Dix exercices hors classe au plus » inchangé à 10 (les pages déjà ouvertes le reconnaissent), « Quinze… » ou « Vingt… » sinon.
 - **Inchangé** : doublons (même exercice jamais donné deux fois par « Donner hors classe »), progression, récompenses, autocollants, parties, case des récompenses, mode hors classe, exercices donnés en classe.
-- **Ordre de mise en ligne** : appliquer `20261230` (accord de Gabriel) PUIS publier. Une base migrée avec l’ancienne page : 10 pour tous, comme avant ; une page publiée sans la migration : pas de sélecteur, 10.
+- **Mise en ligne (20/12/2026)** : migration `20261230` appliquée en production et PR #585 fusionnée (`9d35b32`) ; vérifié en lecture seule le 20/12/2026 : table, trois fonctions, `teacher_out_assign` et `zoo__out_view` conformes au fichier, droits (authenticated seulement, rien pour anon), valeurs 10/15/20, aucune classe réglée ; zoodelecture.fr sert `hors-classe.js?v=6`. Ordre suivi : migration PUIS page. Une base migrée avec l’ancienne page : 10 pour tous, comme avant ; une page publiée sans la migration : pas de sélecteur, 10.
 - **Retour arrière** (base) : remettre `zoo__out_view` et `teacher_out_assign` de `20261228` / `20261227` (définitions dans ces fichiers), puis `drop function teacher_out_max_set(uuid,integer), teacher_out_max_get(uuid), zoo__out_max(uuid); drop table zoo_out_classes;` Aucun exercice n’est perdu ; les élèves au-dessus de 10 gardent tout (ajouts bloqués à 10). Page : revenir à hors-classe.js v5.
 - **Essais** : `sh tools/sql/run_mode_maison_tests.sh` (46 contrôles `test_hors_classe_plafond.sql` sur base locale jetable + 8 attributions simultanées dans des sessions distinctes), `node tools/test_plafond_hors_classe.js` (34 contrôles, téléphone 375 × 667 et ordinateur, faux serveurs : `&plafondko=1` = serveur sans la migration).
 - **Limites** : non vérifié sur une vraie tablette ni sur la vraie base ; le plafond suit la classe de l’élève (un élève changé de classe prend le plafond de la nouvelle) ; le compteur « élèves au-dessus » compte tous les élèves de la classe, suspendus compris.
