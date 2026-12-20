@@ -85,7 +85,7 @@
       C.goTo("gs"); return true;
     }
     if (ev && window.ZooGS && ZooGS.evalMark) { ZooGS.evalMark(sid, unit, ev.sig); C.save(); }
-    RUN = { sid: sid, act: act, key: key, unit: unit, items: items, n: 0, failed: 0, q: null, sig: ev ? ev.sig : "" };
+    RUN = { sid: sid, act: act, key: key, unit: unit, items: items, n: 0, failed: 0, q: null, id: C.uid(), sig: ev ? ev.sig : "" };
     if (window.ZooGS && ZooGS.audioLoad) ZooGS.audioLoad();
     C.goTo("gs"); return true;
   }
@@ -260,8 +260,9 @@
   function end() {
     var C = ctx(), R = RUN, body = C.$("gs-body"), n = R.items.length, right = n - R.failed;
     var ok = R.act === "trois" ? R.failed === 0 : R.failed <= (R.act === "syll" ? H.SYL.err : H.TROUVE.err);
-    clear(); audioStop();
+    RUN = null; clear(); audioStop();
     if (window.ZooGS && ZooGS.carteEnd) ZooGS.carteEnd(R.sid, R.act, R.key, ok);
+    var wheel = C.awardGSCahierWheel(R.sid, R.id, ok);
     C.statDay(R.sid, 1); C.statExercise(R.sid, ok); C.save(); C.renderPanels();
     C.listenFocus(false); body.innerHTML = "";
     var card = C.el("div", "card listen-card"); card.setAttribute("data-gc-end", R.act); card.setAttribute("data-ok", ok ? "1" : "0");
@@ -273,9 +274,9 @@
     var row = C.el("div", "row"), b = C.el("button", "primary big-btn go-next", "Continuer ➜"); b.type = "button";
     b.addEventListener("click", function () { C.listenStopVoice(); C.goTo("home"); });
     row.appendChild(b); card.appendChild(row); body.appendChild(card);
+    if (C.showEarnedWheel(R.sid, wheel, R.act === "trois" ? "Bravo, évaluation réussie !" : "Bravo, série réussie !")) return;
     if (ok && C.confetti) C.confetti(40, false);
     if (window.ZooGS && ZooGS.say) ZooGS.say(ok ? "c:bravo" : "c:presque", ok ? "Bravo !" : "Presque !");
-    RUN = null;
   }
   window.ZooGSCahierUI = { load: load, audioMap: audioMap, active: active, start: start, running: running, render: render, stop: stop, playWord: playWord,
     get run() { return RUN; } };
