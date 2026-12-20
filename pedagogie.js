@@ -216,12 +216,14 @@
     return med;
   }
 
-  /* ✏️ discret à côté du prénom (fiche de l'élève, Lecture et Calcul) : corriger une faute d'orthographe du prénom ; le serveur refuse un prénom déjà pris dans la classe */
-  function renameBtn(st, own, done) {
+  /* 🎁 à côté du prénom (fiche de l'élève, Lecture et Calcul), à la place de l'ancien crayon : « Offrir une récompense »
+     = la fenêtre de cadeau existante (giftStudent d'enseignants.html : pièces ou parties). Mêmes droits : ses élèves ; l'admin pour tous (action d'administration). */
+  function giftBtn(st, own, done) {
     if (window.ZooPedaCtx) C = window.ZooPedaCtx();
-    if (!C.renameStudent || !(own || C.currentRole === "admin")) return document.createTextNode("");
-    var b = mk("button", "pb-rename", "✏️"); b.type = "button"; b.title = "Corriger le prénom de " + st.nickname; b.setAttribute("aria-label", b.title);
-    b.onclick = function () { C.renameStudent(st, [b], done); };
+    if (!C.giftStudent || !(own || C.currentRole === "admin")) return document.createTextNode("");
+    var b = mk("button", "pb-rename pb-gift", "🎁"); b.type = "button"; b.title = "Offrir une récompense"; b.setAttribute("aria-label", "Offrir une récompense à " + st.nickname);
+    if (!own) { b.setAttribute("data-admin-action", ""); b.title = "Offrir une récompense (réservé à l’administration)"; }
+    b.onclick = function () { C.giftStudent(st, done); };
     return b;
   }
   function myClasses() {
@@ -2974,7 +2976,7 @@
     w.append(m);
     var head = mk("div", "pb-fhead c-" + r.color);
     var h = mk("h3", null); h.append(mk("span", "pb-dot", st[0]), document.createTextNode(" " + r.s.nickname));
-    h.append(renameBtn(r.s, own, function (text, err) { if (err) { m.textContent = text; m.classList.add("err"); return; } state.flash = { id: r.s.id, text: text, err: false }; render(); }));
+    h.append(giftBtn(r.s, own, function (text, err) { if (err) { m.textContent = text; m.classList.add("err"); return; } state.flash = { id: r.s.id, text: text, err: false }; render(); }));
     var chips = mk("div", "pb-tags");
     if (online(r)) chips.append(liveChip(r));
     chips.append(mk("span", "pb-tag" + (r.inactive ? " warn" : ""), "🕒 " + whenText(r)));
@@ -3890,5 +3892,5 @@
     return card;
   }
   function pick(id) { if (id && id !== state.classId) { state.classId = id; state.open = {}; state.filter = "all"; } }
-  window.ZooPeda = { sessInfo: sessInfo, sessText: sessText, openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, renameBtn: renameBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
+  window.ZooPeda = { sessInfo: sessInfo, sessText: sessText, openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, giftBtn: giftBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
 })();
