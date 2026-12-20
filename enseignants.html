@@ -250,7 +250,7 @@ body.teacher-mode .teacher-header .teacher-nav button.active{background:#222222;
 .pb-fhead{padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #e3e7ef;border-left:8px solid #c9cdd6}
 .pb-fhead.c-red{border-left-color:#d64545}.pb-fhead.c-yellow{border-left-color:#e3b20b}.pb-fhead.c-green{border-left-color:#2e9b6a}
 .pb-fhead h3{margin:0 0 8px;font-size:1.5rem}
-.pb-rename{background:none;border:0;padding:2px 6px;margin-left:4px;font-size:1rem;opacity:.45;box-shadow:none;cursor:pointer;vertical-align:middle;min-height:0}.pb-rename:hover,.pb-rename:focus-visible{opacity:1;background:#f1edff}
+.pb-rename{background:none;border:0;padding:2px 6px;margin-left:4px;font-size:1rem;opacity:.45;box-shadow:none;cursor:pointer;vertical-align:middle;min-height:0}.pb-rename:hover,.pb-rename:focus-visible{opacity:1;background:#f1edff}.pb-gift{opacity:.8}
 .pb-ftop{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:center}
 .pb-ftiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .pb-fweb{text-align:center}.pb-web{width:100%;max-width:340px;height:auto}
@@ -1255,7 +1255,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script src="hors-classe.js?v=6"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=23"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=2"></script><script src="progressions.js?v=1"></script><script src="diagnostic-banque.js?v=1"></script><script src="diagnostic-lecture.js?v=1"></script><script src="diagnostic-ui.js?v=2"></script><script src="positionnement-banque.js?v=1"></script><script src="positionnement.js?v=1"></script><script src="positionnement-ui.js?v=1"></script><script src="inferences.js?v=4"></script><script src="gs-data.js?v=12"></script><script src="gs-cahier.js?v=2"></script><script src="gs-carte.js?v=4"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=115"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script src="hors-classe.js?v=6"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=23"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=2"></script><script src="progressions.js?v=1"></script><script src="diagnostic-banque.js?v=1"></script><script src="diagnostic-lecture.js?v=1"></script><script src="diagnostic-ui.js?v=2"></script><script src="positionnement-banque.js?v=1"></script><script src="positionnement.js?v=1"></script><script src="positionnement-ui.js?v=1"></script><script src="inferences.js?v=4"></script><script src="gs-data.js?v=12"></script><script src="gs-cahier.js?v=2"></script><script src="gs-carte.js?v=4"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=116"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -2148,7 +2148,7 @@ async function loadPendingRewards(){const {data,error}=await client.from("studen
 /* ▶️ de « Fluence à mesurer » (Ma classe) : la vraie lecture d’une minute, sur l’ordinateur de l’enseignant ; le score revient par onResult */
 window.ZooReadingRun=(sound,kind,onResult)=>window.ZooExercisePreview("zoo-connecte.html",{type:"exo",sound,kind,settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}},onResult);
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
-window.ZooPedaCtx=()=>({saveWait,stepPathSave,calcStepSave,perPassSave,simPayload,openStudentPath,pathMount,pathClassMode,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+window.ZooPedaCtx=()=>({saveWait,stepPathSave,calcStepSave,perPassSave,simPayload,openStudentPath,pathMount,pathClassMode,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,giftStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 /* Ma classe › Grand groupe : montrer un exercice au tableau (aperçu sans compte élève, rien n’est enregistré) */
 window.ZooShowExercise=(type,sound)=>window.ZooExercisePreview("zoo-connecte.html",{type,sound,kind:"s",settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}});
@@ -3216,7 +3216,7 @@ function studentDetail(s,row,after){
     c.append(big,mk("div","pd-note",games.length+" "+pl(games.length,"jeu essayé","jeux essayés")));
     more(c,games.map(([g,h])=>(GAME_NAMES[g]||g)+" : "+((h&&Number(h.n))||0)+" "+pl((h&&Number(h.n))||0,"partie","parties")+" · record "+(h&&h.best!=null?h.best:"non défini")));grid.append(c)}
    details.append(grid,mk("div","pd-foot","En chiffres :"),summary,mk("div","pd-foot","Une médaille 🏅 ou une étoile ⭐ = un son lu à un niveau (syllabes, mots ou texte)."),mk("div","pd-foot",row?"Dernière sauvegarde : "+new Date(row.updated_at).toLocaleString("fr-FR"):"Aucune progression enregistrée sur le Zoo connecté."));
-   /* Cadeaux (pièces, parties) : dans « ⋯ » de l’élève, « 🎁 Faire un cadeau » (giftStudent) */
+   /* Cadeaux (pièces, parties) : bouton 🎁 « Offrir une récompense » à côté du prénom de la fiche (giftStudent) */
    return details;
 }
 
@@ -3640,16 +3640,16 @@ function moveStudent(st,teachers,done){
   if(!done)studentsNotice=t;await refresh();if(done)done(t)};
  row.append(ok,no);box.append(sel,info,row);ov.append(box);document.body.append(ov);document.addEventListener("keydown",key,true);sel.focus();
 }
-/* « 🎁 Faire un cadeau » (17/12/2026, demandé par Gabriel) : pièces d’or ou parties, une seule fenêtre commune à la Lecture et au Calcul.
+/* « 🎁 Offrir une récompense » (ex-« Faire un cadeau », 17/12/2026, demandé par Gabriel) : pièces d’or ou parties, une seule fenêtre commune à la Lecture et au Calcul.
    Mêmes fonctions serveur qu’avant (teacher_give_coins : 1 à 100 pièces ; teacher_give_credits : 1 à 20 parties) ; rien n’est envoyé à l’ouverture, un seul envoi par confirmation. */
 const GIFT_KINDS={coins:{min:1,max:100,def:10,rpc:"teacher_give_coins",one:"pièce d’or",many:"pièces d’or",icon:"🪙",label:"Pièces d’or"},
  credits:{min:1,max:20,def:1,rpc:"teacher_give_credits",one:"partie",many:"parties",icon:"🎮",label:"Parties"}};
 function giftStudent(st,done){
  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
- const ov=mk("div","dlg-ov");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Faire un cadeau à "+st.nickname);
+ const ov=mk("div","dlg-ov");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Offrir une récompense à "+st.nickname);
  const box=mk("div","dlg-box gift-box");const adm=st.teacher_id!==currentUser.id;
  if(adm){box.setAttribute("data-admin-surface","");box.append(mk("span","admin-scope-label","Administration"));}
- box.append(mk("p","dlg-text","🎁 Faire un cadeau à "+st.nickname));
+ box.append(mk("p","dlg-text","🎁 Offrir une récompense à "+st.nickname));
  let kind="coins",sending=false;const qty={coins:GIFT_KINDS.coins.def,credits:GIFT_KINDS.credits.def};
  const kinds=mk("div","gift-kinds");kinds.setAttribute("role","radiogroup");kinds.setAttribute("aria-label","Type de cadeau");
  const kb={};Object.keys(GIFT_KINDS).forEach(k=>{const K=GIFT_KINDS[k],b=mk("button","secondary gift-kind",K.icon+" "+K.label);b.type="button";b.setAttribute("role","radio");b.onclick=()=>{if(sending)return;kind=k;paint()};kb[k]=b;kinds.append(b)});
@@ -3687,8 +3687,6 @@ function studentActions(st,done){
  ren.onclick=()=>renameStudent(st,all,done);ghost.onclick=()=>manageStudent(st,"ghost",all,done);del.onclick=()=>manageStudent(st,"delete",all,done);
  const items=[ren,ghost,del];
  if(admin){const mv=mk("↔️ Changer de classe");mv.setAttribute("data-admin-action","");mv.setAttribute("title","Réservé à l’administration");mv.onclick=async()=>{const {data,error}=await client.from("teachers").select("id,email,ghosted_at").order("created_at",{ascending:true});if(error){done(errorText(error),true);return}moveStudent(st,data,done)};items.unshift(mv);}
- /* « 🎁 Faire un cadeau » près du haut : mêmes droits qu’avant (ses élèves ; l’admin pour tous, en action d’administration) */
- if(admin||st.teacher_id===currentUser.id){const gf=mk("🎁 Faire un cadeau");gf.onclick=()=>giftStudent(st,done);if(st.teacher_id!==currentUser.id){gf.setAttribute("data-admin-action","");gf.title="Réservé à l’administration";}items.unshift(gf);}
  return moreMenu("Autres actions pour "+st.nickname,items);
 }
 /* « ⋯ Classe » de l’en-tête de Ma classe (Lecture et Calcul) : tout ce qui était dans l’ancien onglet « Mes classes » (24/11/2026, demandé par Gabriel) :
@@ -4000,5 +3998,5 @@ refresh();
 <script src="install.js?v=2" defer></script>
 <script src="labo-config.js?v=1" defer></script>
 <script src="modules-pedagogie.js?v=7" defer></script>
-<script src="labo-switch.js?v=77" defer></script>
+<script src="labo-switch.js?v=78" defer></script>
 </body></html>

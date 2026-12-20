@@ -673,8 +673,8 @@
     nav.appendChild(pn); if (!embed) w.appendChild(nav);
     var st = { red: ["🔴", "En difficulté"], yellow: ["🟡", "Avance normalement"], green: ["🟢", "En avance"], idle: ["⚪", "Pas venu depuis " + IDLE_DAYS + " jours ou plus"] }[r.color];
     var head = el("div", "pb-fhead c-" + r.color), h = el("h3", ""); h.appendChild(el("span", "pb-dot", st[0])); h.appendChild(document.createTextNode(" " + r.s.nickname));
-    /* ✏️ discret : corriger l'orthographe du prénom (même fonction que la Lecture) */
-    if (student && window.ZooPeda && window.ZooPeda.renameBtn) h.appendChild(window.ZooPeda.renameBtn(student, C.currentUser && student.teacher_id === C.currentUser.id, function (text, err) { var mm = $("#calcMsg"); if (err) { if (mm) { mm.textContent = text; mm.className = "msg err"; } return; } view.notice = text; renderProgress(); }));
+    /* 🎁 « Offrir une récompense » à la place du crayon (même fonction que la Lecture) */
+    if (student && window.ZooPeda && window.ZooPeda.giftBtn) h.appendChild(window.ZooPeda.giftBtn(student, C.currentUser && student.teacher_id === C.currentUser.id, function (text, err) { var mm = $("#calcMsg"); if (err) { if (mm) { mm.textContent = text; mm.className = "msg err"; } return; } view.notice = text; renderProgress(); }));
     var chips = el("div", "pb-tags"); chips.appendChild(el("span", "pb-tag", st[1])); chips.appendChild(el("span", "pb-tag" + (r.inactive ? " warn" : ""), "🕒 " + whenTxt(r)));
     head.appendChild(h); head.appendChild(chips); if (!embed) w.appendChild(head);
     var top = el("div", "pb-ftop"), tiles = el("div", "pb-tiles pb-ftiles");
