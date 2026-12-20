@@ -73,7 +73,10 @@
 #pedaCatalogue .cat-legacy{margin-top:16px;border:1px dashed #6a5d46;border-radius:12px;padding:12px 14px}
 #pedaCatalogue .cat-toolbar{display:flex;flex-wrap:wrap;gap:8px}
 /* accueil de Pédagogie : le Catalogue passe en premier ; l’accueil existant devient « Réglages actuels » ; une fiche ouverte cache ce dernier */
-#pedaHome.cat-on>h2{margin-top:6px}
+/* L’accueil historique reste disponible uniquement en repli. Les éditeurs restent montés. */
+#pedaHome.cat-on>h2,#pedaHome.cat-on>#pedaLegacy,
+#pedaHome.cat-on>#pedaModules[data-view="home"],
+#pedaHome.cat-on>#pedaModules[data-view="home"]+#moduleSave{display:none!important}
 #pedaHome.cat-detail>:not(#pedaCatalogue){display:none!important}
 @media(max-width:850px){#pedaCatalogue .cat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:590px){
