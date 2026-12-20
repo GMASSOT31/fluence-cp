@@ -19,6 +19,10 @@
   var LEGACY_NAME = { lire: "Apprendre à lire", vocab: "Apprendre du vocabulaire", infer: "Apprendre à faire des inférences", ductus: "Apprendre à écrire les lettres", nombres: "Apprendre la numération", addition: "Apprendre à additionner", soustraction: "Apprendre à soustraire", resous: "Apprendre à résoudre des problèmes", mult: "Apprendre les tables de multiplication", echecs: "J’apprends les échecs" };
 
   function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+  /* Safari ancien : ne dépendre ni de replaceChildren ni de :scope pour l’accueil et son repli. */
+  function showContent(parent, content) { parent.textContent = ""; if (content) parent.appendChild(content); }
+  var OLD_DIALOG_NOTE = "Cette commande nécessite un navigateur plus récent. La consultation et les réglages habituels restent disponibles.";
+  function hasModal() { return typeof document.createElement("dialog").showModal === "function"; }
   function btn(txt, cls, fn) { var n = el("button", cls, txt); n.type = "button"; if (fn) n.addEventListener("click", fn); return n; }
   function norm(s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "").toLowerCase(); }
   function hasCalc() { return !!window.CalcTeacher; }
@@ -49,7 +53,7 @@
   }
   var dialogBusy = false;
   function modal(titleTxt, build) {
-    if (dialogBusy) return null;
+    if (dialogBusy || !hasModal()) return null;
     dialogBusy = true;
     var d = el("dialog", "cat-dialog"), trigger = document.activeElement, h = el("h3", "", titleTxt);
     d.setAttribute("aria-label", titleTxt); d.append(h);
@@ -57,7 +61,7 @@
     d.addEventListener("cancel", function (e) { e.preventDefault(); if (!d.dataset.locked) close(); });
     build(d, close);
     document.body.append(d);
-    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+    d.showModal();
     return d;
   }
   /* EDIT : activité du registre → UN réglage qui existe déjà (même champ, mêmes bornes, même enregistrement que « Critères de réussite »).
@@ -67,6 +71,7 @@
     var e = a && a.id && EDIT[a.id], c = e && !status && ctx();
     if (!e || status || !c || typeof c.setListenPasses !== "function") return null;
     if (e.roles.indexOf(c.role) < 0) return { off: "Ce réglage n’est pas proposé pour ce compte." };
+    if (!hasModal()) return { off: OLD_DIALOG_NOTE };
     if (!c.ready) return { off: "Vos réglages ne sont pas chargés : rechargez la page avant de modifier." };
     return { ok: true };
   }
@@ -96,7 +101,7 @@
       function after(target, res) {
         busy = false; delete d.dataset.locked;
         var undoTo = prev;
-        row.replaceChildren();
+        showContent(row);
         if (res.ok) {
           done("✓ Enregistré : " + target + " série" + (target > 1 ? "s" : "") + " à réussir. Les acquis des élèves sont gardés.");
           if (target !== undoTo) { var u = btn("↩ Revenir à " + undoTo, "cat-chip", function () { if (busy) return; prev = target; save(undoTo, "undo"); }); u.dataset.catEditUndo = String(undoTo); row.append(u); }
@@ -198,7 +203,7 @@
     var p = el("input", "cat-search"), list = el("div", "cat-all"), entries = R.index();
     p.type = "search"; p.placeholder = "Rechercher une activité…"; p.setAttribute("aria-label", "Rechercher une activité"); p.value = search;
     function fill() {
-      list.replaceChildren();
+      showContent(list);
       var shown = entries.filter(function (e) { return norm(e.title).indexOf(norm(p.value)) >= 0; }).sort(function (a, b) { return a.title.localeCompare(b.title, "fr"); });
       shown.forEach(function (e) {
         var row = el("div", "cat-row"), where = el("div", "cat-locations");
@@ -297,7 +302,12 @@
       if (status) row.append(tag(status));
       if (a.note) row.append(el("p", "cat-note cat-actnote", a.note));
       if (sp.length && !status) { var ps = el("small", "cat-spaces", "Dans le Zoo : " + sp.join(" · ")); row.append(ps); }
-      if (canTry(a, status) && soundOf(s, ctx().sounds)) {   /* seulement une étape dont le son est dans la progression (pas une étape GS) */ var tb = btn("▶ Essayer", "cat-chip cat-cmd", function () { tryDialog(a, s); }); tb.dataset.catTry = a.id; row.append(tb); anyCmd = true; }
+      if (canTry(a, status) && soundOf(s, ctx().sounds)) {   /* seulement une étape dont le son est dans la progression (pas une étape GS) */
+        var supported = hasModal(), tb = btn("▶ Essayer", "cat-chip cat-cmd", supported ? function () { tryDialog(a, s); } : null);
+        tb.dataset.catTry = a.id; row.append(tb);
+        if (supported) anyCmd = true;
+        else { tb.disabled = true; tb.setAttribute("aria-disabled", "true"); tb.title = OLD_DIALOG_NOTE; row.append(el("small", "cat-note cat-off", OLD_DIALOG_NOTE)); }
+      }
       var es = editState(a, status);
       if (es) {
         var eb = btn("✏️ Modifier", "cat-chip cat-cmd", es.ok ? function () { editDialog(a); } : null); eb.dataset.catEdit = a.id;
@@ -326,7 +336,10 @@
 
   /* Sous le Catalogue, l’accueil existant devient « Réglages actuels » ; sans Catalogue (repli), son titre d’origine revient. */
   function title(on) {
-    var h = home && home.querySelector(":scope > h2");
+    var h = null;
+    if (home) for (var i = 0; i < home.children.length; i++) {
+      if (home.children[i].tagName === "H2") { h = home.children[i]; break; }
+    }
     if (!h) return;
     if (h.dataset.catOrig == null) h.dataset.catOrig = h.innerHTML;
     h.innerHTML = on ? "🎓 Réglages actuels <small>tout s’enregistre automatiquement</small>" : h.dataset.catOrig;
@@ -336,18 +349,18 @@
   function draw(moved) {
     host = document.getElementById("pedaCatalogue"); home = document.getElementById("pedaHome");
     if (!host || !home) return;
-    if (!R || !R.MODULES) { host.hidden = true; host.replaceChildren(); home.classList.remove("cat-on", "cat-detail"); title(false); return; }
+    if (!R || !R.MODULES) { host.hidden = true; showContent(host); home.classList.remove("cat-on", "cat-detail"); title(false); return; }
     try {
       var root = document.createDocumentFragment();
       if (state.page === "index") drawIndex(root); else if (state.page === "module") drawModule(root); else drawHome(root);
-      host.replaceChildren(root);
+      showContent(host, root);
       host.hidden = false; home.classList.add("cat-on"); home.classList.toggle("cat-detail", state.page !== "home");
       title(true);
       host.dataset.catPage = state.page;
       if (moved) { host.scrollIntoView({ block: "start" }); var h = host.querySelector("h2"); if (h) h.focus({ preventScroll: true }); }
     } catch (e) {
       /* repli : l’accueil existant reste affiché */
-      host.hidden = true; host.replaceChildren(); home.classList.remove("cat-on", "cat-detail"); title(false);
+      host.hidden = true; showContent(host); home.classList.remove("cat-on", "cat-detail"); title(false);
       if (window.console) console.warn("Catalogue : repli sur l’accueil existant", e);
     }
   }

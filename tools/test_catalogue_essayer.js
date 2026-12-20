@@ -47,7 +47,7 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
   await once(srv.stdout, "data").catch(() => {}); await new Promise(r => setTimeout(r, 400));
   const b = await chromium.launch();
   try {
-    async function page(query, w) {
+    async function page(query, w, legacy) {
       const ctx = await b.newContext({viewport: {width: w || 1280, height: 900}, reducedMotion: "reduce"});
       const p = await ctx.newPage(); p.setDefaultTimeout(10000); p.errors = []; p.outside = []; p.nonGet = [];
       p.on("pageerror", e => p.errors.push(e.message));
@@ -57,6 +57,11 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
       await ctx.addInitScript(() => { if (window.top !== window) return; try { localStorage.setItem("sb-test-auth-token", JSON.stringify({access_token: "x"})); } catch (e) {} });
       await p.goto(base + "enseignants-test.html" + query);
       await p.locator('.teacher-nav [data-tab="pedagogie"]').waitFor({state: "visible"}); await p.waitForTimeout(500);
+      // Tester le Catalogue, distinctement des dépendances de l'écran historique au démarrage.
+      if (legacy) await p.evaluate(() => {
+        delete Element.prototype.replaceChildren;
+        delete HTMLDialogElement.prototype.showModal;
+      });
       p.ctx = ctx; return p;
     }
     const openStep = async (p, m, branch, no) => {
@@ -66,6 +71,16 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
       await p.locator(".cat-step").filter({hasText: new RegExp("^" + no)}).click();
     };
     const previewFrame = async p => { for (let i = 0; i < 40; i++) { const f = p.frames().find(x => /apercu=1/.test(x.url())); if (f) return f; await p.waitForTimeout(150); } throw new Error("cadre d’aperçu absent"); };
+
+    /* Simulation de deux API absentes, pas une recette Safari réelle. */
+    const old = await page("?teacher=1&role=teacher&pedago=1", 768, true);
+    await openStep(old, "lire", "CP", "03");
+    A(await old.locator("#pedaCatalogue").isVisible(), "Catalogue visible sans replaceChildren");
+    A(await old.locator('[data-cat-try="lec.listen"]').isDisabled(), "essai sans fenêtre native indisponible");
+    A(await old.locator('[data-cat-edit="lec.listen"]').isDisabled(), "réglage sans fenêtre native indisponible");
+    A(await old.locator("[data-cat-legacy]").first().isVisible(), "réglages historiques encore accessibles");
+    A.deepEqual(old.errors, []); await old.ctx.close();
+    ok("API anciennes simulées : Catalogue consultable, commandes modales désactivées, accès historiques conservés");
 
     /* ---------- 1. Essayer « J’écoute » (activité témoin) ---------- */
     const p = await page("?teacher=1&role=teacher&pedago=1");
@@ -280,6 +295,10 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     await m.locator("[data-cat-edit-revert]").click();
     await m.locator("[data-cat-edit-msg]").filter({hasText: "✓ Enregistré"}).waitFor({timeout: 15000});
     A.equal(await passesOf(m), 2, "valeur d’avant gardée");
+    const afterCancelUpserts = await ups(m);
+    await m.waitForTimeout(5600);
+    A.equal(await passesOf(m), 2, "Valeur toujours inchangée après l’ancienne échéance");
+    A.equal(await ups(m), afterCancelUpserts, "Pas de sauvegarde retardée après annulation");
     A.equal(await m.locator("#lxPasses").inputValue(), "2");
     await m.locator("[data-cat-edit-close]").click();
     /* coupure puis retour du réseau sans rien toucher : le nouvel essai automatique enregistre la valeur choisie */
