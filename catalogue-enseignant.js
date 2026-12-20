@@ -190,7 +190,7 @@
       var grid = el("div", "cat-grid" + (g === "Mathématiques" ? " math" : g === "Échecs" ? " chess" : ""));
       mods.forEach(function (m) { grid.append(tile(m)); });
       root.append(grid);
-      if (g === "Français" || (g === "Mathématiques" && hasCalc())) root.append(subjectSettings(g));
+      if (g === "Mathématiques" && hasCalc()) root.append(mathSettings());
     });
     var d = el("details", "cat-outside");
     d.append(el("summary", "", "Où retrouver les évaluations, les réglages et les jeux ?"));
@@ -231,18 +231,11 @@
     }
     return {box: box, row: row, shortcut: shortcut, proxy: proxy};
   }
-  function subjectSettings(group) {
-    var french = group === "Français", x = settingsBox(french ? "Réglages du français" : "Réglages des maths");
-    if (french) {
-      x.proxy("Contenu des exercices", function () { return document.getElementById("doorContenu"); });
-      x.proxy("Ordre des progressions", function () { return document.querySelector('#pedaLegacy [data-sub-btn="sons"]'); });
-      x.proxy("Critères de réussite", function () { return document.getElementById("doorCrit"); });
-      x.proxy("Médailles", function () { return document.querySelector('#pedaLegacy [data-sub-btn="eval"]'); });
-    } else {
-      [["contenu", "Contenu des exercices"], ["prog", "Progressions GS, CP et CE1"], ["crit", "Critères de réussite"]].forEach(function (item) {
-        x.shortcut(item[1], function () { if (hasCalc()) window.CalcTeacher.moduleOpen(item[0]); }, "math-" + item[0]);
-      });
-    }
+  function mathSettings() {
+    var x = settingsBox("Réglages des maths");
+    [["contenu", "Contenu des exercices"], ["prog", "Progressions GS, CP et CE1"], ["crit", "Critères de réussite"]].forEach(function (item) {
+      x.shortcut(item[1], function () { if (hasCalc()) window.CalcTeacher.moduleOpen(item[0]); }, "math-" + item[0]);
+    });
     x.box.append(x.row); return x.box;
   }
 
@@ -250,6 +243,12 @@
   function legacyBlock(m) {
     var calc = hasCalc(), maths = !!MATHS[m.id], x = settingsBox("Réglages du module");
     var box = x.box, row = x.row, proxy = x.proxy;
+    if (!maths) {
+      proxy("📚 Contenu des exercices", function () { return document.getElementById("doorContenu"); });
+      proxy("🔤 Progressions", function () { return document.querySelector('#pedaLegacy [data-sub-btn="sons"]'); });
+      proxy("🎯 Critères de réussite", function () { return document.getElementById("doorCrit"); });
+      proxy("🏅 Médailles", function () { return document.querySelector('#pedaLegacy [data-sub-btn="eval"]'); });
+    }
     (LEGACY[m.id] || []).forEach(function (k) {
       if (MATHS[m.id] && !calc) return;
       proxy("Régler « " + LEGACY_NAME[k] + " »", function () { return document.querySelector('#pedaModules [data-module="' + k + '"]'); });
