@@ -1,6 +1,8 @@
-/* Catalogue enseignant (A2) : adaptateur en LECTURE SEULE.
+/* Catalogue enseignant (A2, A3) : adaptateur.
    Il dessine le registre (catalogue-registre.js) dans #pedaCatalogue, à l’accueil de l’onglet Catalogue (data-tab="reglages").
-   Il n’appelle ni RPC, ni réseau, ni stockage ; il n’écrit rien, ne change pas de matière (pas de setMode) et ne déplace aucun élève.
+   Il n’appelle ni RPC, ni réseau, ni stockage ; il ne change pas de matière (pas de setMode) et ne déplace aucun élève.
+   A3 : « Essayer » ouvre l’aperçu existant (window.ZooExercisePreview, page ?apercu=1 sans compte élève) pour les seules activités
+   de la matrice TRY ; le contenu de l’aperçu vient du pont en lecture window.ZooCatalogueCtx (enseignants.html).
    Les accès historiques (contenu, progressions, critères, médailles, réglages d’un module) passent par les boutons qui existent déjà.
    Repli : si le registre manque ou si le dessin échoue, le conteneur reste caché et l’accueil existant (ZooModules + « Réglages actuels ») s’affiche seul. */
 (function () {
@@ -24,6 +26,51 @@
     var a = id && R.ACTIVITIES[id], out = [];
     if (a) Object.keys(R.SPACES).forEach(function (k) { if (a.refs[k] && a.refs[k].length) out.push(R.SPACES[k]); });
     return out;
+  }
+
+  /* ---------- A3 : matrice des commandes raccordées (rien d’autre n’est lançable depuis le Catalogue) ----------
+     TRY : activité du registre → type d’aperçu de zoo-connecte.html (bootExercisePreview). Chaque entrée a été prouvée sans écriture
+     ni micro par tools/test_catalogue_essayer.js. Pas de « Je lis » (micro, ZooReadingRun), pas de maths (autre moteur), pas d’échecs. */
+  var TRY = { "lec.listen": { type: "exoecoute", name: "J’écoute" } };
+  function ctx() { try { return window.ZooCatalogueCtx ? window.ZooCatalogueCtx() : null; } catch (e) { return null; } }
+  function canTry(a, status) { var c; return !!(a && a.id && TRY[a.id] && !status && typeof window.ZooExercisePreview === "function" && (c = ctx()) && c.sounds && c.sounds.length); }
+  /* son de l’étape (« l », « voyelles », « au, eau »…) retrouvé dans la progression de l’enseignant ; sinon le premier son */
+  function soundOf(step, list) {
+    var n = norm(step && step.name || "").replace(/[^a-z0-9]/g, ""), hit = null;
+    list.forEach(function (x) { if (!hit && norm(x.label).replace(/[^a-z0-9]/g, "") === n) hit = x.id; });
+    return hit;
+  }
+  var dialogBusy = false;
+  function modal(titleTxt, build) {
+    if (dialogBusy) return null;
+    dialogBusy = true;
+    var d = el("dialog", "cat-dialog"), trigger = document.activeElement, h = el("h3", "", titleTxt);
+    d.setAttribute("aria-label", titleTxt); d.append(h);
+    function close() { if (!d.isConnected) return; dialogBusy = false; d.remove(); if (trigger && trigger.focus && trigger.isConnected) trigger.focus(); }
+    d.addEventListener("cancel", function (e) { e.preventDefault(); if (!d.dataset.locked) close(); });
+    build(d, close);
+    document.body.append(d);
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+    return d;
+  }
+  function tryDialog(a, step) {
+    var t = TRY[a.id], c = ctx(); if (!t || !c) return;
+    modal("Essayer « " + t.name + " » comme un élève", function (d, close) {
+      var sel = el("select"), pre = soundOf(step, c.sounds);
+      sel.setAttribute("aria-label", "Son à essayer"); sel.dataset.catTrySound = "";
+      c.sounds.forEach(function (x) { var o = el("option", "", x.label); o.value = x.id; sel.append(o); });
+      if (pre) sel.value = pre;
+      var lab = el("label", "cat-field"); lab.append(el("span", "", "Son"), sel);
+      var go = btn("▶ Ouvrir l’aperçu", "cat-primary", function () {
+        if (go.disabled) return; go.disabled = true;
+        var payload = c.preview(t.type, sel.value);
+        close();
+        window.ZooExercisePreview("zoo-connecte.html", payload);
+      });
+      go.dataset.catTryGo = t.type;
+      var row = el("div", "cat-dactions"); row.append(btn("Annuler", "cat-chip", close), go);
+      d.append(el("p", "cat-note", "Aperçu sur cet ordinateur, avec vos réglages actuels. Aucun résultat n’est enregistré, aucun élève n’est concerné, le micro n’est pas utilisé."), lab, row);
+    });
   }
 
   /* ---------- navigation interne (aucune écriture : rien n’est gardé, ni local ni serveur) ---------- */
@@ -130,8 +177,8 @@
     box.append(ol);
     return box;
   }
-  function future() {
-    var f = el("div", "cat-future"), why = el("p", "cat-note", "Prévu dans une prochaine version, pas disponible ici :");
+  function future(some) {
+    var f = el("div", "cat-future"), why = el("p", "cat-note", some ? "Pour les autres activités de cette fiche, prévu dans une prochaine version :" : "Prévu dans une prochaine version, pas disponible ici :");
     f.append(why);
     ["Essayer", "Attribuer", "Modifier"].forEach(function (t) { var b = btn(t, "cat-chip", null); b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = "Bientôt"; b.dataset.catFuture = t; f.append(b); });
     return f;
@@ -172,6 +219,7 @@
     var st0 = s.status || m.status;
     right.append(el("div", "cat-kicker", "FICHE DU CATALOGUE"), el("h3", "", s.name)); if (st0) right.append(tag(st0));
     if (s.note) right.append(el("p", "cat-note cat-notebox", s.note));
+    var anyCmd = false;
     s.acts.forEach(function (a, j) {
       var status = a.status || st0, row = el("div", "cat-act"), sp = spacesOf(a.id);
       row.dataset.catAct = a.id || ""; row.dataset.catKey = a.key; if (a.variant) row.dataset.catVariant = a.variant; if (status) row.dataset.status = status;
@@ -179,6 +227,7 @@
       if (status) row.append(tag(status));
       if (a.note) row.append(el("p", "cat-note cat-actnote", a.note));
       if (sp.length && !status) { var ps = el("small", "cat-spaces", "Dans le Zoo : " + sp.join(" · ")); row.append(ps); }
+      if (canTry(a, status)) { var tb = btn("▶ Essayer", "cat-chip cat-cmd", function () { tryDialog(a, s); }); tb.dataset.catTry = a.id; row.append(tb); anyCmd = true; }
       var def = a.id && R.ACTIVITIES[a.id];
       if (def && def.via) {   /* indices grammaticaux : pas de moteur dédié, un lien nommé et c’est tout */
         var v = btn("Voir " + def.via.label, "cat-chip cat-via", function () {
@@ -193,7 +242,7 @@
     if (s.id === "comprendre.apprendre-des-mots.corpus-de-mots-images") { var im = imagiers(); if (im) right.append(im); }
     if (st0 || s.acts.some(function (x) { return x.status; })) right.append(el("p", "cat-note", "Les activités « À venir » ou « En veille » sont consultables, mais non lançables et non attribuables."));
     if (!s.acts.length) right.append(el("p", "cat-note", "Aucune activité n’est encore définie pour cette entrée."));
-    right.append(future());
+    right.append(future(anyCmd));
     work.append(left, right);
     root.append(work, legacyBlock(m), foot());
     if (active && state.s > 4) scroll.scrollTop = active.offsetTop - scroll.offsetTop;

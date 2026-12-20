@@ -1053,7 +1053,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
   <div id="students" class="content-list"></div>
  </section>
  <section class="panel feature-card progress-card" id="listenSettings" data-section="ecouter"><h2>À écouter</h2><p class="muted">Lectures enregistrées par les élèves pour leur médaille 🏅. Le son reste sur la tablette où l’élève a lu (son numéro 📱 est indiqué) : sur cette tablette, élève connecté, touchez « 🎧 Mon maître(sse) écoute » sur sa mission, tapez votre mot de passe, puis écoutez et notez.</p><div id="recordingsList"></div><h3>Lectures validées récemment</h3><div id="validatedRecordings"></div></section>
-<link rel="stylesheet" href="modules-pedagogie.css?v=2"><link rel="stylesheet" href="catalogue-enseignant.css?v=7">
+<link rel="stylesheet" href="modules-pedagogie.css?v=2"><link rel="stylesheet" href="catalogue-enseignant.css?v=8">
 <div id="pedaBack" class="peda-back" data-section="reglages"><button type="button" class="secondary" id="pedaHomeBtn">← Pédagogie</button><strong id="pedaWhere"></strong></div>
 <section id="pedaHome" class="peda-home" data-section="reglages">
  <div id="pedaCatalogue" role="region" aria-label="Catalogue du Zoo" hidden></div>
@@ -2150,6 +2150,12 @@ async function loadPendingRewards(){const {data,error}=await client.from("studen
 window.ZooReadingRun=(sound,kind,onResult)=>window.ZooExercisePreview("zoo-connecte.html",{type:"exo",sound,kind,settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}},onResult);
 /* Pont vers pedagogie.js (tableau de bord) : ce script est fermé, on lui donne ce dont il a besoin */
 window.ZooPedaCtx=()=>({saveWait,stepPathSave,calcStepSave,perPassSave,simPayload,openStudentPath,pathMount,pathClassMode,pathLabel,refreshVocabularyCatalog,renderVocabularyAssignment,studentDetail,studentActions,classMenu,renameStudent,giftStudent,openClassForm,refresh,client,currentUser,currentRole,allStudents,allClasses,cfgSounds:activeSounds(),comprOverride:cfgComprOverride,hasReading:(id,k)=>!!String(cfgTexts[k+":"+id]||ORIGINAL_TEXTS[k+":"+id]||"").trim(),voy2Fix,pl,showTab,printLoginCards,queueSave,pdfMake,pdfText,pdfSlug,listenPasses:listenPassesCfg,dicteePasses:cfgDictee.passes});
+/* Catalogue (lot A3) : pont pour catalogue-enseignant.js. Lecture seule : sons de la progression et contenu d’un aperçu (copie des réglages, jamais de jeton élève). */
+window.ZooCatalogueCtx=()=>({
+ role:currentRole||null,ready:!!currentUser&&settingsBase!==null,
+ sounds:activeSounds().filter(x=>x&&x.id!=="h"&&x.id!=="sz").map(x=>({id:x.id,label:x.label})),
+ preview:(type,sound)=>({type,sound,kind:"s",settings:{...structuredClone(exoValues()),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}})
+});
 /* L’aperçu reçoit uniquement le contenu pédagogique, dans un cadre sans session élève. */
 /* Ma classe › Grand groupe : montrer un exercice au tableau (aperçu sans compte élève, rien n’est enregistré) */
 window.ZooShowExercise=(type,sound)=>window.ZooExercisePreview("zoo-connecte.html",{type,sound,kind:"s",settings:{...exoValues(),thr:{s:Number($("thrS").value),m:Number($("thrM").value),t:Number($("thrT").value)}}});
@@ -3999,6 +4005,6 @@ refresh();
 <script src="share.js" defer></script>
 <script src="install.js?v=2" defer></script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="catalogue-registre.js?v=1" defer></script><script src="catalogue-enseignant.js?v=1" defer></script><script src="modules-pedagogie.js?v=7" defer></script>
+<script src="catalogue-registre.js?v=1" defer></script><script src="catalogue-enseignant.js?v=2" defer></script><script src="modules-pedagogie.js?v=7" defer></script>
 <script src="labo-switch.js?v=78" defer></script>
 </body></html>
