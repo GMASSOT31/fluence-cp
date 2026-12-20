@@ -72,7 +72,7 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     await openStep(p, "lire", "CP", "03");   /* étape « l » */
     const before = await serverSnap(p), storeBefore = await storeSnap(p.mainFrame()), wBefore = await p.evaluate(() => JSON.stringify(window.__w));
     A.equal(await p.locator('[data-cat-try="lec.listen"]').count(), 1, "un seul « Essayer » sur J’écoute");
-    A.equal(await p.locator("[data-cat-try]").count(), 1, "témoin : seule J’écoute est raccordée à cette étape");
+    A.deepEqual(await p.locator("[data-cat-try]").evaluateAll(x => x.map(b => b.dataset.catTry).sort()), ["lec.listen", "lec.phono", "lec.write"], "étape « l » : seules J’écoute, J’entends et J’encode sont raccordées");
     await p.locator('[data-cat-try="lec.listen"]').click();
     A.equal(await p.locator("dialog.cat-dialog").count(), 1);
     A.equal(await p.locator("[data-cat-try-sound]").inputValue(), "l", "le son de l’étape est présélectionné");
@@ -151,6 +151,65 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     await p.evaluate(() => { window.__auth.progress.s1.progress.coins--; });
     ok("contrôle positif : Storage (2), IndexedDB (open, put, delete), balise, fetch POST et requête non-GET sont vus ; une pièce ajoutée au faux serveur est vue par le comparateur");
     await p.ctx.close();
+
+    /* ---------- 1b. même preuve pour J’entends (phono) et J’encode (dictée), séries jouées jusqu’au bout avec les bonnes réponses ---------- */
+    for (const T of [
+      {id: "lec.phono", body: "#phono-body", item: "#phono-body .ph-pic", name: "J’entends"},
+      {id: "lec.write", body: "#dictee-body", item: "#dictee-body .dic-key", name: "J’encode"}]) {
+      const q = await page("?teacher=1&role=teacher&pedago=1");
+      await openStep(q, "lire", "CP", "03");
+      const qb = await serverSnap(q), qs = await storeSnap(q.mainFrame()), qw = await q.evaluate(() => JSON.stringify(window.__w));
+      await q.locator('[data-cat-try="' + T.id + '"]').click();
+      A.equal(await q.locator("[data-cat-try-sound]").inputValue(), "l", T.name + " : son de l’étape présélectionné");
+      await q.locator("[data-cat-try-go]").dblclick(); await q.waitForTimeout(400);
+      A.equal(await q.locator("dialog.exercise-preview").count(), 1, T.name + " : double clic = un seul aperçu");
+      const fr = await previewFrame(q);
+      await fr.locator(T.item).first().waitFor({state: "visible"});
+      A.equal(await fr.evaluate(() => document.body.classList.contains("exercise-preview-mode")), true);
+      await fr.evaluate(() => { const o = window.ZooAudio.play; window.ZooAudio.play = function (k) { if (window.__said === null) window.__said = String(k); return o.apply(this, arguments); }; });
+      let good = 0, tries = 0, gone = 0;
+      for (let i = 0; i < 200 && gone < 8; i++) {
+        if (!(await fr.locator(T.item).count())) { gone++; await q.waitForTimeout(300); continue; }
+        gone = 0;
+        if (T.id === "lec.phono") {
+          if (!(await fr.locator("#phono-body .ph-pic:not([disabled])").count())) { await q.waitForTimeout(250); continue; }
+          /* bonne image : celle dont le mot contient le son affiché (banque ZooExo, lecture seule) */
+          const k = await fr.evaluate(() => { const show = document.querySelector("#phono-body .ph-son").textContent, X = window.ZooExo, codes = [];
+            Object.keys(X.PHONO_SOUNDS).forEach(id => X.PHONO_SOUNDS[id].forEach(t => { if (t[2] === show) codes.push(t[0]); }));
+            const bs = [...document.querySelectorAll("#phono-body .ph-pic")];
+            return bs.findIndex(b => { const pic = X.PHONO_PICS.find(x => x[1] === b.getAttribute("aria-label")); return pic && codes.some(c => pic[2].indexOf(c) >= 0); }); });
+          await fr.locator("#phono-body .ph-pic").nth(Math.max(0, k)).click({timeout: 1500}).catch(() => {}); tries++; if (k >= 0) good++;
+          await q.waitForTimeout(400);
+        } else {
+          const okb = fr.locator("#dictee-body .dic-actions .primary");
+          if (await okb.isDisabled().catch(() => true) && (await fr.locator("#dictee-body .dic-cell.on").count())) { await q.waitForTimeout(250); continue; }
+          if (await fr.locator("#dictee-body .dic-cell.good, #dictee-body .dic-cell.bad").count()) { await q.waitForTimeout(250); continue; }
+          await fr.evaluate(() => { window.__said = null; }); await fr.locator("#dictee-body .listen-play").click({timeout: 1500}).catch(() => {}); await q.waitForTimeout(150);
+          const said = String(await fr.evaluate(() => window.__said) || "").replace(/^.*:/, "").toLowerCase(), len = await fr.locator("#dictee-body .dic-cell").count();
+          const keys = await fr.locator("#dictee-body .dic-key").allTextContents();
+          const word = said.length === len && [...said].every(c => keys.includes(c)) ? said : keys.slice(0, len).join("");
+          if (word === said) good++;
+          for (const c of word) await fr.locator("#dictee-body .dic-key").filter({hasText: new RegExp("^" + c + "$")}).first().click({timeout: 1500}).catch(() => {});
+          await okb.click({timeout: 1500}).catch(() => {}); tries++;
+          await q.waitForTimeout(500);
+        }
+      }
+      A(tries >= 3, T.name + " : au moins trois réponses (" + tries + ")");
+      A.equal(await fr.locator(T.item).count(), 0, T.name + " : série terminée (écran de fin)");
+      const endT = (await fr.locator(T.body).innerText()).replace(/\s+/g, " ").slice(0, 70);
+      await q.waitForTimeout(800);
+      const wf = await fr.evaluate(() => window.__w), wp = await q.evaluate(() => JSON.stringify(window.__w));
+      A.deepEqual([wf.storage, wf.idb, wf.beacon, wf.mic, wf.speech], [[], [], [], 0, 0], T.name + " : aucun Storage, IndexedDB, balise, micro ni reconnaissance " + JSON.stringify(wf));
+      A.deepEqual(wf.net.filter(x => !/^(fetch|xhr) GET /.test(x) && !/^xhr POST \S+\/rest\/v1\/rpc\/get_voice_overrides$/.test(x)), [], T.name + " : aucune écriture réseau " + JSON.stringify(wf.net));
+      A.equal(wp, qw, T.name + " : témoins de la page inchangés");
+      A.deepEqual(q.nonGet.filter(x => !/get_voice_overrides/.test(x)), [], T.name + " : aucune requête non-GET");
+      await q.locator("dialog.exercise-preview button", {hasText: "Fermer"}).click();
+      const qa = await serverSnap(q);
+      for (const k of ["progress", "settings", "upserts", "app", "students", "calls"]) A.equal(qa[k], qb[k], T.name + " : faux serveur inchangé : " + k);
+      A.deepEqual(await storeSnap(q.mainFrame()), qs, T.name + " : stockage de la page inchangé");
+      A.deepEqual(q.errors, []); await q.ctx.close();
+      ok("Essayer « " + T.name + " » (son l) : série jouée jusqu’au bout (" + good + " bonnes réponses sur " + tries + " : « " + endT + " »), double clic = un seul aperçu ; aucun Storage, IndexedDB, balise, micro ni écriture réseau ; faux serveur et stockage identiques");
+    }
 
     /* ---------- 4. « Modifier » : un seul réglage existant (Séries à réussir de J’écoute), portée, bornes, annuler, confirmer, retour ---------- */
     const passesOf = pg => pg.evaluate(() => { const z = window.__auth.zooSettings; return z && z.settings && z.settings.listenCfg ? z.settings.listenCfg.passes : undefined; });

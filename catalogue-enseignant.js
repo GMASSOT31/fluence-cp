@@ -32,7 +32,13 @@
   /* ---------- A3 : matrice des commandes raccordées (rien d’autre n’est lançable depuis le Catalogue) ----------
      TRY : activité du registre → type d’aperçu de zoo-connecte.html (bootExercisePreview). Chaque entrée a été prouvée sans écriture
      ni micro par tools/test_catalogue_essayer.js. Pas de « Je lis » (micro, ZooReadingRun), pas de maths (autre moteur), pas d’échecs. */
-  var TRY = { "lec.listen": { type: "exoecoute", name: "J’écoute" } };
+  /* Matrice « Essayer » : seulement les activités dont l’aperçu existant (?apercu=1) est prouvé sans écriture ni micro par tools/test_catalogue_essayer.js.
+     Pas ici : Je lis (micro, lecture chronométrée), Je comprends (contenu relu au serveur), maths, échecs, GS, J’infère, Je décompose… tant qu’aucune preuve. */
+  var TRY = {
+    "lec.listen": { type: "exoecoute", name: "J’écoute" },
+    "lec.phono": { type: "phono", name: "J’entends" },
+    "lec.write": { type: "dictee", name: "J’écris" }
+  };
   function ctx() { try { return window.ZooCatalogueCtx ? window.ZooCatalogueCtx() : null; } catch (e) { return null; } }
   function canTry(a, status) { var c; return !!(a && a.id && TRY[a.id] && !status && typeof window.ZooExercisePreview === "function" && (c = ctx()) && c.sounds && c.sounds.length); }
   /* son de l’étape (« l », « voyelles », « au, eau »…) retrouvé dans la progression de l’enseignant ; sinon le premier son */
@@ -291,7 +297,7 @@
       if (status) row.append(tag(status));
       if (a.note) row.append(el("p", "cat-note cat-actnote", a.note));
       if (sp.length && !status) { var ps = el("small", "cat-spaces", "Dans le Zoo : " + sp.join(" · ")); row.append(ps); }
-      if (canTry(a, status)) { var tb = btn("▶ Essayer", "cat-chip cat-cmd", function () { tryDialog(a, s); }); tb.dataset.catTry = a.id; row.append(tb); anyCmd = true; }
+      if (canTry(a, status) && soundOf(s, ctx().sounds)) {   /* seulement une étape dont le son est dans la progression (pas une étape GS) */ var tb = btn("▶ Essayer", "cat-chip cat-cmd", function () { tryDialog(a, s); }); tb.dataset.catTry = a.id; row.append(tb); anyCmd = true; }
       var es = editState(a, status);
       if (es) {
         var eb = btn("✏️ Modifier", "cat-chip cat-cmd", es.ok ? function () { editDialog(a); } : null); eb.dataset.catEdit = a.id;
