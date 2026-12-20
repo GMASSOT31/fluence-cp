@@ -1,0 +1,344 @@
+/* Registre du Catalogue enseignant (A2, lecture seule) : DONNÉES SEULEMENT.
+   Aucun accès au réseau, au stockage, au DOM ni aux moteurs du Zoo : le fichier se charge aussi sous Node (tools/test_catalogue.js).
+   Contenu = l’arbre de la maquette « Zoo-Catalogue » (modules → rubriques → étapes → activités), recopié sans rien tronquer,
+   plus l’identité STABLE de chaque activité et ses références par espace (lecture / gs / calcul).
+   Règles de fond :
+   - une activité = un identifiant stable (« lec.phono », « cal.compare »…), jamais le titre affiché ;
+   - les références pointent vers les clés réelles de chaque espace : ZooExo (lecture), gs-carte / gs-data (gs), CalcEngine (calcul) ;
+   - les paires qui se ressemblent restent SÉPARÉES : « Je décompose » un mot (lec.decomp) ≠ « Je décompose un nombre » (cal.dizaines) ;
+     « Je compare des nombres » (cal.compare) ≠ « Je compare deux collections » (gs.collections) ; « Je range les lettres dans l’ordre » (COMP, alphabet)
+     ≠ « Je range les nombres dans l’ordre » (CCOMP, nombres) ; « Je comprends » (lec.compr) ≠ « Je compare » ;
+   - « À venir » et « En veille » ne sont qu’un affichage : le registre ne retire rien d’aucun parcours (« Je place » reste dans CalcEngine.PATH_EXTRA). */
+(function (root) {
+  "use strict";
+  var FUT = "future", PAU = "paused";
+  var SPACES = { lecture: "Lecture", gs: "GS", calcul: "Calcul" };
+
+  /* ---------- identité des activités ---------- */
+  var ACTIVITIES = {};
+  var BY_TITLE = {};
+  /* refs : { espace: ["clé réelle", …] } ; kind : exercise | evaluation | diagnostic ; status : future | paused (affichage seulement) */
+  function def(id, title, refs, kind, status) {
+    ACTIVITIES[id] = { id: id, title: title, refs: refs || {}, kind: kind || "exercise", status: status || "" };
+    return id;
+  }
+  function map(title, id, variant) { BY_TITLE[title] = { id: id, variant: variant || "" }; }
+  function one(id, title, refs, kind, status) { def(id, title, refs, kind, status); map(title, id); }
+
+  /* Lecture et GS (les deux espaces partagent les mêmes activités, avec des clés propres) */
+  one("lec.phono", "J’entends un son dans un mot", { lecture: ["phono"], gs: ["phonogs"] });
+  one("lec.listen", "J’associe ce que j’entends à son écriture", { lecture: ["listen"], gs: ["listen"] });
+  one("lec.write", "J’encode", { lecture: ["write"], gs: ["write"] });
+  one("lec.read", "Je décode", { lecture: ["read"], gs: ["read"] });
+  one("lec.compr", "Je lis et je comprends", { lecture: ["compr"], gs: ["compr"] });
+  one("lec.vocab", "J’apprends des mots", { lecture: ["vocab", "vocabulaire", "decroches"], gs: ["vocab"] });
+  one("lec.decomp", "Je décompose", { lecture: ["decomp"], gs: ["decomp"] });
+  one("lec.infer", "J’infère", { lecture: ["infer"], gs: ["infer"] });
+  one("lec.debut", "J’entends le début", { lecture: ["debut"], gs: ["debut"] });
+  one("lec.fin", "J’entends la fin", { lecture: ["fin"], gs: ["fin"] });
+  one("lec.ductus", "Je trace la ou les lettres", { lecture: ["ductus"], gs: ["ductus"] });
+  one("lec.graphies", "Je distingue des graphies proches", { lecture: ["tuiles"], gs: ["tuiles"] });
+  one("lec.revision", "Je révise mes lettres", { gs: ["lettres"] });
+  /* Indices grammaticaux : AUCUN moteur dédié ; la fiche renvoie, sur demande, vers J’infère (thème « Comprendre la phrase ») */
+  one("lec.indices", "Je comprends grâce aux indices grammaticaux", {});
+  ACTIVITIES["lec.indices"].via = { id: "lec.infer", theme: "phrase", label: "J’infère · thème « Comprendre la phrase »" };
+  /* À venir (aucune référence réelle) */
+  one("lec.sons-proches", "Je distingue les sons proches", {}, "exercise", FUT);
+  one("lec.motifs", "Je trace des motifs", {}, "exercise", FUT);
+  one("lec.attache", "J’écris des mots en attaché", {}, "exercise", FUT);
+
+  /* GS : les six activités des lettres (COMP, gs-data COMPS.lecture) — « comp: » ; défi, comptine et évaluations du cahier */
+  one("gs.positionnement", "Évaluation de positionnement GS", { gs: ["defi"] }, "diagnostic");
+  one("gs.comptine", "Je connais l’ordre alphabétique", { gs: ["rituel"] });
+  one("gs.comp.cap", "Je connais le nom des lettres capitales", { gs: ["comp:cap"] });
+  one("gs.comp.capscript", "J’associe lettres capitales et lettres minuscules", { gs: ["comp:capscript"] });
+  one("gs.comp.script", "Je connais le nom des lettres minuscules", { gs: ["comp:script"] });
+  one("gs.comp.scriptcurs", "J’associe minuscules et cursives", { gs: ["comp:scriptcurs"] });
+  one("gs.comp.curs", "Je connais le nom des lettres cursives", { gs: ["comp:curs"] });
+  one("gs.comp.ordre", "Je range les lettres dans l’ordre", { gs: ["comp:ordre"] });
+  one("gs.syllabes", "Je compte les syllabes", { gs: ["syll"] });
+  one("gs.trouve", "Je repère le son dans la bonne syllabe", { gs: ["trouve"] });
+  one("gs.trois", "Évaluation : les trois écritures des lettres", { gs: ["trois"] }, "evaluation");
+
+  /* Calcul et GS maths (CCOMP, gs-data COMPS.calcul — « ccomp: ») */
+  one("cal.nombres", "Je reconnais le nombre que j’entends", { calcul: ["nombres"], gs: ["ccomp:chiffres"] });
+  one("gs.ccomp.ordre", "Je range les nombres dans l’ordre", { gs: ["ccomp:ordre"] });
+  one("gs.ccomp.denombre", "Je compte les objets", { gs: ["ccomp:denombre"] });
+  one("gs.collections", "Je compare deux collections", { gs: ["ccomp:compare"] });
+  one("gs.ccomp.collec", "Je construis une collection", { gs: ["ccomp:collec"] });
+  one("cal.compare", "Je compare des nombres", { calcul: ["compare"] });
+  one("cal.cubes", "Je reconnais un nombre avec des cubes", { calcul: ["cubes"] });
+  one("cal.voisin", "Je trouve le voisin", { calcul: ["voisin"] });
+  one("cal.dizaines", "Je décompose un nombre", { calcul: ["dizaines"] });
+  one("cal.place", "Je place", { calcul: ["place"] }, "exercise", PAU);
+  one("cal.chiffre", "Je trace le chiffre", {}, "exercise", FUT);
+  one("cal.surcompte", "Je surcompte", {}, "exercise", FUT);
+  one("cal.addition", "J’additionne", { calcul: ["addition"] });
+  /* variantes de l’addition : même activité du Zoo, autre type de calcul */
+  map("J’additionne jusqu’à 10 sans dessin", "cal.addition", "sans-dessin");
+  map("Je complète à 10", "cal.addition", "complement-10");
+  map("Je franchis la dizaine", "cal.addition", "franchir-dizaine");
+  map("J’ajoute des dizaines entières", "cal.addition", "dizaines-entieres");
+  map("J’ajoute des unités sans changer de dizaine", "cal.addition", "unites");
+  one("cal.trois-termes", "J’additionne trois termes", {}, "exercise", FUT);
+  one("cal.soustraction", "Je soustrais", { calcul: ["soustraction"] });
+  map("Je trouve l’écart", "cal.soustraction", "ecart");
+  one("cal.complements", "J’associe les compléments à 10", {}, "exercise", FUT);
+  one("cal.doubles", "J’associe un nombre et son double", {}, "exercise", FUT);
+  one("cal.moities", "J’associe un nombre et sa moitié", {}, "exercise", FUT);
+  one("cal.partition", "Je trouve la valeur d’une part", {}, "exercise", FUT);
+  one("cal.quotition", "Je trouve le nombre de groupes", {}, "exercise", FUT);
+  one("cal.resous", "Je résous", { calcul: ["resous"] });
+
+  /* Tables de multiplication : une activité du Zoo de Calcul (mult), plusieurs exercices ; le bilan est un diagnostic, jamais un verrou */
+  one("cal.mult", "Produits de ×1 à ×6 dans l’ordre", { calcul: ["mult"] });
+  map("Multiplier par 1", "cal.mult", "x1");
+  map("Produits de ×7 à ×12 dans l’ordre", "cal.mult", "x7-12");
+  map("Produits dans le désordre", "cal.mult", "desordre");
+  map("Trouver un facteur", "cal.mult", "facteur");
+  map("Trouver les deux facteurs", "cal.mult", "deux-facteurs");
+  ACTIVITIES["cal.mult"].title = "Tables de multiplication";
+  one("cal.mult-bilan", "Bilan des tables travaillées", { calcul: ["mult"] }, "diagnostic");
+
+  /* Échecs : une activité réelle (echecs) découpée en étapes ; les défis à venir n’ont pas de référence */
+  var CHESS = [
+    ["Je me repère sur l’échiquier", "repere", "reperage"], ["Je déplace le pion", "pion", "pion"], ["Je relève les défis du pion", "defi-pion", "traversee"],
+    ["Je connais le nom des pièces", "noms", null], ["Je place les pièces", "place", "placement"], ["Je déplace la tour", "tour", "tour"],
+    ["Le défi de la tour et du pion", "defi-tour", null], ["Je déplace le fou", "fou", "fou"], ["Le défi de la tour, du fou et du pion", "defi-fou", null],
+    ["Je déplace le roi", "roi", "roi"], ["Le défi de manger le roi", "defi-roi", null], ["Je déplace la dame", "dame", "dame"],
+    ["Je déplace le cavalier", "cavalier", "cavalier"], ["Je joue aux échecs", "partie", null]
+  ];
+  CHESS.forEach(function (c) {
+    var future = c[2] === null;   /* clé = identifiant d’étape de CalcEngine (CHESS) ; sans clé = pas d’exercice dans le Zoo : « À venir » */
+    one("ech." + c[1], c[0], future ? {} : { calcul: ["echecs:" + c[2]] }, "exercise", future ? FUT : "");
+  });
+
+  /* ---------- aides pour recopier l’arbre ---------- */
+  function act(title, status, note) {
+    if (!status && !note) return title;
+    var o = { title: title };
+    if (status) o.status = status;
+    if (note) o.note = note;
+    return o;
+  }
+  function step(name, acts, note, status) {
+    var s = { name: name, acts: acts, note: note || "" };
+    if (status) s.status = status;
+    return s;
+  }
+  var T = {
+    P: "J’entends un son dans un mot", L: "J’associe ce que j’entends à son écriture", E: "J’encode", D: "Je décode", C: "Je lis et je comprends"
+  };
+  function code(c) { return c.split("").map(function (k) { return T[k]; }); }
+  var SOUND_NOTE = "Ordre de référence du Zoo. Les options et la disponibilité peuvent varier selon le son et les réglages.";
+  /* [son, activités proposées] : P entendre, L associer, E encoder, D décoder, C lire et comprendre */
+  var CP = [["voyelles", "PLED"], ["é et è", "PLED"], ["l", "PLEDC"], ["f", "PLEDC"], ["ch", "PLEDC"], ["s", "PLEDC"], ["m", "PLEDC"], ["r", "PLEDC"], ["n", "PLEDC"], ["v", "PLEDC"],
+    ["j", "PLEDC"], ["z", "PLEDC"], ["p", "PLEDC"], ["t", "PLEDC"], ["c", "PLEDC"], ["b", "PLEDC"], ["d", "PLEDC"], ["g", "PLEDC"], ["ou", "PLEDC"], ["au, eau", "PLEDC"],
+    ["h", "EDC"], ["on, om", "PLEDC"], ["oi", "PLEDC"], ["an, am", "PLEDC"], ["en, em", "LEDC"], ["ai, ei, ê, et", "PLEDC"], ["er, ez, es", "PLEDC"], ["fr, pr…", "PLEDC"],
+    ["fl, pl…", "PLEDC"], ["in, im", "PLEDC"], ["ain, ein", "LEDC"], ["oin", "LEDC"], ["ian…", "LEDC"], ["eu, oeu", "PLEDC"], ["k, qu", "LEDC"], ["gn", "PLEDC"], ["ph", "LEDC"],
+    ["g qui se lit j", "LEDC"], ["c qui se lit s", "LEDC"], ["es, er, el, ec", "LEDC"], ["elle, ette…", "LEDC"], ["s qui se lit z", "EDC"], ["ill", "PLEDC"], ["y, ii", "LEDC"],
+    ["ti qui se lit si", "LEDC"], ["w", "LEDC"], ["x", "PLEDC"], ["un, yn", "LEDC"]];
+  var LETTRES = ["Je connais le nom des lettres capitales", "J’associe lettres capitales et lettres minuscules", "Je connais le nom des lettres minuscules", "J’associe minuscules et cursives", "Je connais le nom des lettres cursives", "Je range les lettres dans l’ordre"];
+  var LETTRES_NOTE = "Activités de lettres, selon le groupe et le réglage.";
+
+  function sounds(list, first) {
+    var out = [];
+    list.forEach(function (x, i) { out.push(step(first + (i + 1) + " · " + x, ["J’entends un son dans un mot"], "")); });
+    return out;
+  }
+
+  var PHRASE_NOTE = "Écouter la phrase et choisir l’image correspondante. Les phrases inédites passent dans l’ordre de la banque, sans compétence à valider avant la suivante.";
+  var SURC = act("Je surcompte", FUT, "Exemple : deux bonbons déjà comptés, puis dire trois, quatre en ajoutant les deux suivants.");
+  var TRACE = act("Je trace le chiffre", FUT, "Travailler le geste graphique en maths.");
+  var NOMB_NOTE = "Les exercices compatibles suivent le palier du parcours. Aucun déplacement de l’élève depuis le Catalogue.";
+  function palier(name, withSurcompte) { return step(name, ["Je reconnais le nombre que j’entends", "Je compare des nombres"].concat(withSurcompte ? [SURC] : []), ""); }
+  function gsPalier(name) { return step(name, ["Je reconnais le nombre que j’entends", "Je range les nombres dans l’ordre", "Je compte les objets", "Je compare deux collections", "Je construis une collection", "Je compare des nombres", TRACE], ""); }
+  function cahier(act1, rows, wording) { return rows.map(function (r) { return step(wording + ", de " + r, [act1], ""); }); }
+  var CUBES = ["1 à 5", "1 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "60 à 69", "70 à 79", "80 à 89", "90 à 99"];
+  var VOISIN = ["0 à 5", "0 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "60 à 69", "70 à 79", "80 à 89", "90 à 99"];
+  var UNITES = ["21 à 29", "31 à 39", "41 à 49", "51 à 59", "61 à 69", "71 à 79", "81 à 89", "91 à 99"];
+  var ABC = "abcdefghijklmnopqrstuvwxyz".split("");
+  var LIAISONS = [["ol", "o", "l"], ["oe", "o", "e"], ["or", "o", "r"], ["os", "o", "s"], ["ot", "o", "t"], ["ob", "o", "b"], ["br", "b", "r"], ["bl", "b", "l"], ["be", "b", "e"],
+    ["bu", "b", "u"], ["bi", "b", "i"], ["ve", "v", "e"], ["vi", "v", "i"], ["vu", "v", "u"], ["vr", "v", "r"]];
+  var TABLE_ACTS = ["Produits de ×1 à ×6 dans l’ordre", "Produits de ×7 à ×12 dans l’ordre", "Produits dans le désordre", "Trouver un facteur", "Trouver les deux facteurs"];
+  var TABLES = [2, 10, 5, 3, 4, 8, 9, 6, 7, 11, 12];   /* ordre du Zoo (CE1) */
+  function pbm(title, note, status) { return step(title, ["Je résous"], note, status); }
+  var DOUBLE_DIZ = ["20 à 29", "30 à 39", "40 à 49", "50 à 59", "60 à 69", "70 à 79", "80 à 89", "90 à 99"];
+
+  /* ---------- l’arbre : modules → rubriques → étapes → activités ---------- */
+  var MODULES = [
+    { id: "lire", title: "Apprendre à lire", icon: "book", desc: "Des lettres et des sons jusqu’aux premières lectures.", group: "Français", branches: [
+      { name: "À partir de la GS", kind: "Étapes de la progression", level: "gs", note: "Départ GS ou CP dans un même parcours. Le positionnement est facultatif ; passage GS → CP prévu selon les acquis, sans effacer l’historique.", steps: [
+        step("Bien démarrer", ["Évaluation de positionnement GS", "Je connais l’ordre alphabétique", "Je révise mes lettres"], "Diagnostic et rituel de départ."),
+        step("Les lettres du prénom", LETTRES, LETTRES_NOTE),
+        step("Groupe 1 · A I O R L S", LETTRES, LETTRES_NOTE),
+        step("Groupe 2 · E U M T F B", LETTRES, LETTRES_NOTE),
+        step("Groupe 3 · P N C V J Z", LETTRES, LETTRES_NOTE),
+        step("Groupe 4 · D G Q K H Y X W", LETTRES, LETTRES_NOTE)] },
+      { name: "À partir du CP", kind: "Étapes de la progression", level: "cp", note: "Les activités suivent le son en cours ; les déclinaisons disponibles dépendent du son.",
+        steps: CP.map(function (x) { return step(x[0], code(x[1]), SOUND_NOTE); }) },
+      { name: "Activités transversales", kind: "Activités", note: "", steps: [
+        step("Graphies proches", ["Je distingue des graphies proches"], "Activité visuelle : choisir la graphie, par exemple b ou d."),
+        step("Révision des lettres", ["Je révise mes lettres"], "Lettres déjà validées, sans modifier la progression.")] }] },
+    { id: "sons", title: "Jouer avec les sons", icon: "spark", desc: "Écouter, segmenter et distinguer les sons des mots.", group: "Français", branches: [
+      { name: "Sons et syllabes", kind: "Sons et syllabes", note: "Les activités du cahier GS sont intégrées ici, sans tuile distincte.", steps: sounds(
+        ["voyelles", "é et è", "l", "f", "ch", "s", "m", "r", "n", "v", "j", "z", "p", "t", "c", "b", "d", "g", "ou", "au, eau", "on, om", "oi", "an, am"], "Étape ").concat([
+        step("Mots de 1 ou 2 syllabes", ["Je compte les syllabes"], ""), step("Mots de 1 à 3 syllabes", ["Je compte les syllabes"], ""), step("Mots de 1 à 4 syllabes", ["Je compte les syllabes"], ""),
+        step("Localiser un son dans un mot", ["Je repère le son dans la bonne syllabe"], ""),
+        step("Évaluer les écritures de chaque groupe", ["Évaluation : les trois écritures des lettres"], "Évaluation : capitale, script et cursive.")]) },
+      { name: "Début et fin", kind: "Types d’exercices", note: "", steps: [
+        step("Sons qui durent (f, s, ch, v, l, r, m, j)", ["J’entends le début"], ""), step("Sons brefs (p, t, c, b, d, g)", ["J’entends le début"], ""),
+        step("Sons proches en piège (p / b, t / d, f / v, c / g)", ["J’entends le début"], ""), step("Avec les lettres, comme à l’évaluation", ["J’entends le début"], ""),
+        step("Voyelle à la fin (a, i, o, u, é)", ["J’entends la fin"], ""), step("On, an, in, ou à la fin", ["J’entends la fin"], ""), step("Consonne à la fin (r, l, t, ch…)", ["J’entends la fin"], "")] },
+      { name: "Sons proches", kind: "Types d’exercices", note: "", steps: [step("Discrimination à l’oral", ["Je distingue les sons proches"], "Écouter « pa » et « ba », sans lettre affichée.", FUT)] }] },
+    { id: "comprendre", title: "Comprendre le français", icon: "spark", desc: "Enrichir son vocabulaire et comprendre l’implicite.", group: "Français", branches: [
+      { name: "Apprendre des mots", kind: "Imagiers et blocs", note: "", steps: [step("Corpus de mots imagés", ["J’apprends des mots"],
+        "Ordre des imagiers → blocs de six mots → « Écoute et répète », puis « Écoute et touche la bonne image ». Les imagiers réels seront repris dans l’ordre du Zoo.")] },
+      { name: "Comprendre des phrases", kind: "Banque de phrases", note: "Les types sont des repères, pas des niveaux à débloquer.", steps: ["Négation", "Position", "Pronoms", "Qui fait quoi ?"].map(function (n) { return step(n, ["Je comprends grâce aux indices grammaticaux"], PHRASE_NOTE); }) },
+      { name: "Apprendre à inférer", kind: "Banque d’histoires", note: "Filtre par thème. À chaque passage, trois histoires inédites dans l’ordre de la banque ; une erreur ne bloque pas la suite.", steps: [
+        ["Où ? (le lieu)", 20], ["Qui ? (le personnage)", 20], ["Quand ? (le moment)", 20], ["Que fait-il ? (l’action)", 20], ["De quoi parle-t-on ? (l’objet)", 20], ["Avec quoi ? (l’instrument)", 10], ["Quelle sorte ? (la catégorie)", 10]
+      ].map(function (x) { return step(x[0], ["J’infère"], x[1] + " histoires dans la banque du Zoo."); }) }] },
+    { id: "ecrire", title: "Apprendre à écrire en attaché", icon: "pen", desc: "Les motifs, les lettres seules ou liées, puis les mots en cursive.", group: "Français", branches: [
+      { name: "Gestes et mots", kind: "Activités", note: "", steps: [
+        step("Motifs", ["Je trace des motifs"], "Dès le début de la GS : courbes ouvertes, pointes, ponts et boucles vers le haut et le bas.", FUT),
+        step("À la lettre et à la liaison", ["Je trace la ou les lettres"], "Pour configurer un tracé, ouvrir la Banque de lettres ou les Liaisons."),
+        step("Mots en cursive", ["J’écris des mots en attaché"], "Copier des mots courts et fluides (elle, une, lune), sans pénaliser les levés utiles. Ici on travaille le geste, pas l’encodage.", FUT)] },
+      { name: "Lettres seules", kind: "Banque de lettres", note: "", steps: ABC.map(function (l) { return step(l, ["Je trace la ou les lettres"], "Lettre seule. L’ordre alphabétique ne prescrit pas la progression."); }) },
+      { name: "Lettres liées", kind: "Liaisons à développer", note: "Choix d’enchaînements, pas paliers. Chaque paire a ses deux prérequis individuels.", steps: LIAISONS.map(function (x) {
+        return step(x[0], ["Je trace la ou les lettres"], "Proposer cet enchaînement lorsque les deux tracés individuels (" + x[1] + " et " + x[2] + ") ont été validés. En attendant, le reste du parcours continue.", FUT); }) }] },
+    { id: "encoder", title: "Apprendre à encoder", icon: "pen", desc: "Passer des sons entendus à leur écriture.", group: "Français", branches: [
+      { name: "Encodage", kind: "Activités", note: "", steps: [
+        step("Écrire ce qu’on entend", ["J’encode"], "Choisir les lettres ou tuiles pour écrire ce qu’on entend ; reste accessible depuis la lecture."),
+        step("Découper le mot entendu", ["Je décompose"], "Découper le mot en syllabes, puis en sons, et retrouver les lettres.")] }] },
+    { id: "nombres", title: "Apprendre la numération", icon: "numbers", desc: "Reconnaître, comparer, placer et décomposer les nombres.", group: "Mathématiques", branches: [
+      { name: "À partir de la GS", kind: "Paliers de nombres", level: "gs", note: "Les exercices compatibles suivent le palier du parcours. Aucun déplacement de l’élève depuis le Catalogue.", steps: ["1 à 3", "1 à 5", "0 à 9"].map(gsPalier) },
+      { name: "À partir du CP", kind: "Paliers de nombres", level: "cp", note: NOMB_NOTE, steps: ["Nombres de 0 à 5", "0 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "20 à 59", "13 ou 30 ? 14 ou 40 ?",
+        "60 à 69", "70 à 79", "80 à 89", "90 à 99", "Tous les nombres jusqu’à 99", "Jusqu’à 100"].map(function (n) { return palier(n, true); }) },
+      { name: "À partir du CE1", kind: "Paliers de nombres", level: "ce1", note: NOMB_NOTE, steps: ["Tous les nombres jusqu’à 99", "Les centaines : 100, 200… 1 000", "100 à 199", "200 à 299", "300 à 399", "400 à 499", "500 à 599", "600 à 699", "700 à 799",
+        "800 à 899", "900 à 999", "203 ou 230 ? 405 ou 450 ?", "Tous les nombres jusqu’à 1 000"].map(function (n) { return palier(n, false); }) },
+      { name: "Cubes, voisin et décomposition", kind: "Paliers du parcours", note: "Ces formats suivent le palier du parcours quand un exercice est disponible. L’ancien cahier disparaît comme rubrique.",
+        steps: cahier("Je reconnais un nombre avec des cubes", CUBES, "Les cubes").concat(cahier("Je trouve le voisin", VOISIN, "Le voisin"), cahier("Je décompose un nombre", UNITES, "Dizaines et unités")) },
+      { name: "Droite graduée", kind: "En veille", note: "", steps: ["La ligne des nombres, de 0 à 10", "La ligne des nombres, de 0 à 20", "La ligne des nombres, de 10 à 50", "La ligne des nombres, de 10 en 10 jusqu’à 100"].map(function (n) {
+        return step(n, ["Je place"], "En veille : bug iPad intermittent à diagnostiquer ; pas de décision de suppression.", PAU); }) }] },
+    { id: "addition", title: "Apprendre à additionner", icon: "plus", desc: "Des premières sommes aux calculs plus avancés.", group: "Mathématiques", branches: [
+      { name: "Calculs", kind: "Types d’additions", note: "La plage de nombres et le type de calcul sont distincts. Les conseils pédagogiques ne bloquent pas l’accès.", steps: [
+        step("Additions jusqu’à 5", ["J’additionne"], ""), step("+1 et +2 (jusqu’à 10)", ["J’additionne"], ""), step("Additions jusqu’à 10", ["J’additionne"], ""),
+        step("Jusqu’à 10 sans dessin", ["J’additionne jusqu’à 10 sans dessin"], "Ex. 3 + 4."), step("Compléments à 10", ["Je complète à 10"], "Ex. 7 + ? = 10. C’est un calcul à trou, pas un appariement."),
+        step("Les doubles", ["J’additionne"], ""), step("Jusqu’à 20, sans passer la dizaine", ["J’additionne"], ""),
+        step("Franchir la dizaine", ["Je franchis la dizaine"], "Ex. 8 + 5. Conseil : savoir compléter à 10. Rien n’est verrouillé par l’ordre des types."),
+        step("Dizaines entières", ["J’ajoute des dizaines entières"], "Ex. 20 + 10."), step("Unités sans changer de dizaine", ["J’ajoute des unités sans changer de dizaine"], "Ex. 34 + 5."),
+        step("Les doubles jusqu’à 10", ["J’additionne"], "")].concat(DOUBLE_DIZ.map(function (d) { return step("Ajouter de " + d + ", sans changer de dizaine", ["J’additionne"], ""); }), [
+        step("Passer de 20 à 30 en ajoutant", ["J’additionne"], ""), step("Trois termes", ["J’additionne trois termes"], "Ex. 2 + 3 + 4.", FUT)]) }] },
+    { id: "soustraction", title: "Apprendre à soustraire", icon: "minus", desc: "Retirer et calculer, par difficulté croissante.", group: "Mathématiques", branches: [
+      { name: "Calculs", kind: "Types de soustractions", note: "Les types et conseils ne sont pas des verrous.", steps: [
+        step("Soustractions jusqu’à 5", ["Je soustrais"], ""), step("−1 et −2 (jusqu’à 10)", ["Je soustrais"], ""), step("Soustractions jusqu’à 10", ["Je soustrais"], ""),
+        step("Jusqu’à 20, sans passer la dizaine", ["Je soustrais"], ""), step("Passer la dizaine", ["Je soustrais"], ""),
+        step("Combien d’écart ?", ["Je trouve l’écart"], "Comparer deux quantités pour trouver leur différence, plutôt que retirer une quantité.")].concat(
+        DOUBLE_DIZ.map(function (d) { return step("Enlever de " + d + ", sans changer de dizaine", ["Je soustrais"], ""); }), [step("Repasser sous 30 en enlevant", ["Je soustrais"], "")]) }] },
+    { id: "faits", title: "Apprendre des faits numériques", icon: "spark", desc: "Mémoriser les compléments à 10, les doubles et les moitiés.", group: "Mathématiques", status: FUT, branches: [
+      { name: "Associations", kind: "Activités à venir", note: "", steps: [
+        step("Compléments à 10", ["J’associe les compléments à 10"], "Associer par exemple la bulle 7 et la bulle 3.", FUT), step("Doubles", ["J’associe un nombre et son double"], "Associer par exemple 4 et 8.", FUT),
+        step("Moitiés", ["J’associe un nombre et sa moitié"], "Associer par exemple 8 et 4.", FUT)] }] },
+    { id: "division", title: "Apprendre à diviser", icon: "divide", desc: "Partager une quantité ou former des groupes de taille donnée.", group: "Mathématiques", status: FUT, branches: [
+      { name: "Situations", kind: "Deux sens de la division", note: "", steps: [
+        step("Partition", ["Je trouve la valeur d’une part"], "12 objets pour 3 enfants : combien chacun reçoit ?", FUT), step("Quotition", ["Je trouve le nombre de groupes"], "12 objets rangés par sacs de 3 : combien de sacs ?", FUT)] }] },
+    { id: "fractions", title: "Apprendre les fractions", icon: "fraction", desc: "Une tuile prévue ; ses activités restent à définir.", group: "Mathématiques", status: FUT, branches: [
+      { name: "À préparer", kind: "À venir", note: "", steps: [step("Contenu à définir", [], "Les activités et leur ordre n’ont pas encore été arrêtés.", FUT)] }] },
+    { id: "problemes", title: "Apprendre à résoudre des problèmes", icon: "target", desc: "Un énoncé et une réponse. Famille de Vergnaud, inconnue et plage de nombres sont distinctes. Ordre conseillé, pas bloquant.", group: "Mathématiques", branches: [
+      { name: "Parties et tout", kind: "Progression conseillée", note: "", steps: [pbm("Trouver le tout", "Deux parties connues. Existant : « Combien en tout ? », jusqu’à 20."), pbm("Trouver une partie", "Le tout et l’autre partie sont connus.", FUT)] },
+      { name: "Transformation", kind: "Progression conseillée", note: "", steps: [pbm("Trouver l’arrivée après un gain", "Existant : « On ajoute », jusqu’à 10."), pbm("Trouver l’arrivée après un retrait", "Existant : « On enlève », jusqu’à 10."),
+        pbm("Trouver le changement", "Connaître le départ et l’arrivée.", FUT), pbm("Trouver le départ après un retrait", "Existant : retrouver la quantité de départ."), pbm("Trouver le départ après un gain", "Remonter du résultat à la quantité initiale.", FUT)] },
+      { name: "Comparaison", kind: "Progression conseillée", note: "", steps: [pbm("Trouver l’autre quantité", "Existant : « De plus, de moins »."), pbm("Trouver l’écart", "Les deux quantités sont connues.", FUT), pbm("Retrouver la quantité de référence", "Inverser le sens de la comparaison.", FUT)] },
+      { name: "Combinaison de changements", kind: "À venir", note: "", steps: [pbm("Bilan de changements de même sens", "Deux gains ou deux pertes.", FUT), pbm("Bilan de changements de sens opposés", "Ex. gagner 5 puis perdre 2.", FUT),
+        pbm("Trouver un changement manquant", "Le bilan et l’autre changement sont connus.", FUT)] }] },
+    { id: "tables", title: "Apprendre les tables de multiplication", icon: "times", desc: "Les tables dans l’ordre du Zoo, avec leurs exercices et leurs révisions.", group: "Mathématiques", branches: [
+      { name: "À partir du CE1", kind: "Étapes à valider", level: "ce1", note: "Valider chaque exercice d’apprentissage avant le suivant, puis terminer la table avant d’entamer la prochaine.",
+        steps: [step("Table de 1", ["Multiplier par 1"], "")].concat(TABLES.map(function (n) { return step("Table de " + n, TABLE_ACTS, ""); })) },
+      { name: "Bilan différé", kind: "Diagnostic non bloquant", note: "", steps: [step("Bilan des tables travaillées", ["Bilan des tables travaillées"],
+        "Huit questions mélangées, trois jours après la réussite de la dernière étape. Table en cours et précédentes ; repère les calculs à retravailler, sans bloquer la progression.")] }] },
+    { id: "echecs", title: "Apprendre à jouer aux échecs", icon: "chess", desc: "Des premiers repères à la partie complète contre l’ordinateur.", group: "Échecs", branches: [
+      { name: "Parcours", kind: "Progression conseillée", note: "", steps: [
+        step("Je me repère sur l’échiquier", ["Je me repère sur l’échiquier"], "Reconnaître les cases et les repères."), step("Je déplace le pion", ["Je déplace le pion"], "Apprendre les coups du pion avant les défis."),
+        step("Je relève les défis du pion", ["Je relève les défis du pion"], "Choisir un pion qui peut avancer, prendre et atteindre la dernière rangée."),
+        step("Je connais le nom des pièces", ["Je connais le nom des pièces"], "Écouter le nom d’une pièce, puis sélectionner la bonne parmi plusieurs.", FUT),
+        step("Je place les pièces", ["Je place les pièces"], "Placer une pièce à la fois sur une case de départ."), step("Je déplace la tour", ["Je déplace la tour"], "Se déplacer à l’horizontale ou à la verticale."),
+        step("Le défi de la tour et du pion", ["Le défi de la tour et du pion"], "Atteindre le camp adverse, à l’aide de la tour et du pion.", FUT),
+        step("Je déplace le fou", ["Je déplace le fou"], "Se déplacer en diagonale."), step("Le défi de la tour, du fou et du pion", ["Le défi de la tour, du fou et du pion"], "Combiner les trois déplacements.", FUT),
+        step("Je déplace le roi", ["Je déplace le roi"], "Se déplacer d’une case dans toutes les directions."),
+        step("Le défi de manger le roi", ["Le défi de manger le roi"], "Rendre concrète la menace de capture et chercher une case de fuite. Le défi prépare à l’échec et mat.", FUT),
+        step("Je déplace la dame", ["Je déplace la dame"], "Distinguer les déplacements en ligne droite et en diagonale."), step("Je déplace le cavalier", ["Je déplace le cavalier"], "Apprendre le déplacement en L."),
+        step("Je joue aux échecs", ["Je joue aux échecs"], "Jouer une partie complète contre l’ordinateur. Moteur d’échecs à intégrer.", FUT)] }] }
+  ];
+
+  var OUTSIDE = [
+    { name: "Évaluations et positionnement", list: ["Diagnostic autonome de décodage", "Positionnement en lecture", "Évaluation de fluence avec l’enseignant", "Lecture enregistrée pour une médaille", "Les trois écritures (renvoi vers le cahier de GS)"] },
+    { name: "Réglages et outils enseignants", list: ["Critères de réussite", "Médailles", "Réviser un imagier : suggestions dans À faire aujourd’hui", "Parcours de classe ou d’élève et attribution : Ma classe", "Maths dans le parcours GS : renvoi à la prochaine mission de maths"] },
+    { name: "Salle de jeux", list: ["Jeux de la salle d’arcade, dont Tuiles du d et Tuiles du é quand proposés", "Puzzle du lionceau associé aux tables : récompense, pas une étape pédagogique"] }
+  ];
+  var GROUPS = ["Français", "Mathématiques", "Échecs"];
+
+  /* ---------- modèle enrichi : identifiants stables, activités résolues ---------- */
+  function slug(s) {
+    return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "x";
+  }
+  function actObj(x) { return typeof x === "string" ? { title: x } : x; }
+  function build() {
+    return MODULES.map(function (m) {
+      var mo = { id: m.id, title: m.title, icon: m.icon, desc: m.desc, group: m.group, status: m.status || "", branches: [] };
+      m.branches.forEach(function (b, bi) {
+        var bo = { id: m.id + "." + slug(b.name), index: bi, name: b.name, kind: b.kind || "", note: b.note || "", level: b.level || "", steps: [] }, seen = {};
+        b.steps.forEach(function (s, si) {
+          var sl = slug(s.name), sid = bo.id + "." + sl;
+          if (seen[sl]) sid += "-" + (++seen[sl]); else seen[sl] = 1;
+          var so = { id: sid, index: si, name: s.name, note: s.note || "", status: s.status || "", acts: [] };
+          s.acts.forEach(function (x, ai) {
+            var a = actObj(x), r = BY_TITLE[a.title];
+            so.acts.push({ key: sid + "#" + ai, index: ai, title: a.title, status: a.status || "", note: a.note || "", id: r ? r.id : null, variant: r ? r.variant : "" });
+          });
+          bo.steps.push(so);
+        });
+        mo.branches.push(bo);
+      });
+      return mo;
+    });
+  }
+  var MODEL = build();
+
+  function findModule(id) { for (var i = 0; i < MODEL.length; i++) if (MODEL[i].id === id) return MODEL[i]; return null; }
+  /* Index : nom d’activité → modules qui la contiennent, avec la première étape où elle apparaît */
+  function index() {
+    var found = {}, order = [];
+    MODEL.forEach(function (m) {
+      m.branches.forEach(function (b, bi) {
+        b.steps.forEach(function (s, si) {
+          s.acts.forEach(function (a) {
+            if (!found[a.title]) { found[a.title] = { title: a.title, id: a.id, where: {}, order: [] }; order.push(a.title); }
+            var f = found[a.title];
+            if (!f.where[m.id]) { f.where[m.id] = { module: m.id, moduleTitle: m.title, b: bi, s: si }; f.order.push(m.id); }
+          });
+        });
+      });
+    });
+    return order.map(function (t) { var f = found[t]; return { title: f.title, id: f.id, places: f.order.map(function (k) { return f.where[k]; }) }; });
+  }
+  /* Projection au format de la maquette (pour comparer avec la référence) */
+  function asReference() {
+    return { modules: MODEL.map(function (m) {
+      var o = { id: m.id, title: m.title, icon: m.icon, desc: m.desc, group: m.group, branches: m.branches.map(function (b) {
+        return { name: b.name, kind: b.kind, note: b.note, steps: b.steps.map(function (s) {
+          var so = { name: s.name, note: s.note, acts: s.acts.map(function (a) { var r = { title: a.title }; if (a.status) r.status = a.status; if (a.note) r.note = a.note; return r; }) };
+          if (s.status) so.status = s.status;
+          return so; }) };
+      }) };
+      if (m.status) o.status = m.status;
+      return o; }), outside: OUTSIDE };
+  }
+
+  root.ZooCatalogueRegistre = {
+    SPACES: SPACES, GROUPS: GROUPS, ACTIVITIES: ACTIVITIES, BY_TITLE: BY_TITLE, MODULES: MODEL, OUTSIDE: OUTSIDE,
+    /* COMP (lettres de la GS) et CCOMP (maths de la GS) : deux listes à clés qui se recoupent (« ordre », « compare »), jamais fusionnées */
+    COMP: ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"], CCOMP: ["chiffres", "ordre", "denombre", "compare", "collec"],
+    module: findModule, index: index, asReference: asReference, slug: slug
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = root.ZooCatalogueRegistre;
+})(typeof window !== "undefined" ? window : globalThis);

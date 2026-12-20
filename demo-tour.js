@@ -56,7 +56,7 @@
     if (b) b.click();
     await wait(leoGrid, 3000);
   }
-  var LEO_TEXT = "« Ma classe » montre d'abord ce qui est à faire, puis une ligne par élève. « Détails » ouvre ses cartes : sons écoutés, sons écrits, sons lus, vitesse de lecture et jeux. Chaque carte donne ses dates et ses résultats.";
+  var LEO_TEXT = "« Pilotage » montre d'abord ce qui est à faire, puis une ligne par élève. « Détails » ouvre ses cartes : sons écoutés, sons écrits, sons lus, vitesse de lecture et jeux. Chaque carte donne ses dates et ses résultats.";
   function toTeacher() { T.step++; save(); location.href = "enseignants.html?demo=1"; return new Promise(function () {}); }
 
   /* « Découvrir l'essentiel en 2 minutes » : 5 étapes */
@@ -154,7 +154,7 @@
     { page: "teacher", enter: function () { tab("eleves"); click('[data-sub-btn="ajout"]'); }, target: "#studentForm", title: "Ajouter vos élèves",
       text: "Un pseudo suffit : le code secret de départ est 1234. « Et maintenant ? » imprime les fiches de connexion à découper (PDF)." },
     { page: "teacher", enter: function () { tab("reglages"); }, target: '.sub-picker[data-section="reglages"]', title: "Votre pédagogie",
-      text: "« Pédagogie » : les objectifs de lecture, l'ordre des sons (par défaut, la progression de la méthode PIANO CP), la médaille et les exercices à personnaliser. Les jeux, la boutique et les mots de passe sont dans « Réglages généraux »." },
+      text: "« Catalogue » : les modules d'apprentissage à consulter, puis les réglages actuels : les objectifs de lecture, l'ordre des sons (par défaut, la progression de la méthode PIANO CP), la médaille et les exercices à personnaliser. Les jeux, la boutique et les mots de passe sont dans « Réglages généraux »." },
     THE_END
   ];
   function list() { return T.mode === "short" ? SHORT : STEPS; }
