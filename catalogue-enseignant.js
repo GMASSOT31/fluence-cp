@@ -11,7 +11,7 @@
   var R = window.ZooCatalogueRegistre, host = null, home = null, observer = null, queued = false;
   var ICONS = { book: "◫", spark: "✧", pen: "✎", numbers: "#", plus: "+", minus: "−", target: "◎", times: "×", chess: "♞", divide: "÷", fraction: "½" };
   var STATUS = { future: "À venir", paused: "En veille" };
-  var state = { page: "home", m: "", b: 0, s: 0 }, trail = [], search = "";
+  var state = { page: "home", m: "", b: 0, s: 0 }, trail = [], search = "", indexGroup = "";
   /* modules de maths : leurs réglages ne sont proposés que si le Zoo de Calcul est chargé pour ce compte */
   var MATHS = { nombres: 1, addition: 1, soustraction: 1, faits: 1, division: 1, fractions: 1, problemes: 1, tables: 1, echecs: 1 };
   /* module du catalogue → tuiles de réglage qui existent déjà dans « Réglages actuels » (data-module de ZooModules) */
@@ -176,7 +176,7 @@
     state = next; draw(true);
   }
   function back() { var p = trail.pop() || { page: "home", m: "", b: 0, s: 0 }; state = p; draw(true); }
-  function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; }
+  function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; }
   function open(m, b, s) { go({ page: "module", m: m, b: b || 0, s: s || 0 }); }
 
   function intro(kicker, title, sub, extra) {
@@ -221,12 +221,38 @@
 
   /* ---------- index ---------- */
   function drawIndex(root) {
-    root.append(crumbs("Catalogue › Index"), intro("REPÈRE TRANSVERSAL", "Index des activités", "Les mêmes activités peuvent être accessibles par plusieurs modules."));
-    var p = el("input", "cat-search"), list = el("div", "cat-all"), entries = R.index();
+    var entries = R.index(), count = entries.length;
+    var heading = intro("REPÈRE TRANSVERSAL", "Index des activités", count + (count === 1 ? " activité répertoriée" : " activités répertoriées"));
+    var counter = heading.querySelector(".cat-sub");
+    counter.dataset.catIndexCount = "";
+    counter.setAttribute("role", "status");
+    root.append(crumbs("Catalogue › Index"), heading);
+    var p = el("input", "cat-search"), list = el("div", "cat-all");
     p.type = "search"; p.placeholder = "Rechercher une activité…"; p.setAttribute("aria-label", "Rechercher une activité"); p.value = search;
+    var filters = el("div", "cat-tabs cat-index-filters"), choices = [["", "Tout"]].concat(R.GROUPS.map(function (g) { return [g, g]; }));
+    filters.setAttribute("role", "group"); filters.setAttribute("aria-label", "Filtrer par matière");
+    var chips = choices.map(function (choice) {
+      var chip = btn(choice[1], "cat-chip", function () { indexGroup = choice[0]; fill(); });
+      filters.append(chip); return chip;
+    });
     function fill() {
       showContent(list);
-      var shown = entries.filter(function (e) { return norm(e.title).indexOf(norm(p.value)) >= 0; }).sort(function (a, b) { return a.title.localeCompare(b.title, "fr"); });
+      chips.forEach(function (chip, i) { chip.setAttribute("aria-pressed", String(choices[i][0] === indexGroup)); });
+      var query = norm(p.value.trim());
+      var shown = [];
+      entries.forEach(function (e) {
+        if (norm(e.title).indexOf(query) < 0) return;
+        var places = !indexGroup ? e.places : e.places.filter(function (pl) {
+          var mod = R.module(pl.module);
+          return mod && mod.group === indexGroup;
+        });
+        if (places.length) shown.push({title:e.title, id:e.id, places:places});
+      });
+      shown.sort(function (a, b) { return a.title.localeCompare(b.title, "fr"); });
+      var label = !indexGroup && !query
+        ? count + (count === 1 ? " activité répertoriée" : " activités répertoriées")
+        : shown.length + (shown.length === 1 ? " activité affichée sur " : " activités affichées sur ") + count;
+      if (counter.textContent !== label) counter.textContent = label;
       shown.forEach(function (e) {
         var row = el("div", "cat-row"), where = el("div", "cat-locations");
         row.dataset.catAct = e.id || ""; row.append(el("strong", "", e.title));
@@ -237,7 +263,7 @@
       if (!shown.length) list.append(el("p", "", "Aucune activité trouvée."));
     }
     p.addEventListener("input", function () { search = p.value; fill(); });
-    fill(); root.append(p, list, foot());
+    fill(); root.append(filters, p, list, foot());
   }
 
   function settingsBox(title) {
