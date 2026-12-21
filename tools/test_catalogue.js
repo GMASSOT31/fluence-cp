@@ -11,6 +11,16 @@ let n = 0; const ok = m => console.log("OK " + (++n) + " " + m);
 /* ---------- 1. registre (Node) ---------- */
 const R = require("../catalogue-registre.js");
 const REF = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "catalogue-reference.json"), "utf8"));
+/* Écarts voulus avec la maquette (la copie de la maquette reste intacte, l’écart est appliqué ici, nommé) :
+   21/12/2026, demandé par Gabriel : « Évaluation : les trois écritures des lettres » quitte « Jouer avec les sons »
+   pour « Apprendre à lire › À partir de la GS », après le groupe 4. */
+(function () {
+  const mod = id => REF.modules.find(m => m.id === id), br = (m, n) => m.branches.find(b => b.name === n);
+  const sons = br(mod("sons"), "Sons et syllabes"), i = sons.steps.findIndex(s => s.name === "Évaluer les écritures de chaque groupe");
+  if (i < 0) throw new Error("écart : étape introuvable dans la maquette");
+  sons.steps.splice(i, 1);
+  br(mod("lire"), "À partir de la GS").steps.push({name: "Évaluer les trois écritures de chaque groupe", acts: ["Évaluation : les trois écritures des lettres"], note: "Évaluation : capitale, script et cursive, groupe de lettres par groupe de lettres."});
+})();
 function clean(o) { if (Array.isArray(o)) return o.map(clean); if (o && typeof o === "object") { const r = {}; for (const k of Object.keys(o)) if (o[k] !== "" && o[k] !== undefined) r[k] = clean(o[k]); return r; } return o; }
 function canon(d) { return clean({ modules: d.modules.map(m => ({ ...m, branches: m.branches.map(b => ({ ...b, steps: b.steps.map(s => ({ ...s, acts: s.acts.map(a => typeof a === "string" ? { title: a } : a) })) })) })), outside: d.outside }); }
 (function registre() {
@@ -288,7 +298,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).locator("[data-cat-future]").evaluateAll(l => l.every(x => x.disabled)), true);
     await cat(p).getByRole("button", {name: "← Retour"}).click();
     A.equal(await cat(p).locator("[data-cat-legacy^=math-]").count(), 0, "pas de réglages maths sans accès Calcul");
-    for (const [label, target] of [["Contenu des exercices", "#contenuTabs"], ["Ordre des progressions", "#orderSettings"], ["Critères de réussite", "#sonCrit"], ["Médailles", "#evalSettings"]]) {
+    for (const [label, target] of [["Contenu des exercices", "#contenuTabs"], ["Progressions", "#soundOrderPanel"], ["Critères de réussite", "#sonCrit"], ["Médailles", "#evalPanel"]]) {
       await cat(p).locator("[data-cat-module=lire]").click();
       await cat(p).locator("[data-cat-legacy]").filter({hasText: label}).click();
       await p.locator(target).waitFor();
