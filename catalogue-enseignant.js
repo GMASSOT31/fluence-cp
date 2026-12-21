@@ -598,67 +598,171 @@
     return box;
   }
 
-  /* EDIT : activité du registre → UN réglage qui existe déjà (même champ, mêmes bornes, même enregistrement que « Critères de réussite »).
-     Rôles : ceux qui ont déjà ce champ dans l’écran existant (enseignant, admin). Rien n’est écrit sans « Confirmer ». */
-  var EDIT = { "lec.listen": { roles: ["teacher", "admin"], name: "J’écoute", what: "Séries à réussir pour valider un son" } };
+  /* ---------- « À partir du CP » : la progression des sons de l’enseignant (pas la liste de référence) ----------
+     Les étapes de gauche sont settings.sounds dans leur ordre réel, sans les sons retirés (rangés dans « Étapes retirées », rien n’est supprimé).
+     ↑ ↓ et ✕ passent par le pont (cpMove, cpRetire) : mêmes règles et même enregistrement que l’écran « Progression des sons ». Les activités
+     d’un son viennent de la fiche de référence du même son ; un son ajouté par l’enseignant reçoit les activités sans images. */
+  var cpFlash = "", cpBusy = false, cpAsked = false;
+  function cpCtx() { var c = ctx(); return c && typeof c.cpSounds === "function" && typeof c.cpMove === "function" && typeof c.cpRetire === "function" ? c : null; }
+  function cpOff() {
+    var c = ctx();
+    return !c.ready ? "Vos réglages ne sont pas chargés : rechargez la page avant de modifier." : (c.role !== "teacher" && c.role !== "admin") ? "Ce réglage n’est pas proposé pour ce compte." : "";
+  }
+  /* voisin réel dans la progression (sons actifs, y compris ceux sans lecture, non affichés) et nombre de pas jusqu’à l’étape affichée voisine */
+  function cpInfo(id) { var hit = null; cpCtx().cpSounds().list.forEach(function (x) { if (x.id === id) hit = x; }); return hit || { id: id, locked: false }; }
+  function cpHops(id, other) {
+    var act = cpCtx().cpSounds().list.filter(function (x) { return !x.retired; }).map(function (x) { return x.id; }), i = act.indexOf(id), j = act.indexOf(other);
+    return i < 0 || j < 0 ? [] : act.slice(Math.min(i, j), Math.max(i, j) + 1).filter(function (x) { return x !== id; });
+  }
+  function cpAgain(focusSel) {
+    var list = host.querySelector(".cat-scroller"), y = list ? list.scrollTop : 0;
+    draw();
+    var next = host.querySelector(".cat-scroller"), f = focusSel && host.querySelector(focusSel);
+    if (next) next.scrollTop = y;
+    if (f && f.disabled) f = f.parentNode.querySelector("button:not([disabled])");
+    if (f) f.focus({ preventScroll: true });
+  }
+  /* une action à la fois : l’ordre affiché est relu après la réponse (un refus ne change rien ; un échec d’enregistrement est réessayé tout seul) */
+  function cpDo(run, okText, focusSel) {
+    var c = cpCtx(); if (cpBusy || !c) return;
+    var before = c.cpSounds().list.map(function (x) { return x.id + (x.retired ? "-" : "+"); }).join(" ");
+    cpBusy = true; cpFlash = "Vérification…"; cpAgain(focusSel);
+    function end(r) {
+      var after = cpCtx().cpSounds().list.map(function (x) { return x.id + (x.retired ? "-" : "+"); }).join(" ");
+      cpBusy = false;
+      cpFlash = r && r.ok ? okText : after === before ? "⚠️ " + ((r && r.msg) || "Modification impossible.") : "⚠️ Non enregistré : " + ((r && r.msg) || "vérifiez la connexion") + ". Un nouvel essai automatique est en cours.";
+      cpAgain(focusSel);
+    }
+    Promise.resolve().then(run).then(end, function () { end(null); });
+  }
+  function cpTools(step, steps, pos) {
+    var c = cpCtx(), id = step.cp, box = el("span", "cat-step-tools"), off = cpOff() || (cpBusy ? "Une modification est en cours." : "");
+    var lock = "Un élève a déjà commencé ce son : sa place est protégée (🔒).";
+    function tool(txt, label, kind, why, fn) {
+      var b = btn(txt, "cat-step-tool", function (e) { e.stopPropagation(); if (!b.disabled) fn(); });
+      b.setAttribute("aria-label", label); b.title = off || why || label; b.dataset.catCpTool = kind; b.dataset.catCpKey = id;
+      if (why || off) b.disabled = true;
+      box.append(b);
+    }
+    function why(d) {
+      var o = steps[pos + d];
+      if (!o) return d < 0 ? "C’est déjà la première étape." : "C’est déjà la dernière étape.";
+      if (cpInfo(id).locked) return lock;
+      var stop = cpHops(id, o.cp).filter(function (x) { return cpInfo(x).locked; })[0];
+      return stop ? "Le son « " + (cpInfo(stop).label || o.name) + " » a déjà été commencé par un élève : sa place est protégée (🔒)." : "";
+    }
+    var name = "le son « " + step.name + " »", sel = function (k) { return '[data-cat-cp-tool="' + k + '"][data-cat-cp-key="' + id + '"]'; };
+    function move(d) { var n = steps[pos + d] ? Math.max(1, cpHops(id, steps[pos + d].cp).length) : 1; return (function step1(k, last) { return k >= n || (last && !last.ok) ? last : Promise.resolve(c.cpMove(id, d)).then(function (r) { return step1(k + 1, r); }); })(0, null); }
+    tool("↑", "Monter " + name, "up", why(-1), function () { cpDo(function () { return move(-1); }, "✓ Son monté. Les réussites des élèves restent attachées à leur son.", sel("up")); });
+    tool("↓", "Descendre " + name, "down", why(1), function () { cpDo(function () { return move(1); }, "✓ Son descendu. Les réussites des élèves restent attachées à leur son.", sel("down")); });
+    tool("✕", "Retirer " + name + " du parcours", "retire", steps.length < 2 ? "Il faut garder au moins un son dans le parcours." : "", function () {
+      if (state.picked && state.sid === step.id) { state.picked = false; state.sid = ""; }
+      cpDo(function () { return c.cpRetire(id, true); }, "✓ Son « " + step.name + " » retiré du parcours : son contenu et les résultats des élèves sont gardés dans « Étapes retirées ».", '[data-cat-cp-restore="' + id + '"]');
+    });
+    return box;
+  }
+  function cpLeftExtras(left) {
+    var c = cpCtx(), off = cpOff(), msg = el("p", "cat-msg", cpFlash), gone = c.cpSounds().list.filter(function (x) { return x.retired; });
+    msg.setAttribute("role", "status"); msg.dataset.catCpMsg = ""; if (/^⚠️/.test(cpFlash)) msg.classList.add("err");
+    left.append(msg);
+    if (gone.length) {
+      var box = el("section", "cat-gs-retired"); box.dataset.catCpRetired = String(gone.length);
+      box.append(el("h4", "", "Étapes retirées"), el("p", "cat-note", "Elles ne sont plus proposées aux élèves. Rien n’est supprimé : le son, ses exercices et les résultats sont gardés. Remis, un son retrouve sa place dans l’ordre."));
+      gone.forEach(function (x) {
+        var row = el("div", "cat-gs-retired-row"), b = btn("↩ Remettre", "cat-chip", off || cpBusy ? null : function () {
+          cpDo(function () { return c.cpRetire(x.id, false); }, "✓ Son « " + x.label + " » remis dans le parcours, à sa place. Un élève déjà plus loin ne le rattrape pas automatiquement.", '[data-cat-step$=".' + x.id + '"]');
+        });
+        b.dataset.catCpRestore = x.id; b.setAttribute("aria-label", "Remettre le son « " + x.label + " » dans le parcours"); if (off || cpBusy) { b.disabled = true; b.title = off || "Une modification est en cours."; }
+        row.append(el("span", "", x.label), b);
+        box.append(row);
+      });
+      left.append(box);
+    }
+    if (off) left.append(el("small", "cat-note cat-off", off));
+  }
+
+  /* EDIT : activité du registre → ses réglages qui existent déjà (mêmes champs, mêmes bornes, même enregistrement que « Critères de réussite » ;
+     pont actFields / setActFields). Ils valent pour TOUS les sons : la fenêtre le dit, rien n’est présenté comme propre à l’étape.
+     Sans réglage réel (J’entends, Je comprends) : pas de roue. Rien n’est écrit sans « Confirmer ». */
+  var EDIT = {
+    "lec.listen": { roles: ["teacher", "admin"], notes: [
+      "Classes concernées : celles qui suivent vos réglages de lecture (élèves de CP, et de GS quand « J’écoute » est dans leur parcours). Une classe à laquelle l’administration a appliqué une copie de réglages garde la sienne. Aucun élève n’est déplacé.",
+      "À partir du son « r », une série de plus est demandée, en mots. Acquis gardés : un son déjà validé reste validé, les séries déjà réussies restent comptées ; si vous baissez le nombre, un son commencé peut être validé tout de suite."] },
+    "lec.write": { roles: ["teacher", "admin"], notes: ["Une série de dictée compte au moins 8 questions : si syllabes et mots font moins de 8, le nombre est complété. Les sons déjà validés restent validés."] },
+    "lec.read": { roles: ["teacher", "admin"], model: true, notes: ["Objectifs de vitesse de la lecture d’une minute : les mêmes que dans « Critères de réussite ». Les résultats déjà enregistrés ne sont pas modifiés."] }
+  };
   function editState(a, status) {
     var e = a && a.id && EDIT[a.id], c = e && !status && ctx();
-    if (!e || status || !c || typeof c.setListenPasses !== "function") return null;
+    if (!e || status || !c || typeof c.setActFields !== "function" || !c.actFields(a.id)) return null;
     if (e.roles.indexOf(c.role) < 0) return { off: "Ce réglage n’est pas proposé pour ce compte." };
     if (!hasModal()) return { off: OLD_DIALOG_NOTE };
     if (!c.ready) return { off: "Vos réglages ne sont pas chargés : rechargez la page avant de modifier." };
     return { ok: true };
   }
-  function editDialog(a) {
+  function editDialog(a, step) {
     var e = EDIT[a.id], c = ctx(); if (!e || !c) return;
-    var cur = c.listenPasses(), prev = cur.value;
-    modal("Modifier « " + e.name + " » · " + e.what, function (d, close) {
-      var inp = el("input"), minus = btn("−", "", null), plus = btn("+", "", null), msg = el("p", "cat-msg"), busy = false, poll = null;
-      inp.type = "number"; inp.min = String(cur.min); inp.max = String(cur.max); inp.step = "1"; inp.value = String(prev); inp.inputMode = "numeric";
-      inp.setAttribute("aria-label", e.what); inp.dataset.catEditValue = "";
+    var fields = c.actFields(a.id).fields, prev = {};
+    fields.forEach(function (f) { prev[f.k] = f.value; });
+    function now() { var o = {}; c.actFields(a.id).fields.forEach(function (f) { o[f.k] = f.value; }); return o; }
+    function diff(x, y) { return fields.filter(function (f) { return x[f.k] !== y[f.k]; }); }
+    function say(list, v) { return list.map(function (f) { return v[f.k] + " " + (v[f.k] > 1 ? f.many : f.one); }).join(", "); }
+    modal("Réglages de « " + a.title + " »", function (d, close) {
+      var msg = el("p", "cat-msg"), busy = false, poll = null, done0 = false, rows = [], box = el("div", "cat-fields");
       msg.setAttribute("role", "status"); msg.dataset.catEditMsg = "";
-      function val() { var n = Math.round(Number(inp.value)); return isFinite(n) ? Math.min(cur.max, Math.max(cur.min, n)) : prev; }
-      function sync() { var v = val(); minus.disabled = busy || v <= cur.min; plus.disabled = busy || v >= cur.max; okB.disabled = busy || v === prev; inp.disabled = busy; }
-      minus.setAttribute("aria-label", "Une série de moins"); plus.setAttribute("aria-label", "Une série de plus");
-      minus.addEventListener("click", function () { inp.value = String(Math.max(cur.min, val() - 1)); sync(); });
-      plus.addEventListener("click", function () { inp.value = String(Math.min(cur.max, val() + 1)); sync(); });
-      inp.addEventListener("input", sync);
-      inp.addEventListener("change", function () { inp.value = String(val()); sync(); });
-      var stepper = el("div", "cat-stepper"); stepper.append(minus, inp, plus);
-      var lab = el("label", "cat-field"); lab.append(el("span", "", e.what + " (de " + cur.min + " à " + cur.max + ", " + cur.def + " par défaut)"), stepper);
+      function val(r) { var n = Math.round(Number(r.inp.value)); return isFinite(n) && r.inp.value !== "" ? Math.min(r.f.max, Math.max(r.f.min, n)) : prev[r.f.k]; }
+      function vals() { var o = {}; rows.forEach(function (r) { o[r.f.k] = val(r); }); return o; }
+      function sync() {
+        rows.forEach(function (r) { var v = val(r), lockd = busy || done0; r.minus.disabled = lockd || v <= r.f.min; r.plus.disabled = lockd || v >= r.f.max; r.inp.disabled = lockd; });
+        okB.disabled = busy || done0 || !diff(vals(), prev).length;
+      }
+      fields.forEach(function (f) {
+        var inp = el("input"), minus = btn("−", "", null), plus = btn("+", "", null), r = { f: f, inp: inp, minus: minus, plus: plus };
+        inp.type = "number"; inp.min = String(f.min); inp.max = String(f.max); inp.step = "1"; inp.value = String(f.value); inp.inputMode = "numeric";
+        inp.setAttribute("aria-label", f.label); inp.dataset.catEditValue = f.k;
+        minus.setAttribute("aria-label", f.label + " : un de moins"); plus.setAttribute("aria-label", f.label + " : un de plus");
+        minus.addEventListener("click", function () { inp.value = String(Math.max(f.min, val(r) - 1)); sync(); });
+        plus.addEventListener("click", function () { inp.value = String(Math.min(f.max, val(r) + 1)); sync(); });
+        inp.addEventListener("input", sync);
+        inp.addEventListener("change", function () { inp.value = String(val(r)); sync(); });
+        var stepper = el("div", "cat-stepper"); stepper.append(minus, inp, plus);
+        var lab = el("label", "cat-field"); lab.append(el("span", "", f.label + " (de " + f.min + " à " + f.max + ", " + f.def + " par défaut)"), stepper);
+        rows.push(r); box.append(lab);
+      });
       var cancel = btn("Annuler", "cat-chip", function () { if (!busy) { stop(); close(); } }); cancel.dataset.catEditCancel = "";
-      var okB = btn("Confirmer", "cat-primary", function () { if (okB.disabled || busy) return; save(val(), "set"); }); okB.dataset.catEditOk = "";
+      var okB = btn("Confirmer", "cat-primary", function () { if (okB.disabled || busy) return; save(vals(), "set"); }); okB.dataset.catEditOk = "";
       var row = el("div", "cat-dactions"); row.append(cancel, okB);
       function stop() { if (poll) { clearInterval(poll); poll = null; } }
       d.__stop = stop;
       function done(text, err) { msg.textContent = text; msg.className = "cat-msg" + (err ? " err" : ""); }
-      function after(target, res) {
-        busy = false; delete d.dataset.locked;
-        var undoTo = prev;
+      function after(res) {
+        busy = false; done0 = true; delete d.dataset.locked;
+        var undoTo = prev, cur = now(), changed = diff(cur, undoTo);
         showContent(row);
         if (res.ok) {
-          done("✓ Enregistré : " + target + " série" + (target > 1 ? "s" : "") + " à réussir. Les acquis des élèves sont gardés.");
-          if (target !== undoTo) { var u = btn("↩ Revenir à " + undoTo, "cat-chip", function () { if (busy) return; prev = target; save(undoTo, "undo"); }); u.dataset.catEditUndo = String(undoTo); row.append(u); }
+          done("✓ Enregistré" + (changed.length ? " : " + say(changed, cur) : "") + ". Les acquis des élèves sont gardés.");
+          if (changed.length) { var u = btn("↩ Revenir à " + say(changed, undoTo), "cat-chip", function () { if (busy) return; prev = cur; save(undoTo, "undo"); }); u.dataset.catEditUndo = changed.map(function (f) { return undoTo[f.k]; }).join(","); row.append(u); }
         } else {
           done("⚠️ Non enregistré : " + (res.msg || "vérifiez la connexion") + ". Un nouvel essai automatique est en cours.", true);
-          var back = btn("Annuler la modification", "cat-chip", function () { if (busy) return; prev = target; save(undoTo, "undo"); }); back.dataset.catEditRevert = String(undoTo); row.append(back);
-          stop(); poll = setInterval(function () { var s = c.listenPasses(); if (!s.pending) { stop(); done("✓ Enregistré au nouvel essai : " + s.value + " série" + (s.value > 1 ? "s" : "") + " à réussir."); } }, 1000);
+          var back = btn("Annuler la modification", "cat-chip", function () { if (busy) return; prev = cur; save(undoTo, "undo"); }); back.dataset.catEditRevert = changed.map(function (f) { return undoTo[f.k]; }).join(","); row.append(back);
+          stop(); poll = setInterval(function () { if (!c.actFields(a.id).pending) { stop(); var v = now(); done("✓ Enregistré au nouvel essai : " + say(changed, v) + "."); } }, 1000);
         }
         var fin = btn("Fermer", "cat-primary", function () { stop(); close(); }); fin.dataset.catEditClose = ""; row.append(fin);
         /* double clic sur « Confirmer » : le second clic ne doit pas tomber sur le bouton qui vient d’apparaître à la même place */
         Array.prototype.forEach.call(row.querySelectorAll("button"), function (x) { x.disabled = true; setTimeout(function () { x.disabled = false; }, 500); });
-        cur = c.listenPasses(); prev = cur.value; inp.value = String(prev); sync(); inp.disabled = true; minus.disabled = plus.disabled = true;
+        prev = cur; rows.forEach(function (r) { r.inp.value = String(cur[r.f.k]); }); sync();
       }
       function save(target, kind) {
         busy = true; d.dataset.locked = "1"; stop(); sync(); okB.disabled = true;
-        done(kind === "undo" ? "Retour à " + target + "…" : "Enregistrement…");
-        var p; try { p = c.setListenPasses(target); } catch (x) { p = Promise.resolve({ ok: false, msg: "Erreur" }); }
-        Promise.resolve(p).then(function (r) { after(target, r || { ok: false }); }, function () { after(target, { ok: false }); });
+        done(kind === "undo" ? "Retour aux valeurs d’avant…" : "Enregistrement…");
+        var p; try { p = c.setActFields(a.id, target); } catch (x) { p = Promise.resolve({ ok: false, msg: "Erreur" }); }
+        Promise.resolve(p).then(function (r) { after(r || { ok: false }); }, function () { after({ ok: false }); });
       }
-      d.append(
-        el("p", "cat-note", "Portée : vos classes qui suivent vos réglages de lecture (élèves de CP, et de GS quand « J’écoute » est dans leur parcours). Une classe à laquelle l’administration a appliqué une copie de réglages garde la sienne. Aucun élève n’est déplacé."),
-        el("p", "cat-note", "À partir du son « r », une série de plus est demandée, en mots. Acquis gardés : un son déjà validé reste validé, les séries déjà réussies restent comptées ; si vous baissez le nombre, un son commencé peut être validé tout de suite."),
-        lab, row, msg);
+      var scope = el("p", "cat-note cat-scope", "Portée : tous les sons de votre progression. Ces réglages ne sont pas propres à l’étape" + (step && step.name ? " « " + step.name + " »" : "") + " : les changer ici les change pour chaque son.");
+      scope.dataset.catEditScope = "all";
+      d.append(scope);
+      e.notes.forEach(function (t) { d.append(el("p", "cat-note", t)); });
+      if (e.model && c.role === "admin") { var an = el("p", "cat-note", "Compte administrateur : ces valeurs servent aussi de modèle aux nouveaux comptes, comme dans « Critères de réussite »."); an.dataset.catEditModel = ""; d.append(an); }
+      d.append(box, row, msg);
       sync();
     });
   }
@@ -688,7 +792,7 @@
     state = next; cpAdvanced = false; gsAdvanced = false; draw(true);
   }
   function back() { var p = trail.pop() || { page: "home", m: "", b: 0, s: 0 }; state = p; draw(true); }
-  function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; indexDomain = ""; }
+  function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; indexDomain = ""; cpFlash = ""; cpAsked = false; }
   function open(m, b, s) { go({ page: "module", m: m, b: b || 0, s: s || 0, picked: typeof s === "number", reg: typeof s === "number" }); }
 
   function intro(kicker, title, sub, extra) {
@@ -928,10 +1032,16 @@
     var m = R.module(state.m);
     if (!m) { reset(); drawHome(root); return; }
     var b = m.branches[Math.min(state.b, m.branches.length - 1)], gs = gsSteps(m, b), dyn = gs !== b.steps, cfgGs = dyn ? gsCfg() : null;
-    var steps = dyn ? gs : cpSteps(m, b);
+    var steps = dyn ? gs : cpSteps(m, b), dynCp = !dyn && steps !== b.steps && m.id === "lire" && !!cpCtx();
     if (!dyn && state.reg && steps !== b.steps && b.steps[state.s]) {
       var wanted = norm(b.steps[state.s].name), matching = steps.findIndex(function (x) { return norm(x.name) === wanted; });
       if (matching >= 0) state.s = matching;
+    } else if (dynCp && state.sid) {   /* progression réelle du CP : l’étape choisie est suivie par son son, pas par son rang (un son déplacé reste choisi) */
+      var cpAt = steps.findIndex(function (x) { return x.id === state.sid; });
+      if (cpAt >= 0) state.s = cpAt; else { state.picked = false; state.s = 0; }
+    }
+    if (dynCp && !cpAsked && !cpCtx().cpSounds().known) {
+      cpAsked = true; Promise.resolve(cpCtx().cpWorked()).then(function (ok) { if (ok && host && !host.hidden && state.page === "module" && !host.querySelector(".cat-step-sheet[open]") && !document.querySelector("dialog.cat-dialog")) cpAgain(); }, function () {});
     }
     if (dyn) {   /* étapes des réglages de l’enseignant : l’étape choisie est suivie par son identité, pas par son rang (un groupe déplacé reste choisi) */
       if (state.reg) state.s = state.s <= 1 ? state.s : state.s >= b.steps.length - 1 ? steps.length - 1 : Math.min(state.s, steps.length - 2);
@@ -939,7 +1049,7 @@
     }
     state.reg = false;
     var s = steps[Math.min(state.s, steps.length - 1)];
-    state.sid = dyn && s ? s.id : "";
+    state.sid = (dyn || dynCp) && s ? s.id : "";
     root.append(crumbs("Catalogue › " + m.title));
     var h = el("div", "cat-dhead"), title = el("h2", "cat-title", m.title);
     title.tabIndex = -1; h.append(title, el("p", "cat-sub", m.desc)); if (m.status) h.append(tag(m.status));
@@ -947,7 +1057,7 @@
     if (m.branches.length > 1) {
       var tabs = el("div", "cat-tabs"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Choisir une rubrique");
       m.branches.forEach(function (br, j) {
-        var c = btn(br.name, "cat-chip", function () { state.b = j; state.s = 0; state.sid = ""; state.picked = false; gsForm = null; gsFlash = ""; draw(); var t = host.querySelectorAll(".cat-tabs button")[j]; if (t) t.focus(); });
+        var c = btn(br.name, "cat-chip", function () { state.b = j; state.s = 0; state.sid = ""; state.picked = false; gsForm = null; gsFlash = ""; cpFlash = ""; draw(); var t = host.querySelectorAll(".cat-tabs button")[j]; if (t) t.focus(); });
         c.setAttribute("aria-pressed", String(j === state.b)); c.dataset.catBranch = br.id; tabs.append(c);
       });
       root.append(tabs);
@@ -961,6 +1071,7 @@
     right.setAttribute("aria-labelledby", "catStepHeading");
     if (b.note) left.append(el("p", "cat-note cat-notebox", b.note));
     if (dyn) left.append(el("p", "cat-note", "Vos groupes de lettres, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer."));
+    else if (dynCp) left.append(el("p", "cat-note", "Votre progression des sons, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer. 🔒 : un élève a déjà commencé ce son, sa place est protégée." + (ctx().role === "admin" ? " Compte administrateur : votre ordre des sons sert aussi de modèle aux nouveaux comptes, comme dans « Progressions »." : "")));
     else if (m.group !== "Français" && steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
       var o = btn("Modifier l’ordre · bientôt", "cat-chip", null); o.disabled = true; o.setAttribute("aria-disabled", "true"); o.dataset.catFuture = "ordre"; left.append(o);
     }
@@ -970,7 +1081,7 @@
       var it = btn("", "cat-step", function () {
         if (state.picked && state.s === pos && (!window.matchMedia || !window.matchMedia("(max-width: 720px)").matches)) return;
         var y = scroll.scrollTop;
-        state.s = pos; state.sid = dyn ? v.id : ""; state.picked = true; gsForm = null; playStepSound();
+        state.s = pos; state.sid = dyn || dynCp ? v.id : ""; state.picked = true; gsForm = null; playStepSound();
         draw(false, true);
         var next = host.querySelector(".cat-scroller"), n = host.querySelectorAll(".cat-step")[pos];
         if (next) next.scrollTop = y;
@@ -987,11 +1098,14 @@
         arrow.setAttribute("aria-hidden", "true");
         it.append(arrow);
       }
+      if (dynCp && cpInfo(v.cp).locked) { var lk = el("span", "cat-tag cat-lock", "🔒"); lk.title = "Un élève a déjà commencé ce son : sa place est protégée."; lk.setAttribute("aria-label", "Place protégée : un élève a déjà commencé ce son"); it.dataset.locked = "1"; it.append(lk); }
       if (dyn && v.gs && v.gs.kind === "group") { var line = el("div", "cat-step-line"); line.append(it, gsTools(v, cfgGs)); scroll.append(line); }
+      else if (dynCp) { var cl = el("div", "cat-step-line"); cl.append(it, cpTools(v, steps, pos)); scroll.append(cl); }
       else scroll.append(it);
       if (dyn && v.gs && v.gs.off) { it.dataset.status = "off"; it.append(el("span", "cat-tag", "Non proposée")); }
     });
     if (dyn) gsLeftExtras(left, cfgGs);
+    if (dynCp) cpLeftExtras(left);
     /* fiche de l’étape */
     var st0 = s && s.status || m.status;
     var heading = el("h3", "", state.picked ? s.name : "Choisis une étape");
@@ -1062,7 +1176,8 @@
       if (rc) { row.append(rc); anyCmd = true; }
       var es = editState(a, status);
       if (es) {
-        var eb = btn("✏️ Modifier", "cat-chip cat-cmd", es.ok ? function () { editDialog(a); } : null); eb.dataset.catEdit = a.id;
+        var eb = btn("⚙", "cat-chip cat-cmd cat-gear", es.ok ? function () { editDialog(a, s); } : null); eb.dataset.catEdit = a.id;
+        eb.setAttribute("aria-label", "Régler « " + a.title + " »"); eb.title = "Régler « " + a.title + " » (réglages communs à tous les sons)";
         if (!es.ok) { eb.disabled = true; eb.setAttribute("aria-disabled", "true"); eb.title = es.off; row.append(eb, el("small", "cat-note cat-off", es.off)); }
         else { row.append(eb); anyCmd = true; }
       }

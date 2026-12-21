@@ -99,3 +99,33 @@ L’aperçu, comme tous les aperçus existants, lit les sons du Zoo (`audio/syll
 
 - « Apprendre à lire » → une étape de CP conserve le son choisi. « Modifier le contenu » ouvre uniquement Je décode, J’écoute ou J’encode, dans le thème noir avec aperçu et retour à la même étape. Aucun changement de page ni ancienne barre de navigation.
 - Les champs existants et leur enregistrement automatique sont réutilisés ; l’ouverture ne sauvegarde rien. La personnalisation des autres contenus, les progressions, critères et médailles conservent leurs accès existants tant qu’ils ne sont pas raccordés. Aucun changement dans Pilotage.
+
+## « À partir du CP » : progression réelle et réglages par activité (21/12/2026) — **PR en brouillon à valider, rien de publié, aucune migration**
+
+Demande de Gabriel : afficher la vraie progression CP de l’enseignant, pouvoir monter, descendre, retirer et remettre une étape, et remplacer « ✏️ Modifier » par une roue crantée aux réglages réels.
+
+**Pourquoi « er, ez, es » réapparaissait** : la colonne de gauche recopiait la liste de référence figée de `catalogue-registre.js` (48 sons) au lieu de `settings.sounds` de l’enseignant. Un son retiré dans « Progression des sons » restait donc affiché dans le Catalogue. La liste de gauche est maintenant `settings.sounds` (`cpSteps` de catalogue-enseignant.js, pont `cpSounds`) : seuls les sons actifs, dans leur ordre, numérotés sans trou. La liste de référence ne sert plus qu’à donner les activités d’un son (même libellé) et de repli si le pont manque.
+
+**À gauche** (`cpTools`, `cpLeftExtras`, `cpDo`) :
+- ↑ ↓ : le son échange sa place avec le son actif voisin (`catSoundMove` d’enseignants.html) ; un son retiré placé entre les deux garde son rang. Même règle que l’écran « Progression des sons » : **un son déjà commencé par un élève garde sa place (🔒)**, boutons inactifs avec la raison, et le pont refuse aussi (aucune écriture).
+- ✕ : `retired: true` sur le son (`catSoundRetire`). Rien n’est supprimé : le son, son contenu (`texts`, `listenCfg`, `dictee`), son rang et les résultats des élèves restent. Il passe dans « Étapes retirées ».
+- « ↩ Remettre » : le son redevient actif **à sa place** (rang gardé), avec `since` (date de remise : un élève déjà plus loin ne le rattrape pas automatiquement, règle existante).
+- Mêmes données et même enregistrement que « Progression des sons » (`settings.sounds`, `pedaSave`) : les deux écrans montrent le même ordre.
+
+**À droite** : roue crantée ⚙ (`[data-cat-edit]`, `editDialog`) sur les activités qui ont de vrais réglages ; la fenêtre commence par « Portée : tous les sons de votre progression », car ces réglages ne sont pas propres à l’étape.
+
+| Activité | Roue crantée (champs existants de « Critères de réussite ») | Portée |
+|---|---|---|
+| J’associe ce que j’entends à son écriture (J’écoute) | questions, erreurs permises, séries à réussir, pièces (`listenCfg`) | tous les sons |
+| J’encode (J’écris) | syllabes, mots, erreurs permises, séries à réussir, pièces (`dictee`) | tous les sons |
+| Je décode (Je lis) | syllabes, mots et mots du texte lus par minute (`thr`) | tous les sons |
+| J’entends un son dans un mot, Je lis et je comprends | aucune roue : pas de réglage (8 questions, 1 erreur, règles fixes) | — |
+
+Pont : `actFields(id)` / `setActFields(id, valeurs)` écrivent dans les champs existants (`#lxQ`, `#dicErr`, `#thrM`…) et attendent l’enregistrement habituel (`lxSave`, `dicteeSave`, `objSave`) ; jamais le modèle des nouveaux comptes. « ▶ Essayer » (J’entends, J’écoute, J’encode) et « Modifier le contenu » (Je décode, J’écoute, J’encode) restent distincts et ouvrent le son de l’étape choisie par son identité (plus par son libellé), y compris un son déplacé ou « h ».
+
+**Élève** : rien de changé dans le Zoo ; il lit déjà `settings.sounds` (`applyPhonemeOrder`) : ordre suivi, sons retirés sautés, résultats rangés par identifiant de son (jamais par rang).
+
+Essai : `node tools/test_catalogue_cp.js` (6 : liste réelle, ordre et places protégées, retrait / remise, roue et commandes, élève fictif, téléphone 375 × 667). `tools/test_catalogue_essayer.js` adapté à la roue (14).
+
+Limites : Chromium seulement, pas de vraie tablette. Une classe à laquelle l’administration a appliqué une copie de réglages garde la sienne. Les sons déjà commencés par un élève ne peuvent pas être déplacés (protection existante, voulue). Pas de création de son depuis le Catalogue (toujours dans « Progressions »). Le verrou « Débloquer progressivement les sons » n’est pas dans la roue (case à cocher de « Critères de réussite »).
+
