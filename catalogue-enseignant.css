@@ -104,11 +104,11 @@
   body.teacher-mode .teacher-header { z-index: 31; }
   /* cadre commun des deux onglets, dessiné par un pseudo-élément du menu (non cliquable) */
   body.teacher-mode .teacher-header .teacher-nav::before {
-    content: ""; position: fixed; z-index: 34; top: 12px; left: 296px; width: 232px; height: 36px;
+    content: ""; position: fixed; z-index: 34; top: calc(12px + var(--cat-nav-y, 0px)); left: 296px; width: 232px; height: 36px;
     border-radius: 12px; background: #1b1a18; border: 1px solid #4a463f; pointer-events: none;
   }
   body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) {
-    position: fixed; z-index: 35; top: 15px; height: 30px; margin: 0; padding: 0 14px;
+    position: fixed; z-index: 35; top: calc(15px + var(--cat-nav-y, 0px)); height: 30px; margin: 0; padding: 0 14px;
     border-radius: 9px; border: 1px solid transparent; background: transparent; color: #d9d3c5;
     display: flex; align-items: center; justify-content: center; gap: 0; font-size: .95rem; font-weight: 750;
     box-shadow: none; transform: none;
