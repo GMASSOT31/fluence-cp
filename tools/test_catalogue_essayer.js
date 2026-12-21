@@ -122,6 +122,28 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     A.deepEqual(reading.errors, []); await reading.ctx.close();
     ok("contenu Lecture intégré à 375px : une activité, son correct, thème noir, retour au Catalogue et aucune écriture à l’ouverture");
 
+    const order = await page("?teacher=1&role=teacher&pedago=1", 375);
+    await openStep(order, "lire", "CP", "03");
+    const list = order.locator("#pedaCatalogue .cat-step");
+    const startCount = await list.count();
+    await order.locator("[data-cat-cp-up]").click();
+    await order.getByRole("status").filter({hasText:/Position protégée/}).waitFor();
+    await order.getByRole("textbox",{name:"Nom du nouveau son"}).fill("Son test CP");
+    await order.getByRole("button",{name:"Ajouter un son",exact:true}).click();
+    A.equal(await list.count(),startCount+1);
+    A.match(await list.last().innerText(),/Son test CP/);
+    A.equal(await list.last().getAttribute("aria-current"),"true");
+    await order.getByRole("button",{name:"Retirer « Son test CP »"}).click();
+    await order.getByRole("dialog").getByRole("button",{name:"Retirer",exact:true}).click();
+    A.equal(await list.count(),startCount);
+    await order.getByText(/^Sons retirés \(/).click();
+    await order.getByRole("button",{name:"Réactiver « Son test CP »"}).click();
+    A.equal(await list.count(),startCount+1);
+    A.match(await list.last().innerText(),/Son test CP/);
+    A(await order.locator("#pedaBack").isHidden());
+    A.deepEqual(order.errors,[]);await order.ctx.close();
+    ok("progression CP : déplacement protégé refusé, ajout en fin, retrait et réactivation au même rang");
+
     /* Simulation de deux API absentes, pas une recette Safari réelle. */
     const old = await page("?teacher=1&role=teacher&pedago=1", 768, true);
     await openStep(old, "lire", "CP", "03");
