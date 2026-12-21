@@ -92,6 +92,14 @@
    mêmes événements, mêmes badges), posés dans la zone du bandeau. Aucun second exemplaire.
    En dessous de 901 px, rien ne change (menu en barre / grille d’origine). */
 @media (min-width: 901px) {
+  /* Bandeau stable ; Pilotage et Catalogue utilisent la largeur disponible. */
+  body.teacher-mode main { max-width: none; padding-inline: 14px; }
+  body.teacher-mode:not(.tab-classe):not(.tab-catalogue):not(.peda-son) main > .teacher-space { max-width: 1204px; margin-inline: auto; }
+  body.teacher-mode header.hero .zoo-hero { justify-content: space-between; }
+  body.teacher-mode header.hero .zoo-hero-copy { flex: 0 0 auto; }
+  body.teacher-mode header.hero .zoo-hero .brand { flex-wrap: nowrap; }
+  body.teacher-mode header.hero .zoo-hero h1 { font-size: 1.3rem; white-space: nowrap; }
+  body.teacher-mode header.hero .zoo-hero .brand .sub { display: none; }
   /* le menu passe au-dessus du bandeau (z-index 30) pour que ses deux onglets restent cliquables dans le bandeau */
   body.teacher-mode .teacher-header { z-index: 31; }
   /* cadre commun des deux onglets, dessiné par un pseudo-élément du menu (non cliquable) */
