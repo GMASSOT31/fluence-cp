@@ -86,6 +86,113 @@
     return b;
   }
 
+  /* ---------- Réglage d’une étape (moteur etapes.js, éditeur etapes-editeur.js) ----------
+     Premier module raccordé : « Apprendre à lire › À partir de la GS » (une étape = un groupe de lettres). L’éditeur s’ouvre ici, dans le Catalogue ;
+     à la fermeture, la même étape est toujours affichée. Les données passent par le pont (gsEtapes, setGsEtape) : settings.gs.lecture.etapes. */
+  function gsEtapeInfo(m, b, s, cfg) {
+    if (!m || m.id !== "lire" || b.level !== "gs" || !cfg) return null;
+    if (/lettres du pr[ée]nom/i.test(s.name)) return cfg.prenom ? { key: "prenom", title: "Les lettres du prénom" } : null;
+    var g = s.name.match(/^Groupe (\d+)/), i = g ? Number(g[1]) - 1 : -1;
+    return i >= 0 && cfg.groups[i] ? { key: cfg.groups[i], title: "Groupe " + (i + 1) + " · " + cfg.groups[i].split("").join(" ") } : null;
+  }
+  function gsLegacyText(cfg) {
+    var G = window.ZooGSData, on = G.COMPS.lecture.filter(function (k) { return cfg[k.id].on; });
+    return "Parcours habituel du Zoo : " + on.map(function (k) { return k.court + (k.act === "ordre" ? "" : " (" + cfg[k.id].props.join(" puis ") + " choix)"); }).join(", ") + " — " + cfg.cap.questions + " questions par série, " + cfg.cap.series + " séries réussies de suite.";
+  }
+  function gsEtapeAdapter(info, cfg) {
+    var G = window.ZooGSData, E = window.ZooEtapes, SAMPLE = "Léa", groups = G.groupsFor(cfg, SAMPLE), gi = 0;
+    groups.forEach(function (g, i) { if (G.etapeKey(cfg, g) === info.key) gi = i; });
+    function cc(it) { return G.ETAPE.content(it.act, it.c); }
+    return {
+      acts: G.COMPS.lecture.map(function (k) { return { id: k.id, name: k.nom }; }),
+      clean: function (plan) { return E.planClean(plan, G.ETAPE); },
+      newId: function (used) { var all = { steps: JSON.parse(JSON.stringify(cfg.etapes.steps)) }; all.steps.zz = { items: used.map(function (id) { return { id: id }; }) }; return E.newId(all); },
+      sig: function (it) { return E.sigOf({ act: it.act, c: cc(it) }, G.ETAPE); },
+      def: function (act, kind) { var d = G.ETAPE.def(act, kind); return { q: d.q, need: d.need, seuil: d.seuil, c: G.ETAPE.content(act, null) }; },
+      label: function (it) { return G.etapeLabel({ act: it.act, c: cc(it) }); },
+      reco: function () { return G.etapeReco(info.key); },
+      legacy: gsLegacyText(cfg),
+      content: function (it, changed) {
+        var box = el("div", "et-gs"), ord = G.COMP[it.act].act === "ordre", c = it.c = cc(it), ex = el("small", "et-ex");
+        function sel(label, value, options, set, key) {
+          var w = el("label", "et-field"), s = el("select");
+          options.forEach(function (o) { var x = el("option", "", o[1]); x.value = String(o[0]); s.append(x); });
+          s.value = String(value); s.dataset.et = key; s.addEventListener("change", function () { set(s.value); });
+          w.append(el("span", "", label), s); return w;
+        }
+        function example() {
+          var T = G.etapeTargets(groups, gi, it.c);
+          ex.textContent = "Exemple pour « " + SAMPLE + " » : cibles " + T.base.join(" ") + (T.extra.length ? " + " + T.extra.join(" ") + " (vraies cibles, pas seulement de mauvaises réponses)" : "") + ". Écriture : " + G.COMP[it.act].court + ".";
+        }
+        var nums = []; for (var n = ord ? 3 : 2; n <= (ord ? 6 : 8); n++) nums.push([n, ord ? n + " lettres à ranger" : n + " choix"]);
+        box.append(sel(ord ? "Longueur" : "Choix proposés", c.n, nums, function (v) { it.c.n = Number(v); changed(); example(); }, "n"));
+        if (!ord) {
+          var mode = c.plus ? c.plus.m : "none", extra = el("div", "et-extra");
+          var drawExtra = function () {
+            extra.textContent = "";
+            var p = it.c.plus;
+            if (!p) return;
+            if (p.m === "list") {
+              var w = el("label", "et-field"), i = el("input"); i.type = "text"; i.value = p.l.split("").join(" "); i.maxLength = 30; i.autocapitalize = "characters"; i.dataset.et = "list";
+              i.addEventListener("input", function () { var l = G.letters(i.value).slice(0, 12).join(""); if (l) { it.c.plus = { m: "list", l: l }; changed(); example(); } });
+              w.append(el("span", "", "Lettres ajoutées"), i); extra.append(w);
+            } else {
+              var opts = []; for (var k = p.m === "upto" ? 3 : 1; k <= (p.m === "upto" ? 10 : 8); k++) opts.push([k, p.m === "upto" ? "au moins " + k + " lettres cibles" : "+ " + k + (k > 1 ? " lettres" : " lettre")]);
+              extra.append(sel(p.m === "upto" ? "Compléter jusqu’à" : "Nombre de lettres ajoutées", p.n, opts, function (v) { it.c.plus.n = Number(v); changed(); example(); }, "plusn"));
+            }
+          };
+          box.append(sel("Lettres cibles", mode, [["none", "Les lettres de l’étape seulement"], ["add", "Ajouter d’autres lettres comme cibles"], ["upto", "Compléter si l’étape a peu de lettres (prénom court)"], ["list", "Ajouter des lettres précises"]], function (v) {
+            if (v === "none") delete it.c.plus; else it.c.plus = v === "add" ? { m: "add", n: 3 } : v === "upto" ? { m: "upto", n: 6 } : { m: "list", l: (G.etapeTargets(groups, gi, { plus: { m: "add", n: 2 } }).extra.join("") || "A") };
+            it.c = cc(it); drawExtra(); changed(); example();
+          }, "plus"), extra);
+          drawExtra();
+        }
+        example(); box.append(ex);
+        return box;
+      }
+    };
+  }
+  function etapeBlock(m, b, s) {
+    var c = ctx(), G = window.ZooGSData, E = window.ZooEtapes;
+    if (!c || !G || !E || !G.etapeAll || !window.ZooEtapesEditor || typeof c.gsEtapes !== "function" || typeof c.setGsEtape !== "function") return null;
+    var info = gsEtapeInfo(m, b, s, c.gsEtapes().cfg); if (!info) return null;
+    var box = el("section", "cat-etape"), flash = "";
+    box.dataset.catEtape = info.key;
+    function paint() {
+      var cfg = c.gsEtapes().cfg, plan = cfg.etapes.steps[info.key], A = gsEtapeAdapter(info, cfg);
+      showContent(box);
+      box.dataset.catEtapeState = plan ? "saved" : "legacy";
+      box.append(el("h4", "", "Réglage de cette étape"));
+      if (plan) {
+        box.append(el("p", "cat-etape-state", "✅ Étape réglée par vous"));
+        var ul = el("ol", "cat-etape-list");
+        plan.items.forEach(function (it) {
+          var li = el("li"); li.dataset.catEtapeItem = it.id; li.dataset.kind = it.kind;
+          li.append(el("b", "", it.kind === "rev" ? "Révision plus tard · " : "Obligatoire · "), document.createTextNode(A.label(it) + " — " + it.q + " questions, " + it.need + (it.need > 1 ? " séries réussies" : " série réussie") + (it.kind === "rev" ? ", " + (it.after === 1 ? "dès la séance suivante" : it.after + " séances après la sortie") + " puis " + (it.every === 1 ? "à chaque séance" : "toutes les " + it.every + " séances") : it.every > 1 ? ", une séance sur " + it.every : "")));
+          ul.append(li);
+        });
+        box.append(ul);
+      } else box.append(el("p", "cat-etape-state", "⚪ " + A.legacy));
+      box.append(el("p", "cat-note", "Pour les élèves en parcours GS qui suivent vos réglages. Une classe ou un élève au parcours personnalisé (Pilotage) garde son parcours."));
+      var off = !hasModal() ? OLD_DIALOG_NOTE : !c.ready ? "Vos réglages ne sont pas chargés : rechargez la page avant de régler l’étape." : (c.role !== "teacher" && c.role !== "admin") ? "Ce réglage n’est pas proposé pour ce compte." : "";
+      var go = btn("⚙️ Régler cette étape", "cat-chip cat-cmd", off ? null : function () {
+        window.ZooEtapesEditor.open({
+          title: info.title, sub: "Activités de l’étape, ordre, fréquence et contenu de chaque exercice. Rien n’est enregistré avant « Enregistrer ».",
+          plan: plan || null, adapter: A,
+          save: function (next) { return c.setGsEtape(info.key, next); },
+          done: function (saved, text) { flash = saved ? text : ""; paint(); var again = box.querySelector("[data-cat-etape-edit]"); if (again) again.focus(); }
+        });
+      });
+      go.dataset.catEtapeEdit = info.key;
+      if (off) { go.disabled = true; go.setAttribute("aria-disabled", "true"); go.title = off; }
+      box.append(go);
+      if (off) box.append(el("small", "cat-note cat-off", off));
+      var m2 = el("p", "cat-msg", flash); m2.setAttribute("role", "status"); m2.dataset.catEtapeMsg = ""; box.append(m2);
+    }
+    paint();
+    return box;
+  }
+
   /* EDIT : activité du registre → UN réglage qui existe déjà (même champ, mêmes bornes, même enregistrement que « Critères de réussite »).
      Rôles : ceux qui ont déjà ce champ dans l’écran existant (enseignant, admin). Rien n’est écrit sans « Confirmer ». */
   var EDIT = { "lec.listen": { roles: ["teacher", "admin"], name: "J’écoute", what: "Séries à réussir pour valider un son" } };
@@ -522,6 +629,8 @@
     if (s.id === "comprendre.apprendre-des-mots.corpus-de-mots-images") { var im = imagiers(); if (im) right.append(im); }
     if (st0 || s.acts.some(function (x) { return x.status; })) right.append(el("p", "cat-note", "Les activités « À venir » ou « En veille » sont consultables, mais non lançables et non attribuables."));
     if (!s.acts.length) right.append(el("p", "cat-note", "Aucune activité n’est encore définie pour cette entrée."));
+    var etape = etapeBlock(m, b, s);
+    if (etape) { right.append(etape); anyCmd = true; }
     var target = calcContent(m, s);
     if (target) {
       var contentLink = btn("Modifier le contenu de cette étape", "cat-chip cat-cmd", function () {

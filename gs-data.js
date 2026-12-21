@@ -54,6 +54,8 @@
     ]
   };
   var COMP = {}; COMPS.lecture.forEach(function (c) { COMP[c.id] = c; });
+  /* Réglage des étapes (etapes.js, 21/12/2026) : moteur générique ; ici, seulement l’ADAPTATEUR des lettres de GS (voir plus bas « etape… ») */
+  var E = root.ZooEtapes || (typeof require === "function" ? require("./etapes").ZooEtapes : null);
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function clampInt(v, a, b, d) { v = Math.round(Number(v)); return isFinite(v) && v >= a && v <= b ? v : d; }
   function letters(s) { var out = []; String(s || "").toUpperCase().normalize("NFD").replace(/[^A-Z]/g, "").split("").forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); }); return out; }
@@ -74,6 +76,7 @@
       d[id].series = clampInt(c.series, 1, 4, d[id].series);
     });
     if (!COMPS.lecture.some(function (k) { return d[k.id].on; })) d.cap.on = true;   /* au moins une activité */
+    d.etapes = E ? E.plansClean(o.etapes, ETAPE) : { steps: {} };   /* plans d’étape (settings.gs.lecture.etapes) : gardés même si leur groupe n’existe plus */
     d.byGroup = {};
     d.groups.forEach(function (g) {
       var values = (o.byGroup || {})[g], out = [];
@@ -123,7 +126,7 @@
      les moins utilisées de la série d'abord. Place de la bonne réponse tirée au hasard (jamais trois fois de suite la même place). */
   function buildSeries(step, cfg, comp, aid, rnd) {
     rnd = rnd || Math.random;
-    var nq = step.focused ? Math.min(cfg[comp].questions, Math.max(4, step.targets.length * 2)) : cfg[comp].questions, n = aid ? Math.max(2, step.n - 1) : step.n, targets = [], qs = [], K = COMP[comp] || COMP.cap;
+    var Q = step.q || cfg[comp].questions, nq = step.focused ? Math.min(Q, Math.max(4, step.targets.length * 2)) : Q, n = aid ? Math.max(2, step.n - 1) : step.n, targets = [], qs = [], K = COMP[comp] || COMP.cap;
     if (K.act === "ordre") return buildOrder(step, nq, aid ? Math.max(2, step.n - 1) : step.n, rnd, aid);
     var alphabet = Object.keys(LETTER_SAY), used = {}, places = [], d0 = rnd() < 0.5 ? 0 : 1;
     n = Math.min(n, alphabet.length);
@@ -188,20 +191,102 @@
     var groups = groupsFor(cfg, prenom), lists = {}, out = [], defaults = lectureDefaults(cfg), order = Array.isArray(chosen) ? chosen : defaults;
     var templates = order.join() === defaults.join() ? (cfg.byGroup || {}) : {};
     order.concat.apply(order.slice(), Object.keys(templates).map(function (k) { return templates[k]; })).forEach(function (id) { if (COMP[id] && !lists[id]) lists[id] = steps(id, cfg, prenom); });
+    var plans = Array.isArray(chosen) ? [] : etapeAll(cfg, prenom);   /* un parcours personnalisé (classe ou élève) passe avant le réglage d’étape */
     groups.forEach(function (group, i) {
       var key = /^g[0-9]+$/.test(group.id) ? cfg.groups[Number(group.id.slice(1)) - 1] : null;
+      var planned = plans.filter(function (x) { return x.groupId === group.id; })[0];
+      if (planned) { planned.items.forEach(function (x) { if (x.item.kind === "must") out.push({ comp: x.comp, step: x.step }); }); return; }   /* étape réglée : ses passages obligatoires remplacent la suite habituelle */
       var sequence = key && templates[key] || order;
       sequence.forEach(function (id) { (lists[id] || []).forEach(function (s) { if (s.group === i + 1) out.push({ comp:id, step:s }); }); });
     });
-    if (!diagnostic || !diagnostic.done) return out;
-    return out.filter(function (item) {
-      if (item.comp !== "cap") return true;
-      var targets = item.step.targets.filter(function (L) { return !diagnostic.answers[L]; });
-      if (targets.length !== item.step.targets.length) {
-        item.step.focused = true; item.step.targets = targets;
-      }
-      return targets.length > 0;
+    return out.filter(function (item) { return diagStep(item.comp, item.step, diagnostic); });
+  }
+  /* Rôle du défi des lettres : une capitale reconnue au défi sort provisoirement des séries de CAPITALES (jamais des autres écritures).
+     Renvoie faux si le palier n’a plus rien à faire travailler. */
+  function diagStep(comp, step, diagnostic) {
+    if (!diagnostic || !diagnostic.done || comp !== "cap") return true;
+    var targets = step.targets.filter(function (L) { return !diagnostic.answers[L]; });
+    if (targets.length !== step.targets.length) { step.focused = true; step.targets = targets; }
+    return targets.length > 0;
+  }
+  /* ===================== RÉGLAGE DES ÉTAPES : adaptateur des lettres de GS (moteur : etapes.js) =====================
+     Une étape = un groupe de lettres ; clé stable = « prenom », « fin » ou les lettres du groupe telles que réglées (« AIORLS »), jamais son rang.
+     Contenu d’un élément : c = { n: choix proposés (longueur pour l’ordre), plus: lettres AJOUTÉES COMME CIBLES aux lettres de l’étape }
+       plus.m = « upto » (compléter jusqu’à plus.n cibles : utile pour un prénom court), « add » (plus.n lettres de plus), « list » (plus.l, lettres précises).
+     Les lettres ajoutées sont les suivantes de la progression (groupes d’après, puis d’avant) : toujours les mêmes pour un même élève.
+     L’écriture jouée est celle de l’activité (cap, script, curs…) : elle fait partie de l’empreinte, comme les choix et les cibles. */
+  var ETAPE = {
+    acts: {},
+    def: function (act, kind) { return kind === "rev" ? { q: 6, need: 1, seuil: 80 } : { q: 8, need: 2, seuil: 80 }; },
+    content: function (act, c) {
+      c = c && typeof c === "object" ? c : {};
+      var ord = COMP[act].act === "ordre", o = { n: clampInt(c.n, ord ? 3 : 2, ord ? 6 : 8, ord ? 3 : 2) }, p = c.plus && typeof c.plus === "object" ? c.plus : null;
+      if (ord || !p) return o;
+      if (p.m === "upto") o.plus = { m: "upto", n: clampInt(p.n, 2, 12, 6) };
+      else if (p.m === "add") o.plus = { m: "add", n: clampInt(p.n, 1, 8, 3) };
+      else if (p.m === "list") { var l = letters(p.l).slice(0, 12).join(""); if (l) o.plus = { m: "list", l: l }; }
+      return o;
+    },
+    sig: function (act, c) { return act + ":" + c.n + ":" + (c.plus ? c.plus.m + (c.plus.n || "") + (c.plus.l || "") : ""); }
+  };
+  COMPS.lecture.forEach(function (k) { ETAPE.acts[k.id] = true; });
+  function etapeKey(cfg, group) { return /^g[0-9]+$/.test(group.id) ? cfg.groups[Number(group.id.slice(1)) - 1] : group.id; }
+  /* lettres cibles d’un élément : celles de l’étape (base) + les lettres ajoutées (extra) */
+  function etapeTargets(groups, gi, c) {
+    var base = groups[gi].letters.slice(), cand = [], extra = [], p = c && c.plus, i;
+    for (i = gi + 1; i < groups.length; i++) cand = cand.concat(groups[i].letters);
+    for (i = 0; i < gi; i++) cand = cand.concat(groups[i].letters);
+    cand = cand.filter(function (L) { return base.indexOf(L) < 0; });
+    if (p && p.m === "upto") extra = cand.slice(0, Math.max(0, p.n - base.length));
+    else if (p && p.m === "add") extra = cand.slice(0, p.n);
+    else if (p && p.m === "list") extra = letters(p.l).filter(function (L) { return base.indexOf(L) < 0; });
+    return { base: base, extra: extra, targets: base.concat(extra) };
+  }
+  /* Étapes réglées de l’élève : [{ key, groupId, group, plan, items: [{ item, comp, step }] }] (obligatoires et révisions, dans l’ordre du plan).
+     step est un palier jouable par buildSeries : sa clé de validation vient de l’identité de l’élément et de son empreinte (E.keyOf). */
+  function etapeAll(cfg, prenom) {
+    var out = [], steps = cfg && cfg.etapes && cfg.etapes.steps, groups, seen = [];
+    if (!E || !steps || !Object.keys(steps).length) return out;
+    groups = groupsFor(cfg, prenom);
+    groups.forEach(function (g, gi) {
+      seen = seen.concat(g.letters);
+      var key = etapeKey(cfg, g), plan = steps[key]; if (!plan) return;
+      var o = { key: key, groupId: g.id, group: gi + 1, plan: plan, letters: g.letters.slice(), items: [] };
+      plan.items.forEach(function (it) {
+        var T = etapeTargets(groups, gi, it.c), pool = seen.slice(), ord = COMP[it.act].act === "ordre";
+        T.targets.forEach(function (L) { if (pool.indexOf(L) < 0) pool.push(L); });
+        if (ord && pool.length < 3) return;   /* pas assez de lettres vues pour les ranger : l’élément n’existe pas pour cet élève */
+        o.items.push({ item: it, comp: it.act, step: { key: E.keyOf(it, ETAPE), group: gi + 1, groupId: g.id, targets: T.targets, pool: pool, n: ord ? Math.min(it.c.n, pool.length) : it.c.n,
+          q: it.q, need: it.need, seuil: it.seuil, extra: T.extra.length, plan: { step: key, id: it.id, sig: E.sigOf(it, ETAPE), kind: it.kind, q: it.q } } });
+      });
+      out.push(o);
     });
+    return out;
+  }
+  /* Sortie d’étape gardée (progress.gs.etapes) : une étape sortie ne garde dans le parcours que ses passages réellement validés ;
+     ce qui n’est pas validé n’est plus imposé (et n’est jamais compté comme acquis). */
+  function etapesView(items, et, lec) {
+    if (!et || !et.steps) return items;
+    return items.filter(function (x) {
+      var p = x.step.plan, s = p && et.steps[p.step];
+      return !(s && s.out) || !!(lec && lec[x.comp] && lec[x.comp].val[x.step.key]);
+    });
+  }
+  /* réglage recommandé d’une étape (sans identifiants : l’éditeur les crée) : « Trouve la lettre » en capitales à deux choix, puis d’autres lettres
+     comme vraies cibles ; les lettres de l’étape reviennent en script puis en cursive aux séances suivantes, sans bloquer la sortie. */
+  function etapeReco(key) {
+    return { items: [
+      { act: "cap", kind: "must", every: 1, q: 8, need: 2, seuil: 80, c: { n: 2 } },
+      { act: "cap", kind: "must", every: 1, q: 8, need: 2, seuil: 80, c: key === "prenom" ? { n: 3, plus: { m: "add", n: 3 } } : { n: 4 } },
+      { act: "script", kind: "rev", every: 2, q: 6, need: 1, seuil: 80, after: 1, c: { n: 2 } },
+      { act: "curs", kind: "rev", every: 2, q: 6, need: 1, seuil: 80, after: 2, c: { n: 2 } }
+    ] };
+  }
+  /* texte court d’un élément pour l’enseignant */
+  function etapeLabel(it) {
+    var K = COMP[it.act], c = it.c || {}, p = c.plus;
+    var plus = !p ? "" : p.m === "upto" ? ", complétées jusqu’à " + p.n + " lettres" : p.m === "add" ? " + " + p.n + " autre" + (p.n > 1 ? "s" : "") + " lettre" + (p.n > 1 ? "s" : "") : " + " + p.l.split("").join(" ");
+    return K.court + " · " + (K.act === "ordre" ? c.n + " lettres à ranger" : c.n + " choix · lettres de l’étape" + plus);
   }
   /* Comme la boucle CP, une activité rallumée ne rouvre pas les groupes déjà passés. */
   function lecturePlanClean(raw) {
@@ -290,6 +375,7 @@
   }
   function stepLabel(s, comp) {
     var g = s.groupId === "prenom" ? "Lettres du prénom" : s.groupId === "fin" ? "Dernières lettres" : "Groupe " + s.group;
+    if (s.plan && s.extra && comp && COMP[comp] && COMP[comp].act !== "ordre") return COMP[comp].court + " · " + g + " + " + s.extra + (s.extra > 1 ? " autres lettres" : " autre lettre") + " · " + s.n + " choix";
     if (comp && COMP[comp] && COMP[comp].act === "ordre") return COMP[comp].court + " · " + s.n + " lettres";
     return (comp && COMP[comp] ? COMP[comp].court + " · " : "") + g + " · " + s.n + " choix";
   }
@@ -528,6 +614,7 @@
   }
   var api = { evalBuild: evalBuild, evalCheck: evalCheck, evalWritings: evalWritings, LETTER_SAY: LETTER_SAY, NUM_SAY: NUM_SAY, RANGES: RANGES, CCOMP: CCOMP, WEB_CALC: WEB_CALC, calcConfig: calcConfig, calcSteps: calcSteps, calcPath: calcPath, calcState: calcState, calcItem: calcItem,
     calcCurrent: calcCurrent, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, VISUEL: VISUEL, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
+    ETAPE: ETAPE, etapeKey: etapeKey, etapeTargets: etapeTargets, etapeAll: etapeAll, etapesView: etapesView, etapeReco: etapeReco, etapeLabel: etapeLabel, diagStep: diagStep,
     COMP: COMP, WEB: WEB, LECTURE_ACTS: LECTURE_ACTS, lectureDefaults: lectureDefaults, lecturePlan: lecturePlan, lecturePlanClean: lecturePlanClean, lecturePlanItems: lecturePlanItems, diagnosticState: diagnosticState, diagnosticQuestion: diagnosticQuestion, radar: radar, config: config, groupsFor: groupsFor, steps: steps, path: path, lecState: lecState, pathCurrent: pathCurrent, pathSummary: pathSummary, glyph: glyph, buildSeries: buildSeries, compState: compState, current: current, record: record, summary: summary, stepLabel: stepLabel, letters: letters };
   root.ZooGSData = api;
 })(typeof window === "undefined" ? module.exports : window);

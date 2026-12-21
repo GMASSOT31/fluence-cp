@@ -8,7 +8,7 @@
    Écran : vue « gs » (#gs-body). Voir docs/parcours-gs/avancement.md. */
 (function () {
   "use strict";
-  var D = window.ZooGSData, K = window.ZooGSCarte, X = null, R = null, timers = [], GS_AUDIO_V = "3";
+  var D = window.ZooGSData, K = window.ZooGSCarte, E = window.ZooEtapes, X = null, R = null, timers = [], GS_AUDIO_V = "3";
   function ctx() { if (!X) X = window.ZooGSCtx(); return X; }
   function clear() { timers.forEach(clearTimeout); timers = []; }
   function later(f, ms) { timers.push(setTimeout(f, ms)); }
@@ -127,6 +127,8 @@
     }
     /* placement manuel reçu de l’enseignant : la liste « à refaire » figée à la réception (gs-carte.js) */
     if (K && K.ackClean && p.place) { var ak = K.ackClean(p.place); if (ak.path || ak.acts) out.place = ak; }
+    /* réglage des étapes (etapes.js) : séances, sorties d’étape et état de chaque élément (jamais effacé quand le réglage change) */
+    if (E) out.etapes = E.stateClean(p.etapes);
     return out;
   }
   function mine(sid) { var d = ctx().data; d.gs = d.gs || {}; if (!d.gs[sid]) d.gs[sid] = clean(null); return d.gs[sid]; }
@@ -142,7 +144,99 @@
   function pathFull(sid, preview) {
     var st = ctx().studentById(sid), G = mine(sid);
     var items = D.path(cfg(), st ? st.name : "", preview ? null : G.diagnostic, preview ? null : selected(sid));
-    return preview ? items : D.lecturePlanItems(items, G.pathPlan && G.pathPlan.from);
+    return preview ? items : D.etapesView(D.lecturePlanItems(items, G.pathPlan && G.pathPlan.from), G.etapes, G.lecture);
+  }
+  /* ---------- réglage des étapes (etapes.js + adaptateur de gs-data.js) ----------
+     Priorités : un parcours personnalisé (classe ou élève, selected) passe avant le réglage d’étape ; sans réglage, le parcours habituel ne change pas.
+     Les passages obligatoires d’une étape réglée sont des paliers du parcours (clé = identité + empreinte) ; les révisions sont proposées à part,
+     au plus une fois par séance, sans jamais bloquer. */
+  var REV_MAX = 2;
+  function etName(sid) { var st = ctx().studentById(sid); return st ? st.name : ""; }
+  function etPlans(sid) { return E && !selected(sid) ? D.etapeAll(cfg(), etName(sid)) : []; }
+  function etToday() { return E.day(new Date()); }
+  function etNo(sid) { return E.seance(mine(sid).etapes, etToday()); }
+  /* palier jouable d’un élément pour cet élève (défi des lettres appliqué aux capitales) ; null = rien à travailler (dispensé) */
+  function etUsable(sid, P, it) {
+    var x = P.items.filter(function (y) { return y.item.id === it.id; })[0]; if (!x) return null;
+    var step = {}; Object.keys(x.step).forEach(function (k) { step[k] = x.step[k]; }); step.targets = x.step.targets.slice();
+    return D.diagStep(x.comp, step, mine(sid).diagnostic) ? step : null;
+  }
+  /* À chaque décision : nouvelle étape réglée reçue (élève déjà plus loin = sortie « passé », rien n’est validé), placement de l’enseignant,
+     sortie quand tous les passages obligatoires sont acquis ou dispensés. Sortir ne valide rien. */
+  function etSync(sid) {
+    var plans = etPlans(sid); if (!plans.length) return;
+    var C = ctx(), G = mine(sid), ET = G.etapes, no = etNo(sid), now = Date.now(), changed = false, name = etName(sid), c = cfg();
+    var ids = D.groupsFor(c, name).map(function (g) { return g.id; }), cur = null;
+    var tp = K && C.carte && C.carte.place ? C.carte.place(sid) : null, at = tp && tp.path ? tp.path : null;
+    function rankNow() {   /* groupe en cours AVANT de tenir compte des étapes réglées pas encore vues par ce Zoo */
+      if (cur !== null) return cur;
+      var c0 = cfg(), keep = {}; Object.keys(c0.etapes.steps).forEach(function (k) { if (ET.steps[k]) keep[k] = c0.etapes.steps[k]; }); c0.etapes = { steps: keep };
+      var items = D.etapesView(D.lecturePlanItems(D.path(c0, name, G.diagnostic, null), G.pathPlan && G.pathPlan.from), ET, G.lecture), i = D.pathCurrent(G.lecture, items);
+      cur = i < 0 ? (items.length ? 9999 : 0) : ids.indexOf(items[i].step.groupId);
+      return cur;
+    }
+    plans.forEach(function (P) {
+      var s = ET.steps[P.key], rk = ids.indexOf(P.groupId);
+      if (!s) { var past = rankNow() > rk; s = E.stepOf(ET, P.key, true); changed = true; if (past) E.leave(s, "passe", no, now); }
+      if (at) {
+        var ar = ids.indexOf(at.at);
+        if (ar > rk && !s.out) { E.leave(s, "passe", no, now); changed = true; }
+        else if (ar >= 0 && ar <= rk && s.out && at.ts > s.out) { E.reopen(s); changed = true; }
+      }
+      /* un élément acquis a toujours sa validation dans le parcours (même clé) */
+      P.items.forEach(function (x) { var st = E.itOf(s, x.item, x.step.plan.sig), lec = G.lecture[x.comp]; if (st && st.val && lec && !lec.val[x.step.key]) { lec.val[x.step.key] = st.val; changed = true; } });
+      if (!s.out && E.mustDone(P.plan, s, D.ETAPE, function (it) { return !etUsable(sid, P, it); })) {
+        P.plan.items.forEach(function (it) {   /* dispensé par le défi à la sortie : noté, pour le reproposer sans bloquer si la lettre revient au programme */
+          if (it.kind !== "must" || etUsable(sid, P, it) || !P.items.some(function (y) { return y.item.id === it.id; })) return;
+          var sig = E.sigOf(it, D.ETAPE); if (!s.it[it.id] || s.it[it.id].sig !== sig) s.it[it.id] = { sig: sig, n: 0, ok: 0, ko: 0, last: 0 }; s.it[it.id].ex = true;
+        });
+        E.leave(s, "ok", no, now); changed = true;
+      }
+    });
+    if (changed) C.save();
+  }
+  /* révision due maintenant (la première, dans l’ordre des étapes puis du plan) ; null = aucune */
+  function etRev(sid) {
+    var G = mine(sid), no, hit = null, plans = etPlans(sid), today, done;
+    if (!plans.length) return null;
+    no = etNo(sid); today = etToday();
+    done = G.series.filter(function (x) { return x.r === 1 && E.day(new Date(x.ts)) === today; }).length;
+    if (done >= REV_MAX) return null;   /* au plus REV_MAX révisions par séance : l’élève ne les enchaîne pas avant sa mission */
+    plans.forEach(function (P) {
+      var s = G.etapes.steps[P.key]; if (!s) return;
+      E.revDue(P.plan, s, no, D.ETAPE, function (it) { var x = E.itOf(s, it, E.sigOf(it, D.ETAPE)); return !!(x && x.ex); }).forEach(function (it) {
+        var step = etUsable(sid, P, it), at; if (!step) return;
+        at = it.kind === "rev" ? E.revAt(P.plan, s, it, D.ETAPE) : 0;   /* la plus ancienne en attente d’abord ; à égalité, l’ordre des étapes puis du plan */
+        if (!hit || at < hit.at) hit = { P: P, item: it, comp: it.act, step: step, at: at };
+      });
+    });
+    return hit;
+  }
+  /* passage obligatoire à jouer : celui du parcours, sauf si la fréquence de passage en fait passer un autre de la même étape avant lui */
+  function etPick(sid, V, i) {
+    var p = i >= 0 && V.items[i].step.plan; if (!p) return i;
+    var P = etPlans(sid).filter(function (x) { return x.key === p.step; })[0], s = P && mine(sid).etapes.steps[p.step]; if (!P || !s) return i;
+    var it = E.mustNext(P.plan, s, etNo(sid), D.ETAPE, function (y) { return !etUsable(sid, P, y); }), j = -1;
+    if (it) V.items.forEach(function (x, k) { if (j < 0 && x.step.plan && x.step.plan.id === it.id && !(V.st[x.comp] && V.st[x.comp].val[x.step.key])) j = k; });
+    return j >= 0 ? j : i;
+  }
+  function etItem(sid, step) { var s = mine(sid).etapes.steps[step.plan.step], P = etPlans(sid).filter(function (x) { return x.key === step.plan.step; })[0], it = P && E.find(P.plan, step.plan.id); return it && s ? E.itOf(s, it, step.plan.sig) : null; }
+  /* fin d’une série jouée sur un élément d’étape. Le réglage a changé pendant la série (élément retiré, contenu ou longueur différents) :
+     { changed } = rien n’est attribué, l’élève recommence. Sinon la réussite est rangée sur CET élément, pour CETTE empreinte (écriture, cibles, choix). */
+  function etRecord(sid, run, now) {
+    var G = mine(sid), p = run.plan, P = etPlans(sid).filter(function (x) { return x.key === p.step; })[0];
+    if (!P || !E.fits(p, P.plan, D.ETAPE)) return { changed: true, ok: false, validated: false };
+    var it = E.find(P.plan, p.id), s = E.stepOf(G.etapes, p.step, true), ok = run.qs.length > 0 && run.good * 100 >= it.seuil * run.qs.length;
+    var res = E.record(s, it, p.sig, { ok: ok, aid: run.aid }, E.tick(G.etapes, etToday()), now, { tg: run.step.targets.join("") }), lec = G.lecture[run.comp], x = E.itOf(s, it, p.sig);
+    if (res.validated && lec && !lec.val[run.step.key]) lec.val[run.step.key] = now;
+    var redo = G.place && G.place.path && G.place.path.redo && G.place.path.redo[run.comp], j = redo ? redo.indexOf(run.step.key) : -1;
+    if (ok && j >= 0) { redo.splice(j, 1); if (!redo.length) delete G.place.path.redo[run.comp]; }   /* placement : palier « à refaire » rejoué avec succès */
+    G.series.push({ id: run.id, c: run.comp, k: run.step.key, q: run.qs.length, g: run.good, th: it.seuil, aid: run.aid, ts: now, ok: ok, a: run.answers.join(" "), e: p.step, r: it.kind === "rev" ? 1 : 0 });
+    G.series = G.series.slice(-60);
+    if (G.diagnostic.done && !selected(sid)) G.diagnostic.check = true;
+    res.need = it.need; res.have = res.validated ? it.need : (x ? x.ok : 0); res.aidNow = !!(x && x.aid); res.rev = it.kind === "rev";
+    etSync(sid);
+    return res;
   }
   /* ---------- placement manuel de l’enseignant (gs-carte.js, settings.paths.gs.place) ----------
      placeOf = placement effectif ; à la réception d’un nouveau placement, la liste « à refaire » est figée dans progress.gs.place.
@@ -239,14 +333,18 @@
   /* ce que l’accueil propose maintenant : une seule décision, lue par l’accueil et par la simulation pas à pas de l’enseignant
      t = diag (défi des lettres) | wheel | rituel (comptine) | ins | suite (activité insérée) | free (tout est validé) | item (série de lettres) */
   function nowOf(sid) {
-    var C = ctx(), G = mine(sid), V = viewOf(sid), items = V.items, i = D.pathCurrent(V.st, items), wheels = C.data.reward ? C.pendingWheels(sid).length : 0, custom = !!selected(sid), first = !custom && !G.rituel.lecture, testing = !custom && diagnosticNeeded(G);
-    var now = !testing && !wheels && !first ? carteNow(sid) : null;
-    return { items: items, i: i, wheels: wheels, custom: custom, first: first, testing: testing, now: now, t: testing ? "diag" : wheels ? "wheel" : first ? "rituel" : now ? (now.ins ? "ins" : "suite") : i < 0 ? "free" : "item" };
+    var C = ctx(), G = mine(sid); etSync(sid);
+    var V = viewOf(sid), items = V.items, i = etPick(sid, V, D.pathCurrent(V.st, items)), wheels = C.data.reward ? C.pendingWheels(sid).length : 0, custom = !!selected(sid), first = !custom && !G.rituel.lecture, testing = !custom && diagnosticNeeded(G);
+    var rev = !testing && !wheels && !first ? etRev(sid) : null;   /* révision programmée due à cette séance : avant la suite, une seule fois */
+    var now = !testing && !wheels && !first && !rev ? carteNow(sid) : null;
+    return { items: items, i: i, wheels: wheels, custom: custom, first: first, testing: testing, now: now, rev: rev, t: testing ? "diag" : wheels ? "wheel" : first ? "rituel" : rev ? "rev" : now ? (now.ins ? "ins" : "suite") : i < 0 ? "free" : "item" };
   }
   /* fin d’une série de lettres : la règle de validation (ZooGSData.record) et le journal ; partagé par la vraie fin de série et la simulation */
   function seriesRecord(sid, run, now) {
+    if (run.plan && E) return etRecord(sid, run, now);
     var G = mine(sid), comp = run.comp, V = viewOf(sid), list = V.items.filter(function (item) { return item.comp === comp; }).map(function (item) { return item.step; }), c = cfg();
     var res = run.free ? { ok: run.good * 100 >= c[comp].seuil * run.qs.length, validated: false } : D.record(V.st[comp], list, c, comp, run.good, run.qs.length, run.aid, now);
+    if (E) E.tick(G.etapes, etToday());   /* toute série de lettres terminée fait exister la séance du jour (repère des révisions programmées) */
     if (V.placed && !run.free) K.pathCommit(G.lecture, V.st, comp, G.place && G.place.path);   /* placement : compteurs et validations reportés dans l’état réel ; étape « à refaire » revalidée = sortie de la liste */
     G.series.push({ id: run.id, c: comp, k: run.step.key, q: run.qs.length, g: run.good, th: c[comp].seuil, aid: run.aid, ts: now, ok: res.ok, a: run.answers.join(" ") });
     G.series = G.series.slice(-60);
@@ -261,10 +359,12 @@
     else if (n.t === "wheel") o.btn = "🎡 Lance ta roue !";
     else if (n.t === "rituel") { o.btn = "🎵 La comptine des lettres"; o.sub = "écoutée, passée ou « Plus tard »"; }
     else if (n.t === "ins" || n.t === "suite") { var t = carteTarget(sid, n.now, false), I = K.INFO[t.act]; o.act = t.act; o.btn = I.icon + " " + (I.badge ? I.badge + " · " : "") + I.name; o.sub = n.t === "suite" ? "à poursuivre : parcours GS terminé" : "activité insérée dans la boucle" + (t.need > 1 ? " · exercice " + (t.count + 1) + " sur " + t.need : ""); o.letters = t.letters || null; o.unit = t.unit || null; }
+    else if (n.t === "rev") { o.comp = n.rev.comp; o.key = n.rev.step.key; o.btn = "🔁 Je revois mes lettres"; o.sub = "révision programmée · " + D.COMP[n.rev.comp].court + " · " + n.rev.step.targets.join(" "); }
     else if (n.t === "item") {
-      var it = n.items[n.i], st = lecOf(sid)[it.comp], c = cfg()[it.comp];
+      var it = n.items[n.i], st = lecOf(sid)[it.comp], c = cfg()[it.comp], ex = it.step.plan ? etItem(sid, it.step) : null;
       o.comp = it.comp; o.key = it.step.key; o.btn = "🔤 Je joue avec les lettres"; o.sub = D.COMP[it.comp].court + " · " + it.step.targets.join(" ");
-      o.aid = !!st.aid; o.stars = { have: st.ok, need: c.series, seuil: c.seuil };
+      if (it.step.plan) { o.aid = !!(ex && ex.aid); o.stars = { have: ex ? ex.ok : 0, need: it.step.need, seuil: it.step.seuil }; }
+      else { o.aid = !!st.aid; o.stars = { have: st.ok, need: c.series, seuil: c.seuil }; }
       o.review = !n.custom && !!G.diagnostic.check && Object.keys(G.diagnostic.answers).some(function (L) { return G.diagnostic.answers[L] === 1; });
     }
     return o;
@@ -275,7 +375,8 @@
     else if (n.t === "wheel") C.data.wheels = C.data.wheels.filter(function (w) { return w.sid !== sid; });
     else if (n.t === "rituel") G.rituel.lecture = Date.now();
     else if (n.t === "ins" || n.t === "suite") return carteTarget(sid, n.now, true);
-    else if (n.t === "item") { var it = n.items[n.i]; seriesRecord(sid, { comp: it.comp, step: it.step, free: false, aid: !!lecOf(sid)[it.comp].aid, good: ok ? 10 : 0, qs: { length: 10 }, id: "sim" + G.series.length, answers: [] }, Date.now()); }
+    else if (n.t === "rev") seriesRecord(sid, { comp: n.rev.comp, step: n.rev.step, plan: n.rev.step.plan, free: false, aid: false, good: ok ? 10 : 0, qs: { length: 10 }, id: "sim" + G.series.length, answers: [] }, Date.now());
+    else if (n.t === "item") { var it = n.items[n.i], ex = it.step.plan ? etItem(sid, it.step) : null; seriesRecord(sid, { comp: it.comp, step: it.step, plan: it.step.plan || null, free: false, aid: it.step.plan ? !!(ex && ex.aid) : !!lecOf(sid)[it.comp].aid, good: ok ? 10 : 0, qs: { length: 10 }, id: "sim" + G.series.length, answers: [] }, Date.now()); }
     applyPath(sid);
     return null;
   }
@@ -413,10 +514,11 @@
     if (testing) { audioLoad(); btn = "🔤 Le défi des lettres"; key = null; text = "Écoute le nom de la lettre, puis touche-la."; go = function () { diagnostic(sid, false, true); }; }
     else if (wheels) { btn = "🎡 Lance ta roue !"; key = "c:roue"; text = "Une roue t’attend. Touche le gros bouton pour la lancer."; go = function () { C.openWheel(sid); }; }
     else if (first) { btn = "🎵 La comptine des lettres"; key = "c:rituel"; text = "D’abord, écoute la comptine des lettres. Touche le gros bouton."; go = function () { rituel(sid); }; }
+    else if (N.rev) { btn = "🔁 Je revois mes lettres"; key = null; text = "Tu vas revoir des lettres. Touche le gros bouton."; go = function () { start(sid); }; }
     else if (now) { btn = info.icon + " " + (info.badge ? info.badge + " · " : "") + info.name; key = null; text = (now.suite ? "Bravo, tu connais toutes les lettres ! " : "") + CARTE_SAY[act] + " Touche le gros bouton."; go = function () { cartePlay(sid, now); }; }
     else if (i < 0) { btn = "🔤 Je m’entraîne avec les lettres"; key = "c:fini"; text = "Bravo, tu connais toutes les lettres ! Tu peux t’entraîner encore."; go = function () { start(sid); }; }
     else { btn = "🔤 Je joue avec les lettres"; key = "c:mission"; text = "Ta mission : " + D.COMP[items[i].comp].mission + ". Touche le gros bouton."; go = function () { start(sid); }; }
-    card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
+    card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : N.rev && !wheels && !first ? "Ma mission : revoir mes lettres" : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
     var b = C.el("button", "primary big-btn go-next", btn); b.type = "button";
     b.addEventListener("click", function () { C.listenStopVoice(); audioStop(); go(); });
     var hear = C.el("button", "listen-play", "🔊"); hear.type = "button"; hear.setAttribute("aria-label", "Écouter la consigne");
@@ -474,15 +576,24 @@
     if (!selected(sid) && diagnosticNeeded(G)) { diagnostic(sid, false, true); return; }
     if (!selected(sid) && G.diagnostic.check && diagnostic(sid, true, true)) return;
     /* à la carte : une activité insérée à cet endroit passe par son moteur ; GS terminé avec des activités à poursuivre → accueil (sauf entraînement libre demandé) */
+    etSync(sid);
+    /* révision programmée due à cette séance (réglage des étapes) : une série, une seule fois, puis la suite quel que soit le résultat */
+    var rv = libre ? null : etRev(sid);
+    if (rv) {
+      var sr = D.buildSeries(rv.step, cfg(), rv.comp, false);
+      R = { sid: sid, comp: rv.comp, K: D.COMP[rv.comp], step: rv.step, plan: rv.step.plan, free: false, aid: false, qs: sr.qs, n: 0, good: 0, answers: [], id: C.uid() };
+      audioLoad(); C.goTo("gs"); return;
+    }
     var now = libre ? null : carteNow(sid);
     if (now && now.ins) { cartePlay(sid, now); return; }
     if (now) { C.goTo("home"); return; }
-    var V0 = viewOf(sid), items = V0.items, i = D.pathCurrent(V0.st, items), free = i < 0;
+    var V0 = viewOf(sid), items = V0.items, i = etPick(sid, V0, D.pathCurrent(V0.st, items)), free = i < 0;
     if (!items.length) { var st = C.studentById(sid); items = D.path(cfg(), st ? st.name : "", null, selected(sid)); }
     if (!items.length) return;
-    var it = free ? items[Math.floor(Math.random() * items.length)] : items[i], comp = it.comp, step = it.step, aid = !free && V0.st[comp].aid;   /* tout validé : entraînement libre sur une étape au hasard */
+    var it = free ? items[Math.floor(Math.random() * items.length)] : items[i], comp = it.comp, step = it.step, ex = step.plan && E ? etItem(sid, step) : null;   /* tout validé : entraînement libre sur une étape au hasard */
+    var aid = !free && (step.plan ? !!(ex && ex.aid) : V0.st[comp].aid);
     var s = D.buildSeries(step, cfg(), comp, aid);
-    R = { sid: sid, comp: comp, K: D.COMP[comp], step: step, free: free, aid: aid, qs: s.qs, n: 0, good: 0, answers: [], id: C.uid() };
+    R = { sid: sid, comp: comp, K: D.COMP[comp], step: step, plan: step.plan || null, free: free, aid: aid, qs: s.qs, n: 0, good: 0, answers: [], id: C.uid() };
     audioLoad();
     C.goTo("gs");
   }
@@ -492,7 +603,9 @@
     if (!D.COMP[comp]) return null;
     var st = ctx().studentById(sid), list = D.steps(comp, cfg(), st ? st.name : "");
     for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
-    return null;
+    var hit = null;   /* palier d’une étape réglée */
+    D.etapeAll(cfg(), st ? st.name : "").forEach(function (P) { P.items.forEach(function (x) { if (!hit && x.comp === comp && x.step.key === key) hit = x.step; }); });
+    return hit;
   }
   function outHas(sid, comp, key) { try { return !!outStep(sid, comp, key); } catch (e) { return false; } }
   function out(sid, comp, key) {
@@ -677,6 +790,17 @@
       R = null; return;
     }
     var res = seriesRecord(sid, R, now);
+    if (res.changed) {   /* le réglage de l’étape a changé pendant la série : son résultat n’est attribué à aucun palier, l’élève recommence */
+      C.listenFocus(false); body.innerHTML = "";
+      var cardX = C.el("div", "card listen-card"), rowX = C.el("div", "row"), bX = C.el("button", "primary big-btn go-next", "🔁 Je recommence"); bX.type = "button";
+      cardX.dataset.gsChanged = "1";
+      cardX.appendChild(C.el("h2", "", "On recommence !"));
+      cardX.appendChild(C.el("p", "instruction", "Ton maître ou ta maîtresse a changé cet exercice. Recommence-le, s’il te plaît."));
+      bX.addEventListener("click", function () { start(sid); }); rowX.appendChild(bX); cardX.appendChild(rowX); body.appendChild(cardX);
+      C.listenSpeak("Ton exercice a changé. On recommence !");
+      R = null; return;
+    }
+    var planRun = !!(R.plan && E), aidNow = planRun ? !!res.aidNow : G.lecture[comp].aid;
     var wheel = false;
     if (res.ok && C.data.reward && G.rw.indexOf(R.id) < 0) {   /* une seule roue par série réussie (anti-doublon) */
       G.rw.push(R.id); G.rw = G.rw.slice(-100);
@@ -690,11 +814,11 @@
     card.appendChild(C.el("h2", "", res.validated ? "Bravo, tu as réussi ! 🎉" : (res.ok ? "Bravo ! 👏" : "Presque !")));
     card.appendChild(C.el("p", "instruction", (R.K.act === "ordre" ? "Tu as bien rangé " + R.good + " fois sur " : "Tu as trouvé " + R.good + " lettres sur ") + R.qs.length + "."));
     if (!R.free && !R.aid) {
-      var need = c[comp].series, have = res.validated ? need : G.lecture[comp].ok, stars = C.el("div", "gs-stars"); stars.setAttribute("role", "img"); stars.setAttribute("aria-label", have + " étoiles sur " + need);
+      var need = planRun ? res.need : c[comp].series, have = planRun ? res.have : res.validated ? need : G.lecture[comp].ok, stars = C.el("div", "gs-stars"); stars.setAttribute("role", "img"); stars.setAttribute("aria-label", have + " étoiles sur " + need);
       for (var k = 0; k < need; k++) stars.appendChild(C.el("span", k < have ? "on" : "", "★"));
       card.appendChild(stars);
     }
-    var voice = res.validated ? ["c:valide", "Bravo ! Tu as gagné toutes les étoiles."] : res.ok ? ["c:bravo", "Bravo !"] : (G.lecture[comp].aid ? ["c:aideok", "Ce n’est pas grave. Je vais t’aider."] : ["c:presque", "Presque ! On recommence ?"]);
+    var voice = res.validated ? ["c:valide", "Bravo ! Tu as gagné toutes les étoiles."] : res.ok ? ["c:bravo", "Bravo !"] : (aidNow ? ["c:aideok", "Ce n’est pas grave. Je vais t’aider."] : res.rev ? ["c:presque", "Presque ! On les reverra."] : ["c:presque", "Presque ! On recommence ?"]);
     if (res.validated && C.confetti) C.confetti(60, false);
     var intro = res.validated ? "Bravo, tu connais ces lettres !" : "Bravo, série réussie !";
     if (wheel) {
@@ -702,7 +826,7 @@
       if (C.showEarnedWheel(sid, true, intro + " " + card.children[1].textContent)) return;
     }
     var row = C.el("div", "row"), main;
-    if (res.ok) { main = C.el("button", "primary big-btn go-next", "Continuer ➜"); main.addEventListener("click", function () { start(sid, wasFree); }); }
+    if (res.ok || res.rev) { main = C.el("button", "primary big-btn go-next", "Continuer ➜"); main.addEventListener("click", function () { start(sid, wasFree); }); }
     else { main = C.el("button", "primary big-btn go-next", "🔁 Je réessaie"); main.addEventListener("click", function () { start(sid); }); }
     main.type = "button"; row.appendChild(main); card.appendChild(row);
     var small = C.el("div", "gs-small"), hb = C.el("button", "secondary", "🏠 Accueil"); hb.type = "button";
@@ -714,5 +838,5 @@
   /* évaluation « Les trois écritures » : une passation commence (empreinte du tirage gardée, compteur) */
   function evalMark(sid, k, sig) { var M = carteMine(sid); M.ev = M.ev || {}; var e = M.ev[k] || { n: 0, sig: "" }; e.n = Math.min(99, e.n + 1); e.sig = String(sig || "").slice(0, 400); M.ev[k] = e; }
   function stop() { clear(); sayAll.tok = null; audioStop(); if (window.ZooGSCahierUI) ZooGSCahierUI.stop(); R = null; if (X) { X.listenStopVoice(); X.listenFocus(false); } }
-  window.ZooGS = { say: say, css: css, letBtn: letBtn, audioLoad: audioLoad, evalMark: evalMark, out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A };
+  window.ZooGS = { say: say, css: css, letBtn: letBtn, audioLoad: audioLoad, evalMark: evalMark, out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A, _now: nowOf, _mine: mine };
 })();
