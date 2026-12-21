@@ -1090,3 +1090,23 @@
     state: function () { return { page: state.page, m: state.m, b: state.b, s: state.s }; }
   };
 })();
+/* Onglets « Pilotage | Catalogue » posés dans le bandeau (ordinateur, CSS A2b, position fixe).
+   Le bandeau est collant (sticky) : quand quelque chose est affiché au-dessus de lui (bandeau jaune de la démo),
+   il descend d’autant ; on recopie ce décalage dans --cat-nav-y pour que les onglets restent dans le bandeau.
+   Sans rien au-dessus, le décalage vaut 0 et rien ne change. */
+(function () {
+  var root = document.documentElement, last = -1, queued = false;
+  function sync() {
+    queued = false;
+    var hero = document.querySelector("header.hero");
+    var y = hero ? Math.max(0, Math.round(hero.getBoundingClientRect().top)) : 0;
+    if (y !== last) { last = y; root.style.setProperty("--cat-nav-y", y + "px"); }
+  }
+  function later() { if (!queued) { queued = true; (window.requestAnimationFrame || setTimeout)(sync); } }
+  window.addEventListener("scroll", later, { passive: true });
+  window.addEventListener("resize", later);
+  window.addEventListener("load", later);
+  if (window.MutationObserver) new MutationObserver(later).observe(document.body || root, { childList: true });
+  if (window.ResizeObserver) { var ro = new ResizeObserver(later); ro.observe(root); if (document.body) ro.observe(document.body); }
+  sync();
+})();
