@@ -330,6 +330,8 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
       await p.locator("#calcSettings[data-cv=" + view + "]").waitFor();
       if (key === "contenu") A.match(await p.locator('#calcSettings [aria-selected="true"].cvd-item').innerText(), /Addition/);
       if (key === "crit") await p.locator("#calcCrit").waitFor();
+      if (key === "prog") A.equal(await p.getByRole("button",{name:/Étapes du CP/}).getAttribute("aria-pressed"), "true");
+
       await returnFromCalc();
     }
     await cat(p).locator("[data-cat-module=echecs]").click();
@@ -338,9 +340,16 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).locator("[data-cat-math-step]").count(), 0, "un exercice à venir n’ouvre pas d’éditeur");
     await cat(p).getByRole("button", {name:/Je déplace le pion/}).click();
     await cat(p).locator('[data-cat-math-step="echecs:pion"]').click();
-    await p.locator("#calcSettings[data-cv=contenu]").waitFor();
-    A.match(await p.locator('#calcSettings [aria-selected="true"].cvd-item').innerText(), /pion/i);
-    await returnFromCalc();
+    const chess= p.locator("dialog.cat-chess-dialog[open]");
+    await chess.waitFor();
+    A.match(await chess.innerText(), /Le pion/);
+    A(await p.locator("#calcSettings").isHidden());
+    await chess.getByLabel("Situations d’échecs").fill("E2 -> E5");
+    await chess.getByRole("button",{name:"Enregistrer les situations"}).click();
+    A.match(await chess.getByRole("status").innerText(), /invalide/);
+    await chess.getByRole("button",{name:"Retour à l’étape"}).click();
+    A.match(await cat(p).locator('[aria-current="true"].cat-step').innerText(), /pion/i);
+    await cat(p).getByRole("button",{name:"← Retour"}).click();
     await cat(p).locator("[data-cat-module=tables]").click();
     await cat(p).locator("[data-cat-math-step]").click();
     await p.locator("#calcSettings[data-cv=contenu]").waitFor();

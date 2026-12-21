@@ -64,22 +64,46 @@
     d.showModal();
     return d;
   }
-  var READ_CONTENT = { "lec.read": "exo", "lec.listen": "exoecoute", "lec.write": "dictee" };
+  var READ_CONTENT = { "lec.read": "exo", "lec.listen": "exoecoute", "lec.write": "dictee", "lec.decomp": "decomp" };
   function readingContent(m, branch, s, a, status) {
-    var focus = m.id === "lire" && branch.level === "cp" && !status && READ_CONTENT[a.id];
-    var c = focus && ctx(), sound = c && c.sounds && soundOf(s, c.sounds);
-    if (!sound || !c.ready || (c.role !== "teacher" && c.role !== "admin") || typeof c.mountReading !== "function" || !hasModal()) return null;
+    var bySound = m.id === "lire" && branch.level === "cp";
+    var browseSounds = m.id === "encoder" && (a.id === "lec.write" || a.id === "lec.decomp");
+    var focus = !status && (bySound || browseSounds) && READ_CONTENT[a.id];
+    var c = focus && ctx(), sounds = c && c.sounds;
+    var sound = bySound && sounds && soundOf(s, sounds);
+    if ((!sound && !(browseSounds && sounds && sounds.length)) || !c.ready ||
+        (c.role !== "teacher" && c.role !== "admin") || typeof c.mountReading !== "function" || !hasModal()) return null;
+
     var b = btn("Modifier le contenu", "cat-chip cat-cmd", function () {
-      modal(a.title + " · " + s.name, function (d, close) {
+      modal(a.title + " · " + (sound ? s.name : "Contenu par son"), function (d, close) {
         d.classList.add("cat-reading-dialog");
-        var target = el("div", "cat-reading-body");
+        var target = el("div", "cat-reading-body"), restore = null;
         target.dataset.readingFocus = focus;
         var back = btn("Retour à l’étape", "cat-chip", close); back.autofocus = true;
         var foot = el("div", "cat-dactions"); foot.append(back);
-        d.append(el("p", "cat-note", "Son « " + s.name + " ». Les modifications s’enregistrent comme dans l’éditeur habituel."), target, foot);
-        var restore = c.mountReading(sound, focus, target);
-        if (restore) d.__stop = restore;
-        else target.append(el("p", "cat-msg err", "Ce contenu n’a pas pu être ouvert. Aucun réglage n’a été modifié."));
+
+        function mount(id) {
+          if (restore) restore();
+          restore = null;
+          showContent(target);
+          if (!id) return;
+          restore = c.mountReading(id, focus, target);
+          if (!restore) target.append(el("p", "cat-msg err", "Ce contenu n’a pas pu être ouvert. Aucun réglage n’a été modifié."));
+        }
+        d.__stop = function () { if (restore) restore(); };
+        if (sound) {
+          d.append(el("p", "cat-note", "Son « " + s.name + " ». Les modifications s’enregistrent comme dans l’éditeur habituel."));
+        } else {
+          var lab = el("label", "cat-field"), pick = el("select");
+          lab.append(el("span", "", "Pour quel son ?"), pick);
+          var placeholder = el("option", "", "Choisir un son"); placeholder.value = ""; pick.append(placeholder);
+          sounds.forEach(function (item) { var op = el("option", "", item.label); op.value = item.id; pick.append(op); });
+          pick.setAttribute("aria-label", "Pour quel son ?");
+          pick.addEventListener("change", function () { mount(pick.value); });
+          d.append(lab, el("p", "cat-note", "Les modifications s’enregistrent pour le son choisi."));
+        }
+        d.append(target, foot);
+        if (sound) mount(sound);
       });
     });
     b.dataset.catReadingEdit = a.id;
@@ -276,7 +300,7 @@
     var E = window.CalcEngine, act = m.id;
     if (!E || !hasCalc()) return;
     if (act === "nombres") {
-      x.shortcut("Progressions GS, CP et CE1", function () { window.CalcTeacher.moduleOpen("prog-" + (branch.level || "cp")); }, "math-prog");
+      x.shortcut("Progressions GS, CP et CE1", function () { window.CalcTeacher.moduleOpen("prog-" + (branch.level === "gs" || branch.level === "ce1" ? branch.level : "etapes")); }, "math-prog");
     }
     /* Les trois activités historiques partagent les mêmes critères. Les échecs et les tables ont leurs propres règles. */
     if (act !== "nombres" && act !== "addition" && act !== "soustraction") return;
@@ -361,6 +385,20 @@
     var st0 = s.status || m.status;
     right.append(el("div", "cat-kicker", "FICHE DU CATALOGUE"), el("h3", "", s.name)); if (st0) right.append(tag(st0));
     if (s.note) right.append(el("p", "cat-note cat-notebox", s.note));
+    var progCtx = ctx(), wm = window.ZooModules;
+    var progressionSound = m.id === "lire" && b.level === "cp" && !st0 && progCtx && progCtx.ready &&
+      (progCtx.role === "teacher" || progCtx.role === "admin") && progCtx.sounds && soundOf(s, progCtx.sounds);
+    if (progressionSound && hasModal() && wm && typeof wm.mountCpProgression === "function") {
+      var progButton = btn("Régler les activités de cette étape", "cat-chip", function () {
+        modal("Progression · " + s.name, function (d, close) {
+          d.classList.add("cat-reading-dialog", "cat-progression-dialog");
+          var panel = el("div", "cat-cp-progression"), foot = el("div", "cat-dactions");
+          var back = btn("Retour à l’étape", "cat-chip", close); back.autofocus = true; foot.append(back);
+          d.append(panel, foot); d.__stop = wm.mountCpProgression(progressionSound, panel);
+        });
+      });
+      progButton.dataset.catCpProgression = progressionSound; right.append(progButton);
+    }
     var anyCmd = false;
     s.acts.forEach(function (a, j) {
       var status = a.status || st0, row = el("div", "cat-act"), sp = spacesOf(a.id);
@@ -400,6 +438,19 @@
     var target = calcContent(m, s);
     if (target) {
       var contentLink = btn("Modifier le contenu de cette étape", "cat-chip cat-cmd", function () {
+        if (target.act === "echecs" && typeof window.CalcTeacher.mountCatalogueChess === "function" && hasModal()) {
+          modal(s.name + " · Contenu de l’étape", function (d, close) {
+            d.classList.add("cat-reading-dialog", "cat-chess-dialog");
+            var targetHost = el("div", "cat-reading-body");
+            var backButton = btn("Retour à l’étape", "cat-chip", close); backButton.autofocus = true;
+            var footer = el("div", "cat-dactions"); footer.append(backButton);
+            d.append(targetHost, footer);
+            if (!window.CalcTeacher.mountCatalogueChess(targetHost, target.id)) {
+              targetHost.append(el("p", "cat-msg err", "Les réglages ne sont pas disponibles. Actualisez la page puis réessayez."));
+            }
+          });
+          return;
+        }
         window.CalcTeacher.moduleOpen("contenu", target.act, target.id);
       });
       contentLink.dataset.catMathStep = target.act + ":" + target.id;

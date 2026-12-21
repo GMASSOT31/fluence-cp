@@ -92,28 +92,38 @@
     busy=true;draw();
     CalcTeacher.moduleStep(row.act,row.id,on).then(function(s){math=s;busy=false;draw();state("Sélection enregistrée.");}).catch(function(e){busy=false;draw();state(e.message||"Sélection non enregistrée.",true);});
   }
-  function changeSoundList(id,a){
-    if(!used||used.has(id)||!cfg().canSave)return;
-    // Vérification au moment du geste, comme le déplacement d’un son dans l’éditeur historique.
-    busy=true;draw();cfg().ensureWorked().then(function(s){used=s;busy=false;
-      if(s.has(id)){draw();state("Ce son a déjà été commencé ; son parcours est protégé.",true);return;}
+  /* Données et garde-fou communs à l’éditeur historique et au Catalogue. */
+  function saveCpSoundList(id,a,stillOpen){
+    return Promise.resolve().then(function(){return cfg().ensureWorked();}).then(function(worked){
+      if(stillOpen&&!stillOpen())return {worked:worked};
+      if(worked.has(id))return {worked:worked,error:"Ce son a déjà été commencé ; son parcours est protégé."};
       var c=cfg(),clean=ZooExo.pathClean(a);
-      if(!clean)return;
+      if(!c.canSave||!c.sounds.some(function(s){return s.id===id&&!s.retired;}))return {worked:worked,error:"Ce son n’est plus disponible. Aucun réglage modifié."};
+      if(!clean.length)return {worked:worked,error:"Gardez au moins une activité."};
       if(!c.paths.moduleBySound)c.paths.moduleBySound={};
       if(clean.join()===ZooExo.PATH_ACTS.join())delete c.paths.moduleBySound[id];else c.paths.moduleBySound[id]=clean;
-      c.save();draw();
-    }).catch(function(){busy=false;draw();state("Impossible de vérifier les réussites. Aucun réglage modifié.",true);});
+      c.save();
+      return {worked:worked};
+    });
   }
-  function rowsFor(st){
-    var id=active.id,c=cfg(),E=window.CalcEngine;
-    if(id==="lire"&&grade==="gs")return gsList(st.id).map(function(a){return {id:a,title:ZooGSData.COMP[a].nom,on:true};});
-    if(id==="lire"){
+  function changeSoundList(id,a){
+    if(busy||!used||used.has(id)||!cfg().canSave)return;
+    busy=true;draw();
+    saveCpSoundList(id,a).then(function(r){used=r.worked;busy=false;draw();if(r.error)state(r.error,true);})
+      .catch(function(){busy=false;draw();state("Impossible de vérifier les réussites. Aucun réglage modifié.",true);});
+  }
+  function cpReadingRows(st){
+    var c=cfg();
       var act=(c.paths.moduleBySound||{})[st.id]||ZooExo.PATH_ACTS;
       return act.concat(Object.keys(c.names).filter(function(a){return (ZooExo.PATH_ACTS.indexOf(a)>=0||ZooExo.PATH_EXTRA.indexOf(a)>=0)&&act.indexOf(a)<0;})).map(function(a){
         var can=a==="phono"?ZooExo.phonoOffered(st.id,c.sounds.filter(function(s){return !s.retired;})):a==="ductus"?!!(window.ZooDuctus&&ZooDuctus.forSound(st.id,window.pedaDuctus).length):true;
         return {id:a,title:c.names[a],on:act.indexOf(a)>=0,available:can};
       });
-    }
+  }
+  function rowsFor(st){
+    var id=active.id,c=cfg(),E=window.CalcEngine;
+    if(id==="lire"&&grade==="gs")return gsList(st.id).map(function(a){return {id:a,title:ZooGSData.COMP[a].nom,on:true};});
+    if(id==="lire")return cpReadingRows(st);
     if(id==="vocab")return [{id:st.id,title:"J’apprends des mots · "+st.title,on:true}];
     if(id==="echecs")return [{act:"echecs",id:st.id,title:st.title,on:true}];
     if(id==="nombres"&&grade==="gs")return ZooGSData.calcPath(ZooGSData.calcConfig(window.pedaGsCfg)).filter(function(x){return x.step.range===st.num;}).map(function(x){return {act:"gs",id:x.step.key,title:ZooGSData.calcStepLabel(x.step),on:true};});
@@ -132,18 +142,18 @@
     if(acts.join()===ZooGSData.lectureDefaults(c).join())delete c.byGroup[id];else c.byGroup[id]=acts;
     window.pedaGsCfg=Object.assign({},window.pedaGsCfg||{},{lecture:c});cfg().save();draw();
   }
-  function readRows(h,selected){
-    var isGs=grade==="gs", c=cfg(),rs=rowsFor(selected),
+  function readRows(h,selected,embedded){
+    var isGs=!embedded&&grade==="gs", c=cfg(),rs=embedded?cpReadingRows(selected):rowsFor(selected),
       order=isGs?gsList(selected.id):rs.filter(function(a){return a.on;}).map(function(a){return a.id;});
     if(isGs){rs=order.concat(ZooGSData.LECTURE_ACTS.filter(function(a){return order.indexOf(a)<0;})).map(function(a){return {id:a,title:ZooGSData.COMP[a].nom,on:order.indexOf(a)>=0};});}
-    var locked=!c.canSave||!isGs&&(!used||used.has(selected.id)||busy),listed=newEl("ol","zm-list");
-    function change(next){if(!next.length)return;isGs?gsSave(selected.id,next):changeSoundList(selected.id,next);}
+    var locked=!c.canSave||(embedded?embedded.locked:!isGs&&(!used||used.has(selected.id)||busy)),listed=newEl("ol","zm-list");
+    function change(next){if(!next.length)return;if(embedded){embedded.change(next);return;}isGs?gsSave(selected.id,next):changeSoundList(selected.id,next);}
     h.append(newEl("p","zm-copy","Ces activités composent le parcours par défaut pour cette étape. Les choix propres à une classe ou à un élève restent prioritaires."));
-    if(locked)h.append(newEl("p","zm-copy",used&&used.has(selected.id)?"Ce son a déjà été commencé : son parcours est protégé.":"Vérification des réglages…"));
+    if(locked&&!embedded)h.append(newEl("p","zm-copy",used&&used.has(selected.id)?"Ce son a déjà été commencé : son parcours est protégé.":"Vérification des réglages…"));
     rs.forEach(function(r,i){var li=newEl("li","zm-row"),t=newEl("strong","",r.title),bar=newEl("div","zm-tools");li.dataset.act=r.id;
       if(r.on){bar.append(control("↑",function(){change(swap(order,r.id,-1));},locked||i===0,"Monter "+r.title),control("↓",function(){change(swap(order,r.id,1));},locked||i>=order.length-1,"Descendre "+r.title));}
       bar.append(control(r.on?"Retirer":"+ Ajouter",function(){change(r.on?order.filter(function(a){return a!==r.id;}):order.concat(r.id));},locked||r.on&&order.length===1,r.on?"Retirer "+r.title:"Ajouter "+r.title));
-      if(r.on&&!isGs)bar.append(button("Contenu",function(){cfg().readingItem(selected.id,r.id);}));
+      if(r.on&&!isGs&&!embedded)bar.append(button("Contenu",function(){cfg().readingItem(selected.id,r.id);}));
       if(r.available===false)t.append(newEl("small","zm-copy"," Pas de série pour ce son."));
       li.append(t,bar);listed.append(li);
     });h.append(listed);
@@ -242,5 +252,32 @@
     var note=newEl("p","zm-status"+(error?" err":""),notice);note.setAttribute("role","status");root.append(note);
   }
   /* Les tuiles du vocabulaire et des inférences ouvrent leur vue existante ; l’ordre des imagiers reste ici (bouton « Ordonner les imagiers » du corpus). */
-  window.ZooModules={draw:draw,home:function(){if(view!==1){view=1;active=null;stop();draw();}},open:function(id){var t=tools.filter(function(x){return x.id===id;})[0];if(t)pickModule(t);}};draw();
+  function mountCpProgression(id,host){
+    var worked=null,closed=false,pending=false;
+    var rows=newEl("div"),status=newEl("p","cat-msg","Vérification des réglages…");
+    status.setAttribute("role","status");host.append(rows,status);
+    function say(msg,err){status.textContent=msg;status.className="cat-msg"+(err?" err":"");}
+    function paint(key){
+      if(closed)return;
+      while(rows.firstChild)rows.removeChild(rows.firstChild);
+      readRows(rows,{id:id},{locked:pending||!worked||worked.has(id),change:change});
+      if(key){
+        var next=Array.prototype.find.call(rows.querySelectorAll("button"),function(b){return !b.disabled&&(b.getAttribute("aria-label")||b.textContent)===key;});
+        if(next)next.focus();
+      }
+    }
+    function change(next){
+      if(closed||pending||!worked||worked.has(id)||!cfg().canSave)return;
+      var trigger=document.activeElement,key=trigger&&rows.contains(trigger)&&(trigger.getAttribute("aria-label")||trigger.textContent);
+      pending=true;paint();say("Vérification de ce son…");
+      saveCpSoundList(id,next,function(){return !closed;}).then(function(r){
+        if(closed)return;worked=r.worked;pending=false;paint(key);say(r.error||"Modification prise en compte. Enregistrement automatique.",!!r.error);
+      }).catch(function(){if(closed)return;pending=false;paint(key);say("Vérification impossible. Aucun réglage modifié.",true);});
+    }
+    paint();
+    Promise.resolve().then(function(){return cfg().ensureWorked();}).then(function(s){if(closed)return;worked=s;paint();say(s.has(id)?"Ce son a déjà été commencé : son parcours est protégé.":"");})
+      .catch(function(){if(!closed)say("Vérification impossible. Fermez puis rouvrez pour réessayer.",true);});
+    return function(){closed=true;};
+  }
+  window.ZooModules={draw:draw,mountCpProgression:mountCpProgression,home:function(){if(view!==1){view=1;active=null;stop();draw();}},open:function(id){var t=tools.filter(function(x){return x.id===id;})[0];if(t)pickModule(t);}};draw();
 })();
