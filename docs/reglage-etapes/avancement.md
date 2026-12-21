@@ -2,7 +2,33 @@
 
 État au 21/12/2026 : **PR #602 publiée sur `main` (`a777f1b`) avec l’accord de Gabriel, vérifiée en ligne, aucune migration.** Chromium seulement (pas de vrai Safari, pas de vraie tablette).
 
-## Lot 2 (21/12/2026) : tout régler depuis le Catalogue — **PR en brouillon à valider, rien de publié, aucune migration**
+## Lot 3 (21/12/2026) : une liste par groupe, interrupteur, roue crantée, révisions sur la même ligne — **publié après essais (consigne de Gabriel : fusion directe si tout passe), aucune migration**
+
+Consigne consolidée de Gabriel (elle remplace les précédentes). Le volet de droite de Catalogue › Apprendre à lire › À partir de la GS devient **une seule liste par groupe, dans l’ordre réel où l’élève fait les activités**. Le gros bloc « Régler cette étape » et l’encadré « prévues dans une prochaine version » n’existent plus.
+
+**Chaque ligne** (`etapeBlock` de catalogue-enseignant.js) : numéro, nom, ses réglages, son minimum (« 20 questions minimum »), sa révision ; à droite **↑ ↓**, un **interrupteur** (désactiver sans perdre les réglages : `off: true` sur les éléments du plan, mêmes identités à la réactivation) et une **roue crantée**. Chaque geste enregistre tout de suite le plan de CE groupe (`setGsEtape`). En haut : « Minimum avant le groupe suivant : N questions · N exercices · N lettres à tracer » = activités actives et obligatoires du groupe, hors révisions et nouveaux essais. Aucune durée n’est estimée. En bas : « + Ajouter une activité » (banque : 6 activités des lettres + les 17 autres activités de français, ni maths ni échecs ; les activités non raccordées sont nommées avec la raison), puis « ↩ Revenir au parcours habituel pour ce groupe ».
+
+**Roue crantée** (`ZooEtapesEditor.edit` d’etapes-editeur.js, réécrit) : seulement les réglages qui ont un sens. Activité de lettres : Fréquence de passage, Choix proposés (chaque nombre coché = un palier), Questions par série, Seuil de réussite (%), Séries réussies d’affilée ; encadré recalculé à chaque geste (« 20 questions minimum pour terminer cette activité » = questions × séries × paliers réellement joués). Activité de la banque : ce que fait l’élève, d’où vient le contenu, « Exercices à ce passage » ; le tracé n’a ni choix ni quantité et se compte en lettres à tracer (les lettres du groupe). « Je trouve le son » : « Proposer l’activité après l’étape N de J’entends en GS ».
+
+**« Revoir plus tard »** (même fenêtre, même ligne) : une case ; résumé « À faire dans ce groupe, puis à revoir dans 2 séances » ; délai, rythme et « Seulement en révision » repliés. La révision est un élément `kind: "rev"` du même plan, rangé juste après les paliers de l’activité : pas de deuxième ligne, elle ne compte pas dans le minimum et ne bloque jamais.
+
+**Révisions des 17 activités de la banque** (gs-lecture.js : `etRev`, `etBankRev`, `etBankPlay`, `etBankRecord`, fin commune `carteEnd`) : jouées par le vrai moteur de l’activité, notées sur l’élément de l’étape d’origine (`progress.gs.etapes.steps[étape].it[id]`), jamais dans un autre groupe, jamais comme réussite de lettres ; deux révisions au plus par séance, lettres comprises. Contenu : « Je trace la lettre » = les lettres du groupe d’origine (3 au plus par révision) ; « Les trois écritures » = l’évaluation de ce groupe ; « Je révise mes lettres » = un palier validé de ce groupe ; les 14 autres ont leur propre progression (sons, niveaux, imagiers) : la révision est un exercice de plus, là où l’élève en est. Rien à revoir (activité terminée ou indisponible) = révision non proposée.
+
+**Un groupe encore au parcours habituel** montre sa vraie liste (`etapeLegacy` : syllabes et J’entends en GS au départ, lettres, puis Je trouve le son et Les trois écritures, comme `ZooGSCarte.DEFAULT`). Régler une ligne enregistre toute la liste telle quelle : **la liste d’un groupe réglé fait foi** (`etapeList` retire les activités habituelles de ce groupe-là, `not` lu par `applies` de gs-carte.js : plus de doublon), les autres groupes gardent le parcours habituel. À la première réception, un palier de lettres déjà validé et exactement identique reste acquis (`plan.old`, `etSync`).
+
+**Ce qui ne change pas** : c’est le parcours de base. Un élève ou une classe au parcours personnalisé (Pilotage), ou avec sa propre liste d’insertions, garde le sien.
+
+**Essais (tous verts avant publication)** : `node tools/test_etapes_catalogue.js` (21 : règles ; enseignant ordinateur et 375 × 667 ; élève : exemple des 20 questions joué, ordre joué = ordre de la liste, désactivation, puis **chacune des 17 activités ajoutée dans l’écran, lancée côté élève et revenue en révision** avec le contenu du groupe d’origine), `node tools/test_etapes_gs.js` (20), `node tools/test_etapes_moteur.js` (19).
+
+**Limites**
+- Chromium seulement ; ni vrai Safari ni vraie tablette.
+- Régler un groupe en cours d’année : un élève au milieu de ce groupe peut refaire une fois les activités habituelles du groupe (syllabes, J’entends en GS…), car elles changent d’identité en entrant dans la liste réglée. Ses réussites de lettres identiques sont gardées.
+- Au moins une activité de lettres doit rester active dans un groupe (c’est elle qui fait passer à la suite) ; 24 paliers au plus par groupe.
+- La fin de chaque exercice de la banque est essayée par le point d’arrivée commun `carteEnd` (les fins réelles de chaque moteur sont couvertes par `test_gs_carte`, `test_gs_familles`, `test_gs_cahier`, `test_ductus`).
+- La fiche de l’élève (Pilotage › Son parcours) ne montre pas encore la liste réglée d’un groupe.
+- L’ancien écran « Contenu des exercices › Lettres de GS » est **gardé** : les réglages par défaut communs à tous les groupes (questions, seuil, séries de chaque écriture) ne se règlent encore que là.
+
+## Lot 2 (21/12/2026) : tout régler depuis le Catalogue — remplacé pour le volet de droite par le lot 3 ci-dessus (groupes, lettres et identités : toujours valables)
 
 Demande de Gabriel : le moteur ne change pas ; l’accès et la présentation changent. Tout se fait dans Catalogue › Apprendre à lire › À partir de la GS, sans repasser par « Lettres de GS » de l’ancienne Pédagogie (qui reste en secours, non masquée).
 

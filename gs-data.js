@@ -56,6 +56,8 @@
   var COMP = {}; COMPS.lecture.forEach(function (c) { COMP[c.id] = c; });
   /* Réglage des étapes (etapes.js, 21/12/2026) : moteur générique ; ici, seulement l’ADAPTATEUR des lettres de GS (voir plus bas « etape… ») */
   var E = root.ZooEtapes || (typeof require === "function" ? require("./etapes").ZooEtapes : null);
+  /* gs-carte.js (liste habituelle des activités GS) : lu au moment de l’appel, il peut être chargé après ce fichier */
+  function carteK() { if (root.ZooGSCarte) return root.ZooGSCarte; try { return typeof require === "function" ? require("./gs-carte").ZooGSCarte : null; } catch (e) { return null; } }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function clampInt(v, a, b, d) { v = Math.round(Number(v)); return isFinite(v) && v >= a && v <= b ? v : d; }
   function letters(s) { var out = []; String(s || "").toUpperCase().normalize("NFD").replace(/[^A-Z]/g, "").split("").forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); }); return out; }
@@ -249,8 +251,8 @@
     acts: {},
     def: function (act, kind) { return BANK.indexOf(act) >= 0 ? { q: 4, need: 1, seuil: 80 } : kind === "rev" ? { q: 6, need: 1, seuil: 80 } : { q: 8, need: 2, seuil: 80 }; },
     content: function (act, c) {
-      if (BANK.indexOf(act) >= 0) return {};
       c = c && typeof c === "object" ? c : {};
+      if (BANK.indexOf(act) >= 0) return act === "trouve" ? { from: clampInt(c.from, 0, 23, 0) } : {};   /* « Je trouve le son » : étape de « J’entends en GS » à valider avant (0 = tout de suite) */
       var ord = COMP[act].act === "ordre", o = { n: clampInt(c.n, ord ? 3 : 2, ord ? 6 : 8, ord ? 3 : 2) }, p = c.plus && typeof c.plus === "object" ? c.plus : null;
       if (ord || !p) return o;
       if (p.m === "upto") o.plus = { m: "upto", n: clampInt(p.n, 2, 12, 6) };
@@ -263,7 +265,8 @@
   COMPS.lecture.forEach(function (k) { ETAPE.acts[k.id] = true; });
   BANK.forEach(function (a) { ETAPE.acts[a] = true; ETAPE.bank[a] = true; });
   /* activités de la banque posées dans les étapes réglées → insertions au format de gs-carte.js, pour cette étape seulement (rep 0) :
-     placées après l’activité de lettres qui les précède dans la liste de l’étape (« » = au départ) ; identité = celle de l’élément du plan */
+     placées après l’activité de lettres qui les précède dans la liste de l’étape (« » = au départ) ; identité = celle de l’élément du plan.
+     Une activité désactivée (off) ou « seulement en révision » (rev) n’est pas insérée : la révision est proposée par le Zoo après l’étape (gs-lecture.js). */
   function etapeInserts(cfg, prenom) {
     var out = [], steps = cfg && cfg.etapes && cfg.etapes.steps;
     if (!E || !steps || !Object.keys(steps).length) return out;
@@ -271,15 +274,24 @@
       var plan = steps[etapeKey(cfg, g)], after = "";
       if (!plan) return;
       plan.items.forEach(function (it) {
-        if (it.kind !== "must") return;
+        if (it.kind !== "must" || it.off) return;
         if (!ETAPE.bank[it.act]) { after = it.act; return; }
         var o = { id: it.id, act: it.act, at: g.id, after: after, rep: 0 };
         if (it.act === "ductus") o.mode = "etape"; else if (it.need > 1) o.n = it.need;
-        if (it.act === "trouve") o.from = 0;   /* posée dans l’étape par l’enseignant : proposée tout de suite */
+        if (it.act === "trouve") o.from = (it.c && it.c.from) || 0;
         out.push(o);
       });
     });
     return out;
+  }
+  /* Liste réellement jouée par un élève SANS parcours personnalisé (22/12/2026) : base = la liste habituelle (gs-carte.js › DEFAULT). Une étape réglée
+     a sa propre liste : les activités habituelles répétées n’y sont plus ajoutées (not = étapes réglées), celles de son plan les remplacent. */
+  function etapeList(cfg, prenom, base) {
+    var steps = cfg && cfg.etapes && cfg.etapes.steps, planned = [];
+    if (!E || !steps || !Object.keys(steps).length) return base || [];
+    groupsFor(cfg, prenom).forEach(function (g) { if (steps[etapeKey(cfg, g)]) planned.push(g.id); });
+    if (!planned.length) return base || [];
+    return (base || []).map(function (x) { var o = clone(x); if (o.rep) o.not = planned.slice(); return o; }).filter(function (x) { return x.rep || planned.indexOf(x.at) < 0; }).concat(etapeInserts(cfg, prenom));
   }
   function etapeKey(cfg, group) { return /^g[0-9]+$/.test(group.id) ? groupKey(cfg, group.id) : group.id; }
   /* lettres cibles d’un élément : celles de l’étape (base) + les lettres ajoutées (extra) */
@@ -304,12 +316,15 @@
       var key = etapeKey(cfg, g), plan = steps[key]; if (!plan) return;
       var o = { key: key, groupId: g.id, group: gi + 1, plan: plan, letters: g.letters.slice(), items: [] };
       plan.items.forEach(function (it) {
+        if (it.off) return;   /* activité désactivée par l’enseignant : gardée dans le plan, jamais proposée */
         if (ETAPE.bank[it.act]) return;   /* activité de la banque : jouée comme insertion de l’étape (etapeInserts), pas comme palier de lettres */
         var T = etapeTargets(groups, gi, it.c), pool = seen.slice(), ord = COMP[it.act].act === "ordre";
         T.targets.forEach(function (L) { if (pool.indexOf(L) < 0) pool.push(L); });
         if (ord && pool.length < 3) return;   /* pas assez de lettres vues pour les ranger : l’élément n’existe pas pour cet élève */
         o.items.push({ item: it, comp: it.act, step: { key: E.keyOf(it, ETAPE), group: gi + 1, groupId: g.id, targets: T.targets, pool: pool, n: ord ? Math.min(it.c.n, pool.length) : it.c.n,
-          q: it.q, need: it.need, seuil: it.seuil, extra: T.extra.length, plan: { step: key, id: it.id, sig: E.sigOf(it, ETAPE), kind: it.kind, q: it.q } } });
+          q: it.q, need: it.need, seuil: it.seuil, extra: T.extra.length, plan: { step: key, id: it.id, sig: E.sigOf(it, ETAPE), kind: it.kind, q: it.q,
+            /* clé du même palier dans le parcours habituel (même activité, mêmes lettres, même nombre de choix) : sert une seule fois, à la réception du réglage */
+            old: it.kind === "must" && !T.extra.length ? g.id + "-" + Math.min(it.c.n, seen.length) : "" } } });
       });
       out.push(o);
     });
@@ -339,12 +354,16 @@
   function etapeLegacy(cfg, key, prenom) {
     var groups = groupsFor(cfg, prenom || "Léa"), g = groups.filter(function (x) { return etapeKey(cfg, x) === key; })[0], items = [];
     if (!g) return { items: items };
-    var order = (cfg.byGroup || {})[key] || lectureDefaults(cfg);
+    var order = (cfg.byGroup || {})[key] || lectureDefaults(cfg), KC = carteK(), def = KC && KC.DEFAULT ? KC.listClean(KC.DEFAULT).filter(function (x) { return !!ETAPE.bank[x.act]; }) : [];
+    function bank(x) { var d = ETAPE.def(x.act, "must"); return { act: x.act, kind: "must", every: 1, q: d.q, need: x.n || 1, seuil: d.seuil, c: ETAPE.content(x.act, { from: x.from }) }; }
+    /* les activités habituelles du parcours GS (au départ de chaque étape, puis à la fin) font partie de la vraie liste de l’étape */
+    def.forEach(function (x) { if (!x.after) items.push(bank(x)); });
     order.forEach(function (id) {
       steps(id, cfg, prenom || "Léa").forEach(function (st) {
         if (st.groupId === g.id) items.push({ act: id, kind: "must", every: 1, q: cfg[id].questions, need: cfg[id].series, seuil: cfg[id].seuil, c: { n: st.n } });
       });
     });
+    def.forEach(function (x) { if (x.after) items.push(bank(x)); });
     return { items: items };
   }
   /* ---------- Groupes de lettres : ordre, retrait, remise, composition (Catalogue, 21/12/2026) ----------
@@ -401,7 +420,7 @@
   }
   /* texte court d’un élément pour l’enseignant */
   function etapeLabel(it) {
-    if (ETAPE.bank[it.act]) { var KI = root.ZooGSCarte && root.ZooGSCarte.INFO[it.act]; return KI ? KI.icon + " " + KI.name : it.act; }
+    if (ETAPE.bank[it.act]) { var KI = carteK() && carteK().INFO[it.act]; return KI ? KI.icon + " " + KI.name : it.act; }
     var K = COMP[it.act], c = it.c || {}, p = c.plus;
     var plus = !p ? "" : p.m === "upto" ? ", complétées jusqu’à " + p.n + " lettres" : p.m === "add" ? " + " + p.n + " autre" + (p.n > 1 ? "s" : "") + " lettre" + (p.n > 1 ? "s" : "") : " + " + p.l.split("").join(" ");
     return K.court + " · " + (K.act === "ordre" ? c.n + " lettres à ranger" : c.n + " choix · lettres de l’étape" + plus);
@@ -737,7 +756,7 @@
   }
   var api = { evalBuild: evalBuild, evalCheck: evalCheck, evalWritings: evalWritings, LETTER_SAY: LETTER_SAY, NUM_SAY: NUM_SAY, RANGES: RANGES, CCOMP: CCOMP, WEB_CALC: WEB_CALC, calcConfig: calcConfig, calcSteps: calcSteps, calcPath: calcPath, calcState: calcState, calcItem: calcItem,
     calcCurrent: calcCurrent, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, VISUEL: VISUEL, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
-    ETAPE: ETAPE, etapeKey: etapeKey, etapeTargets: etapeTargets, etapeAll: etapeAll, etapesView: etapesView, etapeReco: etapeReco, etapeLegacy: etapeLegacy, etapeInserts: etapeInserts, BANK: BANK, groupKey: groupKey, groupMove: groupMove, groupRetire: groupRetire, groupRestore: groupRestore, groupLetters: groupLetters, etapeLabel: etapeLabel, diagStep: diagStep,
+    ETAPE: ETAPE, etapeKey: etapeKey, etapeTargets: etapeTargets, etapeAll: etapeAll, etapesView: etapesView, etapeReco: etapeReco, etapeLegacy: etapeLegacy, etapeInserts: etapeInserts, etapeList: etapeList, BANK: BANK, groupKey: groupKey, groupMove: groupMove, groupRetire: groupRetire, groupRestore: groupRestore, groupLetters: groupLetters, etapeLabel: etapeLabel, diagStep: diagStep,
     COMP: COMP, WEB: WEB, LECTURE_ACTS: LECTURE_ACTS, lectureDefaults: lectureDefaults, lecturePlan: lecturePlan, lecturePlanClean: lecturePlanClean, lecturePlanItems: lecturePlanItems, diagnosticState: diagnosticState, diagnosticQuestion: diagnosticQuestion, radar: radar, config: config, groupsFor: groupsFor, steps: steps, path: path, lecState: lecState, pathCurrent: pathCurrent, pathSummary: pathSummary, glyph: glyph, buildSeries: buildSeries, compState: compState, current: current, record: record, summary: summary, stepLabel: stepLabel, letters: letters };
   root.ZooGSData = api;
 })(typeof window === "undefined" ? module.exports : window);

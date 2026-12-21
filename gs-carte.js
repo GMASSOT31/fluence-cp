@@ -354,6 +354,7 @@
   function applies(ins, ids, gid) {
     var i0 = ids.indexOf(ins.at), i = ids.indexOf(gid);
     if (i < 0) return false;
+    if (ins.not && ins.not.indexOf(gid) >= 0) return false;   /* étape réglée dans le Catalogue : sa propre liste d’activités remplace ici l’insertion répétée (gs-data.js › etapeList) */
     if (!ins.rep) return ins.at === gid;
     if (i0 < 0) i0 = 0;   /* l’étape de départ n’existe plus (groupes modifiés) : la répétition part de la première étape */
     return i >= i0 && (ins.rep === 1 || (i - i0) % 2 === 0);
