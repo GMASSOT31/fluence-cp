@@ -174,7 +174,9 @@
         step("Groupe 1 · A I O R L S", LETTRES, LETTRES_NOTE),
         step("Groupe 2 · E U M T F B", LETTRES, LETTRES_NOTE),
         step("Groupe 3 · P N C V J Z", LETTRES, LETTRES_NOTE),
-        step("Groupe 4 · D G Q K H Y X W", LETTRES, LETTRES_NOTE)] },
+        step("Groupe 4 · D G Q K H Y X W", LETTRES, LETTRES_NOTE),
+        /* écart voulu avec la maquette (21/12/2026, demandé par Gabriel) : évaluation des lettres, rangée avec les groupes qu’elle évalue, pas dans « Jouer avec les sons » */
+        step("Évaluer les trois écritures de chaque groupe", ["Évaluation : les trois écritures des lettres"], "Évaluation : capitale, script et cursive, groupe de lettres par groupe de lettres.")] },
       { name: "À partir du CP", kind: "Étapes de la progression", level: "cp", note: "Les activités suivent le son en cours ; les déclinaisons disponibles dépendent du son.",
         steps: CP.map(function (x) { return step(x[0], code(x[1]), SOUND_NOTE); }) },
       { name: "Activités transversales", kind: "Activités", note: "", steps: [
@@ -184,8 +186,7 @@
       { name: "Sons et syllabes", kind: "Sons et syllabes", note: "Les activités du cahier GS sont intégrées ici, sans tuile distincte.", steps: sounds(
         ["voyelles", "é et è", "l", "f", "ch", "s", "m", "r", "n", "v", "j", "z", "p", "t", "c", "b", "d", "g", "ou", "au, eau", "on, om", "oi", "an, am"], "Étape ").concat([
         step("Mots de 1 ou 2 syllabes", ["Je compte les syllabes"], ""), step("Mots de 1 à 3 syllabes", ["Je compte les syllabes"], ""), step("Mots de 1 à 4 syllabes", ["Je compte les syllabes"], ""),
-        step("Localiser un son dans un mot", ["Je repère le son dans la bonne syllabe"], ""),
-        step("Évaluer les écritures de chaque groupe", ["Évaluation : les trois écritures des lettres"], "Évaluation : capitale, script et cursive.")]) },
+        step("Localiser un son dans un mot", ["Je repère le son dans la bonne syllabe"], "")]) },
       { name: "Début et fin", kind: "Types d’exercices", note: "", steps: [
         step("Sons qui durent (f, s, ch, v, l, r, m, j)", ["J’entends le début"], ""), step("Sons brefs (p, t, c, b, d, g)", ["J’entends le début"], ""),
         step("Sons proches en piège (p / b, t / d, f / v, c / g)", ["J’entends le début"], ""), step("Avec les lettres, comme à l’évaluation", ["J’entends le début"], ""),

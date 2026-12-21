@@ -20,6 +20,8 @@
 
 ## Écarts assumés avec la maquette
 
+- « Évaluation : les trois écritures des lettres » (21/12/2026, demandé par Gabriel) : rangée dans « Apprendre à lire › À partir de la GS », après le groupe 4 (« Évaluer les trois écritures de chaque groupe »), et non dans « Jouer avec les sons › Sons et syllabes » comme dans la maquette : elle évalue les lettres (capitale, script, cursive) groupe par groupe, pas un son. Même identité `gs.trois` ; l’écart est appliqué et nommé dans `tools/test_catalogue.js`, la copie de la maquette reste intacte.
+
 - Vouvoiement (« Explorez… ») : règle du projet pour l’espace enseignant ; la maquette tutoie.
 - Le fond sombre est limité au panneau du Catalogue (le reste de l’espace enseignant reste ivoire, comme Pilotage dans la maquette). Depuis A2b, le menu est une barre horizontale anthracite sur ordinateur (voir plus bas).
 - La boîte de dialogue des réglages de la capture 2 et l’ordre modifiable ne sont **pas** reproduits ; A3 ne raccorde qu’un seul réglage existant (voir plus bas), aucun faux champ.
