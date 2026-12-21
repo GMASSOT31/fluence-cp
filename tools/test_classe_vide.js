@@ -11,15 +11,48 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
    const ctx=await b.newContext({viewport:{width,height:width===375?667:900},reducedMotion:"reduce",permissions:["clipboard-read","clipboard-write"]});
    const p=await ctx.newPage();p.setDefaultTimeout(7500);
    const errors=[],outside=[];p.on("pageerror",e=>errors.push(e.message));
-   await p.route("**/*",r=>{const u=r.request().url();if(u.startsWith(url))return r.continue();if(!/jspdf/.test(u))outside.push(u);return r.abort();});
+   await p.route("**/*",r=>{const u=r.request().url();if(u.startsWith(url))return r.continue();const req=r.request(), preview=req.frame().url().includes("zoo-connecte.html?apercu=1");
+     const readOnly=preview&&((req.method()==="GET"&&u.startsWith("https://fonts.googleapis.com/"))||
+      (req.method()==="POST"&&u.endsWith("/rest/v1/rpc/get_voice_overrides")));
+     if(!/jspdf/.test(u)&&!readOnly)outside.push(u);return r.abort();});
    await p.addInitScript(()=>{window.speechSynthesis=undefined;localStorage.setItem("sb-test-auth-token",JSON.stringify({access_token:"x"}));});
    await p.goto(url+"enseignants-test.html?teacher=1&role=teacher&vide=1");
    const board=p.locator("#pedaBoard");
    /* sans classe : l’invitation à créer la classe reste */
    await board.getByRole("button",{name:"📚 Créer ma classe et mes élèves"}).click();
    await p.locator("#className").fill("CP fictif");
+   if(width!==768)await p.locator("#classModel").selectOption("lecture-cp");
    await p.locator("#classForm .actions button").click();
    await p.locator("#classCreated:not(.hidden)").waitFor();
+   if(width!==768)await p.waitForFunction(()=>{const c=window.__auth.classes.find(c=>c.name==="CP fictif"),p=window.__auth.zooSettings?.settings?.paths;return c&&p&&p.classes&&p.classes[c.id]});
+   const lecture=await p.evaluate(()=>{
+     const c=window.__auth.classes.find(c=>c.name==="CP fictif"),p=window.__auth.zooSettings?.settings?.paths;
+     return {newClass:ZooExo.pathFor(p,"nouvel-eleve",c.id),oldClass:ZooExo.pathFor(p,"eleve-existant","autre-classe"),habitual:ZooExo.PATH_ACTS};
+   });
+   A.deepEqual(lecture.newClass,width===768?lecture.habitual:["read","compr"],"la classe reçoit le modèle choisi");
+   A.deepEqual(lecture.oldClass,lecture.habitual,"aucun changement hors de la nouvelle classe");
+   if(width===1280){
+    const missions=await p.evaluate(async()=>{
+     const c=window.__auth.classes.find(c=>c.name==="CP fictif"), settings=window.__auth.zooSettings.settings;
+     const f=document.createElement("iframe");f.hidden=true;
+     const ready=new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error("Le simulateur de mission n’a pas répondu")),7000);
+      function receive(ev){
+       if(ev.origin!==location.origin||ev.source!==f.contentWindow)return;
+       if(ev.data?.zooExercisePreviewReady)f.contentWindow.postMessage({zooExercisePreview:{type:"sim",student:{id:"fictif",name:"Fictif",class_id:c.id},settings}},location.origin);
+       if(ev.data?.zooSimReady){removeEventListener("message",receive);clearTimeout(timer);resolve();}
+      }
+      addEventListener("message",receive);
+     });
+     f.src="zoo-connecte.html?apercu=1";document.body.append(f);await ready;
+     const z=f.contentWindow.ZooSim, first=z.state(), loop=z.loopOf(first.step);f.remove();
+     return {first:first.kind,loop};
+    });
+    A.equal(missions.first,"read","la mission élève commence directement par le décodage");
+    A.deepEqual(missions.loop,["read","compr"],"la mission élève utilise le parcours enregistré");
+   }
+
+
    const code=await p.evaluate(()=>window.__auth.classes.find(c=>c.name==="CP fictif").access_code);
    await p.getByRole("button",{name:"🎯 Voir la classe : code et QR code"}).click();
    const card=board.locator(".pb-newclass");await card.waitFor();
@@ -64,6 +97,6 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
   await r.goto(url+"enseignants-test.html?teacher=1&role=teacher");
   const c2=r.locator("#pedaBoard .pb-newclass");await c2.waitFor();
   A.match(await c2.innerText(),/aucun élève actif[\s\S]*2 élèves suspendus/);await r.close();
-  console.log("OK classe vide : code, QR code local, ⋯ et ajout d’élèves dès la création (375, 768, 1280 px), copie exacte, rien d’écrit, élèves suspendus signalés, classe remplie inchangée.");
+  console.log("OK classe vide : modèle Lecture CP appliqué à la nouvelle classe, mission élève de décodage, classe existante inchangée ; code, QR local et actions (375, 768, 1280 px).");
  }finally{if(b)await b.close();srv.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
