@@ -110,3 +110,10 @@ L’aperçu, comme tous les aperçus existants, lit les sons du Zoo (`audio/syll
 - La porte Progressions de la Numération ouvre le CP sur ses étapes, pas sur le CE1.
 
 - Échecs : les situations de l’étape sélectionnée utilisent le même éditeur et les mêmes contrôles de validité, dans une fenêtre noire. La progression d’une classe en échecs garde son accès actuel.
+
+
+## Ordre et gestion des sons depuis la colonne de gauche
+
+- Pour « Apprendre à lire » → CP, la liste affiche les sons actifs dans l’ordre réel du compte (et non l’ordre statique du registre). Monter/Descendre réutilisent le contrôle existant, qui protège les sons commencés et les sons retirés. L’activité de l’étape reste à droite.
+- Un nouveau son est ajouté à la fin, puis sélectionné pour préparer ses exercices. Le retrait est réversible : le son et ses contenus restent enregistrés sans effacer les acquis. La liste « Sons retirés » permet de le remettre à sa place. Aucun son n’a été retiré d’un vrai compte.
+- GS reste inchangé dans ce lot : les acquis ont des clés de paliers fondées sur le rang du groupe. Ne pas réordonner ces groupes depuis un nouveau contrôle tant qu’une vérification de compatibilité des acquis n’est pas en place.

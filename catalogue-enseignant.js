@@ -47,6 +47,7 @@
   function canTry(a, status) { var c; return !!(a && a.id && TRY[a.id] && !status && typeof window.ZooExercisePreview === "function" && (c = ctx()) && c.sounds && c.sounds.length); }
   /* son de l’étape (« l », « voyelles », « au, eau »…) retrouvé dans la progression de l’enseignant ; sinon le premier son */
   function soundOf(step, list) {
+    if (step && step.cpSound) return list.some(function (x) { return x.id === step.cpSound; }) ? step.cpSound : null;
     var n = norm(step && step.name || "").replace(/[^a-z0-9]/g, ""), hit = null;
     list.forEach(function (x) { if (!hit && norm(x.label).replace(/[^a-z0-9]/g, "") === n) hit = x.id; });
     return hit;
@@ -201,7 +202,12 @@
   }
   function back() { var p = trail.pop() || { page: "home", m: "", b: 0, s: 0 }; state = p; draw(true); }
   function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; }
-  function open(m, b, s) { go({ page: "module", m: m, b: b || 0, s: s || 0 }); }
+  function open(m, b, s) {
+    var mod = R.module(m), raw = mod && mod.branches[b || 0], n = s || 0;
+    var pdata = raw && cpData(mod, raw), wanted = raw && raw.steps[n];
+    if (pdata && wanted) n = Math.max(0, cpBranch(raw, pdata).steps.findIndex(function (step) { return step.id === wanted.id; }));
+    cpNotice = ""; go({ page: "module", m: m, b: b || 0, s: n });
+  }
 
   function intro(kicker, title, sub, extra) {
     var w = el("div", "cat-intro"), l = el("div"), h = el("h2", "cat-title", title);
@@ -349,10 +355,86 @@
     ["Essayer", "Attribuer", "Modifier"].forEach(function (t) { var b = btn(t, "cat-chip", null); b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = "Bientôt"; b.dataset.catFuture = t; f.append(b); });
     return f;
   }
+  var cpNotice = "", cpMoving = false;
+  function cpData(m, b) {
+    var c = m.id === "lire" && b.level === "cp" && ctx();
+    return c && typeof c.soundOrder === "function" ? c.soundOrder() : null;
+  }
+  function cpBranch(b, data) {
+    if (!data) return b;
+    function key(v) { return norm(v).replace(/[^a-z0-9]/g, ""); }
+    var steps = data.list.filter(function (x) { return !x.retired; }).map(function (x) {
+      var known = b.steps.filter(function (s) { return key(s.name) === key(x.label); })[0];
+      if (known) return Object.assign({}, known, { cpSound: x.id, name: x.label });
+      var id = "cp-personnalise-" + x.id;
+      return {id:id,cpSound:x.id,name:x.label,note:"Son de votre progression. Le contenu peut être personnalisé.",acts:["lec.listen","lec.write","lec.read"].map(function (k) {
+        return {id:k,key:id+"#"+k,title:R.ACTIVITIES[k].title};
+      })};
+    });
+    return Object.assign({}, b, {steps:steps});
+  }
+  function cpRedraw(result, m, raw, selected, focus) {
+    cpNotice = result.msg || "";
+    if (state.page !== "module" || state.m !== m.id || m.branches[state.b] !== raw) return;
+    var steps = cpBranch(raw, cpData(m, raw)).steps;
+    var i = steps.findIndex(function (s) { return s.cpSound === (result.id || selected); });
+    state.s = i >= 0 ? i : Math.min(state.s, Math.max(0, steps.length - 1));
+    draw();
+    var node = focus && host.querySelector(focus);
+    if (!node || node.disabled) node = host.querySelector('.cat-step[aria-current="true"]');
+    if (node) node.focus({preventScroll:true});
+  }
+  function cpControls(left, m, raw, branch, s, data) {
+    var bar = el("div", "cat-toolbar cat-cp-order"), picked = s.cpSound;
+    function shift(delta, selector) {
+      var at = branch.steps.findIndex(function (step) { return step.cpSound === picked; }), to = branch.steps[at + delta];
+      if (!to || at < 0 || cpMoving) return;
+      cpMoving = true; bar.setAttribute("aria-busy","true");
+      var buttons = bar.querySelectorAll("button"); Array.prototype.forEach.call(buttons,function(b){b.disabled=true;});
+      data.move(picked,to.cpSound).then(function (r) {
+        cpMoving = false; cpRedraw(r,m,raw,picked,selector);
+      }).catch(function () {
+        cpMoving = false; cpRedraw({msg:"Impossible de vérifier l’ordre. Aucun déplacement confirmé."},m,raw,picked,selector);
+      });
+    }
+    var up = btn("↑ Monter", "cat-chip", function () { shift(-1,"[data-cat-cp-up]"); }),
+        down = btn("↓ Descendre", "cat-chip", function () { shift(1,"[data-cat-cp-down]"); });
+    up.dataset.catCpUp=""; down.dataset.catCpDown="";
+    up.disabled=cpMoving||!picked||state.s<=0; down.disabled=cpMoving||!picked||state.s>=branch.steps.length-1;
+    bar.append(up,down);
+    if (picked && hasModal()) {
+      var remove = btn("Retirer « " + s.name + " »", "cat-chip", function () {
+        modal("Retirer « " + s.name + " » du parcours ?", function (d, close) {
+          var yes = btn("Retirer", "cat-primary", function () {
+            var r=data.retire(picked,true);close();cpRedraw(r,m,raw,null,null);
+          });
+          d.append(el("p","cat-note","Le contenu et les acquis sont conservés. Tu pourras réactiver ce son à sa place."),
+            btn("Annuler","cat-chip",close),yes);
+        });
+      });
+      remove.dataset.catCpRemove=""; remove.disabled=cpMoving; bar.append(remove);
+    }
+    left.append(bar);
+    var message=el("p","cat-note",cpNotice||"Les sons déjà commencés gardent leur place.");message.setAttribute("role","status");left.append(message);
+    var form=el("form","cat-toolbar cat-cp-add"), input=el("input"), add=btn("Ajouter un son","cat-chip",null);
+    input.maxLength=24;input.required=true;input.placeholder="Nom du son";input.setAttribute("aria-label","Nom du nouveau son");input.dataset.catCpNew="";
+    add.type="submit";add.disabled=cpMoving;form.append(input,add);
+    form.addEventListener("submit",function(e){e.preventDefault();if(!cpMoving){var r=data.add(input.value);if(r.ok)cpRedraw(r,m,raw,r.id,null);else {message.textContent=r.msg;input.focus();}}});
+    left.append(form);
+    var withdrawn=data.list.filter(function(x){return x.retired;});
+    if(withdrawn.length){
+      var details=el("details","cat-cp-withdrawn");details.append(el("summary","","Sons retirés ("+withdrawn.length+")"));
+      withdrawn.forEach(function (x) { var re=btn("Réactiver « "+x.label+" »","cat-chip",function(){if(!cpMoving){var r=data.retire(x.id,false);cpRedraw(r,m,raw,r.id,null);}});re.disabled=cpMoving;details.append(re); });
+      left.append(details);
+    }
+  }
+
   function drawModule(root) {
     var m = R.module(state.m);
     if (!m) { reset(); drawHome(root); return; }
-    var b = m.branches[Math.min(state.b, m.branches.length - 1)], s = b.steps[Math.min(state.s, b.steps.length - 1)];
+    var raw = m.branches[Math.min(state.b, m.branches.length - 1)], pdata = cpData(m, raw), b = cpBranch(raw, pdata);
+    state.s = Math.max(0, Math.min(state.s, b.steps.length - 1));
+    var s = b.steps[state.s] || {name:"Aucun son actif",acts:[]};
     root.append(crumbs("Catalogue › " + m.title));
     var h = el("div", "cat-dhead"), title = el("h2", "cat-title", m.title);
     title.tabIndex = -1; h.append(title, el("p", "cat-sub", m.desc)); if (m.status) h.append(tag(m.status));
@@ -360,7 +442,7 @@
     if (m.branches.length > 1) {
       var tabs = el("div", "cat-tabs"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Choisir une rubrique");
       m.branches.forEach(function (br, j) {
-        var c = btn(br.name, "cat-chip", function () { state.b = j; state.s = 0; draw(); var t = host.querySelectorAll(".cat-tabs button")[j]; if (t) t.focus(); });
+        var c = btn(br.name, "cat-chip", function () { state.b = j; state.s = 0; cpNotice = ""; draw(); var t = host.querySelectorAll(".cat-tabs button")[j]; if (t) t.focus(); });
         c.setAttribute("aria-pressed", String(j === state.b)); c.dataset.catBranch = br.id; tabs.append(c);
       });
       root.append(tabs);
@@ -368,7 +450,7 @@
     var work = el("div", "cat-work"), left = el("section", "cat-pane"), right = el("section", "cat-pane"), scroll = el("div", "cat-scroller");
     left.append(el("h3", "", b.kind || b.name));
     if (b.note) left.append(el("p", "cat-note cat-notebox", b.note));
-    if (b.steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
+    if (!pdata && b.steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
       var o = btn("Modifier l’ordre · bientôt", "cat-chip", null); o.disabled = true; o.setAttribute("aria-disabled", "true"); o.dataset.catFuture = "ordre"; left.append(o);
     }
     left.append(el("p", "cat-note", b.steps.length + " " + (b.steps.length === 1 ? "entrée" : "entrées")), scroll);
@@ -382,6 +464,7 @@
       scroll.append(it);
     });
     /* fiche de l’étape */
+    if (pdata) cpControls(left, m, raw, b, s, pdata);
     var st0 = s.status || m.status;
     right.append(el("div", "cat-kicker", "FICHE DU CATALOGUE"), el("h3", "", s.name)); if (st0) right.append(tag(st0));
     if (s.note) right.append(el("p", "cat-note cat-notebox", s.note));
