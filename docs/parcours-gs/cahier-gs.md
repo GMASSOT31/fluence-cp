@@ -7,9 +7,9 @@ Lot demandé par Gabriel : quatre activités de grande section, dans le catalogu
 
 | Activité | Clé | Où | Règle |
 |---|---|---|---|
-| 🖼️ J’entends en GS | `phonogs` | départ de chaque étape GS | le moteur, les images et la progression de « J’entends », **étapes 1 à 23** ; même réussite (`progress.phono`) |
+| 🖼️ J’entends un son dans un mot | `phonogs` | départ de chaque étape GS | le moteur, les images et la progression de « J’entends », **étapes 1 à 23** ; même réussite (`progress.phono`) |
 | 👏 Je compte les syllabes | `syll` | départ de chaque étape GS | un mot seul à écouter (réécoutable), réponse 1 à 4 ; 8 mots, 1 erreur permise ; 3 niveaux (1–2, 1–3, 1–4 syllabes) |
-| 🔎 Je trouve le son | `trouve` | fin de chaque étape GS, **après l’étape 10** de « J’entends en GS » | le son puis le mot (réécoutables), une case par syllabe ; 6 mots, 1 erreur permise ; un son par unité (16 sons) |
+| 🔎 Je trouve le son | `trouve` | fin de chaque étape GS, **après l’étape 10** de « J’entends un son dans un mot » | le son puis le mot (réécoutables), une case par syllabe ; 6 mots, 1 erreur permise ; un son par unité (16 sons) |
 | 📋 Les trois écritures (Évaluation) | `trois` | fin de chaque étape GS | pour chaque lettre du groupe : toucher toutes ses écritures parmi 9 cases mêlées ; **100 % exigé** |
 
 Fichiers : `gs-cahier.js` (`ZooGSCahier` : banque de mots, règles), `gs-cahier-ui.js` (`ZooGSCahierUI` : écrans élève), `gs-data.js`
@@ -22,12 +22,12 @@ Un élève de GS **sans liste enregistrée** reçoit `ZooGSCarte.DEFAULT` (les q
 Une liste enregistrée, **même vide**, gagne : les parcours déjà personnalisés et les placements manuels ne changent pas.
 Dans la fiche : bandeau « Parcours GS par défaut » ; toute modification en fait un parcours personnalisé (les quatre activités y restent,
 on peut les retirer) ; « ↩ Revenir au parcours GS par défaut » efface la liste de cet élève seulement.
-Comme toute activité insérée, elles ne bloquent jamais les lettres. « J’entends en GS » conserve les pièces de la première validation d’un son. Une série réussie de « Je compte les syllabes », « Je trouve le son » ou « Les trois écritures » déclenche un seul tour de la roue commune, sauf si les récompenses sont coupées ou si le mode n’offre pas de gain.
+Comme toute activité insérée, elles ne bloquent jamais les lettres. « J’entends un son dans un mot » conserve les pièces de la première validation d’un son. Une série réussie de « Je compte les syllabes », « Je trouve le son » ou « Les trois écritures » déclenche un seul tour de la roue commune, sauf si les récompenses sont coupées ou si le mode n’offre pas de gain.
 
 ## Choix d’interprétation (à confirmer par Gabriel)
 
 1. **« Étape » de J’entends** = Nᵉ son de la progression de l’enseignant qui propose « J’entends ». Ordre par défaut : étape 10 = « v »,
-   étape 23 = « an », étape 24 = « ai » (jamais proposée par « J’entends en GS », ni lançable, ni « à poursuivre »). L’activité « J’entends »
+   étape 23 = « an », étape 24 = « ai » (jamais proposée par « J’entends un son dans un mot », ni lançable, ni « à poursuivre »). L’activité « J’entends »
    d’origine garde tous ses sons ; les deux partagent la même réussite.
 2. **Seuil de « Je trouve le son »** = réglage de l’insertion (`from`, 10 par défaut ; menu « tout de suite / 5 / 10 / 15 / 23 » dans la boucle),
    pas un réglage global.

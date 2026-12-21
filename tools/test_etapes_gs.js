@@ -10,7 +10,7 @@ const DAY = d => new Date("2027-01-" + d + "T09:00:00");
 (async () => {
   const srv = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   await sleep(800);
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
   try {
     /* ================= ENSEIGNANT : Catalogue › Apprendre à lire › À partir de la GS › une étape ================= */
     async function teacher(w, h, keep) {
@@ -21,9 +21,9 @@ const DAY = d => new Date("2027-01-" + d + "T09:00:00");
       p.open = async () => { await p.goto(base + "enseignants-test.html?teacher=1&pedago=1&gs=1"); await p.locator('.teacher-nav [data-tab="pedagogie"]').waitFor({state: "visible"}); await sleep(500); };
       p.step = async name => {
         await p.locator('.teacher-nav [data-tab="reglages"]').click(); await p.locator("#pedaCatalogue .cat-tile").first().waitFor();
-        await p.locator("#pedaCatalogue [data-cat-module=lire]").click();
-        await p.locator('#pedaCatalogue [data-cat-branch="lire.a-partir-de-la-gs"]').click();
+        await p.locator("#pedaCatalogue [data-cat-module=lettres]").click();
         await p.locator("#pedaCatalogue .cat-step", {hasText: name}).first().click(); await sleep(250);
+        await p.locator("details:has([data-cat-etape]) summary").click();
       };
       p.box = () => p.locator("[data-cat-etape]").locator("visible=true").first();
       p.edit = async () => { await p.box().locator("[data-cat-etape-edit]").click(); await p.locator("dialog.et-dialog[open]").waitFor(); };

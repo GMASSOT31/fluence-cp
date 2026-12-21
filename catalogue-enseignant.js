@@ -11,15 +11,43 @@
   var R = window.ZooCatalogueRegistre, host = null, home = null, observer = null, queued = false;
   var ICONS = { book: "◫", spark: "✧", pen: "✎", numbers: "#", plus: "+", minus: "−", target: "◎", times: "×", chess: "♞", divide: "÷", fraction: "½" };
   var STATUS = { future: "À venir", paused: "En veille" };
-  var state = { page: "home", m: "", b: 0, s: 0 }, trail = [], search = "", indexGroup = "";
+  var state = { page: "home", m: "", b: 0, s: 0 }, trail = [], search = "", indexGroup = "", indexDomain = "";
   /* modules de maths : leurs réglages ne sont proposés que si le Zoo de Calcul est chargé pour ce compte */
   var MATHS = { nombres: 1, addition: 1, soustraction: 1, faits: 1, division: 1, fractions: 1, problemes: 1, tables: 1, echecs: 1 };
   /* module du catalogue → tuiles de réglage qui existent déjà dans « Réglages actuels » (data-module de ZooModules) */
-  var LEGACY = { lire: ["lire"], sons: ["lire"], comprendre: ["vocab", "infer"], ecrire: ["ductus"], encoder: ["lire"], nombres: ["nombres"], addition: ["addition"], soustraction: ["soustraction"], problemes: ["resous"], tables: ["mult"], echecs: ["echecs"] };
+  var LEGACY = { lire: ["lire"], lettres: ["lire"], comprendre: ["vocab", "infer"], ecrire: ["ductus"], encoder: ["lire"], nombres: ["nombres"], addition: ["addition"], soustraction: ["soustraction"], problemes: ["resous"], tables: ["mult"], echecs: ["echecs"] };
   var LEGACY_NAME = { lire: "Apprendre à lire", vocab: "Apprendre du vocabulaire", infer: "Apprendre à faire des inférences", ductus: "Apprendre à écrire les lettres", nombres: "Apprendre la numération", addition: "Apprendre à additionner", soustraction: "Apprendre à soustraire", resous: "Apprendre à résoudre des problèmes", mult: "Apprendre les tables de multiplication", echecs: "J’apprends les échecs" };
 
   function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
   /* Safari ancien : ne dépendre ni de replaceChildren ni de :scope pour l’accueil et son repli. */
+  var DOMAIN_PATHS = {
+    phonologie: "M5 10a6 6 0 1 1 12 0c0 3-2 4-4 6-1 1-1 4-4 4-2 0-3-1-3-3m3-7a2.5 2.5 0 1 1 4 2c-1 1-2 1-2 3",
+    lettres: "M3 19c4 0 8-7 12-15 0 5-2 12-1 14 1 2 4 1 6-1M7 14c3 0 7 0 10-1",
+    decodage: "M3 15l4-9 4 9m-6-3h4m4 0h8m-3-3 3 3-3 3",
+    encodage: "m5 15 10-10 4 4-10 10-5 1 1-5zm8-8 4 4",
+    oral: "M15 10a5 5 0 0 1-5 5H7l-4 3v-6a5 5 0 0 1 5-7h2a5 5 0 0 1 5 5zM17.5 8a3.5 3.5 0 0 1 0 5m2-7a6.5 6.5 0 0 1 0 9",
+    ecrit: "M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v13",
+    evaluation: "M9 5H5v15h14V5h-4m-6 0V3h6v4H9zm-1 9 2 2 5-5",
+    calcul: "M5 4v7M2 7.5h6M14 7.5h7M3 15l5 5m0-5-5 5m11-4h7m-7 4h7",
+    problemes: "M5 4h10l4 4v12H5zm9 0v5h5m-9 3a2 2 0 1 1 3 2c-1 1-1 1-1 2m0 1.8v.2",
+    maths: "M5 4h14v16H5zm3 4h8m-8 5h1m3 0h1m3 0h1m-9 4h1m3 0h1m3 0h1"
+  };
+  function domainIcon(key, decorative) {
+    var name = R.DOMAINS[key], mark = el("span", "cat-domain-icon");
+    if (!name) { mark.hidden = true; return mark; }
+    mark.dataset.catIcon = key;
+    if (decorative) mark.setAttribute("aria-hidden", "true");
+    else { mark.setAttribute("role", "img"); mark.setAttribute("aria-label", name); mark.title = name; }
+    if (key === "echecs" || key === "numeration") {
+      mark.classList.add("cat-domain-glyph");
+      mark.textContent = key === "echecs" ? "♞" : "123";
+    } else {
+      var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+      svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+      path.setAttribute("d", DOMAIN_PATHS[key]); svg.append(path); mark.append(svg);
+    }
+    return mark;
+  }
   function showContent(parent, content) { parent.textContent = ""; if (content) parent.appendChild(content); }
   var OLD_DIALOG_NOTE = "Cette commande nécessite un navigateur plus récent. La consultation et les réglages habituels restent disponibles.";
   function hasModal() { return typeof document.createElement("dialog").showModal === "function"; }
@@ -47,12 +75,12 @@
   function canTry(a, status) { var c; return !!(a && a.id && TRY[a.id] && !status && typeof window.ZooExercisePreview === "function" && (c = ctx()) && c.sounds && c.sounds.length); }
   /* son de l’étape (« l », « voyelles », « au, eau »…) retrouvé dans la progression de l’enseignant ; sinon le premier son */
   function soundOf(step, list) {
-    if (step && step.cp) return list.some(function (x) { return x.id === step.cp.id; }) ? step.cp.id : null;
+    if (step && step.cp && list.some(function (x) { return x.id === step.cp; })) return step.cp;
     var n = norm(step && step.name || "").replace(/[^a-z0-9]/g, ""), hit = null;
     list.forEach(function (x) { if (!hit && norm(x.label).replace(/[^a-z0-9]/g, "") === n) hit = x.id; });
     return hit;
   }
-  var dialogBusy = false;
+  var dialogBusy = false, cpAdvanced = false;
   function modal(titleTxt, build) {
     if (dialogBusy || !hasModal()) return null;
     dialogBusy = true;
@@ -65,10 +93,42 @@
     d.showModal();
     return d;
   }
+  /* Aperçu des gestes, hors progression et sans enregistrement. Les motifs ne font pas
+     partie de la banque de lettres de Ductus et n’alimentent pas les missions existantes. */
+  function graphButton(s) {
+    var U = window.ZooDuctus, series = U && U.graphSteps && U.graphSteps(s.index);
+    if (!U || !U.trace || !series || !hasModal()) return null;
+    var button = btn("▶ Essayer le tracé", "cat-chip cat-cmd", function () {
+      var start;
+      modal(s.name, function (d, close) {
+        var host = el("div", "cat-reading-body"), msg = el("p", "cat-note"), pos = 0, api = null;
+        var next = btn("Suivant", "cat-chip", function () { pos++; start(); });
+        msg.setAttribute("aria-live", "polite");
+        var back = btn("Fermer l’aperçu", "cat-chip", close), again = btn("Recommencer", "cat-chip", function () { start(); });
+        var foot = el("div", "cat-dactions"); foot.append(again, next, back);
+        d.append(el("p", "cat-note", "Aperçu sans résultat enregistré."), msg, host, foot);
+        d.__stop = function () { if (api) api.stop(); };
+        start = function () {
+          if (!d.isConnected) return;
+          if (api) api.stop();
+          var entry = series[pos];
+          next.hidden = true;
+          msg.textContent = entry[0] + " : pars du point vert et suis les flèches.";
+          api = U.trace(host, null, { shape: U.graphShape(s.index, pos), onDone: function () {
+            msg.textContent = pos + 1 < series.length ? "Motif terminé. Tu peux passer au suivant." : "Tous les motifs de cet aperçu sont terminés.";
+            next.hidden = pos + 1 >= series.length;
+          }, onMiss: function () { msg.textContent = entry[0] + " : reprends au point vert et suis le guide."; } });
+        };
+      });
+      if (start) start();
+    });
+    button.dataset.catTry = "lec.motifs";
+    return button;
+  }
   var READ_CONTENT = { "lec.read": "exo", "lec.listen": "exoecoute", "lec.write": "dictee" };
   function readingContent(m, branch, s, a, status) {
     var focus = m.id === "lire" && branch.level === "cp" && !status && READ_CONTENT[a.id];
-    var c = focus && ctx(), sound = c && c.sounds && (s.cp && focus !== "exoecoute" ? s.cp.id : soundOf(s, c.sounds));   /* « h » et « s qui se lit z » n’ont pas d’écoute, mais ont une lecture et une dictée */
+    var c = focus && ctx(), sound = c && (s.cp || (c.sounds && soundOf(s, c.sounds)));
     if (!sound || !c.ready || (c.role !== "teacher" && c.role !== "admin") || typeof c.mountReading !== "function" || !hasModal()) return null;
     var b = btn("Modifier le contenu", "cat-chip cat-cmd", function () {
       modal(a.title + " · " + s.name, function (d, close) {
@@ -92,7 +152,7 @@
      l’ordre, le retrait et la composition des groupes (colonne de gauche), les activités de l’étape choisie (colonne de droite, éditeur en fenêtre).
      Les données passent par le pont (gsEtapes, setGsEtape, setGsLecture) : settings.gs.lecture. Les étapes de gauche sont celles des réglages de
      l’enseignant, dans leur ordre réel ; « Bien démarrer », « Les lettres du prénom » et l’évaluation gardent leur place et leurs règles. */
-  var gsFlash = "", gsForm = null;   /* message d’état de la colonne de gauche ; formulaire ouvert (« new » ou « letters:<clé> ») */
+  var gsFlash = "", gsForm = null, gsAdvanced = false;   /* message d’état de la colonne de gauche ; formulaire ouvert (« new » ou « letters:<clé> ») */
   function gsCfg() {
     var c = ctx(), G = window.ZooGSData;
     return c && G && G.groupMove && typeof c.gsEtapes === "function" && typeof c.setGsLecture === "function" ? c.gsEtapes().cfg : null;
@@ -104,7 +164,7 @@
   function gsRest(cfg) { var used = cfg.groups.concat(cfg.retired).join(""); return Object.keys(window.ZooGSData.LETTER_SAY).filter(function (L) { return used.indexOf(L) < 0; }); }
   function spaced(g) { return g.split("").join(" "); }
   function gsSteps(m, b) {
-    if (m.id !== "lire" || b.level !== "gs" || b.steps.length < 4) return b.steps;
+    if (m.id !== "lettres" || b.level !== "gs" || b.steps.length < 4) return b.steps;
     var cfg = gsCfg(); if (!cfg) return b.steps;
     var reg = b.steps, out = [reg[0]], rest = gsRest(cfg);
     function mk(base, id, name, gs) { var o = {}; Object.keys(base).forEach(function (k) { o[k] = base[k]; }); o.id = id; o.name = name; o.gs = gs; return o; }
@@ -113,6 +173,19 @@
     if (rest.length > 1) out.push(mk(reg[2], "lire.gs.fin", "Dernières lettres · " + rest.join(" "), { kind: "fin", key: "fin", title: "Dernières lettres · " + rest.join(" ") }));
     out.push(reg[reg.length - 1]);
     return out;
+  }
+  function cpSteps(m, b) {
+    var c = ctx();
+    if (b.level !== "cp" || (m.id !== "lire" && m.id !== "sons-cp") || !c || !c.ready || !c.readingStages) return b.steps;
+    var titles = m.id === "lire" ? ["Je décode", "Je lis et je comprends"] : ["J’entends un son dans un mot"];
+    var units = c.readingStages().filter(function (x) { return m.id === "lire" ? x.read : x.phono; });
+    if (!units.length) return b.steps;
+    return units.map(function (x, i) {
+      var id = b.id + "." + x.id;
+      return { id: id, index: i, cp: x.id, name: x.label, acts: titles.filter(function (_, j) { return !j || x.compr; }).map(function (title, j) {
+        return { key: id + "#" + j, id: R.BY_TITLE[title].id, title: title };
+      }) };
+    });
   }
   /* enregistre des réglages de groupes ({cfg} ou {err} de gs-data) ; l’écran est redessiné tout de suite, l’étape choisie ne change pas */
   function gsApply(res, okText, focusSel) {
@@ -246,16 +319,42 @@
       vocab: ["votre progression du vocabulaire : l’imagier suivant de l’élève"], tuiles: ["ses paires d’écritures qui se ressemblent, dans l’ordre"]
     };
     function how(act) { return (K.HOW && K.HOW[act]) || HOW5[act] || { what: K.INFO[act].name, rule: "Règles de l’activité" }; }
+    /* ce qu’UN passage de l’activité demande vraiment (règles du jeu, sans rien inventer) : [nombre, un, plusieurs] */
+    var LOAD = {
+      syll: [8, "mot à écouter", "mots à écouter"], trouve: [6, "mot à écouter", "mots à écouter"], phonogs: [8, "image à écouter", "images à écouter"], phono: [8, "image à écouter", "images à écouter"],
+      decomp: [2, "mot à décomposer", "mots à décomposer"], vocab: [6, "mot d’imagier", "mots d’imagier"], compr: [8, "mot à relier à son image", "mots à relier à leur image"], tuiles: [20, "bonne tuile", "bonnes tuiles"],
+      read: [1, "lecture d’une minute", "lectures d’une minute"], write: [1, "dictée du son", "dictées du son"], listen: [1, "série d’écoute", "séries d’écoute"],
+      debut: [1, "série d’images", "séries d’images"], fin: [1, "série d’images", "séries d’images"], infer: [1, "série d’histoires", "séries d’histoires"], lettres: [1, "série de révision", "séries de révision"]
+    };
+    var SERIES = G.SERIE || {};
+    /* série réglable (gs-data.js › SERIE) : sans réglage enregistré, les règles du jeu (8 mots, 7 bonnes réponses pour les syllabes) */
+    function serieOf(act, it) { var S = SERIES[act], c = cc(it); return c.words ? { words: c.words, good: c.good } : { words: S.n, good: S.n - S.err }; }
+    /* d’où vient ce que l’élève reçoit, en quelques mots (ligne de la liste) */
+    function source(act) {
+      if (act === "ductus" || act === "trois" || !G.ETAPE.bank[act]) return mine ? "Lettres du groupe" : "Lettres du prénom de l’élève";
+      if (act === "lettres") return "Paliers de lettres déjà validés par l’élève";
+      return "Progression : propre à l’activité";
+    }
     function bank(act) {
       if (BANK.indexOf(act) < 0) return null;
-      var h = how(act), I = K.INFO[act], src = SRC[act] || ["sa propre progression"];
-      return { what: h.what, rule: h.rule, content: src[0], rev: src[1] || OWN, max: act === "ductus" ? 1 : K.MAXN,
+      var h = how(act), src = SRC[act] || ["sa propre progression"], S = SERIES[act], o;
+      o = { what: h.what, rule: h.rule, content: src[0], rev: src[1] || OWN, max: act === "ductus" ? 1 : K.MAXN, source: source(act),
         count: function (it) {
-          if (act === "ductus") return mine ? { n: mine.length, unit: "tr", label: mine.length > 1 ? "lettres à tracer" : "lettre à tracer", detail: "Les lettres de ce groupe : " + mine.join(" ") + " (sans celles déjà vues dans le prénom de l’élève)" } : { n: null, unit: "tr", label: "Les lettres du prénom à tracer" };
-          var n = Math.min(it.need, K.MAXN); return { n: n, unit: "ex", label: n > 1 ? "exercices" : "exercice", detail: "1 exercice = 1 " + I.unit + " de l’activité" };
+          if (act === "ductus") return mine ? { n: mine.length, unit: "tr", key: "tr", one: "lettre à tracer", many: "lettres à tracer", label: mine.length > 1 ? "lettres à tracer" : "lettre à tracer", detail: "Les lettres de ce groupe : " + mine.join(" ") + " (sans celles déjà vues dans le prénom de l’élève)" } : { n: null, unit: "tr", label: "les lettres du prénom à tracer" };
+          if (act === "trois") return mine ? { n: mine.length, unit: "u", key: "ev", one: "lettre à évaluer", many: "lettres à évaluer", label: mine.length > 1 ? "lettres à évaluer" : "lettre à évaluer", detail: "Chaque lettre du groupe, dans toutes ses écritures" } : { n: null, unit: "u", label: "les lettres du prénom à évaluer" };
+          var L = LOAD[act] || [1, "exercice", "exercices"], passes = Math.min(it.need, K.MAXN), per = S ? serieOf(act, it).words : L[0], n = per * passes;
+          return { n: n, unit: "u", key: L[2], one: L[1], many: L[2], label: n > 1 ? L[2] : L[1], detail: passes > 1 ? passes + " passages de l’activité × " + per : "" };
         } };
+      if (S) {
+        o.serie = { label: act === "phonogs" ? "Nombre d’images à écouter" : "Nombre de mots à écouter", lo: S.lo, hi: S.hi,
+          get: function (it) { return serieOf(act, it); },
+          set: function (it, w, g) { var c = cc(it); c.words = w; c.good = g; it.c = G.ETAPE.content(act, c); } };
+        o.whatOf = function (it) { var v = serieOf(act, it); return act === "syll" ? v.words + " mots à écouter un par un (ni texte, ni article, ni découpage) : toucher 1, 2, 3 ou 4 syllabes" : act === "trouve" ? v.words + " mots à écouter : une case par syllabe, toucher la case où l’on entend le son" : "les images où l’on entend le son, comme « J’entends » (" + v.words + " images, mêmes mots)"; };
+        o.ruleOf = function (it) { var v = serieOf(act, it); return (act === "syll" ? "Niveau gagné" : act === "trouve" ? "Son gagné" : "Étape gagnée") + " avec " + v.good + (v.good > 1 ? " bonnes réponses" : " bonne réponse") + " sur " + v.words + (act === "phonogs" ? " ; 23 étapes, jamais la 24e" : ""); };
+      }
+      return o;
     }
-    function bname(a) { return K.INFO[a].icon + " " + (K.INFO[a].badge ? K.INFO[a].badge + " · " : "") + K.INFO[a].name; }
+    function bname(a, plain) { return (plain ? "" : K.INFO[a].icon + " ") + (K.INFO[a].badge ? K.INFO[a].badge + " · " : "") + K.INFO[a].name; }
     var missing = [{ name: "➕ Maths et ♟️ échecs", why: "hors de la banque de français : ils se règlent dans le parcours de maths" }];
     ((K && K.FAMILIES) || []).forEach(function (f) { if (f.id !== "maths") f.out.forEach(function (x) { missing.push({ name: f.icon + " " + x.name, why: x.why }); }); });
     missing.push({ name: "📍 Diagnostic de positionnement et 🩺 diagnostic de lecture", why: "ils sont prévus pour le CP et se donnent depuis la fiche de l’élève" });
@@ -265,7 +364,7 @@
       acts: G.COMPS.lecture.map(function (k) { return { id: k.id, name: k.nom, group: "Activités des lettres", what: k.mission ? k.mission.charAt(0).toUpperCase() + k.mission.slice(1) : "", content: here }; })
         .concat(BANK.map(function (a) { return { id: a, name: bname(a), group: "Autres activités de français", what: how(a).what.charAt(0).toUpperCase() + how(a).what.slice(1), content: (SRC[a] || [""])[0] }; })),
       bank: bank, missing: missing,
-      name: function (act) { return bank(act) ? bname(act) : ((G.COMP[act] || {}).nom || act); },
+      name: function (act, plain) { return bank(act) ? bname(act, plain) : ((G.COMP[act] || {}).nom || act); },
       next: info.key === "fin" ? "la suite du parcours" : "le groupe suivant",
       clean: function (plan) { return E.planClean(plan, G.ETAPE); },
       newId: function (used) { var all = { steps: JSON.parse(JSON.stringify(cfg.etapes.steps)) }; all.steps.zz = { items: used.map(function (id) { return { id: id }; }) }; return E.newId(all); },
@@ -278,7 +377,8 @@
         set: function (it, n) { if (bank(it.act)) { it.c = cc(it); return; } it.c = cc(it); it.c.n = n; it.c = cc(it); },
         range: function (act) { return bank(act) ? { lo: 1, hi: 1, label: "Exercices", unit: "exercice" } : ord(act) ? { lo: 3, hi: 6, label: "Lettres à ranger", unit: "lettres à ranger" } : { lo: 2, hi: 8, label: "Choix proposés", unit: "choix" }; }
       },
-      extra: function (it) { return bank(it.act) ? (it.act === "trouve" && cc(it).from ? "après l’étape " + cc(it).from + " de « J’entends en GS »" : "") : plusText(cc(it).plus); },
+      source: source,
+      extra: function (it) { return bank(it.act) ? (it.act === "trouve" && cc(it).from ? "après l’étape " + cc(it).from + " de « J’entends un son dans un mot »" : "") : plusText(cc(it).plus); },
       advanced: function (it, changed) {
         function sel(label, value, options, set, key) {
           var w = el("label", "et-field"), s = el("select");
@@ -286,8 +386,8 @@
           s.value = String(value); s.dataset.et = key; s.addEventListener("change", function () { set(s.value); });
           w.append(el("span", "", label), s); return w;
         }
-        if (it.act === "trouve") {   /* « Je trouve le son » : ouverte seulement après une étape de « J’entends en GS » (10 dans le parcours habituel) */
-          var fo = [[0, "Tout de suite"]], f; for (f = 1; f <= 23; f++) fo.push([f, "Après l’étape " + f + " de « J’entends en GS »"]);
+        if (it.act === "trouve") {   /* « Je trouve le son » : ouverte seulement après une étape de « J’entends un son dans un mot » (10 dans le parcours habituel) */
+          var fo = [[0, "Tout de suite"]], f; for (f = 1; f <= 23; f++) fo.push([f, "Après l’étape " + f + " de « J’entends un son dans un mot »"]);
           it.c = cc(it);
           return sel("Proposer l’activité", it.c.from, fo, function (v) { it.c = { from: Number(v) }; changed(); }, "from");
         }
@@ -324,6 +424,47 @@
      Chaque ligne : ↑ ↓ (ordre), interrupteur (désactiver sans perdre les réglages), roue crantée (réglages de cette activité, « Revoir plus tard »).
      En bas : « + Ajouter une activité » (banque de français). Chaque geste enregistre tout de suite le plan de CETTE étape (setGsEtape) ; une étape
      encore au parcours habituel montre sa vraie liste, et régler une ligne garde les autres telles quelles. */
+  /* « ▶ Essayer » d’une activité GS : raison pour laquelle elle n’est pas (encore) essayable sans écriture ; "" = essayable.
+     Chaque activité essayable est prouvée sans écriture par tools/test_etapes_essayer.js. */
+  var GS_NOTRY = {
+    read: "la lecture d’une minute utilise le micro et le chronomètre",
+    compr: "ses images sont relues sur le serveur",
+    vocab: "les imagiers sont chargés depuis le serveur",
+    tuiles: "la partie de Tuiles n’est pas encore prouvée sans écriture",
+    lettres: "elle rejoue un palier déjà validé par un élève : il n’y en a pas dans un aperçu"
+  };
+  function gsLetterActs(A, rows) { var X = window.ZooEtapesEditor, out = []; rows.forEach(function (r) { if (!A.bank(r.act) && r.musts.length && !X.off(r) && out.indexOf(r.act) < 0) out.push(r.act); }); return out; }
+  function gsTryWhy(act, A, rows, letters) {
+    var G = window.ZooGSData;
+    if (!A.bank(act)) return "";
+    if (GS_NOTRY[act]) return GS_NOTRY[act];
+    if (act === "trois" && G.evalWritings(gsLetterActs(A, rows)).length < 2) return "l’évaluation demande au moins deux écritures actives dans ce groupe";
+    return "";
+  }
+  function gsTry(info, A, rows, r) {
+    var c = ctx(), G = window.ZooGSData, X = window.ZooEtapesEditor, cfg = gsCfg(); if (!c || !cfg) return;
+    var payload = c.preview("gsetape", ""), B = A.bank(r.act), it = r.musts[0] || r.rev, demo = info.kind === "prenom" ? "Léa" : "";
+    var letters = info.kind === "group" ? info.key.split("") : info.kind === "prenom" ? G.letters(demo) : (G.groupsFor(cfg, "").filter(function (g) { return G.etapeKey(cfg, g) === info.key; })[0] || { letters: [] }).letters;
+    var note = "", et = { key: info.key, act: r.act, letters: letters, prenom: demo, comps: gsLetterActs(A, rows) };
+    payload.settings.gs = { lecture: JSON.parse(JSON.stringify(cfg)) };
+    if (!B) {   /* activité de lettres : le palier de la ligne tel qu’il est réglé (identifiants provisoires pour une étape encore au parcours habituel ; rien n’est enregistré) */
+      var fl = JSON.parse(JSON.stringify(X.flat(rows))), used = [], at = X.flat(rows).indexOf(it), plan;
+      fl.forEach(function (x) { delete x.off; if (x.id) used.push(x.id); });
+      fl.forEach(function (x) { if (!x.id) { x.id = A.newId(used); used.push(x.id); } });
+      plan = A.clean({ items: fl }); if (!plan) return;
+      payload.settings.gs.lecture.etapes = payload.settings.gs.lecture.etapes || { steps: {} }; payload.settings.gs.lecture.etapes.steps[info.key] = plan;
+      et.id = fl[at].id;
+      note = (info.kind === "prenom" ? "Prénom de démonstration : " + demo + " (lettres " + letters.join(" ") + ")" : "Lettres " + letters.join(" ")) + " · " + A.level.get(it) + " " + A.level.range(r.act).unit + " · " + it.q + " questions, réussite à " + it.seuil + " %" + (r.musts.length > 1 ? " · premier palier de la ligne" : "");
+    } else if (B.serie) {
+      var v = B.serie.get(it); et.words = v.words; et.good = v.good;
+      note = "Niveau de démonstration (le premier de l’activité, pas celui d’un élève) · " + v.words + (r.act === "phonogs" ? " images" : " mots") + ", " + v.good + (v.good > 1 ? " bonnes réponses nécessaires" : " bonne réponse nécessaire");
+    } else if (r.act === "ductus" || r.act === "trois") note = (info.kind === "prenom" ? "Prénom de démonstration : " + demo + " · lettres " : "Lettres du groupe : ") + letters.join(" ");
+    else note = "Niveau de démonstration (le premier de l’activité, pas celui d’un élève)";
+    payload.etape = et;
+    window.ZooExercisePreview("zoo-connecte.html", payload);
+    var dl = document.querySelectorAll("dialog.exercise-preview"), last = dl[dl.length - 1];
+    if (last && last.firstChild) { var p = el("p", "cat-preview-note", note + ". Aucun résultat, aucune progression, aucune récompense."); p.dataset.catPreviewNote = ""; last.firstChild.after(p); }
+  }
   function etapeBlock(m, b, s) {
     var c = ctx(), G = window.ZooGSData, E = window.ZooEtapes, X = window.ZooEtapesEditor;
     if (!s.gs || !c || !G || !E || !G.etapeLegacy || !X || !X.rows || typeof c.setGsEtape !== "function" || !gsCfg()) return null;
@@ -351,7 +492,7 @@
         box.append(lt);
       } else box.append(el("p", "cat-note", "Lettres qui ne sont dans aucun groupe : elles sont vues à la fin. Pour les placer ailleurs, créez un groupe de lettres."));
       /* la liste des activités de CETTE étape */
-      var rows = X.rows(JSON.parse(JSON.stringify(plan ? plan.items : A.initial().items)), A);
+      var rows = X.rows(JSON.parse(JSON.stringify(plan ? plan.items : A.initial().items)), A), mine0 = info.kind === "group" ? info.key.split("") : null;
       function lettersOn(list) { return list.some(function (r) { return !A.bank(r.act) && r.musts.length && !X.off(r); }); }
       function sel(i, k) { return '[data-cat-etape-pos="' + i + '"] [data-cat-etape-tool="' + k + '"]'; }
       /* enregistre la liste (identifiants créés pour les éléments nouveaux) ; l’écran est redessiné tout de suite */
@@ -372,33 +513,38 @@
       var T = X.total(rows, A), nOn = rows.filter(function (r) { return !X.off(r); }).length;
       box.append(el("h4", "", info.kind === "group" ? "Activités de ce groupe, dans l’ordre" : "Activités de cette étape, dans l’ordre"));
       box.append(el("p", "cat-etape-state", plan ? "✅ Liste réglée par vous, pour " + (info.kind === "group" ? "ce groupe" : "cette étape") + " seulement" : "⚪ Parcours habituel du Zoo : voici sa vraie liste. Régler une ligne garde les autres telles quelles."));
-      var tot = el("p", "cat-etape-sum"); tot.dataset.catEtapeTotal = ""; tot.dataset.q = String(T.q); tot.dataset.ex = String(T.ex); tot.dataset.tr = String(T.tr);
-      tot.append(el("b", "", "Minimum avant " + A.next + " : " + (T.parts.length ? T.parts.join(" · ") : "rien d’obligatoire") + "."), el("small", "", "Activités actives et faites dans le groupe ; hors révisions et nouveaux essais après un échec."));
+      var tot = el("p", "cat-etape-sum"), tu = {}; T.order.forEach(function (k) { tu[k] = T.units[k].n; });
+      tot.dataset.catEtapeTotal = ""; tot.dataset.q = String(T.q); tot.dataset.units = JSON.stringify(tu);
+      tot.append(el("b", "", "Minimum avant " + A.next + " : " + (T.parts.length ? T.parts.join(" · ") : "rien d’obligatoire") + "."), el("small", "", "Activités actives et faites dans le groupe ; hors révisions et nouveaux essais après un échec. Chaque activité est comptée dans son unité : rien n’est converti en questions."));
       box.append(tot);
       var table = el("ol", "cat-etape-rows");
       rows.forEach(function (r, i) {
-        var li = el("li", "cat-etape-row"), mainC = el("div", "cat-etape-main"), tools = el("div", "cat-etape-tools"), cells = el("div", "cat-etape-cells"), B = A.bank(r.act), isOff = X.off(r), it = r.musts[0] || r.rev, name = A.name(r.act), mn = X.min(r, A), rt = X.revText(r);
+        var li = el("li", "cat-etape-row"), mainC = el("div", "cat-etape-main"), tools = el("div", "cat-etape-tools"), B = A.bank(r.act), isOff = X.off(r), it = r.musts[0] || r.rev, name = A.name(r.act, true), mn = X.min(r, A), rt = X.revText(r);
         li.dataset.catEtapeRow = r.act; li.dataset.catEtapePos = String(i); li.dataset.kind = B ? "bank" : "must"; li.dataset.off = isOff ? "1" : "0"; li.dataset.rev = !r.rev ? "0" : r.musts.length ? "1" : "only";
         li.dataset.ids = X.all(r).map(function (x) { return x.id || ""; }).join(" "); li.dataset.min = mn && mn.n != null ? String(mn.n) : "";
-        function cell(label, value, key) { var x = el("span", "cat-etape-cell"); x.dataset.cell = key; x.append(el("small", "", label), el("b", "", value)); cells.append(x); }
-        var title = el("strong", "", name); mainC.append(el("span", "cat-etape-no", String(i + 1)), title);
+        /* réglages de la ligne, pour les essais et les lecteurs d’écran (le détail visible est dans la roue crantée) */
+        if (!B) { var lv0 = r.musts.length ? r.musts : [r.rev]; li.dataset.sum = lv0.map(function (x) { return A.level.get(x); }).join(" puis ") + "|" + it.q + "|" + it.seuil + " % (" + X.good(it.q, it.seuil) + " sur " + it.q + ")|" + it.need; }
+        else li.dataset.sum = B.serie ? B.serie.get(it).words + "|" + B.serie.get(it).good : "";
+        var title = el("strong", "", name); mainC.append(el("span", "cat-etape-no", String(i + 1)), domainIcon(R.gsDomain(r.act)), title);
         if (isOff) { var tg = el("span", "cat-etape-tag", "Désactivée"); tg.dataset.catEtapeOff = ""; mainC.append(tg); }
         if (!r.musts.length) { var ro = el("span", "cat-etape-tag", "Seulement en révision"); mainC.append(ro); }
-        if (B) {
-          if (r.musts.length) { var cn = B.count(it); cell(cn.unit === "tr" ? "À tracer" : "Exercices à ce passage", cn.n == null ? "lettres du prénom" : cn.unit === "tr" ? cn.n + (cn.n > 1 ? " lettres" : " lettre") : String(cn.n), "need"); }
-          cell("Contenu", B.content, "content");
-        } else {
-          var R = A.level.range(r.act), lv = r.musts.length ? r.musts : [r.rev];
-          cell(R.label, lv.map(function (x) { return A.level.get(x); }).join(" puis "), "n");
-          cell("Questions par série", String(it.q), "q");
-          cell("Réussite", it.seuil + " % (" + X.good(it.q, it.seuil) + " sur " + it.q + ")", "seuil");
-          cell("Séries réussies d’affilée", String(it.need), "need");
-        }
-        mainC.append(cells);
-        var adv = []; if (r.musts.length && it.every > 1) adv.push("une séance sur " + it.every); if (A.extra(it)) adv.push(A.extra(it));
+        /* sous le titre : la charge réelle de l’activité dans ce groupe, puis d’où vient son contenu (le détail est dans la roue crantée) */
+        var src = A.source(r.act) + (!B && A.extra(it) ? " (" + A.extra(it) + ")" : ""), load = el("small", "cat-etape-load");
+        load.dataset.catEtapeLoad = ""; load.dataset.unit = mn ? mn.unit : "";
+        if (mn) { var lb = el("b", "", mn.short.charAt(0).toUpperCase() + mn.short.slice(1)); lb.dataset.catEtapeMin = ""; load.append(lb, document.createTextNode(" · ")); }
+        var sp = el("span", "", src); sp.dataset.catEtapeSrc = ""; load.append(sp);
+        mainC.append(load);
+        var adv = []; if (r.musts.length && !B && it.every > 1) adv.push("une séance sur " + it.every); if (B && A.extra(it)) adv.push(A.extra(it));
         if (adv.length) { var t = el("small", "cat-etape-adv", adv.join(" · ")); t.dataset.catEtapeAdv = ""; mainC.append(t); }
-        if (mn && !isOff) { var ml = el("small", "cat-etape-min", mn.text.replace(" pour terminer cette activité", "")); ml.dataset.catEtapeMin = ""; mainC.append(ml); }
-        if (rt) { var rl = el("small", "cat-etape-rev", "🔁 " + rt + (r.rev.every > 1 ? ", puis toutes les " + r.rev.every + " séances tant qu’elle n’est pas réussie" : ", puis à chaque séance tant qu’elle n’est pas réussie") + ". Ne bloque pas la suite."); rl.dataset.catEtapeRev = String(r.rev.after); mainC.append(rl); }
+        if (rt) { var rl = el("small", "cat-etape-rev", "🔁 " + rt + "."); rl.dataset.catEtapeRev = String(r.rev.after); mainC.append(rl); }
+        /* « ▶ Essayer » : le vrai exercice en aperçu, avec les réglages de cette ligne ; sinon la raison, sans bouton inopérant */
+        var why = gsTryWhy(r.act, A, rows, mine0);
+        if (!why) {
+          var tb = btn("▶ Essayer", "cat-chip cat-etape-try", function () { gsTry(info, A, rows, r); });
+          tb.dataset.catEtapeTry = r.act; tb.setAttribute("aria-label", "Essayer « " + name + " » comme un élève, sans rien enregistrer");
+          if (!hasModal() || typeof window.ZooExercisePreview !== "function") { tb.disabled = true; tb.title = OLD_DIALOG_NOTE; }
+          tools.append(tb);
+        } else { var nt = el("small", "cat-etape-notry", "Pas encore essayable ici : " + why + "."); nt.dataset.catEtapeNotry = r.act; mainC.append(nt); }
         function tool(txt, label, kind, disabled, fn) {
           var x = btn(txt, "cat-step-tool", function () { if (!x.disabled) fn(); });
           x.setAttribute("aria-label", label); x.title = label; x.dataset.catEtapeTool = kind; x.disabled = !!disabled || !!locked; tools.append(x); return x;
@@ -462,21 +608,11 @@
     var c = ctx();
     return !c.ready ? "Vos réglages ne sont pas chargés : rechargez la page avant de modifier." : (c.role !== "teacher" && c.role !== "admin") ? "Ce réglage n’est pas proposé pour ce compte." : "";
   }
-  function cpKey(t) { return norm(t || "").replace(/[^a-z0-9]/g, ""); }
-  function cpSteps(m, b) {
-    var c = m.id === "lire" && b.level === "cp" ? cpCtx() : null; if (!c) return null;
-    var all = c.cpSounds().list, byName = {}, spare = null, out = [];
-    if (!all.length) return null;
-    b.steps.forEach(function (x) { byName[cpKey(x.name)] = x; if (!spare && x.acts.length === 4 && !x.acts.some(function (a) { return a.id === "lec.phono"; })) spare = x; });
-    all.forEach(function (x) {
-      if (x.retired) return;
-      var base = byName[cpKey(x.label)] || spare || b.steps[0], o = {};
-      Object.keys(base).forEach(function (k) { o[k] = base[k]; });
-      o.id = "lire.cp." + x.id; o.name = x.label; o.base = byName[cpKey(x.label)] || null; o.cp = { id: x.id, label: x.label, locked: x.locked };
-      o.note = o.base ? "Les activités disponibles dépendent du son et de vos réglages." : "Son ajouté par vous : les activités proposées dépendent du contenu que vous avez saisi pour ce son.";
-      out.push(o);
-    });
-    return out.length ? out : null;
+  /* voisin réel dans la progression (sons actifs, y compris ceux sans lecture, non affichés) et nombre de pas jusqu’à l’étape affichée voisine */
+  function cpInfo(id) { var hit = null; cpCtx().cpSounds().list.forEach(function (x) { if (x.id === id) hit = x; }); return hit || { id: id, locked: false }; }
+  function cpHops(id, other) {
+    var act = cpCtx().cpSounds().list.filter(function (x) { return !x.retired; }).map(function (x) { return x.id; }), i = act.indexOf(id), j = act.indexOf(other);
+    return i < 0 || j < 0 ? [] : act.slice(Math.min(i, j), Math.max(i, j) + 1).filter(function (x) { return x !== id; });
   }
   function cpAgain(focusSel) {
     var list = host.querySelector(".cat-scroller"), y = list ? list.scrollTop : 0;
@@ -500,7 +636,7 @@
     Promise.resolve().then(run).then(end, function () { end(null); });
   }
   function cpTools(step, steps, pos) {
-    var c = cpCtx(), id = step.cp.id, box = el("span", "cat-step-tools"), off = cpOff() || (cpBusy ? "Une modification est en cours." : "");
+    var c = cpCtx(), id = step.cp, box = el("span", "cat-step-tools"), off = cpOff() || (cpBusy ? "Une modification est en cours." : "");
     var lock = "Un élève a déjà commencé ce son : sa place est protégée (🔒).";
     function tool(txt, label, kind, why, fn) {
       var b = btn(txt, "cat-step-tool", function (e) { e.stopPropagation(); if (!b.disabled) fn(); });
@@ -510,11 +646,15 @@
     }
     function why(d) {
       var o = steps[pos + d];
-      return !o ? (d < 0 ? "C’est déjà la première étape." : "C’est déjà la dernière étape.") : step.cp.locked ? lock : o.cp.locked ? "Le son « " + o.name + " » a déjà été commencé par un élève : sa place est protégée (🔒)." : "";
+      if (!o) return d < 0 ? "C’est déjà la première étape." : "C’est déjà la dernière étape.";
+      if (cpInfo(id).locked) return lock;
+      var stop = cpHops(id, o.cp).filter(function (x) { return cpInfo(x).locked; })[0];
+      return stop ? "Le son « " + (cpInfo(stop).label || o.name) + " » a déjà été commencé par un élève : sa place est protégée (🔒)." : "";
     }
     var name = "le son « " + step.name + " »", sel = function (k) { return '[data-cat-cp-tool="' + k + '"][data-cat-cp-key="' + id + '"]'; };
-    tool("↑", "Monter " + name, "up", why(-1), function () { cpDo(function () { return c.cpMove(id, -1); }, "✓ Son monté. Les réussites des élèves restent attachées à leur son.", sel("up")); });
-    tool("↓", "Descendre " + name, "down", why(1), function () { cpDo(function () { return c.cpMove(id, 1); }, "✓ Son descendu. Les réussites des élèves restent attachées à leur son.", sel("down")); });
+    function move(d) { var n = steps[pos + d] ? Math.max(1, cpHops(id, steps[pos + d].cp).length) : 1; return (function step1(k, last) { return k >= n || (last && !last.ok) ? last : Promise.resolve(c.cpMove(id, d)).then(function (r) { return step1(k + 1, r); }); })(0, null); }
+    tool("↑", "Monter " + name, "up", why(-1), function () { cpDo(function () { return move(-1); }, "✓ Son monté. Les réussites des élèves restent attachées à leur son.", sel("up")); });
+    tool("↓", "Descendre " + name, "down", why(1), function () { cpDo(function () { return move(1); }, "✓ Son descendu. Les réussites des élèves restent attachées à leur son.", sel("down")); });
     tool("✕", "Retirer " + name + " du parcours", "retire", steps.length < 2 ? "Il faut garder au moins un son dans le parcours." : "", function () {
       if (state.picked && state.sid === step.id) { state.picked = false; state.sid = ""; }
       cpDo(function () { return c.cpRetire(id, true); }, "✓ Son « " + step.name + " » retiré du parcours : son contenu et les résultats des élèves sont gardés dans « Étapes retirées ».", '[data-cat-cp-restore="' + id + '"]');
@@ -530,7 +670,7 @@
       box.append(el("h4", "", "Étapes retirées"), el("p", "cat-note", "Elles ne sont plus proposées aux élèves. Rien n’est supprimé : le son, ses exercices et les résultats sont gardés. Remis, un son retrouve sa place dans l’ordre."));
       gone.forEach(function (x) {
         var row = el("div", "cat-gs-retired-row"), b = btn("↩ Remettre", "cat-chip", off || cpBusy ? null : function () {
-          cpDo(function () { return c.cpRetire(x.id, false); }, "✓ Son « " + x.label + " » remis dans le parcours, à sa place. Un élève déjà plus loin ne le rattrape pas automatiquement.", '[data-cat-step="lire.cp.' + x.id + '"]');
+          cpDo(function () { return c.cpRetire(x.id, false); }, "✓ Son « " + x.label + " » remis dans le parcours, à sa place. Un élève déjà plus loin ne le rattrape pas automatiquement.", '[data-cat-step$=".' + x.id + '"]');
         });
         b.dataset.catCpRestore = x.id; b.setAttribute("aria-label", "Remettre le son « " + x.label + " » dans le parcours"); if (off || cpBusy) { b.disabled = true; b.title = off || "Une modification est en cours."; }
         row.append(el("span", "", x.label), b);
@@ -649,10 +789,10 @@
   /* ---------- navigation interne (aucune écriture : rien n’est gardé, ni local ni serveur) ---------- */
   function go(next, save) {
     if (save !== false) trail.push({ page: state.page, m: state.m, b: state.b, s: state.s, picked: state.picked });
-    state = next; draw(true);
+    state = next; cpAdvanced = false; gsAdvanced = false; draw(true);
   }
   function back() { var p = trail.pop() || { page: "home", m: "", b: 0, s: 0 }; state = p; draw(true); }
-  function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; cpFlash = ""; cpAsked = false; }
+  function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; indexDomain = ""; cpFlash = ""; cpAsked = false; }
   function open(m, b, s) { go({ page: "module", m: m, b: b || 0, s: s || 0, picked: typeof s === "number", reg: typeof s === "number" }); }
 
   function intro(kicker, title, sub, extra) {
@@ -706,40 +846,67 @@
     var p = el("input", "cat-search"), list = el("div", "cat-all");
     p.type = "search"; p.placeholder = "Rechercher une activité…"; p.setAttribute("aria-label", "Rechercher une activité"); p.value = search;
     var filters = el("div", "cat-tabs cat-index-filters"), choices = [["", "Tout"]].concat(R.GROUPS.map(function (g) { return [g, g]; }));
+    var domainTabs = el("div", "cat-tabs cat-domain-filters");
     filters.setAttribute("role", "group"); filters.setAttribute("aria-label", "Filtrer par matière");
+    domainTabs.setAttribute("role", "group"); domainTabs.setAttribute("aria-label", "Filtrer par domaine");
     var chips = choices.map(function (choice) {
-      var chip = btn(choice[1], "cat-chip", function () { indexGroup = choice[0]; fill(); });
+      var chip = btn(choice[1], "cat-chip", function () { indexGroup = choice[0]; indexDomain = ""; fill(); });
       filters.append(chip); return chip;
     });
+    function domainChoice(key, label) {
+      var chip = btn("", "cat-chip", function () {
+        indexDomain = key; fill();
+        var next = domainTabs.querySelector('[data-cat-domain-filter="' + key + '"]');
+        if (next) next.focus({preventScroll: true});
+      });
+      chip.dataset.catDomainFilter = key; chip.setAttribute("aria-pressed", String(key === indexDomain));
+      if (key) chip.append(domainIcon(key, true));
+      chip.append(el("span", "", label)); return chip;
+    }
+    function rowFor(e, grouped) {
+      var row = el("div", "cat-row"), where = el("div", "cat-locations"), title = el("div", "cat-row-name");
+      row.dataset.catAct = e.id || "";
+      title.append(domainIcon(R.domain(e.id), grouped), el("strong", "", e.title)); row.append(title);
+      if (e.places.length) where.append(el("span", "cat-note muted", "Dans"));
+      else if (e.id && R.ACTIVITIES[e.id] && R.ACTIVITIES[e.id].status === "future") where.append(tag("future"));
+      else where.append(el("span", "cat-note muted", "Activité complémentaire · non prévue par défaut"));
+      e.places.forEach(function (pl) { var c = btn(pl.moduleTitle, "cat-chip", function () { open(pl.module, pl.b, pl.s); }); c.dataset.catGo = pl.module; where.append(c); });
+      row.append(where); return row;
+    }
     function fill() {
       showContent(list);
       chips.forEach(function (chip, i) { chip.setAttribute("aria-pressed", String(choices[i][0] === indexGroup)); });
-      var query = norm(p.value.trim());
-      var shown = [];
-      entries.forEach(function (e) {
-        if (norm(e.title).indexOf(query) < 0) return;
-        var places = !indexGroup ? e.places : e.places.filter(function (pl) {
-          var mod = R.module(pl.module);
-          return mod && mod.group === indexGroup;
-        });
-        if (places.length) shown.push({title:e.title, id:e.id, places:places});
+      var domains = R.DOMAIN_ORDER[indexGroup] || [];
+      if (domains.indexOf(indexDomain) === -1) indexDomain = "";
+      if (!(domainTabs.dataset.matter === indexGroup && domainTabs.children.length)) {
+        showContent(domainTabs); domainTabs.dataset.matter = indexGroup; domainTabs.hidden = !domains.length;
+        if (domains.length) {
+          domainTabs.append(domainChoice("", indexGroup === "Français" ? "Tout le français" : "Toutes les maths"));
+          domains.forEach(function (key) { domainTabs.append(domainChoice(key, R.DOMAINS[key])); });
+        }
+      }
+      Array.prototype.forEach.call(domainTabs.children, function (chip) { chip.setAttribute("aria-pressed", String(chip.dataset.catDomainFilter === indexDomain)); });
+      var query = norm(p.value.trim()), shown = entries.filter(function (e) {
+        return (!indexGroup || e.group === indexGroup) && (!indexDomain || R.domain(e.id) === indexDomain) && norm(e.title).indexOf(query) !== -1;
       });
       shown.sort(function (a, b) { return a.title.localeCompare(b.title, "fr"); });
       var label = !indexGroup && !query
         ? count + (count === 1 ? " activité répertoriée" : " activités répertoriées")
         : shown.length + (shown.length === 1 ? " activité affichée sur " : " activités affichées sur ") + count;
       if (counter.textContent !== label) counter.textContent = label;
-      shown.forEach(function (e) {
-        var row = el("div", "cat-row"), where = el("div", "cat-locations");
-        row.dataset.catAct = e.id || ""; row.append(el("strong", "", e.title));
-        where.append(el("span", "cat-note muted", "Dans"));
-        e.places.forEach(function (pl) { var c = btn(pl.moduleTitle, "cat-chip", function () { open(pl.module, pl.b, pl.s); }); c.dataset.catGo = pl.module; where.append(c); });
-        row.append(where); list.append(row);
-      });
+      if (domains.length) {
+        domains.forEach(function (key) {
+          var found = shown.filter(function (e) { return R.domain(e.id) === key; });
+          if (!found.length) return;
+          var group = el("section", "cat-domain-block"), h = el("h3", "cat-domain-title");
+          group.dataset.catDomainBlock = key; h.append(domainIcon(key, true), el("span", "", R.DOMAINS[key]));
+          group.append(h); found.forEach(function (e) { group.append(rowFor(e, true)); }); list.append(group);
+        });
+      } else shown.forEach(function (e) { list.append(rowFor(e, false)); });
       if (!shown.length) list.append(el("p", "", "Aucune activité trouvée."));
     }
     p.addEventListener("input", function () { search = p.value; fill(); });
-    fill(); root.append(filters, p, list, foot());
+    fill(); root.append(filters, domainTabs, p, list, foot());
   }
 
   function settingsBox(title) {
@@ -795,7 +962,7 @@
   function legacyBlock(m, branch) {
     var calc = hasCalc(), maths = !!MATHS[m.id], x = settingsBox("Réglages du module");
     var box = x.box, row = x.row, proxy = x.proxy;
-    if (!maths) {
+    if (!maths && m.id !== "graphisme") {
       proxy("📚 Contenu des exercices", function () { return document.getElementById("doorContenu"); });
       proxy("🔤 Progressions", function () { return document.querySelector('#pedaLegacy [data-sub-btn="sons"]'); });
       proxy("🎯 Critères de réussite", function () { return document.getElementById("doorCrit"); });
@@ -864,14 +1031,17 @@
   function drawModule(root, stepChanged) {
     var m = R.module(state.m);
     if (!m) { reset(); drawHome(root); return; }
-    var b = m.branches[Math.min(state.b, m.branches.length - 1)], steps = gsSteps(m, b), dyn = steps !== b.steps, cfgGs = dyn ? gsCfg() : null;
-    var cpList = dyn ? null : cpSteps(m, b), dynCp = !!cpList;
-    if (dynCp) {   /* progression réelle du CP : l’étape choisie est suivie par son son, pas par son rang ; une étape ouverte depuis l’index est retrouvée par sa fiche de référence */
-      var cpAt = -1, ref = state.reg ? b.steps[state.s] : null;
-      cpList.forEach(function (x, i) { if (cpAt < 0 && (ref ? x.base === ref : state.sid && x.id === state.sid)) cpAt = i; });
-      if (cpAt >= 0) state.s = cpAt; else if (ref || state.sid) { state.picked = false; state.s = 0; }
-      steps = cpList;
-      if (!cpAsked && !cpCtx().cpSounds().known) { cpAsked = true; Promise.resolve(cpCtx().cpWorked()).then(function (ok) { if (ok && host && !host.hidden && state.page === "module" && !host.querySelector(".cat-step-sheet[open]") && !document.querySelector("dialog.cat-dialog")) cpAgain(); }, function () {}); }
+    var b = m.branches[Math.min(state.b, m.branches.length - 1)], gs = gsSteps(m, b), dyn = gs !== b.steps, cfgGs = dyn ? gsCfg() : null;
+    var steps = dyn ? gs : cpSteps(m, b), dynCp = !dyn && steps !== b.steps && m.id === "lire" && !!cpCtx();
+    if (!dyn && state.reg && steps !== b.steps && b.steps[state.s]) {
+      var wanted = norm(b.steps[state.s].name), matching = steps.findIndex(function (x) { return norm(x.name) === wanted; });
+      if (matching >= 0) state.s = matching;
+    } else if (dynCp && state.sid) {   /* progression réelle du CP : l’étape choisie est suivie par son son, pas par son rang (un son déplacé reste choisi) */
+      var cpAt = steps.findIndex(function (x) { return x.id === state.sid; });
+      if (cpAt >= 0) state.s = cpAt; else { state.picked = false; state.s = 0; }
+    }
+    if (dynCp && !cpAsked && !cpCtx().cpSounds().known) {
+      cpAsked = true; Promise.resolve(cpCtx().cpWorked()).then(function (ok) { if (ok && host && !host.hidden && state.page === "module" && !host.querySelector(".cat-step-sheet[open]") && !document.querySelector("dialog.cat-dialog")) cpAgain(); }, function () {});
     }
     if (dyn) {   /* étapes des réglages de l’enseignant : l’étape choisie est suivie par son identité, pas par son rang (un groupe déplacé reste choisi) */
       if (state.reg) state.s = state.s <= 1 ? state.s : state.s >= b.steps.length - 1 ? steps.length - 1 : Math.min(state.s, steps.length - 2);
@@ -902,7 +1072,7 @@
     if (b.note) left.append(el("p", "cat-note cat-notebox", b.note));
     if (dyn) left.append(el("p", "cat-note", "Vos groupes de lettres, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer."));
     else if (dynCp) left.append(el("p", "cat-note", "Votre progression des sons, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer. 🔒 : un élève a déjà commencé ce son, sa place est protégée." + (ctx().role === "admin" ? " Compte administrateur : votre ordre des sons sert aussi de modèle aux nouveaux comptes, comme dans « Progressions »." : "")));
-    else if (steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
+    else if (m.group !== "Français" && steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
       var o = btn("Modifier l’ordre · bientôt", "cat-chip", null); o.disabled = true; o.setAttribute("aria-disabled", "true"); o.dataset.catFuture = "ordre"; left.append(o);
     }
     left.append(el("p", "cat-note", steps.length + " " + (steps.length === 1 ? "entrée" : "entrées")), scroll);
@@ -928,7 +1098,7 @@
         arrow.setAttribute("aria-hidden", "true");
         it.append(arrow);
       }
-      if (dynCp && v.cp.locked) { var lk = el("span", "cat-tag cat-lock", "🔒"); lk.title = "Un élève a déjà commencé ce son : sa place est protégée."; lk.setAttribute("aria-label", "Place protégée : un élève a déjà commencé ce son"); it.dataset.locked = "1"; it.append(lk); }
+      if (dynCp && cpInfo(v.cp).locked) { var lk = el("span", "cat-tag cat-lock", "🔒"); lk.title = "Un élève a déjà commencé ce son : sa place est protégée."; lk.setAttribute("aria-label", "Place protégée : un élève a déjà commencé ce son"); it.dataset.locked = "1"; it.append(lk); }
       if (dyn && v.gs && v.gs.kind === "group") { var line = el("div", "cat-step-line"); line.append(it, gsTools(v, cfgGs)); scroll.append(line); }
       else if (dynCp) { var cl = el("div", "cat-step-line"); cl.append(it, cpTools(v, steps, pos)); scroll.append(cl); }
       else scroll.append(it);
@@ -986,20 +1156,22 @@
     if (st0) right.append(tag(st0));
     if (s.note) right.append(el("p", "cat-note cat-notebox", s.note));
     var anyCmd = false;
-    var own = !!(s.gs && etapeBlock);   /* étape de lettres GS : seulement SES activités (réglage propre ou parcours habituel), pas la liste générale */
-    (own ? [] : s.acts).forEach(function (a, j) {
+    var own = !!(m.id !== "lettres" && s.gs && etapeBlock);   /* étape de lettres GS : seulement SES activités (réglage propre ou parcours habituel), pas la liste générale */
+    function drawActivity(a, target) {
       var status = a.status || st0, row = el("div", "cat-act"), sp = spacesOf(a.id);
       row.dataset.catAct = a.id || ""; row.dataset.catKey = a.key; if (a.variant) row.dataset.catVariant = a.variant; if (status) row.dataset.status = status;
-      row.append(el("span", "cat-activity-mark"), el("b", "", a.title));
+      row.append(domainIcon(R.domain(a.id)), el("b", "", a.title));
       if (status) row.append(tag(status));
       if (a.note) row.append(el("p", "cat-note cat-actnote", a.note));
       if (sp.length && !status) { var ps = el("small", "cat-spaces", "Dans le Zoo : " + sp.join(" · ")); row.append(ps); }
-      if (canTry(a, status) && soundOf(s, ctx().sounds)) {   /* seulement une étape dont le son est dans la progression (pas une étape GS) */
+      if (b.level !== "gs" && canTry(a, status) && soundOf(s, ctx().sounds)) {   /* seulement une étape dont le son est dans la progression (pas une étape GS) */
         var supported = hasModal(), tb = btn("▶ Essayer", "cat-chip cat-cmd", supported ? function () { tryDialog(a, s); } : null);
         tb.dataset.catTry = a.id; row.append(tb);
         if (supported) anyCmd = true;
         else { tb.disabled = true; tb.setAttribute("aria-disabled", "true"); tb.title = OLD_DIALOG_NOTE; row.append(el("small", "cat-note cat-off", OLD_DIALOG_NOTE)); }
       }
+      var gb = m.id === "graphisme" && a.id === "lec.motifs" && graphButton(s);
+      if (gb) { row.append(gb); anyCmd = true; }
       var rc = readingContent(m, b, s, a, status);
       if (rc) { row.append(rc); anyCmd = true; }
       var es = editState(a, status);
@@ -1018,13 +1190,36 @@
         });
         v.dataset.catVia = def.via.id; row.append(v);
       }
-      right.append(row);
-    });
+      target.append(row);
+    }
+    if (!own) s.acts.forEach(function (a) { drawActivity(a, right); });
+    var c = m.id === "lire" && b.level === "cp" && ctx(), extrasSound = c && c.sounds && soundOf(s, c.sounds);
+    if (extrasSound) {
+      var extra = el("details", "cat-notebox cat-cp-extras");
+      extra.open = cpAdvanced;
+      extra.addEventListener("toggle", function () { if (extra.isConnected) cpAdvanced = extra.open; });
+      extra.append(el("summary", "", "Activités complémentaires (hors modèle Lecture CP)"));
+      ["J’associe ce que j’entends à son écriture", "J’entends un son dans un mot", "J’encode"].forEach(function (title, i) {
+        var row = R.BY_TITLE[title];
+        if (row.id === "lec.phono" && window.ZooExo && !ZooExo.phonoKey(extrasSound)) return;
+        drawActivity({id: row.id, key: s.id + "#extra" + i, title: title}, extra);
+      });
+      right.append(extra);
+    }
     if (s.id === "comprendre.apprendre-des-mots.corpus-de-mots-images") { var im = imagiers(); if (im) right.append(im); }
     if (!own && (st0 || s.acts.some(function (x) { return x.status; }))) right.append(el("p", "cat-note", "Les activités « À venir » ou « En veille » sont consultables, mais non lançables et non attribuables."));
     if (!s.acts.length && !own) right.append(el("p", "cat-note", "Aucune activité n’est encore définie pour cette entrée."));
     var etape = etapeBlock(m, b, s);
-    if (etape) { right.append(etape); anyCmd = true; }
+    if (etape) {
+      if (m.id === "lettres") {
+        var advanced = el("details", "cat-notebox");
+        advanced.open = gsAdvanced;
+        advanced.addEventListener("toggle", function () { if (advanced.isConnected) gsAdvanced = advanced.open; });
+        advanced.append(el("summary", "", "Réglages du parcours GS actuel"), etape);
+        right.append(advanced);
+      } else right.append(etape);
+      anyCmd = true;
+    }
     var target = calcContent(m, s);
     if (target) {
       var contentLink = btn("Modifier le contenu de cette étape", "cat-chip cat-cmd", function () {
@@ -1033,7 +1228,7 @@
       contentLink.dataset.catMathStep = target.act + ":" + target.id;
       right.append(contentLink);
     }
-    if (!own && !(m.id === "lire" && b.level === "gs")) right.append(future(anyCmd));   /* fiche GS de la lecture : plus d’encart « prochaine version » (22/12/2026) */
+    if (!own && (m.group !== "Français" || st0)) right.append(future(anyCmd));   /* fiche GS de la lecture : plus d’encart « prochaine version » (22/12/2026) */
     appendModuleWork();
     function appendModuleWork() {
       work.append(left, right);
@@ -1082,4 +1277,24 @@
     open: open, reset: reset,
     state: function () { return { page: state.page, m: state.m, b: state.b, s: state.s }; }
   };
+})();
+/* Onglets « Pilotage | Catalogue » posés dans le bandeau (ordinateur, CSS A2b, position fixe).
+   Le bandeau est collant (sticky) : quand quelque chose est affiché au-dessus de lui (bandeau jaune de la démo),
+   il descend d’autant ; on recopie ce décalage dans --cat-nav-y pour que les onglets restent dans le bandeau.
+   Sans rien au-dessus, le décalage vaut 0 et rien ne change. */
+(function () {
+  var root = document.documentElement, last = -1, queued = false;
+  function sync() {
+    queued = false;
+    var hero = document.querySelector("header.hero");
+    var y = hero ? Math.max(0, Math.round(hero.getBoundingClientRect().top)) : 0;
+    if (y !== last) { last = y; root.style.setProperty("--cat-nav-y", y + "px"); }
+  }
+  function later() { if (!queued) { queued = true; (window.requestAnimationFrame || setTimeout)(sync); } }
+  window.addEventListener("scroll", later, { passive: true });
+  window.addEventListener("resize", later);
+  window.addEventListener("load", later);
+  if (window.MutationObserver) new MutationObserver(later).observe(document.body || root, { childList: true });
+  if (window.ResizeObserver) { var ro = new ResizeObserver(later); ro.observe(root); if (document.body) ro.observe(document.body); }
+  sync();
 })();

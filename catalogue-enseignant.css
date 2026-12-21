@@ -104,11 +104,11 @@
   body.teacher-mode .teacher-header { z-index: 31; }
   /* cadre commun des deux onglets, dessiné par un pseudo-élément du menu (non cliquable) */
   body.teacher-mode .teacher-header .teacher-nav::before {
-    content: ""; position: fixed; z-index: 34; top: 12px; left: 296px; width: 232px; height: 36px;
+    content: ""; position: fixed; z-index: 34; top: calc(12px + var(--cat-nav-y, 0px)); left: 296px; width: 232px; height: 36px;
     border-radius: 12px; background: #1b1a18; border: 1px solid #4a463f; pointer-events: none;
   }
   body.teacher-mode .teacher-header .teacher-nav button:is([data-tab="pedagogie"], [data-tab="reglages"], [data-tab="calc-reglages"]) {
-    position: fixed; z-index: 35; top: 15px; height: 30px; margin: 0; padding: 0 14px;
+    position: fixed; z-index: 35; top: calc(15px + var(--cat-nav-y, 0px)); height: 30px; margin: 0; padding: 0 14px;
     border-radius: 9px; border: 1px solid transparent; background: transparent; color: #d9d3c5;
     display: flex; align-items: center; justify-content: center; gap: 0; font-size: .95rem; font-weight: 750;
     box-shadow: none; transform: none;
@@ -200,7 +200,6 @@ dialog.cat-reading-dialog .cat-dactions { margin-top:12px; }
 #pedaCatalogue .cat-step-detail{border-top:2px solid #aa8b57}
 #pedaCatalogue .cat-step-closed{border-top-color:#6f654f;background:#24242a}
 #pedaCatalogue .cat-step-detail-top{margin-bottom:4px}
-#pedaCatalogue .cat-activity-mark{flex:none;width:7px;height:7px;border-radius:50%;background:#c9a96f}
 @media(max-width:720px){
  #pedaCatalogue .cat-step-arrow{transform:rotate(90deg)}
  #pedaCatalogue .cat-work > .cat-step-closed{display:none}
@@ -412,6 +411,28 @@ dialog.et-dialog[open] { display: flex; flex-direction: column; }
   .cat-etape-tools { align-self: stretch; justify-content: flex-end; padding-top: 6px; border-top: 1px solid #3a3731; }
   .et-dialog .et-banklist { grid-template-columns: minmax(0, 1fr); }
 }
+/* lignes allégées (23/12/2026) : sous le titre, la charge réelle puis la source ; « ▶ Essayer » ; note de l’aperçu */
+.cat-etape-load { display: block; margin-top: 4px; font-size: .88rem; line-height: 1.35; color: #d9d2c4; }
+.cat-etape-load b { color: #ecd49a; }
+.cat-etape-row[data-off="1"] .cat-etape-load { opacity: .6; }
+.cat-etape-notry { display: block; margin-top: 4px; font-size: .8rem; color: #b8b1a3; }
+.cat-etape-tools .cat-etape-try { min-height: 44px; padding: 0 12px; white-space: nowrap; }
+.cat-preview-note { margin: 0; padding: 8px 14px; background: #fff7e0; color: #3b3320; font-size: .9rem; line-height: 1.35; border-bottom: 1px solid #e5d9b0; }
+@media (max-width: 720px) { .cat-etape-tools { flex-wrap: wrap; } }
+
+/* Un domaine, le même dessin sur les filtres, les titres et les activités. */
+#pedaCatalogue .cat-domain-filters[hidden]{display:none}
+#pedaCatalogue .cat-domain-filters{margin-block:0 12px}
+#pedaCatalogue .cat-domain-filters .cat-chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;text-align:left}
+#pedaCatalogue .cat-domain-icon{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;color:#edcf96;border-radius:6px;background:#42372a;vertical-align:middle}
+#pedaCatalogue .cat-domain-icon[hidden]{display:none}
+#pedaCatalogue .cat-domain-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#pedaCatalogue .cat-domain-glyph{font:700 .77rem/1 system-ui,sans-serif}
+#pedaCatalogue .cat-domain-glyph[data-cat-icon=echecs]{font-size:1.24rem}
+#pedaCatalogue .cat-domain-block{display:grid;gap:6px;margin-block:8px 18px;min-width:0}
+#pedaCatalogue .cat-row-name,#pedaCatalogue .cat-domain-title{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+#pedaCatalogue .cat-domain-title{margin:0 0 4px;font-size:1rem}
+#pedaCatalogue .cat-etape-main > .cat-domain-icon{margin-inline:0 6px}
 /* « À partir du CP » : progression réelle des sons (↑ ↓ ✕, 🔒) et roue crantée des réglages communs à tous les sons */
 #pedaCatalogue .cat-step-tool[data-cat-cp-tool="retire"] { color: #f0b7a8; }
 #pedaCatalogue .cat-step .cat-lock { margin-left: 6px; padding: 0 5px; border: 0; background: none; font-size: .9rem; }

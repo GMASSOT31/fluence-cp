@@ -51,8 +51,8 @@
   }
 
   /* ===== Géométrie ===== */
-  function bounds(ch) {
-    var g = L[ch], lo = 0, hi = 1;
+  function bounds(g) {
+    var lo = 0, hi = 1;
     g.t.forEach(function (t) { t.forEach(function (p) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }); });
     if (g.p && g.p[1] > hi) hi = g.p[1];
     /* le lignage montre toujours au moins un interligne au-dessus et au-dessous du corps */
@@ -64,7 +64,7 @@
 
   /* Toile + repère : U = pixels pour un interligne. */
   function stage(host, ch, o) {
-    var B = bounds(ch), rows = B.hi - B.lo, pad = 0.7, cols = Math.max(B.w + 2 * 0.9, 3.2);
+    var glyph = o.shape || L[ch], B = bounds(glyph), rows = B.hi - B.lo, pad = 0.7, cols = Math.max(B.w + 2 * 0.9, 3.2);
     var maxW = Math.max(120, Math.min(o.maxW || 560, host.clientWidth || 320)), maxH = Math.max(110, o.maxH || 420);
     var U = Math.min(maxW / cols, maxH / (rows + 2 * pad));
     U = Math.max(o.minU || 18, Math.min(o.maxU || 120, U));
@@ -77,13 +77,14 @@
     var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
     var ox = (W - B.w * U) / 2, oy = (B.hi + pad) * U;
     function X(x) { return ox + x * U; } function Y(y) { return oy - y * U; }
-    return { cv: cv, c: c, U: U, W: W, H: H, B: B, X: X, Y: Y, g: L[ch], ch: ch };
+    return { cv: cv, c: c, U: U, W: W, H: H, B: B, X: X, Y: Y, g: glyph, ch: ch };
   }
   /* Lignage Seyès agrandi : une ligne par interligne, ligne d’écriture plus forte, corps de la lettre légèrement teinté, marge rouge. */
   function seyes(S) {
     var c = S.c, k;
     c.clearRect(0, 0, S.W, S.H);
     c.fillStyle = "#fffdf6"; c.fillRect(0, 0, S.W, S.H);
+    if (S.ch === null) return; /* les motifs ne travaillent pas le lignage des lettres */
     c.fillStyle = "rgba(124,108,220,.07)"; c.fillRect(0, S.Y(1), S.W, S.U);
     for (k = S.B.lo; k <= S.B.hi; k++) {
       c.beginPath(); c.moveTo(0, Math.round(S.Y(k)) + 0.5); c.lineTo(S.W, Math.round(S.Y(k)) + 0.5);
@@ -183,11 +184,11 @@
      Renvoie { stop, hint, geom } ; geom() donne les points à l’écran (pour les essais automatiques). */
   function trace(host, ch, o) {
     o = o || {};
-    if (!has(ch)) return null;
+    if (!has(ch) && !(ch === null && o.shape && o.shape.t && o.shape.t.length)) return null;
     var S = stage(host, ch, o), c = S.c, step = Math.max(3, S.U * 0.05);
     var T = S.g.t.map(function (t) { return sample(pts(S, t), step); }), P0 = S.g.p ? [S.X(S.g.p[0]), S.Y(S.g.p[1])] : null;
     var many = T.length + (P0 ? 1 : 0) > 1, cur = 0, idx = 0, down = false, live = true, ink = [], last = null, miss = 0, fails = 0, flash = null, hintT = null, pid = null, idx0 = 0;
-    S.cv.setAttribute("aria-label", "Trace la lettre " + ch + " : pars du point vert et suis les flèches");
+    S.cv.setAttribute("aria-label", (ch === null ? "Trace le motif" : "Trace la lettre " + ch) + " : pars du point vert et suis les flèches");
     function tol(e) { var touch = !e || e.pointerType === "touch" || (!e.pointerType && e.type && e.type.indexOf("touch") === 0); return Math.max(touch ? 22 : 16, S.U * 0.36); }
     function d2(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); }
     function paint() {
@@ -313,5 +314,20 @@
     return api;
   }
 
-  window.ZooDuctus = { v: D.v || 0, has: has, letters: letters, auto: auto, forSound: forSound, cfgClean: cfgClean, listClean: listClean, progressClean: progressClean, model: model, trace: trace, MAX: MAX, last: null, BY_SOUND: BY_SOUND };
+  var GRAPH = [
+    [["Trait vertical", [[1,2.4],[1,0]]], ["Trait horizontal", [[0,1.2],[3,1.2]]], ["Trait oblique", [[0,0],[2.5,2.1]]]],
+    [["Arc", [[0,.5],[.4,1.4],[.9,1.8],[1.5,2],[2.1,1.8],[2.6,1.4],[3,.5]]],
+     ["Vague", [[0,1],[.5,1.7],[1,1.9],[1.5,1],[2,.2],[2.5,.4],[3,1]]],
+     ["Boucle", [[0,.2],[.6,.6],[1.4,1.4],[1.7,2.2],[1.4,2.6],[.9,2.3],[.8,1.5],[1.2,.7],[1.9,.2],[2.6,.3]]]],
+    [["Vagues répétées", [[0,1],[.45,1.8],[.9,1.8],[1.35,1],[1.8,.2],[2.25,.2],[2.7,1],[3.15,1.8],[3.6,1.8],[4.05,1],[4.5,.2],[4.95,.2],[5.4,1]]],
+     ["Ponts et pointes", [[0,.4],[.4,1.3],[.8,1.65],[1.2,1.3],[1.6,.4],[2.35,1.7],[3.1,.4],[3.5,1.3],[3.9,1.65],[4.3,1.3],[4.7,.4],[5.45,1.7],[6.2,.4]]]]
+  ];
+  var GRAPH_LABELS = ["Traits verticaux, horizontaux et obliques", "Courbes, vagues et boucles", "Motifs répétés et alternés"];
+  function graphSteps(i) { return typeof i === "number" && i === Math.floor(i) && i >= 0 && i < GRAPH.length ? GRAPH[i] : null; }
+  function graphShape(i, j) {
+    var entry = graphSteps(i) && graphSteps(i)[j];
+    if (!entry) return null;
+    return { label: entry[0], t: [entry[1]], w: Math.max.apply(null, entry[1].map(function (p) { return p[0]; })) };
+  }
+  window.ZooDuctus = { v: D.v || 0, has: has, letters: letters, auto: auto, forSound: forSound, cfgClean: cfgClean, listClean: listClean, progressClean: progressClean, model: model, trace: trace, graphSteps: graphSteps, graphShape: graphShape, graphLabels: GRAPH_LABELS, MAX: MAX, last: null, BY_SOUND: BY_SOUND };
 })();

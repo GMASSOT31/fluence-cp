@@ -70,18 +70,26 @@
   function min(r, A) {
     if (off(r) || !r.musts.length) return null;
     var B = A.bank(r.act), n = 0, m = r.musts[0];
-    if (B) { var c = B.count(m); return { n: c.n, unit: c.unit, text: (c.n == null ? c.label : c.n + " " + c.label) + " minimum pour terminer cette activité", detail: c.detail || "" }; }
+    if (B) { var c = B.count(m), sh = c.n == null ? c.label : c.n + " " + c.label; return { n: c.n, unit: c.unit, label: c.label, key: c.key || c.label, short: sh, text: sh + " pour terminer cette activité", detail: c.detail || "" }; }
     r.musts.forEach(function (it) { n += it.need * it.q; });
-    return { n: n, unit: "q", text: pl(n, "question", "questions") + " minimum pour terminer cette activité",
+    return { n: n, unit: "q", short: pl(n, "question", "questions") + " minimum", text: pl(n, "question", "questions") + " minimum pour terminer cette activité",
       detail: pl(m.q, "question", "questions") + " par série × " + pl(m.need, "série réussie", "séries réussies") + " × " + pl(r.musts.length, "palier", "paliers") };
   }
   function total(list, A) {
-    var t = { q: 0, ex: 0, tr: 0, open: false, parts: [] };
-    list.forEach(function (r) { var x = min(r, A); if (!x) return; if (x.n == null) { t.open = true; return; } t[x.unit] += x.n; });
+    /* q = questions des activités de lettres ; les autres activités sont comptées dans LEUR unité (mots à écouter, lettres à tracer, lectures…) :
+       jamais converties en questions quand le jeu n’en fournit pas. units = { clé: { n, one, many } }, dans l’ordre de la liste. */
+    var t = { q: 0, units: {}, order: [], open: [], parts: [] };
+    list.forEach(function (r) {
+      var x = min(r, A); if (!x) return;
+      if (x.unit === "q") { t.q += x.n; return; }
+      if (x.n == null) { if (t.open.indexOf(x.label) < 0) t.open.push(x.label); return; }
+      var B = A.bank(r.act), c = B.count(r.musts[0]), k = c.key || c.label;
+      if (!t.units[k]) { t.units[k] = { n: 0, one: c.one || c.label, many: c.many || c.label }; t.order.push(k); }
+      t.units[k].n += x.n;
+    });
     if (t.q) t.parts.push(pl(t.q, "question", "questions"));
-    if (t.ex) t.parts.push(pl(t.ex, "exercice", "exercices"));
-    if (t.tr) t.parts.push(pl(t.tr, "lettre à tracer", "lettres à tracer"));
-    if (t.open) t.parts.push("les lettres à tracer");
+    t.order.forEach(function (k) { var u = t.units[k]; t.parts.push(u.n + " " + (u.n > 1 ? u.many : u.one)); });
+    t.open.forEach(function (l) { t.parts.push(l); });
     return t;
   }
   function when(n) { return n === 1 ? "à la séance suivante" : "dans " + n + " séances"; }
@@ -162,9 +170,16 @@
       var it = r.musts[0], grid = el("div", "et-grid4");
       if (B) {
         var bt = el("div", "et-bank-text"); bt.dataset.etBank = r.act;
-        bt.append(el("p", "", "Ce que fait l’élève : " + B.what + "."), el("p", "", B.rule + "."), el("p", "", "Contenu : " + B.content + "."));
+        var rule = el("p", "", (B.ruleOf ? B.ruleOf(it) : B.rule) + "."); rule.dataset.etRule = "";
+        bt.append(el("p", "", "Ce que fait l’élève : " + (B.whatOf ? B.whatOf(it) : B.what) + "."), rule, el("p", "", "Contenu : " + B.content + "."));
         main.append(bt);
-        if (B.max > 1) main.append(stepper("Exercices à ce passage", Math.min(it.need, B.max), 1, B.max, function (v) { it.need = v; touch(); sync(); }, "need"));
+        if (B.serie) {   /* une série = N mots (ou images), un mot = une question ; réussie avec G bonnes réponses. Les erreurs permises sont gardées quand la longueur change. */
+          var sv = B.serie.get(it), sg = el("div", "et-grid4");
+          sg.append(stepper(B.serie.label, sv.words, B.serie.lo, B.serie.hi, function (v) { var cur = B.serie.get(it); B.serie.set(it, v, Math.max(1, Math.min(v, v - (cur.words - cur.good)))); touch(); paintMain(); sync(); var f = d.querySelector('[data-et="words+"]'); if (f && f.disabled) f = d.querySelector('[data-et="words-"]'); if (f) f.focus(); }, "words"),
+            stepper("Bonnes réponses nécessaires", sv.good, 1, sv.words, function (v) { B.serie.set(it, B.serie.get(it).words, v); touch(); paintMain(); sync(); var f = d.querySelector('[data-et="good+"]'); if (f && f.disabled) f = d.querySelector('[data-et="good-"]'); if (f) f.focus(); }, "good"));
+          main.append(sg);
+          if (it.need > 1) main.append(stepper("Passages de l’activité avant la suite (ancien réglage)", Math.min(it.need, B.max), 1, B.max, function (v) { it.need = v; touch(); paintMain(); sync(); }, "need"));
+        } else if (B.max > 1) main.append(stepper("Exercices à ce passage", Math.min(it.need, B.max), 1, B.max, function (v) { it.need = v; touch(); sync(); }, "need"));
         var bx = A.advanced ? A.advanced(it, function () { touch(); sync(); }) : null;
         if (bx) main.append(bx);
         main.append(minBox, el("p", "cat-note", "Cette activité garde sa propre progression : l’élève y reprend où il en est. Terminée ou indisponible, elle est sautée : elle ne retarde jamais " + (A.next || "la suite") + "."));

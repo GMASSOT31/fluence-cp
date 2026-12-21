@@ -45,7 +45,7 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
 (async () => {
   const srv = spawn("python3", ["-u", "-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   await once(srv.stdout, "data").catch(() => {}); await new Promise(r => setTimeout(r, 400));
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
   try {
     async function page(query, w, legacy) {
       const ctx = await b.newContext({viewport: {width: w || 1280, height: 900}, reducedMotion: "reduce"});
@@ -67,8 +67,9 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     const openStep = async (p, m, branch, no) => {
       await p.locator('.teacher-nav [data-tab="reglages"]').click();
       await p.locator('[data-cat-module="' + m + '"]').click();
-      if (branch) await p.locator("[data-cat-branch]").filter({hasText: branch}).click();
+      if (branch && await p.locator("[data-cat-branch]").count()) await p.locator("[data-cat-branch]").filter({hasText: branch}).click();
       await p.locator(".cat-step").filter({hasText: new RegExp("^" + no)}).click();
+      const exp=p.locator("details.cat-cp-extras summary"); if(await exp.count()) await exp.click();
     };
     const previewFrame = async p => { for (let i = 0; i < 40; i++) { const f = p.frames().find(x => /apercu=1/.test(x.url())); if (f) return f; await p.waitForTimeout(150); } throw new Error("cadre d’aperçu absent"); };
 
@@ -378,9 +379,9 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     await q.evaluate(() => { delete window.ZooCatalogueCtx; });
     await openStep(q, "lire", "CP", "03");
     A.equal(await q.locator("[data-cat-try]").count(), 0, "sans pont : pas d’« Essayer »");
-    A(await q.locator('[data-cat-future="Essayer"]').count() === 1, "le contrôle inerte reste visible");
+    A(await q.locator('[data-cat-future="Essayer"]').count() === 0, "pas de faux bouton dans le parcours épuré");
     A.deepEqual(q.errors, []); await q.ctx.close();
-    ok("sans le pont ZooCatalogueCtx : fiche consultable, « Essayer » inerte (bientôt), aucune erreur");
+    ok("sans le pont ZooCatalogueCtx : fiche consultable, aucune commande non raccordée ni erreur");
 
     console.log("\n" + n + " contrôles : tout est vert.");
   } finally { await b.close(); srv.kill(); }

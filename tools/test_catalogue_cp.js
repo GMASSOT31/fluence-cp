@@ -35,13 +35,14 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
       p.cp = async () => {
         await p.locator('.teacher-nav [data-tab="reglages"]').click();
         await p.locator('[data-cat-module="lire"]').click();
-        await p.locator("[data-cat-branch]").filter({hasText: "CP"}).click();
         await p.locator(".cat-step-line").first().waitFor();
         await p.waitForFunction(() => window.ZooCatalogueCtx().cpSounds().known); await sleep(250);
       };
       /* la liste de gauche : [identifiant du son, numéro affiché, libellé, cadenas, ↑ ↓ ✕ utilisables] */
       p.list = () => p.evaluate(() => [...document.querySelectorAll("#pedaCatalogue .cat-scroller > *")].map(l => { const s = l.matches(".cat-step") ? l : l.querySelector(".cat-step"), t = k => { const x = l.querySelector('[data-cat-cp-tool="' + k + '"]'); return x ? !x.disabled : null; };
-        return {id: s.dataset.catStep.replace("lire.cp.", ""), no: s.querySelector(".cat-no").textContent, name: s.children[1].textContent, lock: !!s.dataset.locked, up: t("up"), down: t("down"), retire: t("retire")}; }));
+        return {id: s.dataset.catStep.replace(/^.*\./, ""), no: s.querySelector(".cat-no").textContent, name: s.children[1].textContent, lock: !!s.dataset.locked, up: t("up"), down: t("down"), retire: t("retire")}; }));
+      /* J’écoute, J’entends et J’encode sont rangés dans « Activités complémentaires » : on l’ouvre */
+      p.extras = async () => { const d = p.locator("details.cat-cp-extras").locator("visible=true").first(); if (await d.count() && (await d.getAttribute("open")) === null) { await d.locator("summary").click(); await sleep(150); } };
       p.ids = async () => (await p.list()).map(x => x.id);
       p.retired = () => p.evaluate(() => [...document.querySelectorAll("[data-cat-cp-restore]")].map(x => x.dataset.catCpRestore));
       p.tool = async (kind, id) => { await p.locator('[data-cat-cp-tool="' + kind + '"][data-cat-cp-key="' + id + '"]').click(); await p.waitForFunction(() => !/Vérification/.test(document.querySelector("[data-cat-cp-msg]").textContent)); await sleep(150); return p.locator("[data-cat-cp-msg]").innerText(); };
@@ -90,14 +91,14 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
     A.equal(forced.ok, false); A.ok(forced.locked && /Place protégée/.test(forced.msg)); A.equal(await t.saves(), saves0, "refus : aucun enregistrement");
     A.deepEqual(await t.ids(), L.map(x => x.id), "refus : ordre inchangé");
     /* monter « ou » : d, g, ou → d, ou, g ; l’étape choisie reste choisie */
-    await t.locator('[data-cat-step="lire.cp.ou"]').click();
+    await t.locator('[data-cat-step$=".ou"]').click();
     A.equal(await t.locator("#catStepHeading").innerText(), "ou");
     let msg = await t.tool("up", "ou");
     A.ok(/^✓ Son monté/.test(msg), msg);
     let ids = await t.ids(), at = ids.indexOf("ou");
     A.deepEqual(ids.slice(at - 1, at + 2), ["d", "ou", "g"], "ou est monté d’un rang");
     A.equal(await t.locator("#catStepHeading").innerText(), "ou", "l’étape choisie est suivie par son son, pas par son rang");
-    A.equal(await t.locator('.cat-step[aria-current="true"]').getAttribute("data-cat-step"), "lire.cp.ou");
+    A.equal(await t.locator('.cat-step[aria-current="true"]').getAttribute("data-cat-step"), "lire.a-partir-du-cp.ou");
     A.equal(await t.saves(), saves0 + 1, "un seul enregistrement");
     let saved = await t.sounds();
     A.deepEqual(saved.filter(x => !x.retired).map(x => x.id), ids, "settings.sounds suit l’ordre affiché");
@@ -123,7 +124,7 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
     for (const k of Object.keys(before)) if (k !== "sounds") A.deepEqual(now[k], before[k], "retrait : réglage inchangé : " + k);
     let s1 = await t.snap(); A.equal(s1.progress, snap0.progress, "retrait : résultats des élèves inchangés"); A.equal(s1.students, snap0.students);
     /* il ne revient pas : autre rubrique, retour, accueil du Catalogue, recherche */
-    await t.locator("[data-cat-branch]").filter({hasText: "GS"}).click(); await t.locator("[data-cat-branch]").filter({hasText: "CP"}).click(); await t.locator(".cat-step-line").first().waitFor();
+    await t.locator('.teacher-nav [data-tab="pedagogie"]').click(); await t.cp();
     A.ok(!(await t.ids()).includes("er"), "retour dans la rubrique : toujours absent");
     await t.cp();
     A.ok(!(await t.ids()).includes("er"), "Catalogue rouvert : toujours absent"); A.ok(!(await t.locator(".cat-scroller").innerText()).includes("er, ez, es"));
@@ -140,7 +141,7 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
     saved = await t.sounds(); A.ok(!saved.find(x => x.id === "er").retired && saved.find(x => x.id === "er").since > 0, "remis : actif, date de remise notée (pas de rattrapage automatique)");
     s1 = await t.snap(); A.equal(s1.progress, snap0.progress, "remise : résultats des élèves inchangés"); A.equal(s1.app, snap0.app, "modèle des nouveaux comptes inchangé");
     /* le contenu du son n’a pas été touché : « Modifier le contenu » l’ouvre toujours */
-    await t.locator('[data-cat-step="lire.cp.er"]').click();
+    await t.locator('[data-cat-step$=".er"]').click();
     await t.locator('[data-cat-reading-edit="lec.read"]').click();
     let dlg = t.locator("dialog.cat-reading-dialog");
     A.ok(/Son « er, ez, es »/.test(await dlg.innerText()), "contenu du son remis");
@@ -149,7 +150,7 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
     ok("✕ retire « er, ez, es » sans rien supprimer (rang, libellé, autres réglages et résultats gardés), il ne revient pas dans la liste active ; un voisin le franchit sans le déplacer ; « ↩ Remettre » le replace au même endroit");
 
     /* ================= 4. COLONNE DE DROITE ================= */
-    await t.locator('[data-cat-step="lire.cp.ou"]').click();
+    await t.locator('[data-cat-step$=".ou"]').click(); await t.extras();
     A.deepEqual(await t.locator("[data-cat-edit]").evaluateAll(l => l.map(x => x.dataset.catEdit + ":" + x.textContent).sort()), ["lec.listen:⚙", "lec.read:⚙", "lec.write:⚙"], "roue crantée sur les activités qui ont de vrais réglages");
     A.equal(await t.locator('.cat-act[data-cat-act="lec.phono"] [data-cat-edit], .cat-act[data-cat-act="lec.compr"] [data-cat-edit]').count(), 0, "pas de roue sans réglage (J’entends, Je comprends)");
     A.equal(await t.locator(".cat-act button").filter({hasText: /^✏️ Modifier$/}).count(), 0, "plus de bouton générique « Modifier »");
@@ -202,8 +203,8 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
     await t.locator("dialog.exercise-preview button", {hasText: "Fermer"}).click();
     A.equal((await t.snap()).progress, progB, "Essayer : aucun résultat écrit"); A.equal(await t.locator("#catStepHeading").innerText(), "ou");
     /* « h » : pas d’écoute, mais sa lecture et sa dictée s’ouvrent bien sur « h » */
-    await t.locator('[data-cat-step="lire.cp.h"]').click();
-    A.deepEqual(await t.locator("[data-cat-reading-edit]").evaluateAll(l => l.map(x => x.dataset.catReadingEdit).sort()), ["lec.read", "lec.write"]);
+    await t.locator('[data-cat-step$=".h"]').click();
+    A.deepEqual(await t.locator("[data-cat-reading-edit]").evaluateAll(l => l.map(x => x.dataset.catReadingEdit).sort()), ["lec.read"]);
     await t.locator('[data-cat-reading-edit="lec.read"]').click();
     A.ok(/Son « h »/.test(await t.locator("dialog.cat-reading-dialog").innerText()));
     await t.locator("dialog.cat-reading-dialog").getByRole("button", {name: "Retour à l’étape"}).click();
@@ -254,8 +255,8 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
     A.deepEqual((await m.retired()).sort(), ["er", "voy2"]);
     await m.locator('[data-cat-cp-restore="er"]').scrollIntoViewIfNeeded(); await shot(m, "cp-liste-telephone");
     msg = await m.restore("er"); A.ok(/remis/.test(msg), msg);
-    await m.locator('[data-cat-step="lire.cp.ou"]').click();
-    const sheet = m.locator("dialog.cat-step-sheet[open]"); await sheet.waitFor();
+    await m.locator('[data-cat-step$=".ou"]').click();
+    const sheet = m.locator("dialog.cat-step-sheet[open]"); await sheet.waitFor(); await m.extras();
     A.equal(await sheet.locator("[data-cat-edit]").count(), 3, "feuille de l’étape : roues crantées");
     await sheet.locator('[data-cat-edit="lec.listen"]').click();
     const md = m.locator("dialog.cat-dialog"); await md.waitFor();

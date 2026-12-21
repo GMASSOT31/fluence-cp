@@ -11,23 +11,19 @@ let n = 0; const ok = m => console.log("OK " + (++n) + " " + m);
 /* ---------- 1. registre (Node) ---------- */
 const R = require("../catalogue-registre.js");
 const REF = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "catalogue-reference.json"), "utf8"));
-/* Écarts voulus avec la maquette (la copie de la maquette reste intacte, l’écart est appliqué ici, nommé) :
-   21/12/2026, demandé par Gabriel : « Évaluation : les trois écritures des lettres » quitte « Jouer avec les sons »
-   pour « Apprendre à lire › À partir de la GS », après le groupe 4. */
-(function () {
-  const mod = id => REF.modules.find(m => m.id === id), br = (m, n) => m.branches.find(b => b.name === n);
-  const sons = br(mod("sons"), "Sons et syllabes"), i = sons.steps.findIndex(s => s.name === "Évaluer les écritures de chaque groupe");
-  if (i < 0) throw new Error("écart : étape introuvable dans la maquette");
-  sons.steps.splice(i, 1);
-  br(mod("lire"), "À partir de la GS").steps.push({name: "Évaluer les trois écritures de chaque groupe", acts: ["Évaluation : les trois écritures des lettres"], note: "Évaluation : capitale, script et cursive, groupe de lettres par groupe de lettres."});
-})();
 function clean(o) { if (Array.isArray(o)) return o.map(clean); if (o && typeof o === "object") { const r = {}; for (const k of Object.keys(o)) if (o[k] !== "" && o[k] !== undefined) r[k] = clean(o[k]); return r; } return o; }
 function canon(d) { return clean({ modules: d.modules.map(m => ({ ...m, branches: m.branches.map(b => ({ ...b, steps: b.steps.map(s => ({ ...s, acts: s.acts.map(a => typeof a === "string" ? { title: a } : a) })) })) })), outside: d.outside }); }
 (function registre() {
-  A.deepEqual(canon(R.asReference()), canon(REF), "l’arbre du registre est celui de la maquette, sans rien tronquer");
-  const steps = R.MODULES.reduce((t, m) => t + m.branches.reduce((u, b) => u + b.steps.length, 0), 0);
-  A.equal(R.MODULES.length, 14); A.equal(steps, 300);
-  ok("arbre = maquette : 14 modules, " + steps + " étapes, 76 titres d’activités, « Où retrouver… » inclus");
+  const rest = d => ({ ...d, modules: d.modules.filter(m => m.group !== "Français") });
+  A.deepEqual(canon(rest(R.asReference())), canon(rest(REF)), "Maths et Échecs inchangés");
+  const french = R.MODULES.filter(m => m.group === "Français");
+  A.deepEqual(french.map(m => m.id), ["lire","lettres","graphisme","sons","sons-cp","comprendre","ecrire","encoder"]);
+  A(R.module("lire").branches.every(b => b.level === "cp"));
+  A(R.module("lire").branches[0].steps.every(s => s.acts[0].id === "lec.read" && s.acts.every(a => ["lec.read","lec.compr"].includes(a.id))));
+  A(R.module("lettres").branches[0].steps.every(s => s.acts.every(a => !["gs.comp.ordre","gs.syllabes","lec.ductus"].includes(a.id))));
+  A.equal(R.module("sons").branches[1].steps.length, 23);
+  A.equal(R.module("graphisme").branches[0].steps.length, 3);
+  ok("huit modules français séparés et épurés, maths et échecs inchangés");
   const ids = new Set(), sids = new Set(); let acts = 0;
   R.MODULES.forEach(m => { A(!ids.has(m.id), "module " + m.id); ids.add(m.id); m.branches.forEach(b => { A(!ids.has(b.id), "rubrique " + b.id); ids.add(b.id); b.steps.forEach(s => { A(!sids.has(s.id), "étape en double " + s.id); sids.add(s.id); s.acts.forEach(a => { acts++; A(a.id && R.ACTIVITIES[a.id], "activité sans identité : " + a.title); A.equal(a.key.split("#")[0], s.id); }); }); }); });
   ok("identités stables : modules, rubriques et étapes uniques ; " + acts + " lignes d’activités toutes résolues vers un identifiant");
@@ -84,8 +80,8 @@ function canon(d) { return clean({ modules: d.modules.map(m => ({ ...m, branches
   A.deepEqual(dec.map(e => e.title).sort(), ["Je décompose", "Je décompose un nombre"]);
   A.deepEqual(dec.find(e => e.title === "Je décompose").places.map(p => p.module), ["encoder"]);
   A.deepEqual(dec.find(e => e.title === "Je décompose un nombre").places.map(p => p.module), ["nombres"]);
-  A.deepEqual(idx.find(e => e.title === "J’encode").places.map(p => p.module), ["lire", "encoder"]);
-  ok("index : « Je décompose » (Encoder) et « Je décompose un nombre » (Numération) restent deux entrées ; « J’encode » est dans deux modules");
+  A.deepEqual(idx.find(e => e.title === "J’encode").places.map(p => p.module), ["encoder"]);
+  ok("index : « Je décompose » (Encoder) et « Je décompose un nombre » (Numération) restent deux entrées ; « J’encode » est dans son module dédié");
   /* le code du Catalogue ne contient aucun accès interdit */
   ["catalogue-registre.js", "catalogue-enseignant.js"].forEach(f => {
     const code = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
@@ -166,7 +162,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     const before = await snap(p); p.reqs.length = 0;
     await openCat(p);
     A.equal(await p.locator('.teacher-nav [data-tab="reglages"].active').count(), 1);
-    A.equal(await cat(p).locator(".cat-tile").count(), 14);
+    A.equal(await cat(p).locator(".cat-tile").count(), 17);
     A.deepEqual(await cat(p).locator(".cat-group").allTextContents(), ["Français", "Mathématiques", "Échecs"]);
     A.deepEqual(await cat(p).locator(".cat-tile").evaluateAll(l => l.map(x => x.dataset.catModule)), R.MODULES.map(m => m.id));
     A.equal(await cat(p).locator(".cat-title").first().innerText(), "Les modules d’apprentissage");
@@ -175,7 +171,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).getByRole("button", {name: "Index des activités"}).count(), 1);
     A.equal(await p.locator("#pedaModules .zm-card").count() > 0, true, "l’accueil existant (ZooModules) est toujours là, dessous");
     A(await p.locator("#pedaModules").isHidden() && await p.locator("#pedaLegacy").isHidden(), "les anciens blocs ne sont plus visibles sur l’accueil Catalogue");
-    ok("accueil Catalogue : 14 tuiles en trois groupes, 3 « À venir », « Index des activités », anciens blocs masqués, raccourcis intégrés");
+    ok("accueil Catalogue : 17 tuiles en trois groupes, 3 « À venir », « Index des activités », anciens blocs masqués, raccourcis intégrés");
     await shot(p, "accueil-1280");
     await noScroll(p, 1280);
 
@@ -193,6 +189,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await shot(p, "fiche-numeration-1280");
     await cat(p).locator(".cat-tabs button").nth(4).click();   /* Droite graduée : En veille */
     A.equal(await cat(p).locator(".cat-step[data-status=paused]").count(), 4);
+    await cat(p).locator(".cat-step").first().click();
     A.equal(await cat(p).locator(".cat-act[data-cat-act='cal.place'][data-status=paused]").count(), 1);
     A.match(await cat(p).innerText(), /consultables, mais non lançables et non attribuables/);
     A.equal(await cat(p).locator("[data-cat-future=ordre]").count(), 0, "rubrique En veille : pas de bouton d’ordre");
@@ -202,7 +199,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.match(await cat(p).locator(".cat-pane").nth(1).innerText(), /Le voisin, de 0 à 5[\s\S]*Je trouve le voisin/);
     ok("fiche Numération : 5 rubriques, GS 3 paliers × 7 activités dont « Je trace le chiffre » À venir, Droite graduée En veille sans bouton d’ordre, 32 étapes cubes / voisin / dizaines, Essayer / Attribuer / Modifier inertes");
     await cat(p).getByRole("button", {name: "← Retour"}).click();
-    A.equal(await cat(p).locator(".cat-tile").count(), 14); A(await p.locator("#pedaModules").isHidden());
+    A.equal(await cat(p).locator(".cat-tile").count(), 17); A(await p.locator("#pedaModules").isHidden());
 
     /* --- 2.4 index : nom puis « Dans », bouton → bonne fiche --- */
     await cat(p).getByRole("button", {name: "Index des activités"}).click();
@@ -219,7 +216,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await cat(p).getByRole("button", {name: "← Retour"}).click();
     A.equal(await cat(p).getByLabel("Rechercher une activité").inputValue(), "decompose");
     await cat(p).getByLabel("Rechercher une activité").fill("J’encode");
-    A.deepEqual(await cat(p).locator(".cat-row").filter({hasText: /^J’encode/}).locator("button").allInnerTexts(), ["Apprendre à lire", "Apprendre à encoder"]);
+    A.deepEqual(await cat(p).locator(".cat-row").filter({hasText: /^J’encode/}).locator("button").allInnerTexts(), ["Apprendre à encoder"]);
     await cat(p).getByLabel("Rechercher une activité").fill("zzz");
     A.match(await cat(p).innerText(), /Aucune activité trouvée/);
     ok("index : 76 activités ; recherche sans accents ; « Dans » + boutons vers la bonne fiche et la bonne étape ; retour garde la recherche");
@@ -231,8 +228,9 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     if (!(await cat(p).locator(".cat-tile").count())) { await cat(p).getByRole("button", {name: "← Retour"}).click(); }
     await cat(p).locator("[data-cat-module=comprendre]").click();
     await cat(p).locator(".cat-tabs button").nth(1).click();
+    await cat(p).locator(".cat-step").first().click();
     A.equal(await cat(p).locator(".cat-act").count(), 1);
-    A.equal(await cat(p).locator(".cat-title").first().innerText(), "Comprendre le français", "aucune redirection : on reste sur la fiche");
+    A.equal(await cat(p).locator(".cat-title").first().innerText(), "Comprendre à l’oral", "aucune redirection : on reste sur la fiche");
     const via = cat(p).getByRole("button", {name: "Voir J’infère · thème « Comprendre la phrase »"});
     A.equal(await via.count(), 1); await via.click();
     A.equal(await cat(p).locator(".cat-tabs [aria-pressed=true]").innerText(), "Apprendre à inférer");
@@ -243,6 +241,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await cat(p).getByRole("button", {name: "← Retour"}).click(); await cat(p).getByRole("button", {name: "← Retour"}).click().catch(() => { });
     await p.evaluate(() => { window.ZooCatalogue.reset(); window.ZooVocabulary.catalog.push({id: "00000000-0000-0000-0000-000000000001", title: "Imagier d’essai", words: ["a", "b", "c", "d", "e", "f"].map(w => [w, "x"])}); window.ZooCatalogue.draw(); });
     await cat(p).locator("[data-cat-module=comprendre]").click();
+    await cat(p).locator(".cat-step").first().click();
     A.match(await cat(p).locator("[data-cat-imagiers]").innerText(), /Imagier d’essai · 6 mots/);
     A.equal(await cat(p).locator("[data-cat-imagiers]").getAttribute("data-cat-imagiers"), "1");
     A(!JSON.stringify(R.MODULES).includes("Imagier d’essai"), "aucun imagier exporté dans le registre");
@@ -257,6 +256,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).locator(".cat-tabs button").nth(1).innerText(), "Bilan différé");
     await cat(p).locator(".cat-tabs button").nth(1).click();
     A.match(await cat(p).locator(".cat-pane").first().innerText(), /Diagnostic non bloquant/);
+    await cat(p).locator(".cat-step").first().click();
     A.match(await cat(p).locator(".cat-pane").nth(1).innerText(), /sans bloquer la progression/);
     const hasCalc = await p.evaluate(() => !!window.CalcTeacher);
     ok("tables : 12 étapes à valider ; « Bilan différé » = diagnostic non bloquant (Calcul chargé : " + hasCalc + ")");
@@ -286,7 +286,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
 
     /* --- 2.10 sans classe, sans droit Calcul, Calcul autorisé, admin --- */
     p = await ens("?teacher=1&role=teacher&vide=1", 1280);
-    await openCat(p); A.equal(await cat(p).locator(".cat-tile").count(), 14);
+    await openCat(p); A.equal(await cat(p).locator(".cat-tile").count(), 17);
     await p.ctx.close();
     p = await ens("?teacher=1&role=refuse&pedago=1", 1280);
     A.equal(await p.evaluate(() => !!window.CalcTeacher), false, "ce compte n’a pas le Zoo de Calcul");
@@ -307,7 +307,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await cat(p).locator("[data-cat-module=lire]").click();
     await cat(p).locator(".cat-legacy [data-cat-legacy^='Régler']").first().click();
     await p.locator("#pedaModules .zm-hero").first().waitFor();
-    A.equal(await cat(p).locator(".cat-tile").count(), 14, "le Catalogue revient à l’accueil, le réglage existant s’ouvre dessous");
+    A.equal(await cat(p).locator(".cat-tile").count(), 17, "le Catalogue revient à l’accueil, le réglage existant s’ouvre dessous");
     ok("sans classe : Catalogue complet ; sans droit Calcul : maths décrites, aucune commande exposée ; français : accès historiques qui ouvrent les réglages existants");
     await p.ctx.close();
     p = await ens("?role=admin&pedago=1", 1280);

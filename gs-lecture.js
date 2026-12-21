@@ -254,6 +254,7 @@
     var rp = placeOf(sid), pal = K.paliers(act, carteProg(sid), C.carte.cfg(), Eg, rp && rp.acts ? rp.acts[act] : null);
     if (!pal.ready || pal.next < 0) return null;
     if (K.gateWhy({ act: act, from: (it.c && it.c.from) || 0 }, Eg)) return null;
+    if (it.c && it.c.words) { t.words = it.c.words; t.good = it.c.good; }   /* la révision reprend la longueur et le seuil réglés pour ce groupe */
     return carteUnit(t, pal);
   }
   function etBankPlay(sid, t) {
@@ -355,7 +356,7 @@
   }
   function carteTarget(sid, now, mark) {
     var t;
-    if (now.ins) t = carteUnit({ sid: sid, act: now.ins.ins.act, key: now.ins.s.key, letters: now.ins.s.letters || null, count: now.ins.s.count || 0, need: now.ins.s.need || 1 }, now.ins.s.pal);
+    if (now.ins) { t = carteUnit({ sid: sid, act: now.ins.ins.act, key: now.ins.s.key, letters: now.ins.s.letters || null, count: now.ins.s.count || 0, need: now.ins.s.need || 1 }, now.ins.s.pal); if (now.ins.ins.words) { t.words = now.ins.ins.words; t.good = now.ins.ins.good; } }
     else {
       var o = now.suite[0];
       if (mark) mine(sid).suite = o.act;
@@ -401,7 +402,7 @@
   function seriesRecord(sid, run, now) {
     if (run.plan && E) return etRecord(sid, run, now);
     var G = mine(sid), comp = run.comp, V = viewOf(sid), list = V.items.filter(function (item) { return item.comp === comp; }).map(function (item) { return item.step; }), c = cfg();
-    var res = run.free ? { ok: run.good * 100 >= c[comp].seuil * run.qs.length, validated: false } : D.record(V.st[comp], list, c, comp, run.good, run.qs.length, run.aid, now);
+    var res = run.free ? { ok: run.good * 100 >= (run.pv && run.step.seuil ? run.step.seuil : c[comp].seuil) * run.qs.length, validated: false } : D.record(V.st[comp], list, c, comp, run.good, run.qs.length, run.aid, now);
     if (E) E.tick(G.etapes, etToday());   /* toute série de lettres terminée fait exister la séance du jour (repère des révisions programmées) */
     if (V.placed && !run.free) K.pathCommit(G.lecture, V.st, comp, G.place && G.place.path);   /* placement : compteurs et validations reportés dans l’état réel ; étape « à refaire » revalidée = sortie de la liste */
     G.series.push({ id: run.id, c: comp, k: run.step.key, q: run.qs.length, g: run.good, th: c[comp].seuil, aid: run.aid, ts: now, ok: res.ok, a: run.answers.join(" ") });
@@ -565,7 +566,7 @@
     if (gesture) prompt(true); else later(function () { prompt(false); }, 120);
   }
   /* ---------- accueil GS : une seule grande action ---------- */
-  function home(body, sid, st) {
+  function home(body, sid, st, assignedGraph) {
     var C = ctx(), G = mine(sid), N = nowOf(sid), items = N.items, i = N.i, wheels = N.wheels, first = N.first, testing = N.testing;
     css(); audioLoad();
     var card = C.el("div", "card home-hero");
@@ -579,8 +580,13 @@
     else if (now) { btn = info.icon + " " + (info.badge ? info.badge + " · " : "") + info.name; key = null; text = (now.suite ? "Bravo, tu connais toutes les lettres ! " : "") + CARTE_SAY[act] + " Touche le gros bouton."; go = function () { cartePlay(sid, now); }; }
     else if (i < 0) { btn = "🔤 Je m’entraîne avec les lettres"; key = "c:fini"; text = "Bravo, tu connais toutes les lettres ! Tu peux t’entraîner encore."; go = function () { start(sid); }; }
     else { btn = "🔤 Je joue avec les lettres"; key = "c:mission"; text = "Ta mission : " + D.COMP[items[i].comp].mission + ". Touche le gros bouton."; go = function () { start(sid); }; }
-    card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : N.rev && !wheels && !first ? (N.rev.bank ? "Ma mission : revoir « " + K.INFO[N.rev.bank.act].name + " »" : "Ma mission : revoir mes lettres") : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
-    var b = C.el("button", "primary big-btn go-next", btn); b.type = "button";
+    if (assignedGraph) {   /* exercice ponctuel choisi : le parcours GS garde son propre état */
+      btn = assignedGraph.label; key = null;
+      text = "Ton maître ou ta maîtresse t’a donné un motif à tracer.";
+      go = assignedGraph.go;
+    }
+    card.appendChild(C.el("p", "instruction", assignedGraph ? "Ma mission : tracer des motifs" : testing ? "Ma mission : le défi des lettres" : N.rev && !wheels && !first ? (N.rev.bank ? "Ma mission : revoir « " + K.INFO[N.rev.bank.act].name + " »" : "Ma mission : revoir mes lettres") : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
+    var b = C.el("button", "primary big-btn go-next" + (assignedGraph ? " home-next" : ""), btn); b.type = "button";
     b.addEventListener("click", function () { C.listenStopVoice(); audioStop(); go(); });
     var hear = C.el("button", "listen-play", "🔊"); hear.type = "button"; hear.setAttribute("aria-label", "Écouter la consigne");
     hear.addEventListener("click", function () { if (testing) C.listenSpeak(text, null, true); else C.listenSpeak("Bonjour " + st.name + " !", function () { say(key, text); }); });
@@ -692,6 +698,17 @@
     if (!items.length) return false;
     var it = items[0], s = D.buildSeries(it.step, cfg(), comp, false);
     R = { sid: sid, comp: comp, K: D.COMP[comp], step: it.step, free: true, aid: false, qs: s.qs, n: 0, good: 0, answers: [], id: ctx().uid() };
+    audioLoad(); ctx().goTo("gs"); return true;
+  }
+  /* Aperçu enseignant d’UN palier d’une étape réglée (Catalogue › « ▶ Essayer ») : lettres, choix, questions et seuil de la ligne ;
+     prenom = prénom de démonstration (étape du prénom) ou vide (groupe entier). Entraînement libre : rien n’est validé ni enregistré. */
+  function previewItem(sid, key, id, prenom) {
+    var hit = null;
+    if (!E) return false;
+    D.etapeAll(cfg(), prenom || "").forEach(function (P) { if (P.key === key) P.items.forEach(function (x) { if (!hit && x.item.id === id) hit = x; }); });
+    if (!hit) return false;
+    var s = D.buildSeries(hit.step, cfg(), hit.comp, false);
+    R = { sid: sid, comp: hit.comp, K: D.COMP[hit.comp], step: hit.step, free: true, pv: true, aid: false, qs: s.qs, n: 0, good: 0, answers: [], id: ctx().uid() };
     audioLoad(); ctx().goTo("gs"); return true;
   }
   function render() {
@@ -900,5 +917,5 @@
   /* évaluation « Les trois écritures » : une passation commence (empreinte du tirage gardée, compteur) */
   function evalMark(sid, k, sig) { var M = carteMine(sid); M.ev = M.ev || {}; var e = M.ev[k] || { n: 0, sig: "" }; e.n = Math.min(99, e.n + 1); e.sig = String(sig || "").slice(0, 400); M.ev[k] = e; }
   function stop() { clear(); sayAll.tok = null; audioStop(); if (window.ZooGSCahierUI) ZooGSCahierUI.stop(); R = null; if (X) { X.listenStopVoice(); X.listenFocus(false); } }
-  window.ZooGS = { say: say, css: css, letBtn: letBtn, audioLoad: audioLoad, evalMark: evalMark, out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A, _now: nowOf, _mine: mine };
+  window.ZooGS = { previewItem: previewItem, say: say, css: css, letBtn: letBtn, audioLoad: audioLoad, evalMark: evalMark, out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A, _now: nowOf, _mine: mine };
 })();
