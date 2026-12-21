@@ -282,6 +282,39 @@
   ];
   var GROUPS = ["Français", "Mathématiques", "Échecs"];
 
+  /* Domaines d’affichage : indépendants des réglages et de l’ordre des missions. */
+  var DOMAINS = {
+    phonologie: "Phonologie", lettres: "Lettres et tracé", decodage: "Décodage", encodage: "Encodage",
+    oral: "Compréhension orale", ecrit: "Compréhension écrite", evaluation: "Évaluations et positionnement",
+    numeration: "Numération", calcul: "Calcul", problemes: "Résolution de problèmes", echecs: "Échecs", maths: "Mathématiques"
+  };
+  var DOMAIN_ORDER = {
+    "Français": ["phonologie", "lettres", "decodage", "encodage", "oral", "ecrit", "evaluation"],
+    "Mathématiques": ["numeration", "calcul", "problemes"]
+  };
+  var DOMAIN_IDS = {}, GS_DOMAINS = { maths: "maths" };
+  function addDomain(domain, ids) {
+    ids.split(" ").forEach(function (id) {
+      DOMAIN_IDS[id] = domain;
+      ACTIVITIES[id].refs.gs && ACTIVITIES[id].refs.gs.forEach(function (ref) {
+        GS_DOMAINS[ref.replace(/^comp:/, "")] = domain;
+      });
+    });
+  }
+  addDomain("phonologie", "lec.phono gs.syllabes gs.trouve lec.debut lec.fin lec.sons-proches");
+  addDomain("lettres", "gs.comp.cap gs.comp.capscript gs.comp.script gs.comp.scriptcurs gs.comp.curs gs.comp.ordre gs.comptine gs.trois lec.motifs lec.ductus lec.attache lec.revision");
+  addDomain("decodage", "lec.read lec.graphies");
+  addDomain("encodage", "lec.write lec.listen lec.decomp");
+  addDomain("oral", "lec.vocab lec.indices lec.infer");
+  addDomain("ecrit", "lec.compr");
+  addDomain("evaluation", "gs.positionnement");
+  addDomain("numeration", "cal.nombres gs.ccomp.ordre gs.ccomp.denombre gs.collections gs.ccomp.collec cal.compare cal.chiffre cal.cubes cal.voisin cal.dizaines cal.place");
+  addDomain("calcul", "cal.surcompte cal.addition cal.trois-termes cal.soustraction cal.complements cal.doubles cal.moities cal.partition cal.quotition cal.mult cal.mult-bilan");
+  addDomain("problemes", "cal.resous");
+  GS_DOMAINS.phono = "phonologie"; /* variante CP insérée dans une étape GS */
+  function domain(id) { return /^ech\./.test(id || "") ? "echecs" : DOMAIN_IDS[id] || ""; }
+  function gsDomain(id) { return GS_DOMAINS[id] || ""; }
+
   /* ---------- modèle enrichi : identifiants stables, activités résolues ---------- */
   function slug(s) {
     return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "x";
@@ -349,7 +382,7 @@
     SPACES: SPACES, GROUPS: GROUPS, ACTIVITIES: ACTIVITIES, BY_TITLE: BY_TITLE, MODULES: MODEL, OUTSIDE: OUTSIDE,
     /* COMP (lettres de la GS) et CCOMP (maths de la GS) : deux listes à clés qui se recoupent (« ordre », « compare »), jamais fusionnées */
     COMP: ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"], CCOMP: ["chiffres", "ordre", "denombre", "compare", "collec"],
-    module: findModule, index: index, asReference: asReference, slug: slug
+    module: findModule, index: index, asReference: asReference, slug: slug, DOMAINS: DOMAINS, DOMAIN_ORDER: DOMAIN_ORDER, domain: domain, gsDomain: gsDomain
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.ZooCatalogueRegistre;
 })(typeof window !== "undefined" ? window : globalThis);
