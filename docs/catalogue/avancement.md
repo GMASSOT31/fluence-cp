@@ -87,3 +87,9 @@ L’aperçu, comme tous les aperçus existants, lit les sons du Zoo (`audio/syll
 - Les anciens blocs d’accueil blancs ne s’affichent plus si le Catalogue est chargé ; ils restent disponibles en repli. Aucun éditeur n’a été supprimé.
 - Sur fond noir, les raccourcis français restent dans les fiches où ils se trouvaient. Seuls les trois accès manquants de maths sont ajoutés sous les tuiles de leur matière : contenu, progressions GS–CP–CE1 et critères, pour les comptes ayant accès au Zoo de Calcul. La fiche de chaque module conserve les réglages qui lui sont propres.
 - Aucun changement de données, de règles de réussite ni de Pilotage. Recette sur serveur fictif : accueil, quatre raccourcis français, trois raccourcis maths, retours et accès à l’éditeur de lecture. Suite Chromium complète à rejouer en CI.
+
+
+## Réglages par module (21/12/2026)
+
+- L’accueil noir ne montre plus le bloc de réglages maths. « Apprendre la numération » conserve la porte commune vers les progressions GS–CP–CE1 et l’ouvre sur le niveau consulté. Le contenu et les critères communs s’ouvrent depuis Numération, Addition ou Soustraction, dans l’éditeur existant, présélectionné sur la matière.
+- Les échecs et les tables gardent leur accès de progression. Dans la fiche d’une étape utilisable, « Modifier le contenu de cette étape » ouvre précisément cette étape des échecs ou de la table. Aucune commande nouvelle sur une étape à venir. Ni nouveaux réglages ni changement à Pilotage ou aux droits.

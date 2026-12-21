@@ -319,14 +319,34 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await p.locator("#pedaModules .zm-hero").first().waitFor();
     A.equal(await p.evaluate(() => document.body.classList.contains("calc-mode")), false);
     await openCat(p);
-    for (const [key, view] of [["contenu", "contenu"], ["prog", "prog"], ["crit", "contenu"]]) {
+    A.equal(await cat(p).locator("[data-cat-legacy^=math-]").count(), 0, "l’accueil n’affiche que les modules, pas de raccourcis maths");
+    const returnFromCalc = async () => {
+      await p.locator('#calcSettings .cv-back button').press("Enter");
+      await cat(p).locator(".cat-tile").first().waitFor();
+    };
+    for (const [module, key, view] of [["addition", "contenu", "contenu"], ["nombres", "prog", "prog"], ["soustraction", "crit", "contenu"]]) {
+      await cat(p).locator("[data-cat-module=" + module + "]").click();
       await cat(p).locator("[data-cat-legacy=math-" + key + "]").click();
       await p.locator("#calcSettings[data-cv=" + view + "]").waitFor();
+      if (key === "contenu") A.match(await p.locator('#calcSettings [aria-selected="true"].cvd-item').innerText(), /Addition/);
       if (key === "crit") await p.locator("#calcCrit").waitFor();
-      await p.locator('.teacher-nav [data-tab="calc-reglages"]').click();
-      await cat(p).locator(".cat-tile").first().waitFor();
+      await returnFromCalc();
     }
-    ok("avec accès Calcul : contenu, progressions et critères ouvrent les éditeurs, retour au Catalogue");
+    await cat(p).locator("[data-cat-module=echecs]").click();
+    A.equal(await cat(p).locator("[data-cat-step]").count(), 14, "progression des échecs conservée");
+    await cat(p).getByRole("button", {name:/Je connais le nom des pièces/}).click();
+    A.equal(await cat(p).locator("[data-cat-math-step]").count(), 0, "un exercice à venir n’ouvre pas d’éditeur");
+    await cat(p).getByRole("button", {name:/Je déplace le pion/}).click();
+    await cat(p).locator('[data-cat-math-step="echecs:pion"]').click();
+    await p.locator("#calcSettings[data-cv=contenu]").waitFor();
+    A.match(await p.locator('#calcSettings [aria-selected="true"].cvd-item').innerText(), /pion/i);
+    await returnFromCalc();
+    await cat(p).locator("[data-cat-module=tables]").click();
+    await cat(p).locator("[data-cat-math-step]").click();
+    await p.locator("#calcSettings[data-cv=contenu]").waitFor();
+    A.equal(await p.locator('#calcSettings [data-table="1"]').getAttribute("aria-selected"), "true");
+    await returnFromCalc();
+    ok("maths : accueil sans bloc transversal, réglages accessibles par module, échecs et tables ouvrent l’étape sélectionnée");
     A.deepEqual(p.errors, []); await p.ctx.close();
 
     /* --- 2.11 mode Calcul déjà choisi, page d’arrivée --- */

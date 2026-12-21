@@ -190,7 +190,6 @@
       var grid = el("div", "cat-grid" + (g === "Mathématiques" ? " math" : g === "Échecs" ? " chess" : ""));
       mods.forEach(function (m) { grid.append(tile(m)); });
       root.append(grid);
-      if (g === "Mathématiques" && hasCalc()) root.append(mathSettings());
     });
     var d = el("details", "cat-outside");
     d.append(el("summary", "", "Où retrouver les évaluations, les réglages et les jeux ?"));
@@ -231,16 +230,45 @@
     }
     return {box: box, row: row, shortcut: shortcut, proxy: proxy};
   }
-  function mathSettings() {
-    var x = settingsBox("Réglages des maths");
-    [["contenu", "Contenu des exercices"], ["prog", "Progressions GS, CP et CE1"], ["crit", "Critères de réussite"]].forEach(function (item) {
-      x.shortcut(item[1], function () { if (hasCalc()) window.CalcTeacher.moduleOpen(item[0]); }, "math-" + item[0]);
+  /* Ne présélectionner que des entrées reconnues par l’éditeur existant. */
+  function calcContent(m, step) {
+    var E = window.CalcEngine;
+    if (!E || !hasCalc() || m.status || step.status) return null;
+    if (m.id === "echecs") {
+      var id;
+      step.acts.some(function (a) {
+        var def = R.ACTIVITIES[a.id], ref = def && def.refs.calcul && def.refs.calcul[0];
+        if (!a.status && ref && ref.indexOf("echecs:") === 0) id = ref.slice(7);
+        return !!id;
+      });
+      return id && E.XLEVELS.echecs.some(function (x) { return x.id === id; }) ? { act: "echecs", id: id } : null;
+    }
+    if (m.id === "tables") {
+      var match = step.name.match(/^Table de (\d+)$/), n = match && Number(match[1]);
+      return n && E.MULT.order.indexOf(n) !== -1 ? { act: E.MULT.act, id: E.multStepsOf(n)[0] } : null;
+    }
+    return null;
+  }
+
+  function calcModuleSettings(m, branch, x) {
+    var E = window.CalcEngine, act = m.id;
+    if (!E || !hasCalc()) return;
+    if (act === "nombres") {
+      x.shortcut("Progressions GS, CP et CE1", function () { window.CalcTeacher.moduleOpen("prog-" + (branch.level || "cp")); }, "math-prog");
+    }
+    /* Les trois activités historiques partagent les mêmes critères. Les échecs et les tables ont leurs propres règles. */
+    if (act !== "nombres" && act !== "addition" && act !== "soustraction") return;
+    var steps = [];
+    E.paliers().forEach(function (p) {
+      p.steps.forEach(function (st) { if (st.act === act) steps.push(st); });
     });
-    x.box.append(x.row); return x.box;
+    if (!steps.length) return;
+    x.shortcut("Contenu des exercices", function () { window.CalcTeacher.moduleOpen("contenu", act, steps[0].id); }, "math-contenu");
+    x.shortcut("Critères de réussite communs", function () { window.CalcTeacher.moduleOpen("crit", act, steps[0].id); }, "math-crit");
   }
 
   /* ---------- fiche d’un module ---------- */
-  function legacyBlock(m) {
+  function legacyBlock(m, branch) {
     var calc = hasCalc(), maths = !!MATHS[m.id], x = settingsBox("Réglages du module");
     var box = x.box, row = x.row, proxy = x.proxy;
     if (!maths) {
@@ -253,6 +281,7 @@
       if (MATHS[m.id] && !calc) return;
       proxy("Régler « " + LEGACY_NAME[k] + " »", function () { return document.querySelector('#pedaModules [data-module="' + k + '"]'); });
     });
+    if (maths && calc) calcModuleSettings(m, branch, x);
     if (maths && !calc) box.append(el("p", "cat-note muted", "Les réglages de maths s’affichent pour les comptes qui ont le Zoo de Calcul. Cette fiche les décrit seulement."));
     else if (!row.children.length) return null;
     else box.append(row);
@@ -344,9 +373,17 @@
     if (s.id === "comprendre.apprendre-des-mots.corpus-de-mots-images") { var im = imagiers(); if (im) right.append(im); }
     if (st0 || s.acts.some(function (x) { return x.status; })) right.append(el("p", "cat-note", "Les activités « À venir » ou « En veille » sont consultables, mais non lançables et non attribuables."));
     if (!s.acts.length) right.append(el("p", "cat-note", "Aucune activité n’est encore définie pour cette entrée."));
+    var target = calcContent(m, s);
+    if (target) {
+      var contentLink = btn("Modifier le contenu de cette étape", "cat-chip cat-cmd", function () {
+        window.CalcTeacher.moduleOpen("contenu", target.act, target.id);
+      });
+      contentLink.dataset.catMathStep = target.act + ":" + target.id;
+      right.append(contentLink);
+    }
     right.append(future(anyCmd));
     work.append(left, right);
-    root.append(work); var settings = legacyBlock(m); if (settings) root.append(settings); root.append(foot());
+    root.append(work); var settings = legacyBlock(m, b); if (settings) root.append(settings); root.append(foot());
     if (active && state.s > 4) scroll.scrollTop = active.offsetTop - scroll.offsetTop;
   }
 
