@@ -37,7 +37,7 @@ const port = 8794, url = "http://127.0.0.1:" + port;
     const t = await open("?role=teacher&teacher=1&pedago=1", true);
     await t.locator('[data-tab="reglages"]').evaluate(el=>el.click());
     
-    await t.locator("#pedaMath .peda-door").filter({hasText:/contenu des exercices/i}).click();
+    await t.locator('#pedaCatalogue [data-cat-legacy="math-contenu"]').click();   /* depuis #590 : raccourci « Contenu des exercices » des maths du Catalogue (les anciennes portes sont cachées) */
     await t.getByRole("option",{name:"Se repérer sur l’échiquier"}).click();
     const area = t.getByRole("textbox",{name:"Situations d’échecs"});
     const save = t.getByRole("button",{name:"Enregistrer les situations"});

@@ -41,7 +41,7 @@ A.equal(list[2].occupied[36],"cible"); A.equal(list[4].steps,2); A.equal(list[4]
     const t=await open("?role=teacher&teacher=1&pedago=1",375,true);
     await t.locator('[data-tab="reglages"]').evaluate(el=>el.click());
     
-    await t.locator("#pedaMath .peda-door").filter({hasText:/contenu des exercices/i}).click();
+    await t.locator('#pedaCatalogue [data-cat-legacy="math-contenu"]').click();   /* depuis #590 : raccourci « Contenu des exercices » des maths du Catalogue (les anciennes portes sont cachées) */
     await t.getByRole("option",{name:title}).click();
     const area=t.getByRole("textbox",{name:"Situations d’échecs"});
     await area.fill("A2 -> A4"); await t.getByRole("button",{name:"Enregistrer les situations"}).click();

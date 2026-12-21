@@ -166,15 +166,21 @@ const log=t=>console.log("OK   "+t);
    await p.goto(url+"enseignants-test.html"+query);return p;
   }
   const saved=p=>p.evaluate(()=>(window.__auth.zooSettings||{}).settings||null);
+  /* Depuis #590, le Catalogue est l’entrée unique : la tuile reste montée mais cachée ; on l’ouvre par la fiche
+     « Apprendre à écrire » du Catalogue › « Régler « Apprendre à écrire les lettres » » (chemin réel de l’enseignant). */
+  async function viaCat(p){
+   await p.locator('#pedaCatalogue [data-cat-module="ecrire"]').click();
+   await p.locator("#pedaCatalogue [data-cat-legacy]").filter({hasText:"Régler « Apprendre à écrire les lettres »"}).click();
+  }
   for(const w of [375,1280]){
    const p=await ens("?teacher=1&role=teacher&pedago=1",w);
    await p.locator('.teacher-nav [data-tab="reglages"]').waitFor();await p.waitForTimeout(300);
    await p.locator('.teacher-nav [data-tab="reglages"]').click();
    if(await p.locator("#pedaHomeBtn").isVisible())await p.locator("#pedaHomeBtn").click();
    const fr=p.locator("#pedaModules .zm-grid").first(),tile=fr.locator("[data-module=ductus]");
-   await tile.waitFor();
-   A.equal(await tile.locator("b").innerText(),"Apprendre à écrire les lettres","nom exact de la tuile, dans Français");
-   await tile.click();await p.locator("#ductusPanel .du-letters").waitFor();
+   await tile.waitFor({state:"attached"});
+   A.equal((await tile.locator("b").textContent()).trim(),"Apprendre à écrire les lettres","nom exact de la tuile, dans Français");
+   await viaCat(p);await p.locator("#ductusPanel .du-letters").waitFor();
    A.equal(await p.locator("#pedaWhere").innerText(),"✍️ Apprendre à écrire les lettres");
    A.match(await p.locator("#ductusPanel").innerText(),/« ✍️ Je trace la lettre »/,"le nom vu par l’élève est rappelé : une seule activité");
    A.equal(await p.locator("#ductusPanel .du-letters button").count(),28,"26 lettres + é + è");
@@ -206,7 +212,7 @@ const log=t=>console.log("OK   "+t);
    await p.locator('.teacher-nav [data-tab="reglages"]').waitFor();await p.waitForTimeout(300);
    await p.locator('.teacher-nav [data-tab="reglages"]').click();
    if(await p.locator("#pedaHomeBtn").isVisible())await p.locator("#pedaHomeBtn").click();
-   await p.locator("#pedaModules [data-module=ductus]").click();
+   await viaCat(p);
    await p.locator("#ductusPathBtn").click();
    const add=p.locator('[data-add="ductus"]');await add.waitFor();A.match(await add.innerText(),/\+ ✍️ Je trace la lettre/);
    await add.click();
