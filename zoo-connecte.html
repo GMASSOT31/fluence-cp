@@ -1926,11 +1926,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="positionnement.js?v=1"></script>
 <script src="ductus-data.js?v=2"></script>
 <script src="ductus.js?v=2"></script>
-<script src="etapes.js?v=1"></script>
-<script src="gs-data.js?v=13"></script>
+<script src="etapes.js?v=3"></script>
+<script src="gs-data.js?v=15"></script>
 <script src="gs-cahier.js?v=2"></script>
-<script src="gs-carte.js?v=4"></script>
-<script src="gs-lecture.js?v=20"></script>
+<script src="gs-carte.js?v=5"></script>
+<script src="gs-lecture.js?v=21"></script>
 <script src="gs-cahier-ui.js?v=2"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -3030,6 +3030,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (JSON.stringify(gsActivities[sid] || null) !== JSON.stringify(chosen)) changed = true;
       gsActivities[sid] = chosen;
       var ins = window.ZooGSCarte ? ZooGSCarte.listFor(settings.paths && settings.paths.gs && settings.paths.gs.inserts, sid) : [];
+      /* étape réglée dans le Catalogue : sa liste d’activités remplace, pour cette étape seulement, les activités habituelles ; un parcours personnalisé (classe ou élève) garde le sien */
+      if (window.ZooGSCarte && ZooGSData.etapeList && gsCfg && !chosen && !ZooGSCarte.custom(settings.paths && settings.paths.gs && settings.paths.gs.inserts, sid)) { try { var gst = studentById(sid); ins = ZooGSData.etapeList(ZooGSData.config(gsCfg), gst ? gst.name : "", ins); } catch (e) {} }
       if (JSON.stringify(gsInserts[sid] || []) !== JSON.stringify(ins)) changed = true;
       gsInserts[sid] = ins;
       var plc = window.ZooGSCarte && ZooGSCarte.placeFor ? ZooGSCarte.placeFor(settings.paths && settings.paths.gs && settings.paths.gs.place, sid) : null;

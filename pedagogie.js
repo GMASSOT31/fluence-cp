@@ -1285,13 +1285,14 @@
     plans.forEach(function (P) {
       var sst = route.et.steps[P.key], sum = E.summary(P.plan, sst, D.ETAPE), sec = mk("div", "pb-gset-step");
       sec.dataset.gsEtape = P.key;
-      sec.append(mk("b", null, (P.key === "prenom" ? "Lettres du prénom" : /^g[0-9]+$/.test(P.groupId) ? "Groupe " + P.groupId.slice(1) : "Dernières lettres") + " (" + P.letters.join(" ") + ")"), mk("span", "muted", sst.out ? (sst.by === "passe" ? " · étape passée sans validation" : " · étape terminée") : " · étape en cours"));
+      sec.append(mk("b", null, (P.key === "prenom" ? "Lettres du prénom" : /^g[0-9]+$/.test(P.groupId) ? "Groupe " + (route.cfg.groups.indexOf(P.key) + 1) : "Dernières lettres") + " (" + P.letters.join(" ") + ")"), mk("span", "muted", sst.out ? (sst.by === "passe" ? " · étape passée sans validation" : " · étape terminée") : " · étape en cours"));
       var ul = mk("ul");
       sum.forEach(function (x) {
         var it = x.item, li = mk("li"), st = x.status, t = (it.kind === "rev" ? "Révision · " : "Obligatoire · ") + D.etapeLabel(it) + " : ";
         var live = P.items.filter(function (y) { return y.item.id === it.id; })[0], usable = live && D.diagStep(live.comp, { key: live.step.key, targets: live.step.targets.slice(), group: live.step.group }, route.diagnostic);
         li.dataset.gsItem = it.id; li.dataset.status = st;
-        if (st !== "acquis" && it.kind === "must" && !usable) { li.dataset.status = "dispense"; li.textContent = t + "➖ lettres déjà reconnues au défi (rien à travailler)"; }
+        if (D.ETAPE.bank && D.ETAPE.bank[it.act]) { li.dataset.status = "banque"; li.textContent = "Dans cette étape · " + D.etapeLabel(it) + " : activité à part, avec sa propre progression (détail dans la carte de l’activité)"; }
+        else if (st !== "acquis" && it.kind === "must" && !usable) { li.dataset.status = "dispense"; li.textContent = t + "➖ lettres déjà reconnues au défi (rien à travailler)"; }
         else li.textContent = t + LAB[st] + (st === "acquis" ? " le " + new Date(x.val).toLocaleDateString("fr-FR") + (x.tg ? " (" + x.tg.split("").join(" ") + ")" : "")
           : (st === "revoir" ? " · " + plur(x.n, "série", "séries") + (x.ok ? ", " + x.ok + " réussie" + (x.ok > 1 ? "s" : "") + " sur " + it.need : "") + (x.aid ? " · 🤝 aide" : "") : "")
             + (it.kind === "rev" && x.at ? " · " + (x.at <= no + 1 ? "à la prochaine séance" : "prévue à la séance " + x.at) : it.kind === "rev" ? " · après la sortie de l’étape" : sst.out ? " · plus imposé" : ""));

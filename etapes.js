@@ -11,6 +11,7 @@
      seuil : % de bonnes réponses pour qu’une série soit réussie
      after : (révision) nombre de séances entre la sortie de l’étape et le premier passage
      c     : contenu de l’exercice, propre au module (nettoyé par l’adaptateur)
+     off   : vrai = activité DÉSACTIVÉE par l’enseignant : gardée avec tous ses réglages, jamais proposée, jamais attendue (ni obligatoire, ni révision)
    Trois nombres à ne pas confondre : la fréquence (QUAND l’activité revient), les questions (LONGUEUR d’une série), les séries réussies (ce qu’il FAUT pour l’acquis).
 
    Une SÉANCE = un jour où l’élève a terminé au moins une série (compteur s.n, jour s.d). Une révision passe au plus une fois par séance.
@@ -20,7 +21,7 @@
    Sortir d’une étape (out) ne valide rien : by = « ok » (obligatoires acquis ou dispensés) ou « passe » (élève déplacé, ou déjà plus loin à la réception). */
 (function (root) {
   "use strict";
-  var MAX = 12, KINDS = ["must", "rev"];
+  var MAX = 24, KINDS = ["must", "rev"];
   function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
   function int(v, a, b, d) { v = Math.round(Number(v)); return isFinite(v) && v >= a && v <= b ? v : d; }
   function idOK(s) { return typeof s === "string" && /^[a-z0-9]{3,6}$/.test(s); }
@@ -37,6 +38,7 @@
     o.seuil = int(x.seuil, 50, 100, int(d.seuil, 50, 100, 80));
     if (o.kind === "rev") o.after = int(x.after, 1, 20, 1);
     o.c = A.content ? A.content(x.act, x.c) : {};
+    if (x.off === true) o.off = true;
     seen[x.id] = 1;
     return o;
   }
@@ -110,7 +112,7 @@
   /* Passage obligatoire à jouer maintenant : le premier, dans l’ordre du plan, qui n’est ni acquis, ni dispensé (exempt), ni différé par sa fréquence ;
      s’ils sont tous différés, le premier restant est proposé quand même (la fréquence espace, elle ne ferme jamais la mission). null = rien d’obligatoire. */
   function mustNext(plan, sst, no, A, exempt) {
-    var left = plan.items.filter(function (it) { return it.kind === "must" && status(sst, it, sigOf(it, A)) !== "acquis" && !(exempt && exempt(it)); });
+    var left = plan.items.filter(function (it) { return it.kind === "must" && !it.off && status(sst, it, sigOf(it, A)) !== "acquis" && !(exempt && exempt(it)); });
     if (!left.length) return null;
     var free = left.filter(function (it) { return !deferred(itOf(sst, it, sigOf(it, A)), it, no); });
     return free[0] || left[0];
@@ -126,6 +128,7 @@
     if (!sst || !sst.out) return [];
     return plan.items.filter(function (it) {
       var rev = it.kind === "rev", sig, x;
+      if (it.off) return false;
       if (!rev && !(extra && extra(it))) return false;
       sig = sigOf(it, A); x = itOf(sst, it, sig);
       if (x && (x.val || x.last === no)) return false;

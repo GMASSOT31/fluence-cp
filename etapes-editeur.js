@@ -1,9 +1,18 @@
-/* Réglage des étapes — ÉDITEUR générique (espace enseignant, dans le Catalogue). Moteur : etapes.js. Voir docs/reglage-etapes/avancement.md.
-   L’éditeur ne connaît aucune matière : le module appelant lui donne un adaptateur d’écran
-     { acts: [{ id, name }], clean(plan) → plan | null, newId(déjàPris) → id, sig(item) → empreinte, def(act, kind) → valeurs de départ (q, need, seuil, c),
-       content(item, changed) → nœud des champs « contenu de l’exercice », label(item) → texte court, reco() → plan recommandé sans identifiants, legacy: texte du parcours habituel }
-   et save(plan | null) → Promise<{ ok, msg }> (null = revenir au parcours habituel). Rien n’est écrit avant « Enregistrer ».
-   Plein écran sur téléphone ; à la fermeture (enregistré ou annulé), le Catalogue est resté sur la même étape. */
+/* Réglage des étapes — ÉCRAN générique (espace enseignant, dans le Catalogue). Moteur : etapes.js. Voir docs/reglage-etapes/avancement.md.
+   Depuis le 22/12/2026 (demandé par Gabriel) : plus de grand éditeur d’étape. L’étape est une LISTE D’ACTIVITÉS affichée par le module appelant
+   (flèches, interrupteur, roue crantée) ; ce fichier fournit
+     - le modèle « une ligne par activité » : rows(items, A), flat(rows), off(row), min(row, A), total(rows, A)
+         ligne = { act, musts: [paliers obligatoires, dans l’ordre], rev: révision programmée ou null }
+         (des paliers voisins d’une même activité qui ne diffèrent que par le nombre de choix forment une seule ligne ; la révision de la même
+          activité est rangée sur sa ligne : « Revoir plus tard » ne crée pas de deuxième ligne)
+     - edit(o) : la fenêtre « roue crantée » d’UNE activité (réglages qui ont un sens pour elle, compteur recalculé tout de suite, « Revoir plus tard »)
+     - add(o)  : la banque d’activités à ajouter
+   Le module donne un adaptateur d’écran
+     { acts: [{ id, name, group, what, content }], bank(act) → null (activité à paliers) | { what, rule, content, max, count(item) → { n, unit, label }, rev },
+       missing: [{ name, why }], newId(déjàPris) → id, sig(item) → empreinte, def(act, kind) → { q, need, seuil, c },
+       level: { get(item) → n, set(item, n), range(act) → { lo, hi, label, unit } }   « Choix proposés » : un PALIER par nombre coché,
+       extra(item) → texte du contenu avancé, advanced(item, changed) → nœud des réglages avancés (ou null), name(act) → nom, next: « le groupe suivant » }
+   Rien n’est écrit ici : edit() rend la ligne modifiée à save(row | null) → Promise<{ ok, msg }> (null = retirer l’activité). */
 (function () {
   "use strict";
   var busy = false;
@@ -13,44 +22,102 @@
   function pl(n, one, many) { return n + " " + (n > 1 ? many : one); }
   function pick(label, value, options, set, key) {
     var w = el("label", "et-field"), s = el("select");
+    if (!options.some(function (o) { return o[0] === value; })) options = options.concat([[value, String(value)]]);
     options.forEach(function (o) { var x = el("option", "", o[1]); x.value = String(o[0]); s.append(x); });
     s.value = String(value); s.dataset.et = key;
     s.addEventListener("change", function () { set(Number(s.value)); });
     w.append(el("span", "", label), s);
     return w;
   }
-  function stepper(label, value, lo, hi, set, key, hint) {
+  function stepper(label, value, lo, hi, set, key) {
     var w = el("div", "et-field"), row = el("div", "cat-stepper"), out = el("output", "et-num", String(value)), minus = btn("−", "", null), plus = btn("+", "", null);
     out.dataset.et = key; minus.setAttribute("aria-label", label + " : moins"); plus.setAttribute("aria-label", label + " : plus");
+    minus.dataset.et = key + "-"; plus.dataset.et = key + "+";
     function sync() { out.textContent = String(value); minus.disabled = value <= lo; plus.disabled = value >= hi; }
     minus.addEventListener("click", function () { if (value > lo) { value--; sync(); set(value); } });
     plus.addEventListener("click", function () { if (value < hi) { value++; sync(); set(value); } });
     row.append(minus, out, plus); sync();
-    w.append(el("span", "", label), row); if (hint) w.append(el("small", "", hint));
+    w.append(el("span", "", label), row);
     return w;
   }
   var EVERY = [[1, "À chaque séance"], [2, "Une séance sur 2"], [3, "Une séance sur 3"], [4, "Une séance sur 4"]];
-  var AFTER = [1, 2, 3, 4, 5, 6, 8, 10].map(function (n) { return [n, n === 1 ? "À la séance suivante" : n + " séances après la sortie"]; });
+  var AFTER = [1, 2, 3, 4, 5, 6, 8, 10].map(function (n) { return [n, n === 1 ? "À la séance suivante" : "Dans " + n + " séances"]; });
   var AGAIN = [1, 2, 3, 4, 5, 6].map(function (n) { return [n, n === 1 ? "À chaque séance" : "Toutes les " + n + " séances"]; });
-  var SEUIL = [60, 70, 75, 80, 90, 100].map(function (n) { return [n, n + " % de bonnes réponses"]; });
+  var SEUIL = [50, 60, 70, 75, 80, 90, 100];
+  function good(q, seuil) { return Math.ceil(q * seuil / 100); }   /* bonnes réponses qu’il faut : même calcul que le Zoo (bonnes × 100 ≥ seuil × questions) */
 
-  function open(o) {
+  /* ---------- modèle : une ligne par activité ---------- */
+  function same(a, b, A) { return !A.bank(a.act) && a.act === b.act && a.q === b.q && a.need === b.need && a.seuil === b.seuil && a.every === b.every && !!a.off === !!b.off && A.extra(a) === A.extra(b); }
+  function rows(items, A) {
+    var out = [];
+    (items || []).forEach(function (it) {
+      var last = out[out.length - 1], host = null;
+      if (it.kind === "rev") {
+        out.forEach(function (r) { if (!host && r.act === it.act && !r.rev && r.musts.length) host = r; });
+        if (host) host.rev = it; else out.push({ act: it.act, musts: [], rev: it });
+        return;
+      }
+      if (last && last.musts.length && same(last.musts[0], it, A) && !last.musts.some(function (y) { return A.level.get(y) === A.level.get(it); })) last.musts.push(it);
+      else out.push({ act: it.act, musts: [it], rev: null });
+    });
+    return out;
+  }
+  function all(r) { return r.musts.concat(r.rev ? [r.rev] : []); }
+  function flat(list) { var out = []; list.forEach(function (r) { all(r).forEach(function (it) { out.push(it); }); }); return out; }
+  function off(r) { var l = all(r); return l.length > 0 && l.every(function (it) { return !!it.off; }); }
+  /* minimum pour terminer l’activité dans l’étape : paliers réellement joués × séries exigées × questions (hors révisions et nouveaux essais) ;
+     une activité de la banque se compte dans son unité (exercices, lettres à tracer). null = rien d’obligatoire (désactivée, ou seulement en révision). */
+  function min(r, A) {
+    if (off(r) || !r.musts.length) return null;
+    var B = A.bank(r.act), n = 0, m = r.musts[0];
+    if (B) { var c = B.count(m); return { n: c.n, unit: c.unit, text: (c.n == null ? c.label : c.n + " " + c.label) + " minimum pour terminer cette activité", detail: c.detail || "" }; }
+    r.musts.forEach(function (it) { n += it.need * it.q; });
+    return { n: n, unit: "q", text: pl(n, "question", "questions") + " minimum pour terminer cette activité",
+      detail: pl(m.q, "question", "questions") + " par série × " + pl(m.need, "série réussie", "séries réussies") + " × " + pl(r.musts.length, "palier", "paliers") };
+  }
+  function total(list, A) {
+    var t = { q: 0, ex: 0, tr: 0, open: false, parts: [] };
+    list.forEach(function (r) { var x = min(r, A); if (!x) return; if (x.n == null) { t.open = true; return; } t[x.unit] += x.n; });
+    if (t.q) t.parts.push(pl(t.q, "question", "questions"));
+    if (t.ex) t.parts.push(pl(t.ex, "exercice", "exercices"));
+    if (t.tr) t.parts.push(pl(t.tr, "lettre à tracer", "lettres à tracer"));
+    if (t.open) t.parts.push("les lettres à tracer");
+    return t;
+  }
+  function when(n) { return n === 1 ? "à la séance suivante" : "dans " + n + " séances"; }
+  /* résumé concret de la révision d’une ligne (vide = pas de révision) */
+  function revText(r) {
+    if (!r.rev || r.rev.off && !off(r)) return "";
+    return r.musts.length ? "À faire dans ce groupe, puis à revoir " + when(r.rev.after) : "Seulement en révision : " + (r.rev.after === 1 ? "à la séance qui suit ce groupe" : r.rev.after + " séances après ce groupe");
+  }
+
+  function shell(title, kicker, scopeText) {
+    var d = el("dialog", "cat-dialog et-dialog"), head = el("header", "et-head"), body = el("div", "et-body"), foot = el("footer", "et-foot"), hx = el("div");
+    d.setAttribute("aria-label", title);
+    hx.append(el("div", "cat-kicker", kicker), el("h3", "", title));
+    if (scopeText) { var sc = el("p", "et-scope", scopeText); sc.dataset.etScope = ""; hx.append(sc); }
+    head.append(hx);
+    d.append(head, body, foot);
+    return { d: d, head: head, body: body, foot: foot };
+  }
+
+  /* ---------- la roue crantée : les réglages d’UNE activité de l’étape ---------- */
+  function edit(o) {
     if (busy || typeof document.createElement("dialog").showModal !== "function") return false;
-    busy = true; o.max = o.max || 12;
-    var A = o.adapter, saved = o.plan ? clone(o.plan) : null, items = saved ? clone(saved.items) : [], dirty = false, working = false, trigger = document.activeElement;
-    var savedSig = {}; (saved ? saved.items : []).forEach(function (it) { savedSig[it.id] = A.sig(it); });
-    var d = el("dialog", "cat-dialog et-dialog"), head = el("header", "et-head"), body = el("div", "et-body"), foot = el("footer", "et-foot"), msg = el("p", "cat-msg");
-    d.setAttribute("aria-label", o.title); msg.setAttribute("role", "status"); msg.dataset.etMsg = "";
-    var hx = el("div"); hx.append(el("div", "cat-kicker", "RÉGLAGE DE L’ÉTAPE"), el("h3", "", o.title)); if (o.sub) hx.append(el("p", "cat-note", o.sub));
-    var cancel = btn("Annuler", "cat-chip", function () { leave(); }); cancel.dataset.etCancel = "";
-    head.append(hx, cancel);
-    function used() { return items.map(function (x) { return x.id; }); }
-    function add(kind, src) {
-      var act = (src && src.act) || A.acts[0].id, base = A.def(act, kind), it = { id: A.newId(used()), act: act, kind: kind, every: (src && src.every) || (kind === "rev" ? 2 : 1), q: (src && src.q) || base.q, need: (src && src.need) || base.need, seuil: (src && src.seuil) || base.seuil, c: clone((src && src.c) || base.c || {}) };
-      if (kind === "rev") it.after = (src && src.after) || 1;
-      items.push(it); return it;
+    busy = true;
+    var A = o.adapter, r = clone(o.row), B = A.bank(r.act), dirty = false, working = false, trigger = document.activeElement, ids = (o.ids || []).slice();
+    var stashM = null, stashR = null, room = o.room == null ? 24 : o.room;
+    var savedSig = {}; all(r).forEach(function (it) { if (it.id) savedSig[it.id] = A.sig(it); });
+    function fresh(src, kind) {
+      var base = A.def(r.act, kind), it = { id: A.newId(ids), act: r.act, kind: kind, every: src.every || (kind === "rev" ? 2 : 1), q: src.q || base.q, need: src.need || base.need, seuil: src.seuil || base.seuil, c: clone(src.c || base.c || {}) };
+      if (kind === "rev") it.after = src.after || 2;
+      if (o.off) it.off = true;
+      ids.push(it.id); return it;
     }
-    function touch() { dirty = true; msg.textContent = ""; cancel.textContent = "Annuler"; cancel.dataset.sure = ""; sync(); }
+    var S = shell(A.name(r.act), "RÉGLAGES DE L’ACTIVITÉ", o.scope), d = S.d, body = S.body, msg = el("p", "cat-msg");
+    msg.setAttribute("role", "status"); msg.dataset.etMsg = "";
+    d.dataset.etEdit = r.act;
+    var cancel = btn("Annuler", "cat-chip", function () { leave(); }); cancel.dataset.etCancel = ""; S.head.append(cancel);
     function close(savedNow, text) {
       if (!d.isConnected) return;
       busy = false; d.remove();
@@ -59,137 +126,197 @@
     }
     function leave() {
       if (working) return;
-      if (dirty && cancel.dataset.sure !== "1") { cancel.dataset.sure = "1"; cancel.textContent = "Abandonner les modifications ?"; msg.textContent = "Modifications non enregistrées : touchez encore une fois pour les abandonner."; return; }
+      if (dirty && cancel.dataset.sure !== "1") { cancel.dataset.sure = "1"; cancel2.textContent = cancel.textContent = "Abandonner les modifications ?"; msg.className = "cat-msg"; msg.textContent = "Modifications non enregistrées : touchez encore une fois pour les abandonner."; return; }
       close(false);
     }
     d.addEventListener("cancel", function (e) { e.preventDefault(); leave(); });
+    function touch() { dirty = true; cancel.dataset.sure = ""; cancel.textContent = cancel2.textContent = "Annuler"; msg.className = "cat-msg"; msg.textContent = ""; }
 
-    function card(it, n, list) {
-      var c = el("div", "et-card"), top = el("div", "et-card-top"), sel = el("select"), grid = el("div", "et-grid"), rev = it.kind === "rev";
-      c.dataset.etItem = it.id; c.dataset.etKind = it.kind;
-      A.acts.forEach(function (a) { var x = el("option", "", a.name); x.value = a.id; sel.append(x); });
-      sel.value = it.act; sel.setAttribute("aria-label", "Activité"); sel.dataset.et = "act";
-      sel.addEventListener("change", function () { it.act = sel.value; it.c = clone(A.def(it.act, it.kind).c || {}); touch(); paint(); });
-      var up = btn("▲", "et-ico", function () { move(it, -1); }), down = btn("▼", "et-ico", function () { move(it, 1); }), del = btn("Retirer", "et-ico et-del", function () { items.splice(items.indexOf(it), 1); touch(); paint(); });
-      up.setAttribute("aria-label", "Monter"); down.setAttribute("aria-label", "Descendre"); up.disabled = n === 0; down.disabled = n === list.length - 1;
-      up.dataset.et = "up"; down.dataset.et = "down"; del.dataset.et = "del";
-      top.append(el("span", "et-no", String(n + 1)), sel, up, down, del);
-      var content = el("fieldset", "et-content"); content.append(el("legend", "", "Contenu de l’exercice"));
-      content.append(A.content(it, function () { touch(); refresh(); }));
-      var freq = el("fieldset", "et-content"); freq.append(el("legend", "", rev ? "Quand la révision revient" : "Fréquence de passage"));
-      if (rev) {
-        freq.append(pick("Première révision", it.after, AFTER, function (v) { it.after = v; touch(); refresh(); }, "after"),
-          pick("Tant qu’elle n’est pas acquise", it.every, AGAIN, function (v) { it.every = v; touch(); refresh(); }, "every"));
-      } else freq.append(pick("L’activité est proposée", it.every, EVERY, function (v) { it.every = v; touch(); refresh(); }, "every"));
-      var crit = el("fieldset", "et-content"); crit.append(el("legend", "", "Série et acquis"));
-      crit.append(stepper("Questions par série", it.q, 4, 20, function (v) { it.q = v; touch(); refresh(); }, "q"),
-        stepper("Séries réussies exigées", it.need, 1, 4, function (v) { it.need = v; touch(); refresh(); }, "need", rev ? "une série par séance" : "de suite, sans aide"),
-        pick("Une série est réussie à partir de", it.seuil, SEUIL, function (v) { it.seuil = v; touch(); refresh(); }, "seuil"));
-      grid.append(content, freq, crit);
-      var warn = el("p", "et-warn"); warn.dataset.etWarn = "";
-      var swap = btn(rev ? "↑ En faire un passage obligatoire" : "↓ En faire une révision programmée", "et-link", function () {
-        it.kind = rev ? "must" : "rev"; if (it.kind === "rev") { it.after = it.after || 1; if (it.every < 2) it.every = 2; } else { delete it.after; it.every = 1; }
-        items.splice(items.indexOf(it), 1); items.push(it); touch(); paint();
-      });
-      swap.dataset.et = "swap";
-      function refresh() {
-        var was = savedSig[it.id];
-        warn.hidden = !(was && was !== A.sig(it));
-        warn.textContent = warn.hidden ? "" : "⚠️ Contenu modifié : ce palier ne sera plus le même. Les élèves qui l’avaient acquis devront le refaire ; leur ancienne réussite reste dans l’historique, elle n’est pas reportée sur le nouveau contenu.";
-        summary();
-      }
-      c.append(top, grid, warn, swap); c.__refresh = refresh; refresh();
-      return c;
-    }
-    function move(it, dir) {
-      var same = items.filter(function (x) { return x.kind === it.kind; }), i = same.indexOf(it), other = same[i + dir];
-      if (!other) return;
-      var a = items.indexOf(it), b = items.indexOf(other); items[a] = other; items[b] = it;
-      touch(); paint();
-      var again = d.querySelector('[data-et-item="' + it.id + '"] [data-et="' + (dir < 0 ? "up" : "down") + '"]'); if (again && !again.disabled) again.focus();
-    }
-    var sumBox = el("ol", "et-sum");
-    function summary() {
-      sumBox.textContent = "";
-      var must = items.filter(function (x) { return x.kind === "must"; }), rev = items.filter(function (x) { return x.kind === "rev"; });
-      if (!items.length) { sumBox.append(el("li", "", o.adapter.legacy || "Parcours habituel du Zoo.")); return; }
-      must.forEach(function (it, i) { sumBox.append(el("li", "", "Dans l’étape, " + (i + 1) + " : " + A.label(it) + " — " + pl(it.q, "question", "questions") + " par série, acquis après " + pl(it.need, "série réussie", "séries réussies de suite") + (it.every > 1 ? ", proposé une séance sur " + it.every : "") + ".")); });
-      sumBox.append(el("li", "et-exit", must.length ? "Sortie de l’étape : dès que " + (must.length > 1 ? "ces passages obligatoires sont acquis" : "ce passage obligatoire est acquis") + ". Passer à la suite ne valide rien d’autre." : "Il faut au moins un passage obligatoire pour sortir de l’étape."));
-      rev.forEach(function (it) { sumBox.append(el("li", "", "Plus tard : " + A.label(it) + " — " + (it.after === 1 ? "à la séance qui suit la sortie" : it.after + " séances après la sortie") + ", puis " + (it.every === 1 ? "à chaque séance" : "toutes les " + it.every + " séances") + " jusqu’à " + pl(it.need, "série réussie", "séries réussies") + " (" + pl(it.q, "question", "questions") + "). Ne bloque jamais la suite.")); });
-    }
-    var state = el("p", "et-state"), lists = {}, save, back;
-    function section(kind, title, note, addText) {
-      var s = el("section", "et-sec"), list = el("div", "et-list"), addB = btn(addText, "cat-chip", function () { add(kind); touch(); paint(); var last = list.lastElementChild; if (last) last.querySelector("select").focus(); });
-      s.dataset.etSec = kind; addB.dataset.etAdd = kind;
-      s.append(el("h4", "", title), el("p", "cat-note", note), list, addB);
-      lists[kind] = { list: list, add: addB };
-      return s;
-    }
-    function paint() {
-      ["must", "rev"].forEach(function (kind) {
-        var L = lists[kind], mine = items.filter(function (x) { return x.kind === kind; });
-        L.list.textContent = "";
-        mine.forEach(function (it, i) { L.list.append(card(it, i, mine)); });
-        if (!mine.length) L.list.append(el("p", "et-empty", kind === "must" ? (items.length ? "Aucun passage obligatoire : ajoutez-en au moins un." : "Aucun réglage : l’étape suit le parcours habituel du Zoo.") : "Aucune révision programmée."));
-        L.add.disabled = items.length >= o.max;
-      });
-      summary(); sync();
-    }
+    var main = el("section", "et-sec"), revSec = el("section", "et-sec et-revsec"), minBox = el("p", "et-min"), revSum = el("p", "et-revsum"), save, cancel2, del;
+    minBox.dataset.etMin = ""; revSum.dataset.etRevsum = "";
     function sync() {
-      var must = items.some(function (x) { return x.kind === "must"; });
-      state.textContent = saved ? (dirty ? "✏️ Réglage enregistré, modifications en cours" : "✅ Réglage enregistré pour cette étape") : (items.length ? "✏️ Nouveau réglage, pas encore enregistré" : "⚪ Parcours habituel du Zoo (aucun réglage pour cette étape)");
-      state.dataset.etState = saved ? "saved" : "legacy";
-      save.disabled = working || !dirty || !must;
-      back.hidden = !saved;
+      var x = min(r, A), err = o.check ? o.check(r) : "";
+      minBox.textContent = ""; minBox.dataset.n = x && x.n != null ? String(x.n) : ""; minBox.dataset.unit = x ? x.unit : "";
+      if (x) { minBox.append(el("b", "", x.text + ".")); if (x.detail) minBox.append(el("small", "", x.detail)); }
+      else minBox.append(el("b", "", r.musts.length ? "Activité désactivée : rien n’est demandé à l’élève." : "Rien à faire dans ce groupe : l’activité revient seulement en révision."));
+      revSum.textContent = revText(r) ? revText(r) + "." : "Pas de révision programmée : l’activité se fait dans ce groupe, c’est tout.";
+      revSum.dataset.on = r.rev ? "1" : "0";
+      save.disabled = working || !dirty || !!err;
+      if (err && dirty) { msg.className = "cat-msg err"; msg.textContent = err; }
     }
-    function run(plan, okText) {
+    function warn(list) {
+      var w = el("p", "et-warn"); w.dataset.etWarn = "";
+      w.hidden = !list.some(function (it) { return savedSig[it.id] && savedSig[it.id] !== A.sig(it); });
+      w.textContent = w.hidden ? "" : "⚠️ Contenu modifié : ce palier ne sera plus le même. Les élèves qui l’avaient acquis devront le refaire ; leur ancienne réussite reste dans l’historique, elle n’est pas reportée sur le nouveau contenu.";
+      return w;
+    }
+    function seuilField(it, set) {
+      var w = pick("Seuil de réussite (%)", it.seuil, SEUIL.map(function (n) { return [n, n + " %"]; }), set, "seuil"), eq = el("small", "et-eq", "soit " + good(it.q, it.seuil) + " sur " + it.q);
+      eq.dataset.et = "eq"; w.append(eq); return w;
+    }
+    /* ce que l’élève fait dans le groupe */
+    function paintMain() {
+      main.textContent = ""; main.hidden = false;
+      main.append(el("h4", "", "Dans ce groupe"));
+      if (!r.musts.length) { main.append(el("p", "cat-note", "Cette activité n’est pas faite dans le groupe : elle revient seulement en révision (voir ci-dessous)."), minBox); return; }
+      var it = r.musts[0], grid = el("div", "et-grid4");
+      if (B) {
+        var bt = el("div", "et-bank-text"); bt.dataset.etBank = r.act;
+        bt.append(el("p", "", "Ce que fait l’élève : " + B.what + "."), el("p", "", B.rule + "."), el("p", "", "Contenu : " + B.content + "."));
+        main.append(bt);
+        if (B.max > 1) main.append(stepper("Exercices à ce passage", Math.min(it.need, B.max), 1, B.max, function (v) { it.need = v; touch(); sync(); }, "need"));
+        var bx = A.advanced ? A.advanced(it, function () { touch(); sync(); }) : null;
+        if (bx) main.append(bx);
+        main.append(minBox, el("p", "cat-note", "Cette activité garde sa propre progression : l’élève y reprend où il en est. Terminée ou indisponible, elle est sautée : elle ne retarde jamais " + (A.next || "la suite") + "."));
+        return;
+      }
+      var R = A.level.range(r.act), lv = el("div", "et-field"), chips = el("div", "et-chips"), k;
+      chips.setAttribute("role", "group"); chips.setAttribute("aria-label", R.label);
+      function chip(v) {
+        var on = r.musts.some(function (x) { return A.level.get(x) === v; }), b = btn(String(v), "et-chip", function () {
+          var mine = r.musts.filter(function (x) { return A.level.get(x) === v; })[0];
+          if (mine) { if (r.musts.length < 2) return; r.musts.splice(r.musts.indexOf(mine), 1); }
+          else {
+            if (room < 1) { msg.textContent = "Ce groupe a déjà le nombre maximal de paliers : retirez-en un avant d’en ajouter."; return; }
+            var nu = fresh({ every: it.every, q: it.q, need: it.need, seuil: it.seuil, c: it.c }, "must"), at = 0;
+            A.level.set(nu, v); room--;
+            while (at < r.musts.length && A.level.get(r.musts[at]) < v) at++;
+            r.musts.splice(at, 0, nu);
+          }
+          touch(); paintMain(); sync();
+          var again = d.querySelector('[data-et-level="' + v + '"]'); if (again) again.focus();
+        });
+        b.setAttribute("aria-pressed", String(on)); b.dataset.etLevel = String(v);
+        b.setAttribute("aria-label", v + " " + R.unit + (on ? " : coché" : " : non coché"));
+        return b;
+      }
+      for (k = R.lo; k <= R.hi; k++) chips.append(chip(k));
+      lv.append(el("span", "", R.label), chips, el("small", "", r.musts.length > 1 ? r.musts.length + " paliers, l’un après l’autre : chaque nombre coché est un palier à réussir" : "1 palier (cochez un autre nombre pour ajouter un palier)"));
+      function each(fn) { r.musts.forEach(fn); touch(); refresh(); }
+      function refresh() { var eq = main.querySelector('[data-et="eq"]'); if (eq) eq.textContent = "soit " + good(it.q, it.seuil) + " sur " + it.q; sync(); }
+      grid.append(lv,
+        stepper("Questions par série", it.q, 4, 20, function (v) { each(function (x) { x.q = v; }); }, "q"),
+        seuilField(it, function (v) { each(function (x) { x.seuil = v; }); }),
+        stepper("Séries réussies d’affilée", it.need, 1, 4, function (v) { each(function (x) { x.need = v; }); }, "need"));
+      main.append(pick("Fréquence de passage", it.every, EVERY, function (v) { each(function (x) { x.every = v; }); }, "every"), grid, minBox);
+      var extra = A.advanced ? A.advanced(it, function () {
+        r.musts.forEach(function (x) { if (x === it) return; var lvx = A.level.get(x); x.c = clone(it.c); A.level.set(x, lvx); });
+        touch(); sync(); var w = main.querySelector("[data-et-warn]"); if (w) w.replaceWith(warn(r.musts));
+      }) : null;
+      if (extra) {
+        var adv = el("details", "et-adv"), at = A.extra(it), sum = el("summary", "", "Réglages avancés");
+        adv.dataset.etAdv = at ? "on" : ""; if (at) { var tg = el("span", "et-advtag", at); tg.dataset.etAdvtag = ""; sum.append(tg); }
+        var inner = el("div", "et-adv-in"); inner.append(extra); adv.append(sum, inner); main.append(adv);
+      }
+      main.append(warn(r.musts));
+    }
+    /* « Revoir plus tard » : la révision programmée de CETTE activité (même ligne) */
+    function paintRev() {
+      revSec.textContent = "";
+      var lab = el("label", "et-check"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!r.rev; cb.dataset.et = "rev";
+      lab.append(cb, el("span", "", "Revoir plus tard"));
+      cb.addEventListener("change", function () {
+        if (cb.checked) { r.rev = stashR || fresh(r.musts.length ? { q: r.musts[0].q, seuil: r.musts[0].seuil, need: 1, c: r.musts[r.musts.length - 1].c } : {}, "rev"); stashR = null; }
+        else { stashR = r.rev; r.rev = null; if (!r.musts.length) { r.musts = stashM || [fresh({}, "must")]; stashM = null; } }
+        touch(); paintMain(); paintRev(); sync();
+        var again = d.querySelector('[data-et="rev"]'); if (again) again.focus();
+      });
+      revSec.append(el("h4", "", "Révision"), lab, revSum);
+      if (!r.rev) { revSec.append(el("p", "cat-note", "Cochez pour que l’activité revienne toute seule quelques séances après ce groupe, sans l’ajouter une deuxième fois. Une révision ne bloque jamais la suite.")); return; }
+      var v = r.rev, more = el("details", "et-adv"), inner = el("div", "et-adv-in");
+      more.dataset.etRevmore = ""; more.open = !!o.revOpen || !r.musts.length;
+      more.append(el("summary", "", "Délai, rythme et « Seulement en révision »"));
+      inner.append(pick("Première révision après ce groupe", v.after, AFTER, function (n) { v.after = n; touch(); sync(); }, "after"),
+        pick("Ensuite, tant qu’elle n’est pas réussie", v.every, AGAIN, function (n) { v.every = n; touch(); sync(); }, "revevery"));
+      var ol = el("label", "et-check"), ob = el("input"); ob.type = "checkbox"; ob.checked = !r.musts.length; ob.dataset.et = "only";
+      ol.append(ob, el("span", "", "Seulement en révision (ne pas la faire dans ce groupe)"));
+      ob.addEventListener("change", function () {
+        if (ob.checked) { stashM = r.musts; r.musts = []; }
+        else { r.musts = stashM || [fresh(B ? {} : { q: v.q, seuil: v.seuil, c: v.c }, "must")]; stashM = null; }
+        touch(); paintMain(); paintRev(); sync();
+        var again = d.querySelector('[data-et="only"]'); if (again) again.focus();
+      });
+      inner.append(ol);
+      if (B) inner.append(el("p", "cat-note", "Ce qui est revu : " + B.rev + "."));
+      else {
+        var R = A.level.range(r.act), lvl = [], k, g = el("div", "et-grid4");
+        for (k = R.lo; k <= R.hi; k++) lvl.push([k, k + " " + R.unit]);
+        function ch() { touch(); var eq = g.querySelector('[data-et="eq"]'); if (eq) eq.textContent = "soit " + good(v.q, v.seuil) + " sur " + v.q; var w = inner.querySelector("[data-et-warn]"); if (w) w.replaceWith(warn([v])); sync(); }
+        g.append(pick(R.label + " (révision)", A.level.get(v), lvl, function (n) { A.level.set(v, n); ch(); }, "revn"),
+          stepper("Questions par série", v.q, 4, 20, function (n) { v.q = n; ch(); }, "revq"),
+          seuilField(v, function (n) { v.seuil = n; ch(); }),
+          stepper("Séries réussies", v.need, 1, 4, function (n) { v.need = n; ch(); }, "revneed"));
+        inner.append(el("p", "cat-note", "La révision reprend les lettres de ce groupe, dans cette écriture. Une série à la fois ; elle est acquise après le nombre de séries réussies ci-dessous."), g);
+        var rx = A.advanced ? A.advanced(v, ch) : null; if (rx) inner.append(rx);
+        inner.append(warn([v]));
+      }
+      more.append(inner); revSec.append(more);
+    }
+    function run(next, okText) {
       working = true; sync(); d.dataset.locked = "1"; msg.className = "cat-msg"; msg.textContent = "Enregistrement…";
-      var p; try { p = o.save(plan); } catch (e) { p = Promise.resolve({ ok: false, msg: "Erreur" }); }
-      Promise.resolve(p).then(function (r) { return r || { ok: false }; }, function () { return { ok: false }; }).then(function (r) {
+      var p; try { p = o.save(next); } catch (e) { p = Promise.resolve({ ok: false, msg: "Erreur" }); }
+      Promise.resolve(p).then(function (x) { return x || { ok: false }; }, function () { return { ok: false }; }).then(function (x) {
         working = false; delete d.dataset.locked;
-        if (r.ok) { close(true, okText); return; }
-        msg.className = "cat-msg err"; msg.textContent = "⚠️ Non enregistré : " + (r.msg || "vérifiez la connexion") + ". Rien n’a changé pour les élèves ; réessayez.";
+        if (x.ok) { close(true, okText); return; }
+        msg.className = "cat-msg err"; msg.textContent = "⚠️ Non enregistré : " + (x.msg || "vérifiez la connexion") + ". Rien n’a changé pour les élèves ; réessayez.";
         sync();
       });
     }
-    save = btn("Enregistrer", "cat-primary", function () {
-      if (save.disabled) return;
-      var plan = A.clean({ items: items });
-      if (!plan) { msg.className = "cat-msg err"; msg.textContent = "Ajoutez au moins un passage obligatoire."; return; }
-      run(plan, "✓ Réglage de l’étape enregistré.");
-    });
+    save = btn("Enregistrer", "cat-primary", function () { if (!save.disabled) run(r, "✓ « " + A.name(r.act) + " » : réglages enregistrés pour ce groupe seulement."); });
     save.dataset.etSave = "";
-    back = btn("↩ Revenir au parcours habituel", "et-link", function () {
+    cancel2 = btn("Annuler", "cat-chip", function () { leave(); }); cancel2.dataset.etCancel2 = "";
+    del = btn("Retirer cette activité du groupe", "et-link", function () {
       if (working) return;
-      if (back.dataset.sure !== "1") { back.dataset.sure = "1"; back.textContent = "Confirmer le retour au parcours habituel"; msg.textContent = "Les résultats des élèves sont gardés ; l’étape reprend la suite habituelle du Zoo."; return; }
-      run(null, "✓ Étape revenue au parcours habituel. Les résultats des élèves sont gardés.");
+      var err = o.check ? o.check(null) : "";
+      if (err) { msg.className = "cat-msg err"; msg.textContent = err; return; }
+      if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "Confirmer : retirer cette activité et ses réglages"; msg.className = "cat-msg"; msg.textContent = "Pour la garder avec ses réglages sans la proposer, fermez et utilisez plutôt l’interrupteur de la ligne."; return; }
+      run(null, "✓ Activité retirée de ce groupe. Les résultats des élèves sont gardés.");
     });
-    back.dataset.etBack = "";
-    var reco = btn("✨ Partir du réglage recommandé", "cat-chip", function () {
-      items = []; A.reco().items.forEach(function (x) { add(x.kind, x); }); touch(); paint();
-      msg.textContent = "Réglage recommandé posé : ajustez-le, puis enregistrez.";
-    });
-    reco.dataset.etReco = "";
-    var help = el("details", "et-help"), ul = el("ul");
-    help.append(el("summary", "", "Trois réglages à ne pas confondre"));
-    [["Fréquence de passage", "quand l’activité revient (à chaque séance, une séance sur deux…). Une séance = un jour où l’élève a terminé au moins une série."],
-      ["Questions par série", "la longueur d’une série, d’un seul tenant."],
-      ["Séries réussies exigées", "ce qu’il faut pour que ce soit acquis. Une réussite ne compte que pour le palier joué, dans l’écriture jouée."]].forEach(function (x) { var li = el("li"); li.append(el("b", "", x[0] + " : "), document.createTextNode(x[1])); ul.append(li); });
-    help.append(ul);
-    var tools = el("div", "et-tools"); tools.append(reco);
-    var prev = el("section", "et-sec et-preview"); prev.append(el("h4", "", "Ce que vivra l’élève"), sumBox);
-    body.append(state, tools, help,
-      section("must", "① Passages obligatoires", "Dans l’ordre. L’élève sort de l’étape quand ils sont tous acquis.", "+ Ajouter un passage obligatoire"),
-      section("rev", "② Révisions programmées plus tard", "Elles reviennent toutes seules aux séances suivantes, une série à la fois, sans jamais bloquer la sortie de l’étape ni la suite.", "+ Ajouter une révision"),
-      prev);
-    var actions = el("div", "cat-dactions"), cancel2 = btn("Annuler", "cat-chip", function () { leave(); });
-    actions.append(back, cancel2, save);
-    foot.append(msg, actions);
-    d.append(head, body, foot);
+    del.dataset.etRemove = "";
+    var actions = el("div", "cat-dactions"); actions.append(del, cancel2, save);
+    S.foot.append(msg, actions);
+    if (o.off) body.append(el("p", "et-warn", "Activité désactivée : ses réglages sont gardés, elle n’est pas proposée aux élèves. Réactivez-la avec l’interrupteur de la ligne."));
+    body.append(main, revSec);
     document.body.append(d);
-    paint();
+    paintMain(); paintRev(); sync();
     d.showModal();
     return true;
   }
-  window.ZooEtapesEditor = { open: open };
+
+  /* ---------- « + Ajouter une activité » : la banque ---------- */
+  function add(o) {
+    if (busy || typeof document.createElement("dialog").showModal !== "function") return false;
+    busy = true;
+    var A = o.adapter, trigger = document.activeElement, S = shell("Ajouter une activité", "BANQUE D’ACTIVITÉS DE FRANÇAIS", o.scope), d = S.d, groups = {}, order = [];
+    d.dataset.etAddbox = "";
+    function close(act) { if (!d.isConnected) return; busy = false; d.remove(); if (act) o.pick(act); else if (trigger && trigger.focus && trigger.isConnected) trigger.focus(); }
+    d.addEventListener("cancel", function (e) { e.preventDefault(); close(null); });
+    var cancel = btn("Fermer", "cat-chip", function () { close(null); }); cancel.dataset.etCancel = ""; S.head.append(cancel);
+    A.acts.forEach(function (a) { var g = a.group || ""; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(a); });
+    order.forEach(function (g) {
+      var sec = el("section", "et-sec"), list = el("div", "et-banklist");
+      if (g) sec.append(el("h4", "", g + " (" + groups[g].length + ")"));
+      groups[g].forEach(function (a) {
+        var b = btn("", "et-bankitem", function () { close(a.id); }), tx = el("span", "et-bankitem-text");
+        b.dataset.etPick = a.id; b.dataset.etGroup = g;
+        tx.append(el("b", "", a.name));
+        if (a.what) tx.append(el("small", "", a.what));
+        if (a.content) tx.append(el("small", "et-bankitem-content", "Contenu : " + a.content));
+        b.append(tx, el("span", "et-bankitem-plus", "+ Ajouter"));
+        list.append(b);
+      });
+      sec.append(list); S.body.append(sec);
+    });
+    if (A.missing && A.missing.length) {
+      var ms = el("details", "et-adv"), mu = el("ul", "et-missing"); ms.dataset.etMissing = String(A.missing.length);
+      ms.append(el("summary", "", "Pas encore utilisables dans un groupe (" + A.missing.length + ")"));
+      A.missing.forEach(function (x) { var li = el("li"); li.append(el("b", "", x.name + " : "), document.createTextNode(x.why + ".")); mu.append(li); });
+      ms.append(mu); S.body.append(ms);
+    }
+    S.foot.append(el("p", "cat-note", "L’activité est ajoutée à la fin de la liste de ce groupe, avec ses réglages de départ. Déplacez-la avec ↑ ↓, réglez-la avec la roue crantée."));
+    document.body.append(d);
+    d.showModal();
+    return true;
+  }
+  window.ZooEtapesEditor = { rows: rows, flat: flat, all: all, off: off, min: min, total: total, revText: revText, edit: edit, add: add, good: good };
 })();
