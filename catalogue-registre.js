@@ -44,7 +44,7 @@
   ACTIVITIES["lec.indices"].via = { id: "lec.infer", theme: "phrase", label: "J’infère · thème « Comprendre la phrase »" };
   /* À venir (aucune référence réelle) */
   one("lec.sons-proches", "Je distingue les sons proches", {}, "exercise", FUT);
-  one("lec.motifs", "Je trace des motifs", {}, "exercise", FUT);
+  one("lec.motifs", "Je trace des motifs", {});
   one("lec.attache", "J’écris des mots en attaché", {}, "exercise", FUT);
 
   /* GS : les six activités des lettres (COMP, gs-data COMPS.lecture) — « comp: » ; défi, comptine et évaluations du cahier */
@@ -130,7 +130,6 @@
     P: "J’entends un son dans un mot", L: "J’associe ce que j’entends à son écriture", E: "J’encode", D: "Je décode", C: "Je lis et je comprends"
   };
   function code(c) { return c.split("").map(function (k) { return T[k]; }); }
-  var SOUND_NOTE = "Ordre de référence du Zoo. Les options et la disponibilité peuvent varier selon le son et les réglages.";
   /* [son, activités proposées] : P entendre, L associer, E encoder, D décoder, C lire et comprendre */
   var CP = [["voyelles", "PLED"], ["é et è", "PLED"], ["l", "PLEDC"], ["f", "PLEDC"], ["ch", "PLEDC"], ["s", "PLEDC"], ["m", "PLEDC"], ["r", "PLEDC"], ["n", "PLEDC"], ["v", "PLEDC"],
     ["j", "PLEDC"], ["z", "PLEDC"], ["p", "PLEDC"], ["t", "PLEDC"], ["c", "PLEDC"], ["b", "PLEDC"], ["d", "PLEDC"], ["g", "PLEDC"], ["ou", "PLEDC"], ["au, eau", "PLEDC"],
@@ -167,50 +166,55 @@
 
   /* ---------- l’arbre : modules → rubriques → étapes → activités ---------- */
   var MODULES = [
-    { id: "lire", title: "Apprendre à lire", icon: "book", desc: "Des lettres et des sons jusqu’aux premières lectures.", group: "Français", branches: [
-      { name: "À partir de la GS", kind: "Étapes de la progression", level: "gs", note: "Départ GS ou CP dans un même parcours. Le positionnement est facultatif ; passage GS → CP prévu selon les acquis, sans effacer l’historique.", steps: [
-        step("Bien démarrer", ["Évaluation de positionnement GS", "Je connais l’ordre alphabétique", "Je révise mes lettres"], "Diagnostic et rituel de départ."),
-        step("Les lettres du prénom", LETTRES, LETTRES_NOTE),
-        step("Groupe 1 · A I O R L S", LETTRES, LETTRES_NOTE),
-        step("Groupe 2 · E U M T F B", LETTRES, LETTRES_NOTE),
-        step("Groupe 3 · P N C V J Z", LETTRES, LETTRES_NOTE),
-        step("Groupe 4 · D G Q K H Y X W", LETTRES, LETTRES_NOTE),
-        /* écart voulu avec la maquette (21/12/2026, demandé par Gabriel) : évaluation des lettres, rangée avec les groupes qu’elle évalue, pas dans « Jouer avec les sons » */
-        step("Évaluer les trois écritures de chaque groupe", ["Évaluation : les trois écritures des lettres"], "Évaluation : capitale, script et cursive, groupe de lettres par groupe de lettres.")] },
-      { name: "À partir du CP", kind: "Étapes de la progression", level: "cp", note: "Les activités suivent le son en cours ; les déclinaisons disponibles dépendent du son.",
-        steps: CP.map(function (x) { return step(x[0], code(x[1]), SOUND_NOTE); }) },
-      { name: "Activités transversales", kind: "Activités", note: "", steps: [
-        step("Graphies proches", ["Je distingue des graphies proches"], "Activité visuelle : choisir la graphie, par exemple b ou d."),
-        step("Révision des lettres", ["Je révise mes lettres"], "Lettres déjà validées, sans modifier la progression.")] }] },
-    { id: "sons", title: "Jouer avec les sons", icon: "spark", desc: "Écouter, segmenter et distinguer les sons des mots.", group: "Français", branches: [
-      { name: "Sons et syllabes", kind: "Sons et syllabes", note: "Les activités du cahier GS sont intégrées ici, sans tuile distincte.", steps: sounds(
-        ["voyelles", "é et è", "l", "f", "ch", "s", "m", "r", "n", "v", "j", "z", "p", "t", "c", "b", "d", "g", "ou", "au, eau", "on, om", "oi", "an, am"], "Étape ").concat([
-        step("Mots de 1 ou 2 syllabes", ["Je compte les syllabes"], ""), step("Mots de 1 à 3 syllabes", ["Je compte les syllabes"], ""), step("Mots de 1 à 4 syllabes", ["Je compte les syllabes"], ""),
-        step("Localiser un son dans un mot", ["Je repère le son dans la bonne syllabe"], "")]) },
+    { id: "lire", title: "J’apprends à lire · CP", icon: "book", desc: "Décoder puis lire et comprendre, dans l’ordre des graphèmes de la progression Piano.", group: "Français", branches: [
+      { name: "À partir du CP", kind: "Graphèmes de la progression", level: "cp", note: "Le modèle Lecture CP garde « Je décode », puis « Je lis et je comprends » lorsqu’il y a un exercice disponible. Les activités complémentaires restent dans l’Index.",
+        steps: CP.map(function (x) { return step(x[0], code(x[1].replace(/[^DC]/g, "")), ""); }) }] },
+    { id: "lettres", title: "Je découvre les lettres · GS", icon: "book", desc: "Reconnaître et nommer les lettres en capitale, en script et en cursive.", group: "Français", branches: [
+      { name: "Lettres", kind: "Étapes de la progression", level: "gs", note: "Les activités ci-dessous forment le socle. Les réglages du parcours GS en cours restent inchangés.", steps: [
+        step("Bien démarrer", ["Évaluation de positionnement GS"], "Positionnement facultatif."),
+        step("Les lettres du prénom", LETTRES.slice(0, 5), "Reconnaître, nommer et associer les écritures des lettres du prénom."),
+        step("Groupe 1 · A I O R L S", LETTRES.slice(0, 5), LETTRES_NOTE),
+        step("Groupe 2 · E U M T F B", LETTRES.slice(0, 5), LETTRES_NOTE),
+        step("Groupe 3 · P N C V J Z", LETTRES.slice(0, 5), LETTRES_NOTE),
+        step("Groupe 4 · D G Q K H Y X W", LETTRES.slice(0, 5), LETTRES_NOTE),
+        step("Évaluer les trois écritures de chaque groupe", ["Évaluation : les trois écritures des lettres"], "Évaluation distincte : capitale, script et cursive, groupe par groupe.")] }] },
+    { id: "graphisme", title: "Découvrir le graphisme · Maternelle", icon: "pen", desc: "Tracer des formes et des motifs sans former de lettres.", group: "Français", branches: [
+      { name: "Gestes et motifs", kind: "Étapes de la progression", note: "À attribuer dans la fiche d’un élève : Insérer un exercice → Je trace des motifs.", steps: [
+        step("Traits verticaux, horizontaux et obliques", ["Je trace des motifs"], "Suivre trois directions, du repère de départ à l’arrivée."),
+        step("Courbes, vagues et boucles", ["Je trace des motifs"], "Changer de direction sans interrompre le geste."),
+        step("Motifs répétés et alternés", ["Je trace des motifs"], "Reproduire un motif, puis alterner deux formes.")] }] },
+    { id: "sons", title: "Phonologie en maternelle", icon: "spark", desc: "Compter les syllabes, entendre un son, puis le repérer dans le mot.", group: "Français", branches: [
+      { name: "Compter les syllabes", kind: "Niveaux de comptage", level: "gs", steps: [
+        step("Mots de 1 ou 2 syllabes", ["Je compte les syllabes"]), step("Mots de 1 à 3 syllabes", ["Je compte les syllabes"]), step("Mots de 1 à 4 syllabes", ["Je compte les syllabes"])] },
+      { name: "Entendre un son dans un mot", kind: "Sons à repérer", level: "gs", steps: sounds(
+        ["voyelles", "é et è", "l", "f", "ch", "s", "m", "r", "n", "v", "j", "z", "p", "t", "c", "b", "d", "g", "ou", "au, eau", "on, om", "oi", "an, am"], "Étape ") },
+      { name: "Localiser le son", kind: "Syllabe où on entend le son", level: "gs", steps: [step("Localiser un son dans un mot", ["Je repère le son dans la bonne syllabe"])] }] },
+    { id: "sons-cp", title: "Phonologie au CP", icon: "spark", desc: "Entendre un son dans le mot, puis repérer ce qu’on entend au début ou à la fin.", group: "Français", branches: [
+      { name: "Entendre un son dans un mot", kind: "Étapes de référence", level: "cp", note: "Le Zoo propose les exercices disponibles selon la progression de la classe.", steps: CP.filter(function (x) {
+        return x[1].indexOf("P") !== -1;
+      }).map(function (x) { return step(x[0], [T.P]); }) },
       { name: "Début et fin", kind: "Types d’exercices", note: "", steps: [
         step("Sons qui durent (f, s, ch, v, l, r, m, j)", ["J’entends le début"], ""), step("Sons brefs (p, t, c, b, d, g)", ["J’entends le début"], ""),
         step("Sons proches en piège (p / b, t / d, f / v, c / g)", ["J’entends le début"], ""), step("Avec les lettres, comme à l’évaluation", ["J’entends le début"], ""),
-        step("Voyelle à la fin (a, i, o, u, é)", ["J’entends la fin"], ""), step("On, an, in, ou à la fin", ["J’entends la fin"], ""), step("Consonne à la fin (r, l, t, ch…)", ["J’entends la fin"], "")] },
-      { name: "Sons proches", kind: "Types d’exercices", note: "", steps: [step("Discrimination à l’oral", ["Je distingue les sons proches"], "Écouter « pa » et « ba », sans lettre affichée.", FUT)] }] },
-    { id: "comprendre", title: "Comprendre le français", icon: "spark", desc: "Enrichir son vocabulaire et comprendre l’implicite.", group: "Français", branches: [
+        step("Voyelle à la fin (a, i, o, u, é)", ["J’entends la fin"], ""), step("On, an, in, ou à la fin", ["J’entends la fin"], ""), step("Consonne à la fin (r, l, t, ch…)", ["J’entends la fin"], "")] }] },
+    { id: "comprendre", title: "Comprendre à l’oral", icon: "spark", desc: "Comprendre des mots, des phrases et de courtes histoires entendues.", group: "Français", branches: [
       { name: "Apprendre des mots", kind: "Imagiers et blocs", note: "", steps: [step("Corpus de mots imagés", ["J’apprends des mots"],
-        "Ordre des imagiers → blocs de six mots → « Écoute et répète », puis « Écoute et touche la bonne image ». Les imagiers réels seront repris dans l’ordre du Zoo.")] },
+        "Ordre des imagiers → blocs de six mots → « Écoute et répète », puis « Écoute et touche la bonne image ». Les imagiers suivent l’ordre du Zoo.")] },
       { name: "Comprendre des phrases", kind: "Banque de phrases", note: "Les types sont des repères, pas des niveaux à débloquer.", steps: ["Négation", "Position", "Pronoms", "Qui fait quoi ?"].map(function (n) { return step(n, ["Je comprends grâce aux indices grammaticaux"], PHRASE_NOTE); }) },
       { name: "Apprendre à inférer", kind: "Banque d’histoires", note: "Filtre par thème. À chaque passage, trois histoires inédites dans l’ordre de la banque ; une erreur ne bloque pas la suite.", steps: [
         ["Où ? (le lieu)", 20], ["Qui ? (le personnage)", 20], ["Quand ? (le moment)", 20], ["Que fait-il ? (l’action)", 20], ["De quoi parle-t-on ? (l’objet)", 20], ["Avec quoi ? (l’instrument)", 10], ["Quelle sorte ? (la catégorie)", 10]
       ].map(function (x) { return step(x[0], ["J’infère"], x[1] + " histoires dans la banque du Zoo."); }) }] },
-    { id: "ecrire", title: "Apprendre à écrire en attaché", icon: "pen", desc: "Les motifs, les lettres seules ou liées, puis les mots en cursive.", group: "Français", branches: [
-      { name: "Gestes et mots", kind: "Activités", note: "", steps: [
-        step("Motifs", ["Je trace des motifs"], "Dès le début de la GS : courbes ouvertes, pointes, ponts et boucles vers le haut et le bas.", FUT),
-        step("À la lettre et à la liaison", ["Je trace la ou les lettres"], "Pour configurer un tracé, ouvrir la Banque de lettres ou les Liaisons."),
-        step("Mots en cursive", ["J’écris des mots en attaché"], "Copier des mots courts et fluides (elle, une, lune), sans pénaliser les levés utiles. Ici on travaille le geste, pas l’encodage.", FUT)] },
-      { name: "Lettres seules", kind: "Banque de lettres", note: "", steps: ABC.map(function (l) { return step(l, ["Je trace la ou les lettres"], "Lettre seule. L’ordre alphabétique ne prescrit pas la progression."); }) },
-      { name: "Lettres liées", kind: "Liaisons à développer", note: "Choix d’enchaînements, pas paliers. Chaque paire a ses deux prérequis individuels.", steps: LIAISONS.map(function (x) {
-        return step(x[0], ["Je trace la ou les lettres"], "Proposer cet enchaînement lorsque les deux tracés individuels (" + x[1] + " et " + x[2] + ") ont été validés. En attendant, le reste du parcours continue.", FUT); }) }] },
-    { id: "encoder", title: "Apprendre à encoder", icon: "pen", desc: "Passer des sons entendus à leur écriture.", group: "Français", branches: [
+    { id: "ecrire", title: "Apprendre à écrire en attaché", icon: "pen", desc: "Former les lettres en cursive. Ici on travaille le geste, pas l’orthographe.", group: "Français", branches: [
+      { name: "Lettres seules", kind: "Banque de lettres", note: "La liste sert à retrouver une lettre. L’ordre de travail se choisit dans les réglages du tracé.", steps: ABC.map(function (l) {
+        return step(l, ["Je trace la ou les lettres"], "Suivre le départ et le sens du tracé en cursive."); }) },
+      { name: "Lettres liées", kind: "Liaisons à développer", note: "Les liaisons ne sont pas encore jouables : le moteur actuel trace une lettre à la fois.", steps: LIAISONS.map(function (x) {
+        return step(x[0], ["Je trace la ou les lettres"], "Proposer cet enchaînement lorsque les deux tracés individuels (" + x[1] + " et " + x[2] + ") sont maîtrisés.", FUT); }) },
+      { name: "Mots en cursive", kind: "À venir", note: "", steps: [
+        step("Mots en cursive", ["J’écris des mots en attaché"], "Copier des mots courts et fluides (elle, une, lune), sans pénaliser les levés utiles.", FUT)] }] },
+    { id: "encoder", title: "Apprendre à encoder", icon: "pen", desc: "Écrire ce qu’on entend avec les graphèmes déjà étudiés, sans travail du tracé.", group: "Français", branches: [
       { name: "Encodage", kind: "Activités", note: "", steps: [
-        step("Écrire ce qu’on entend", ["J’encode"], "Choisir les lettres ou tuiles pour écrire ce qu’on entend ; reste accessible depuis la lecture."),
-        step("Découper le mot entendu", ["Je décompose"], "Découper le mot en syllabes, puis en sons, et retrouver les lettres.")] }] },
+        step("Découper le mot entendu", [act("Je décompose", "", "En appui si nécessaire : ce n’est pas un passage obligatoire.")], "Découper le mot en syllabes, puis en sons, et retrouver les lettres."),
+        step("Écrire ce qu’on entend", ["J’encode"], "Choisir les lettres ou les tuiles pour écrire des syllabes et des mots entendus.")] }] },
     { id: "nombres", title: "Apprendre la numération", icon: "numbers", desc: "Reconnaître, comparer, placer et décomposer les nombres.", group: "Mathématiques", branches: [
       { name: "À partir de la GS", kind: "Paliers de nombres", level: "gs", note: "Les exercices compatibles suivent le palier du parcours. Aucun déplacement de l’élève depuis le Catalogue.", steps: ["1 à 3", "1 à 5", "0 à 9"].map(gsPalier) },
       { name: "À partir du CP", kind: "Paliers de nombres", level: "cp", note: NOMB_NOTE, steps: ["Nombres de 0 à 5", "0 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "20 à 59", "13 ou 30 ? 14 ou 40 ?",
@@ -320,7 +324,13 @@
         });
       });
     });
-    return order.map(function (t) { var f = found[t]; return { title: f.title, id: f.id, places: f.order.map(function (k) { return f.where[k]; }) }; });
+    [T.L, "Je distingue des graphies proches", "Je révise mes lettres", "Je connais l’ordre alphabétique",
+      "Je range les lettres dans l’ordre", "Je distingue les sons proches"].forEach(function (t) {
+      if (!found[t]) { found[t] = { title: t, id: BY_TITLE[t].id, where: {}, order: [] }; order.push(t); }
+    });
+    return order.map(function (t) { var f = found[t]; return { title: f.title, id: f.id,
+      group: f.order.length ? findModule(f.order[0]).group : "Français",
+      places: f.order.map(function (k) { return f.where[k]; }) }; });
   }
   /* Projection au format de la maquette (pour comparer avec la référence) */
   function asReference() {

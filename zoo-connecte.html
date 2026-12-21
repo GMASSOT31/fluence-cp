@@ -1925,12 +1925,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="positionnement-banque.js?v=1"></script>
 <script src="positionnement.js?v=1"></script>
 <script src="ductus-data.js?v=2"></script>
-<script src="ductus.js?v=2"></script>
+<script src="ductus.js?v=3"></script>
 <script src="etapes.js?v=3"></script>
 <script src="gs-data.js?v=15"></script>
 <script src="gs-cahier.js?v=2"></script>
 <script src="gs-carte.js?v=5"></script>
-<script src="gs-lecture.js?v=21"></script>
+<script src="gs-lecture.js?v=22"></script>
 <script src="gs-cahier-ui.js?v=2"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -5844,7 +5844,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      ou tiles = « Tuiles des sons » sur deux écritures confondues (pair = [à toucher, piège], 20 bonnes tuiles, sans partie de jeu ni record).
      Résultat dans progress.remed = { ts, done: { son | "tiles": 1 }, ok: date de réussite, tries, hist: [10 derniers exercices réussis] } : lu par le tableau de bord. */
   var REMED_COINS = 3;
-  var REMED_NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons", vocabulaire: "🖼️ Corpus de vocabulaire", gs: "🔤 Je joue avec les lettres" };
+  var REMED_NAMES = { graphisme: "✏️ Je trace des motifs", phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons", vocabulaire: "🖼️ Corpus de vocabulaire", gs: "🔤 Je joue avec les lettres" };
   /* « Insérer un exercice précis » (10/12/2026, demandé par Gabriel) : toutes les activités peuvent être données, trois exercices au plus par élève.
      settings.assign[élève] = un exercice (ancien format) ou une liste de 1 à 3 exercices, faits dans l’ordre. Types ajoutés :
      read (sons + kind s | m | t), decomp (sons), infer (theme = thème de ZooInfer, trois histoires), debut / fin (lvl = clé du niveau de ZooExo.XACTS). */
@@ -5859,6 +5859,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var p = Array.isArray(a.pair) ? a.pair.filter(remedStr).slice(0, 2) : [];
       return p.length === 2 && p[0] !== p[1] ? { type: "tiles", sons: [], pair: p, ts: Number(a.ts) } : null;
     }
+    if (a.type === "graphisme") return window.ZooDuctus && ZooDuctus.graphSteps && ZooDuctus.graphSteps(a.graph) ? { type: "graphisme", graph: a.graph, ts: Number(a.ts) } : null;
     if (a.type === "ductus") { var dl = ZooDuctus.listClean(a.letters).slice(0, 3); return dl.length ? { type: "ductus", sons: [], pair: null, letters: dl, ts: Number(a.ts) } : null; }   /* « Tracer le d » : lettres choisies par l’enseignant, sans lien avec le son en cours */
     /* lettres du parcours GS (hors classe seulement, 15/12/2026) : une activité (ZooGSData.COMP) et un palier précis ; aucune étape GS n’est validée */
     if (a.type === "gs") return window.ZooGS && ZooGS.outHas && window.ZooGSData.COMP[a.comp] && typeof a.step === "string" && /^[a-z0-9-]{1,24}$/.test(a.step) ? { type: "gs", sons: [], pair: null, comp: a.comp, step: a.step, ts: Number(a.ts) } : null;
@@ -5899,6 +5900,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (a.type === "tiles") return REMED_NAMES.tiles + " " + q(a.pair[0]) + " et " + q(a.pair[1]);
     if (a.type === "infer") return "🧠 J’infère : j’écoute des histoires";
     if (a.type === "gs") return REMED_NAMES.gs;
+    if (a.type === "graphisme") return REMED_NAMES.graphisme + " · " + ZooDuctus.graphSteps(a.graph)[Number(k)][0];
     if (a.type === "ductus") return "✍️ Je trace la lettre " + q(k);
     if (a.type === "debut" || a.type === "fin") return REMED_NAMES[a.type];
     if (a.type === "read") { var rs = soundById(k); return "📖 Je lis " + { s: "les syllabes", m: "les mots", t: "le texte" }[a.kind] + " du son " + q(rs ? rs.label : k); }
@@ -5911,6 +5913,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (a.type === "vocabulaire") return ZooVocabulary.blocks(ZooVocabulary.get(a.corpus)).map(function (_, i) { return "v" + (i + 1); });
     if (a.type === "infer") return ["infer"];
     if (a.type === "gs") return ZooGS.outHas(ses.sid, a.comp, a.step) ? [a.step] : [];
+    if (a.type === "graphisme") return ZooDuctus.graphSteps(a.graph).map(function (_, i) { return String(i); });
     if (a.type === "ductus") return a.letters.filter(ZooDuctus.has);
     if (a.type === "debut" || a.type === "fin") return [a.lvl];
     return a.sons.filter(function (id) { return remedCan(a.type, id, a); });
@@ -6029,7 +6032,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (cur.a.loop) { var LX = loopMine(sid); LX.vocab[cur.a.loop] = corpus; LX.cur = null; data.loopVocab[sid] = null; }
         cur.R.vocabReview[corpus] = { count: Math.min(4, history ? history.count + 1 : 1), last: cur.R.ok };
       }
-      cur.R.hist.unshift({ type: cur.a.type, sons: cur.a.sons, pair: cur.a.pair, corpus: cur.a.corpus, kind: cur.a.kind, theme: cur.a.theme, lvl: cur.a.lvl, letters: cur.a.letters, ts: cur.a.ts, ok: cur.R.ok, tries: cur.R.tries });
+      cur.R.hist.unshift({ type: cur.a.type, sons: cur.a.sons, pair: cur.a.pair, corpus: cur.a.corpus, kind: cur.a.kind, theme: cur.a.theme, lvl: cur.a.lvl, letters: cur.a.letters, graph: cur.a.graph, ts: cur.a.ts, ok: cur.R.ok, tries: cur.R.tries });
       cur.R.hist = cur.R.hist.slice(0, 10);
       if (data.reward && type !== "vocabulaire") { data.coins[sid] = coins(sid) + REMED_COINS; gained = REMED_COINS; }
     }
@@ -6056,7 +6059,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var row = card.querySelector(".row");
     if (!row) { row = el("div", "row"); card.appendChild(row); }
     row.innerHTML = "";
-    var nx = missionAct(sid, mission(sid));
+    var gsGraph = window.ZooGS && ZooGS.track(sid, "lecture") === "gs" && DU.run && DU.run.graph != null;
+    var nx = gsGraph && res.all ? null : missionAct(sid, mission(sid));
     var b = el("button", "primary big-btn go-next " + (nx ? actCls(nx) : ""), nx ? nx.btn : "🎯 Ma mission"); b.type = "button";
     b.addEventListener("click", function () { listenStopVoice(); listenFocus(false); if (nx) nx.go(); else goTo("home"); });
     var stopB = el("button", "secondary big-btn", "Arrêter"); stopB.type = "button";
@@ -6075,6 +6079,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     else if (a.type === "write") { goTo("dictee"); dicteeStart(sid, k); }
     else if (a.type === "read") { setPath("read"); openStep(sid, k, a.kind, "mission"); }
     else if (a.type === "decomp") { setPath("write"); DC.pick = k; goTo("decomp"); }
+    else if (a.type === "graphisme") { setPath("write"); DU.pick = { graph: a.graph, motif: Number(k) }; goTo("ductus"); }
     else if (a.type === "ductus") { setPath("write"); DU.pick = { letters: [k] }; goTo("ductus"); }
     else if (a.type === "gs") { setPath("listen"); ZooGS.out(sid, a.comp, k); }
     else if (a.type === "infer") {
@@ -7051,6 +7056,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var sid = ses.sid, pick = DU.pick;
     DU.pick = null;
     if (!pick) { var ms = mission(sid); if (ms.kind === "ductus") pick = { sound: ms.sound.id }; else if (ms.kind === "remed" && ms.remed.a.type === "ductus") pick = { letters: [ms.remed.next] }; }
+    if (pick && pick.graph != null && ZooDuctus.graphShape(pick.graph, pick.motif)) { graphStart(sid, pick.graph, pick.motif); return; }
     if (pick && pick.letters && ZooDuctus.listClean(pick.letters).length) { ductusStart(sid, gsKey(pick.gs) ? pick.gs : null, ZooDuctus.listClean(pick.letters)); return; }
     if (pick && pick.sound && soundById(pick.sound) && ductusHas(pick.sound)) { ductusStart(sid, pick.sound, ductusLetters(pick.sound)); return; }
     var body = $("ductus-body"), card = el("div", "card");
@@ -7059,6 +7065,34 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     card.appendChild(el("p", "instruction", "Rien à faire ici pour le moment."));
     card.appendChild(dcBtn("primary big-btn go-next", "🎯 Ma mission", function () { goTo("home"); }));
     body.appendChild(card);
+  }
+  /* Graphisme attribué : même moteur de tracé, mais aucune lettre ni étape de lecture validée.
+     La réussite de chaque motif est enregistrée par la file des exercices, comme les autres activités attribuées. */
+  function graphStart(sid, group, index) {
+    var shape = ZooDuctus.graphShape(group, index), body = $("ductus-body"), card = el("div", "card listen-card dc-card du-card");
+    var host = el("div", "du-host"), msg = el("p", "dc-fb"), row = el("div", "row");
+    var run = DU.run = { sid: sid, graph: group }, start = "Pars du point vert et suis les flèches.";
+    body.innerHTML = "";
+    msg.setAttribute("role", "status"); msg.textContent = start;
+    card.appendChild(el("h2", "", "✏️ Je trace des motifs"));
+    card.appendChild(el("p", "dc-q", shape.label)); card.appendChild(host); card.appendChild(msg);
+    row.appendChild(dcBtn("secondary", "🔊 Écouter", function () { listenSpeak(shape.label + ". " + start); }));
+    row.appendChild(dcBtn("secondary", "Arrêter", function () { ductusStop(); listenFocus(false); goTo("home"); }));
+    card.appendChild(row); body.appendChild(card);
+    listenFocus(true); listenSpeak(shape.label + ". " + start);
+    var opts = duBox(); opts.shape = shape;
+    opts.onMiss = function () { if (DU.run === run) msg.textContent = "Reprends au point vert et suis le guide."; };
+    opts.onDone = function () {
+      if (DU.run !== run) return;
+      var res = remedMark(sid, "graphisme", String(index), true);
+      msg.textContent = "✅ Motif réussi !";
+      if (res) {
+        if (res.all) { statDay(sid, 1); statExercise(sid, true); }
+        save(); renderPanels();
+        remedShow(card, res, sid);
+      }
+    };
+    DU.h = ZooDuctus.trace(host, null, opts);
   }
   /* soundId = son de la boucle (null pour un exercice donné ou un aperçu) */
   function ductusStart(sid, soundId, letters) {
@@ -7493,7 +7527,16 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     /* Parcours GS choisi par l’enseignant : accueil propre au GS (gs-lecture.js), une seule grande action */
     if (!OUT && window.ZooGS && ZooGS.track(sid, "lecture") === "gs") {
       ZooGS.applyPath(sid);
-      ZooGS.home(body, sid, st);
+      /* Seul le graphisme nouvellement attribué prend la place du bouton de mission, sans activer d’autres exercices CP. */
+      var gsGiven = data.assign[sid] || [], gsTask = null;
+      if ([].concat(gsGiven).some(function (a) { return a.type === "graphisme"; })) {
+        var queued = remedNow(sid);
+        if (queued && queued.a.type === "graphisme") gsTask = {
+          label: remedLabel(queued.a, queued.next),
+          go: function () { remedGo(sid, queued.a, queued.next); }
+        };
+      }
+      ZooGS.home(body, sid, st, gsTask);
       try { if (window.ZooCub && !previewMode && !/[?&]integre=1(&|$)/.test(location.search)) ZooCub.mount(body.querySelector(".home-hero"), { sid: sid, wait: data.evos.some(function (v) { return v.sid === sid; }) }); } catch (e) {}
       return;
     }
