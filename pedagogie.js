@@ -1270,7 +1270,37 @@
     var paths = window.pedaPaths && window.pedaPaths.gs;
     var chosen = exo().pathFor(paths, r.s.id, r.s.class_id, D.LECTURE_ACTS, null);
     var plan = D.lecturePlan(cfg, r.s.nickname, diagnostic, st, D.lecturePlanClean(g.pathPlan), chosen), from = plan && plan.from;
-    return { cfg: cfg, diagnostic: diagnostic, st: st, chosen: chosen, from: from, items: D.lecturePlanItems(D.path(cfg, r.s.nickname, diagnostic, chosen), from) };
+    var E = window.ZooEtapes, et = E && D.etapesView ? E.stateClean(g.etapes) : null, items = D.lecturePlanItems(D.path(cfg, r.s.nickname, diagnostic, chosen), from);
+    return { cfg: cfg, diagnostic: diagnostic, st: st, chosen: chosen, from: from, et: et, items: et ? D.etapesView(items, et, st) : items };
+  }
+  /* Étapes réglées (Catalogue › Régler cette étape) : pour chaque palier, « pas encore travaillé », « à revoir » ou « acquis » — une réussite ne vaut
+     que pour le palier joué, dans l’écriture jouée ; sortir d’une étape ne valide rien. Rien si la classe ou l’élève a un parcours personnalisé. */
+  function gsEtapesBox(r, route) {
+    var D = window.ZooGSData, E = window.ZooEtapes;
+    if (!E || !route.et || Array.isArray(route.chosen)) return null;
+    var plans = D.etapeAll(route.cfg, r.s.nickname).filter(function (P) { return route.et.steps[P.key]; }); if (!plans.length) return null;
+    var box = mk("div", "pb-gset"), no = route.et.s.n, LAB = { nouveau: "⚪ pas encore travaillé", revoir: "🟡 à revoir", acquis: "✅ acquis" };
+    box.dataset.gsEtapes = "";
+    box.append(mk("p", "muted", "Étapes réglées · " + plur(no, "séance faite", "séances faites")));
+    plans.forEach(function (P) {
+      var sst = route.et.steps[P.key], sum = E.summary(P.plan, sst, D.ETAPE), sec = mk("div", "pb-gset-step");
+      sec.dataset.gsEtape = P.key;
+      sec.append(mk("b", null, (P.key === "prenom" ? "Lettres du prénom" : /^g[0-9]+$/.test(P.groupId) ? "Groupe " + P.groupId.slice(1) : "Dernières lettres") + " (" + P.letters.join(" ") + ")"), mk("span", "muted", sst.out ? (sst.by === "passe" ? " · étape passée sans validation" : " · étape terminée") : " · étape en cours"));
+      var ul = mk("ul");
+      sum.forEach(function (x) {
+        var it = x.item, li = mk("li"), st = x.status, t = (it.kind === "rev" ? "Révision · " : "Obligatoire · ") + D.etapeLabel(it) + " : ";
+        var live = P.items.filter(function (y) { return y.item.id === it.id; })[0], usable = live && D.diagStep(live.comp, { key: live.step.key, targets: live.step.targets.slice(), group: live.step.group }, route.diagnostic);
+        li.dataset.gsItem = it.id; li.dataset.status = st;
+        if (st !== "acquis" && it.kind === "must" && !usable) { li.dataset.status = "dispense"; li.textContent = t + "➖ lettres déjà reconnues au défi (rien à travailler)"; }
+        else li.textContent = t + LAB[st] + (st === "acquis" ? " le " + new Date(x.val).toLocaleDateString("fr-FR") + (x.tg ? " (" + x.tg.split("").join(" ") + ")" : "")
+          : (st === "revoir" ? " · " + plur(x.n, "série", "séries") + (x.ok ? ", " + x.ok + " réussie" + (x.ok > 1 ? "s" : "") + " sur " + it.need : "") + (x.aid ? " · 🤝 aide" : "") : "")
+            + (it.kind === "rev" && x.at ? " · " + (x.at <= no + 1 ? "à la prochaine séance" : "prévue à la séance " + x.at) : it.kind === "rev" ? " · après la sortie de l’étape" : sst.out ? " · plus imposé" : ""));
+        if (x.old) li.append(mk("small", "muted", " · une ancienne réussite (autre contenu) est gardée dans l’historique, pas reportée"));
+        ul.append(li);
+      });
+      sec.append(ul); box.append(sec);
+    });
+    return box;
   }
   /* Suivi GS « Les lettres » : paliers validés, palier en cours, aide, dernières séries */
   function gsCard(r) {
@@ -1286,7 +1316,9 @@
     }
     card.append(mk("p", null, sm.done + " étape" + (sm.done > 1 ? "s" : "") + " validée" + (sm.done > 1 ? "s" : "") + " sur " + sm.total + " · " + label));
     var bar = mk("div", "pb-bar"), fill = mk("i"); fill.style.width = sm.pct + "%"; bar.append(fill); card.append(bar);
-    if (cur) { var cs = st[cur.comp]; card.append(mk("p", "muted", "En cours : " + D.stepLabel(cur.step, cur.comp) + " (" + cur.step.targets.join(" ") + ")" + (cs.ok ? " · " + cs.ok + " série réussie sur " + route.cfg[cur.comp].series : "") + (cs.aid ? " · 🤝 aide activée" : ""))); }
+    var eb = gsEtapesBox(r, route); if (eb) card.append(eb);
+    if (cur && cur.step.plan) card.append(mk("p", "muted", "En cours : " + D.stepLabel(cur.step, cur.comp) + " (" + cur.step.targets.join(" ") + ")"));
+    else if (cur) { var cs = st[cur.comp]; card.append(mk("p", "muted", "En cours : " + D.stepLabel(cur.step, cur.comp) + " (" + cur.step.targets.join(" ") + ")" + (cs.ok ? " · " + cs.ok + " série réussie sur " + route.cfg[cur.comp].series : "") + (cs.aid ? " · 🤝 aide activée" : ""))); }
     /* une ligne par activité : étapes validées / total */
     var acts = mk("ul", "pb-gsacts");
     D.COMPS.lecture.forEach(function (k) {
@@ -1664,7 +1696,9 @@
       pv.append(sel, vb); host.append(pv);
       var rs = mk("button", "secondary", "↩️ Valeurs recommandées"); rs.type = "button";
       rs.onclick = function () {
-        gsPut("lecture", null); cfg = D.config(null);
+        /* les étapes réglées dans le Catalogue ne sont pas des « valeurs » de cet écran : elles sont gardées */
+        var keepEt = cfg.etapes && Object.keys(cfg.etapes.steps).length ? { etapes: cfg.etapes } : null;
+        gsPut("lecture", keepEt); cfg = D.config(keepEt ? { lecture: keepEt } : null);
         if (C.queueSave) C.queueSave("gsSave");
         paint(); msg.textContent = "Valeurs recommandées rétablies. Les résultats des élèves sont gardés.";
       };

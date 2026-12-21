@@ -232,3 +232,58 @@ dialog.cat-reading-dialog .cat-dactions { margin-top:12px; }
 #pedaCatalogue .cat-steps-head .cat-stage-sound{flex:none}
 @media(max-width:720px){#pedaCatalogue .cat-work{grid-template-columns:1fr}}
 @media(min-width:721px){#pedaCatalogue .cat-step-sheet[open]{color:#f3eee7;background:#202127;border-color:#aa8b57;max-height:85vh;overflow:auto}}
+
+/* ---------- Réglage d’une étape (etapes-editeur.js) : grande fenêtre sur ordinateur, plein écran sur téléphone ---------- */
+.cat-etape { margin: 0 0 18px; padding: 14px; border: 1px solid #4a463f; border-radius: 14px; background: #262522; }
+.cat-etape h4 { margin: 0 0 8px; font-size: 1rem; }
+.cat-etape-state { margin: 0 0 8px; font-weight: 700; line-height: 1.4; }
+.cat-etape-list { margin: 0 0 10px; padding-left: 22px; line-height: 1.5; font-size: .93rem; }
+.cat-etape-list li[data-kind="rev"] { color: #d9d2c4; }
+.cat-etape .cat-msg { min-height: 1.2em; margin: 8px 0 0; color: #ecd49a; font-size: .9rem; }
+dialog.cat-dialog.et-dialog { max-width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; overflow: hidden; }
+dialog.et-dialog[open] { display: flex; flex-direction: column; }
+.et-dialog .et-head { display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; padding: 16px 18px 10px; border-bottom: 1px solid #3a3731; }
+.et-dialog .et-head h3 { margin: 2px 0 4px; }
+.et-dialog .et-head .cat-note { margin: 0; }
+.et-dialog .et-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 18px; }
+.et-dialog .et-foot { padding: 10px 18px 14px; border-top: 1px solid #3a3731; background: #1f1e1c; }
+.et-dialog .et-foot .cat-msg { margin: 0 0 8px; }
+.et-dialog .et-state { margin: 0 0 10px; font-weight: 700; }
+.et-dialog .et-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.et-dialog .et-help { margin: 0 0 14px; padding: 10px 12px; border: 1px dashed #5a554c; border-radius: 12px; font-size: .9rem; line-height: 1.45; }
+.et-dialog .et-help summary { cursor: pointer; font-weight: 700; }
+.et-dialog .et-help ul { margin: 8px 0 0; padding-left: 20px; }
+.et-dialog .et-sec { margin: 0 0 18px; }
+.et-dialog .et-sec h4 { margin: 0 0 4px; font-size: 1rem; color: #ecd49a; }
+.et-dialog .et-list { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
+.et-dialog .et-empty { margin: 6px 0; color: #cfc8ba; font-size: .9rem; }
+.et-dialog .et-card { border: 1px solid #4a463f; border-radius: 14px; padding: 12px; background: #262522; }
+.et-dialog .et-card[data-kind="rev"] { border-style: dashed; }
+.et-dialog .et-card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.et-dialog .et-card-top select { flex: 1 1 180px; min-width: 0; }
+.et-dialog .et-card-top button { min-width: 44px; min-height: 44px; padding: 0 10px; }
+.et-dialog .et-no { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #C9A45C; color: #1b1a18; font-weight: 800; flex: none; }
+.et-dialog .et-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.et-dialog .et-field { display: flex; flex-direction: column; gap: 5px; font-weight: 700; font-size: .88rem; min-width: 0; }
+.et-dialog .et-field small { font-weight: 400; color: #cfc8ba; line-height: 1.35; }
+.et-dialog .et-field select, .et-dialog .et-field input { width: 100%; min-width: 0; box-sizing: border-box; }
+.et-dialog .et-num { min-width: 34px; text-align: center; font-size: 1.15rem; font-weight: 800; }
+.et-dialog .et-content { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border: 1px solid #3f3c36; border-radius: 12px; min-width: 0; }
+.et-dialog .et-content legend { padding: 0 6px; font-weight: 700; font-size: .88rem; color: #ecd49a; }
+.et-dialog .et-gs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.et-dialog .et-gs .et-extra, .et-dialog .et-gs .et-ex { grid-column: 1 / -1; }
+.et-dialog .et-ex { color: #cfc8ba; line-height: 1.4; }
+.et-dialog .et-warn { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #4a3a1c; color: #ffe2a6; font-size: .88rem; line-height: 1.4; }
+.et-dialog .et-preview { padding: 12px; border-radius: 14px; background: #2b2a26; }
+.et-dialog .et-sum { margin: 6px 0 0; padding-left: 22px; line-height: 1.5; font-size: .92rem; list-style: none; counter-reset: etn; }
+.et-dialog .et-sum li:not(.et-exit) { counter-increment: etn; position: relative; }
+.et-dialog .et-sum li:not(.et-exit)::before { content: counter(etn) "."; position: absolute; left: -22px; }
+.et-dialog .et-sum .et-exit { list-style: none; margin: 6px 0 6px -22px; padding: 6px 10px; border-left: 3px solid #C9A45C; color: #ecd49a; font-weight: 700; }
+@media (max-width: 720px) {
+  dialog.cat-dialog.et-dialog { max-width: none; width: 100vw; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .et-dialog .et-grid { grid-template-columns: minmax(0, 1fr); }
+  .et-dialog .et-head { padding: 12px 14px 8px; }
+  .et-dialog .et-body { padding: 12px 14px; }
+  .et-dialog .et-foot { padding: 8px 14px 12px; }
+  .et-dialog .et-foot .cat-dactions > button { flex: 1 1 auto; min-height: 46px; }
+}
