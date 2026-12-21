@@ -80,11 +80,11 @@ def main():
     GS_DEF = '<script>if(!window.__gsDefaut&&!/[?&]gsdefaut=1/.test(location.search)&&window.ZooGSCarte)ZooGSCarte.DEFAULT.length=0;</script>'
     # Mots GS validés à l'écoute (gs-cahier.js › OK_STATIC) : window.__gsSansEcoute = true rejoue l'état « personne n'a écouté » (liste vidée ici seulement)
     GS_ECO = '<script>if(window.__gsSansEcoute&&window.ZooGSCahier)Object.keys(ZooGSCahier.OK_STATIC).forEach(function(k){delete ZooGSCahier.OK_STATIC[k]});</script>'
-    CAH = '<script src="gs-cahier.js?v=2"></script>'
+    CAH = '<script src="gs-cahier.js?v=3"></script>'
     if zoo.count(CAH) != 1:
         raise SystemExit("gs-cahier.js introuvable dans zoo-connecte.html")
     zoo = zoo.replace(CAH, CAH + GS_ECO, 1)
-    for tag in ['<script src="gs-carte.js?v=5"></script>']:
+    for tag in ['<script src="gs-carte.js?v=6"></script>']:
         if zoo.count(tag) != 1:
             raise SystemExit("gs-carte.js introuvable dans zoo-connecte.html")
         zoo = zoo.replace(tag, tag + GS_DEF, 1)
@@ -92,9 +92,9 @@ def main():
     zoo = zoo.replace('<script src="audio-lecture.js', '<script>window.ZOO_VOICES={map:/[?&]voix=1/.test(location.search)?{"on":"on-test.wav"}:{},base:"audio/test-voix/"};</script><script src="audio-lecture.js', 1)
     write("zoo-test.html", zoo)
     ens = swap_backend(read("enseignants.html"), "fake-auth.js")
-    if ens.count('<script src="gs-carte.js?v=5"></script>') != 1:
+    if ens.count('<script src="gs-carte.js?v=6"></script>') != 1:
         raise SystemExit("gs-carte.js introuvable dans enseignants.html")
-    ens = ens.replace('<script src="gs-carte.js?v=5"></script>', '<script src="gs-carte.js?v=5"></script>' + GS_DEF, 1)
+    ens = ens.replace('<script src="gs-carte.js?v=6"></script>', '<script src="gs-carte.js?v=6"></script>' + GS_DEF, 1)
     if ens.count(CAH) != 1:
         raise SystemExit("gs-cahier.js introuvable dans enseignants.html")
     ens = ens.replace(CAH, CAH + GS_ECO, 1)
@@ -108,7 +108,7 @@ def main():
     with open(os.path.join(OUT, "zoo-connecte.html"), encoding="utf-8") as f:
         raw_zoo = f.read()
     with open(os.path.join(OUT, "zoo-connecte.html"), "w", encoding="utf-8") as f:
-        f.write(raw_zoo.replace('<script src="gs-carte.js?v=5"></script>', '<script src="gs-carte.js?v=5"></script>' + GS_DEF, 1))
+        f.write(raw_zoo.replace('<script src="gs-carte.js?v=6"></script>', '<script src="gs-carte.js?v=6"></script>' + GS_DEF, 1))
     shutil.copytree(os.path.join(ROOT, "img"), os.path.join(OUT, "img"), dirs_exist_ok=True)
     os.makedirs(os.path.join(OUT, "vendor"), exist_ok=True)   # client de secours pour anciens appareils (sans la vraie bibliothèque Supabase, remplacée par les faux serveurs)
     shutil.copy(os.path.join(ROOT, "vendor", "supabase-lite.js"), os.path.join(OUT, "vendor", "supabase-lite.js"))

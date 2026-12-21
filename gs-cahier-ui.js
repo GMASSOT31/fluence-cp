@@ -71,21 +71,23 @@
   function active() { var C = ctx(); return H && AU.map ? H.active(C.gsMots ? C.gsMots() : null, AU.map) : {}; }
   /* ---------- lancement ---------- */
   function start(sid, act, key, unit, extra) {
-    var C = ctx(), items = [], ev = null;
+    var C = ctx(), items = [], ev = null, wn = extra && extra.words >= 1 ? Math.floor(extra.words) : 0, need = 0;
     if (!H || !D) return false;
-    if (act === "syll") items = H.sylBuild(unit, active());
-    else if (act === "trouve") items = H.trouveBuild(unit, active());
+    /* série réglée dans une étape du Catalogue : extra.words mots, extra.good bonnes réponses ; sans réglage, les règles du jeu */
+    if (act === "syll") items = H.sylBuild(unit, active(), null, wn);
+    else if (act === "trouve") items = H.trouveBuild(unit, active(), null, wn);
     else if (act === "trois") {
       var u = extra && extra.trois; if (!u) return false;
       ev = D.evalBuild(u.letters, u.writings, null, extra.ev && extra.ev.sig); items = ev.qs;
     }
     if (!items.length) { C.goTo("home"); return false; }
+    if (wn && act !== "trois" && extra.good >= 1) need = Math.min(items.length, Math.floor(extra.good));
     if (act !== "trois" && !AU.ok) {   /* le son n’est pas encore chargé : l’exercice ne démarre pas (jamais de voix de l’appareil pour un mot) */
-      RUN = { sid: sid, act: act, key: key, unit: unit, items: items, n: 0, failed: 0, q: null, wait: true };
+      RUN = { sid: sid, act: act, key: key, unit: unit, items: items, n: 0, failed: 0, q: null, wait: true, need: need };
       C.goTo("gs"); return true;
     }
     if (ev && window.ZooGS && ZooGS.evalMark) { ZooGS.evalMark(sid, unit, ev.sig); C.save(); }
-    RUN = { sid: sid, act: act, key: key, unit: unit, items: items, n: 0, failed: 0, q: null, id: C.uid(), sig: ev ? ev.sig : "" };
+    RUN = { sid: sid, act: act, key: key, unit: unit, items: items, n: 0, failed: 0, q: null, id: C.uid(), sig: ev ? ev.sig : "", need: need };
     if (window.ZooGS && ZooGS.audioLoad) ZooGS.audioLoad();
     C.goTo("gs"); return true;
   }
@@ -259,9 +261,9 @@
   /* ---------- fin de série ---------- */
   function end() {
     var C = ctx(), R = RUN, body = C.$("gs-body"), n = R.items.length, right = n - R.failed;
-    var ok = R.act === "trois" ? R.failed === 0 : R.failed <= (R.act === "syll" ? H.SYL.err : H.TROUVE.err);
+    var ok = R.act === "trois" ? R.failed === 0 : R.need ? right >= R.need : R.failed <= (R.act === "syll" ? H.SYL.err : H.TROUVE.err);
     RUN = null; clear(); audioStop();
-    if (window.ZooGS && ZooGS.carteEnd) ZooGS.carteEnd(R.sid, R.act, R.key, ok);
+    if (window.ZooGS && ZooGS.carteEnd && !/[?&]apercu=1(&|$)/.test(location.search)) ZooGS.carteEnd(R.sid, R.act, R.key, ok);   /* aperçu de l’enseignant : rien n’est compté */
     var wheel = C.awardGSCahierWheel(R.sid, R.id, ok);
     C.statDay(R.sid, 1); C.statExercise(R.sid, ok); C.save(); C.renderPanels();
     C.listenFocus(false); body.innerHTML = "";

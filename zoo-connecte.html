@@ -1927,11 +1927,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="ductus-data.js?v=2"></script>
 <script src="ductus.js?v=2"></script>
 <script src="etapes.js?v=3"></script>
-<script src="gs-data.js?v=15"></script>
-<script src="gs-cahier.js?v=2"></script>
-<script src="gs-carte.js?v=5"></script>
-<script src="gs-lecture.js?v=21"></script>
-<script src="gs-cahier-ui.js?v=2"></script>
+<script src="gs-data.js?v=16"></script>
+<script src="gs-cahier.js?v=3"></script>
+<script src="gs-carte.js?v=6"></script>
+<script src="gs-lecture.js?v=22"></script>
+<script src="gs-cahier-ui.js?v=3"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
 <script src="audio-lecture.js?v=3"></script>
@@ -2965,7 +2965,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     W.listen = W.write = W.read = W.compr = W.decomp = "aucun son de la progression n’a cet exercice";
     W.vocab = "aucun imagier dans la progression du vocabulaire";
-    /* activités GS du cahier (gs-cahier.js) : « J’entends en GS » = les 23 premières étapes de « J’entends » ; mots = seulement ceux validés à l’écoute */
+    /* activités GS du cahier (gs-cahier.js) : « J’entends un son dans un mot » = les 23 premières étapes de « J’entends » ; mots = seulement ceux validés à l’écoute */
     if (window.ZooGSCahier && (acts.phonogs || acts.trouve || acts.syll)) {
       var H = ZooGSCahier, didC = window.ZooGS && ZooGS.carteDid ? ZooGS.carteDid(sid) : {};
       if (acts.phonogs || acts.trouve) U.phonogs = H.phonoUnits(gsPhonoSounds(), phonoMine(sid));
@@ -2989,7 +2989,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (act === "phonogs") {   /* le moteur de « J’entends », seulement sur une des 23 étapes de GS (jamais la 24e) */
       var okU = window.ZooGSCahier ? ZooGSCahier.phonoUnits(gsPhonoSounds(), null).some(function (u) { return u.k === unit; }) : false;
       if (!okU) return false;
-      setPath("listen"); PH.pick = { sound: unit, gs: key, act: "phonogs" }; goTo("phono"); return true;
+      setPath("listen"); PH.pick = { sound: unit, gs: key, act: "phonogs", n: extra && extra.words, good: extra && extra.good }; goTo("phono"); return true;
     }
     if (act === "syll" || act === "trouve" || act === "trois") { setPath("listen"); return !!window.ZooGSCahierUI && ZooGSCahierUI.start(sid, act, key, unit, extra); }
     GSRUN = { sid: sid, act: act, key: key, unit: unit, v: views[act] };
@@ -5509,7 +5509,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var sid = ses.sid, pick = PH.pick;
     PH.pick = null;
     if (!pick) { var ms = mission(sid); if (ms.kind === "phono") pick = ms.sound.id; }
-    if (pick && typeof pick === "object") { if (soundById(pick.sound) && phonoKey(pick.sound)) { phonoStart(sid, pick.sound, pick.gs, pick.act); return; } pick = null; }   /* tour de la boucle GS (gs-carte.js) */
+    if (pick && typeof pick === "object") { if (soundById(pick.sound) && phonoKey(pick.sound)) { phonoStart(sid, pick.sound, pick.gs, pick.act, pick); return; } pick = null; }   /* tour de la boucle GS (gs-carte.js) */
     if (pick && soundById(pick) && phonoKey(pick)) { phonoStart(sid, pick); return; }
     var body = $("phono-body"), card = el("div", "card");
     body.innerHTML = "";
@@ -5520,12 +5520,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     card.appendChild(hb);
     body.appendChild(card);
   }
-  function phonoStart(sid, soundId, gs, gsAct) {
-    var sound = soundById(soundId), items = sound ? phonoBuild(soundId, PHONO_N) : [];
+  /* opt = { n, good } : série réglée dans une étape GS du Catalogue (« J’entends un son dans un mot ») ; sans réglage, les règles habituelles */
+  function phonoStart(sid, soundId, gs, gsAct, opt) {
+    var pn = opt && opt.n >= 4 && opt.n <= PHONO_N ? Math.floor(opt.n) : PHONO_N, pg = opt && opt.n && opt.good >= 1 && opt.good <= pn ? Math.floor(opt.good) : 0;
+    var sound = soundById(soundId), items = sound ? phonoBuild(soundId, pn) : [];
     if (!sound || !items.length) { toast("Ce son n’a pas encore d’exercice."); goTo("home"); return; }
     markPhonemeStarted(sid, soundId);
     phonoClear();
-    PH.run = { sid: sid, sound: sound, items: items, n: 0, failed: 0, q: null, gs: gsKey(gs) ? gs : null, gsAct: gsAct === "phonogs" ? "phonogs" : "phono" };
+    PH.run = { sid: sid, sound: sound, items: items, n: 0, failed: 0, q: null, gs: gsKey(gs) ? gs : null, gsAct: gsAct === "phonogs" ? "phonogs" : "phono", err: pg ? items.length - pg : PHONO_ERR, opt: pg ? { n: pn, good: pg } : null };
     listenFocus(true);
     phonoQuestion();
   }
@@ -5622,7 +5624,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function phonoEnd() {
     phonoClear();
     var R = PH.run, sid = R.sid, id = R.sound.id, P = phonoMine(sid), body = $("phono-body");
-    var ok = R.failed <= PHONO_ERR, wasDone = phonoDone(sid, id), gained = 0, nowDone = false;
+    var ok = R.failed <= R.err, wasDone = phonoDone(sid, id), gained = 0, nowDone = false;
     triesBegin(P, sid, id, wasDone, function () { return 1; });
     P.tries++;
     statDay(sid, 1);
@@ -5645,7 +5647,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       confetti(50, gained > 0);
       if (data.sfx) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, k * 0.1, 0.26, "triangle", 0.15); });
     } else if (!ok) {
-      card.appendChild(el("p", "instruction", "Il faut presque tout trouver (" + nb(PHONO_ERR, "erreur permise", "erreurs permises") + "). Écoute bien et recommence, tu vas y arriver !"));
+      card.appendChild(el("p", "instruction", "Il faut presque tout trouver (" + (R.err ? nb(R.err, "erreur permise", "erreurs permises") : "sans erreur") + "). Écoute bien et recommence, tu vas y arriver !"));
     }
     var row = el("div", "row");
     /* Suite logique : l’étape suivante de la mission (en général « J’écoute » le même son) */
@@ -5657,7 +5659,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       row.appendChild(fb);
     } else {
       var again = el("button", "primary big-btn go-next", ok ? "Continuer" : "Recommencer"); again.type = "button";
-      again.addEventListener("click", function () { if (ok) { listenFocus(false); goTo("home"); } else phonoStart(sid, id, R.gs, R.gsAct); });
+      again.addEventListener("click", function () { if (ok) { listenFocus(false); goTo("home"); } else phonoStart(sid, id, R.gs, R.gsAct, R.opt); });
       row.appendChild(again);
     }
     var stopB = el("button", "secondary big-btn", "Arrêter"); stopB.type = "button";
@@ -10747,6 +10749,32 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (window.ZooGS && window.ZooGSData && ZooGSData.COMP[sound]) {
           data.tracks = {}; data.tracks[sid] = {lecture:"gs"}; data.gsCfg = cfg.gs && typeof cfg.gs === "object" ? cfg.gs : null;
           if (ZooGS.preview(sid, sound)) return;
+        } break;
+      case "gsetape":   /* Catalogue › étape GS › « ▶ Essayer » : le vrai exercice avec les réglages de la ligne ; rien n’est gardé (aperçu sans compte) */
+        if (window.ZooGS && window.ZooGSData && preview.etape && typeof preview.etape === "object") {
+          var ge = preview.etape, gopt = ge.words ? { words: Number(ge.words), good: Number(ge.good) } : {}, gFirst = function (test) { var h = null; data.sounds.forEach(function (x) { if (!h && x && !x.retired && test(x.id)) h = x.id; }); return h; };
+          data.tracks = {}; data.tracks[sid] = {lecture:"gs"}; data.gsCfg = cfg.gs && typeof cfg.gs === "object" ? cfg.gs : null;
+          if (ge.id) { if (ZooGS.previewItem(sid, String(ge.key), String(ge.id), String(ge.prenom || ""))) return; break; }
+          if ((ge.act === "syll" || ge.act === "trouve") && window.ZooGSCahierUI && window.ZooGSCahier) {
+            previewMessage("Les mots se préparent…");
+            ZooGSCahierUI.load(function () {
+              var gu = (ge.act === "syll" ? ZooGSCahier.sylUnits(ZooGSCahierUI.active(), null) : ZooGSCahier.trouveUnits(ZooGSCahierUI.active(), null))[0];
+              if (!gu || !ZooGSCahierUI.start(sid, ge.act, "gs:apercu:0", gu.k, gopt)) previewMessage("Cet exercice n’est pas disponible : les mots enregistrés n’ont pas pu être chargés.");
+            });
+            return;
+          }
+          if (ge.act === "trois" && window.ZooGSCahierUI) {
+            var gl = ZooGSData.letters((ge.letters || []).join("")), gw = ZooGSData.evalWritings(Array.isArray(ge.comps) ? ge.comps : []);
+            if (gl.length && gw.length >= 2 && ZooGSCahierUI.start(sid, "trois", "gs:apercu:0", "apercu", { trois: { k: "apercu", letters: gl, writings: gw } })) return;
+            break;
+          }
+          if (ge.act === "phonogs") { var gp = gsPhonoSounds()[0]; if (gp) { show("phono"); phonoStart(sid, gp.id, null, "phonogs", ge.words ? { n: Number(ge.words), good: Number(ge.good) } : null); return; } break; }
+          var gmap = { phono: "phono", listen: "exoecoute", write: "dictee", decomp: "decomp", debut: "debut", fin: "fin", infer: "infer", ductus: "ductus" }, gt = gmap[ge.act];
+          if (gt) {
+            var gs1 = ge.act === "phono" ? gFirst(function (id) { return phonoBuild(id, 1).length > 0; }) : ge.act === "decomp" ? gFirst(decompHas) : gFirst(function () { return true; });
+            bootExercisePreview({ type: gt, sound: gs1, kind: "s", level: 0, id: ZooInfer.ITEMS[0] && ZooInfer.ITEMS[0].id, letters: (ge.letters || []).map(function (L) { return String(L).toLowerCase(); }), settings: cfg, comprehension: preview.comprehension });
+            return;
+          }
         } break;
       case "tiles":
         var assignment=assignClean({type:"tiles",pair:String(sound).split("|"),ts:Date.now()});
