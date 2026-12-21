@@ -717,7 +717,9 @@ function model() {
       assert.equal(await classPath(T5), null, "classe CP-CE1 : aucun parcours enregistré au départ");
       await T5.locator('.teacher-nav [data-tab="reglages"]').click();
       const pane = T5.locator("#pedaModules");
-      await pane.locator("[data-module=echecs]").click();
+      /* depuis #590 : la tuile est cachée sous le Catalogue ; chemin réel = fiche « J’apprends les échecs » › « Régler « J’apprends les échecs » » */
+      await T5.locator('#pedaCatalogue [data-cat-module="echecs"]').click();
+      await T5.locator("#pedaCatalogue [data-cat-legacy]").filter({ hasText: "Régler « J’apprends les échecs »" }).click();
       await pane.getByLabel("Classe du module d’échecs").selectOption("c1");
       await pane.getByRole("button", { name: "Ajouter le module au parcours de cette classe", exact: true }).click();
       await T5.waitForFunction(() => { const c = ((((window.__auth.zooSettings || {}).settings || {}).calcPaths) || {}).classes; return !!(c && c.c1 && c.c1.steps.indexOf("echecs") >= 0); }, null, { timeout: 15000 });

@@ -20,11 +20,13 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
    await p.locator('.teacher-nav [data-tab="reglages"]').click();
    if(await p.locator("#pedaHomeBtn").isVisible())await p.locator("#pedaHomeBtn").click();
    const tiles=p.locator("#pedaModules .zm-grid").first().locator("[data-module]");
-   await tiles.first().waitFor();
+   await tiles.first().waitFor({state:"attached"});   /* depuis #590 : tuiles montées mais cachées sous le Catalogue */
    A.deepEqual(await tiles.evaluateAll(n=>n.map(x=>x.dataset.module)),["lire","vocab","infer","ductus"],"tuiles à côté d’« Apprendre à lire »");
-   A.match(await tiles.nth(1).innerText(),/Apprendre du vocabulaire/);
-   A.match(await tiles.nth(2).innerText(),/Apprendre à faire des inférences/);
-   await p.locator("#pedaModules [data-module="+id+"]").click();
+   A.match(await tiles.nth(1).textContent(),/Apprendre du vocabulaire/);
+   A.match(await tiles.nth(2).textContent(),/Apprendre à faire des inférences/);
+   /* chemin réel de l’enseignant : fiche « Comprendre » du Catalogue › « Régler « … » » */
+   await p.locator('#pedaCatalogue [data-cat-module="comprendre"]').click();
+   await p.locator("#pedaCatalogue [data-cat-legacy]").filter({hasText:"Régler « "+(id==="infer"?"Apprendre à faire des inférences":"Apprendre du vocabulaire")+" »"}).click();
    await p.locator(panel).waitFor({state:"visible"});
   }
   for(const w of [375,1280]){
@@ -45,10 +47,11 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
    if(w===375)await p.screenshot({path:path.join(__dirname,"test-site","tuile-vocab-375.png")});
    /* Retour vers l’accueil des modules */
    await p.getByRole("button",{name:"← Pédagogie"}).click();
-   await p.locator('#pedaModules [data-module=lire]').waitFor();
+   await p.locator("#pedaCatalogue .cat-tile").first().waitFor();
    A.equal(await p.locator("#readingDetached").isVisible(),false);
-   /* L’accès historique au corpus reste en place (Autres réglages › Contenu › Corpus de mots) */
-   await p.locator("#doorContenu").click();
+   /* L’accès historique au corpus reste en place (Catalogue › Apprendre à lire › Contenu des exercices › Corpus de mots) */
+   await p.locator('#pedaCatalogue [data-cat-module="lire"]').click();
+   await p.locator("#pedaCatalogue [data-cat-legacy]").filter({hasText:"Contenu des exercices"}).click();
    await p.locator('#contenuTabs [data-sub-btn=decroches]').click();await p.locator("#readingDetached").waitFor({state:"visible"});
    /* L’ordre des imagiers garde le module existant (pas d’éditeur en double) */
    await p.locator("#vocabOrderBtn").click();
@@ -67,7 +70,7 @@ const port=8829,url="http://127.0.0.1:"+port+"/";
    await noScroll(p,w);
    if(w===375)await p.screenshot({path:path.join(__dirname,"test-site","tuile-infer-375.png")});
    await p.getByRole("button",{name:"← Pédagogie"}).click();
-   await p.locator('#pedaModules [data-module=infer]').waitFor();
+   await p.locator("#pedaCatalogue .cat-tile").first().waitFor();
    A.equal(await p.locator("#inferPanel").isVisible(),false);
    A.equal(await saved(p),before,"ouvrir et naviguer n’enregistre rien");
    A.deepEqual(p.errors,[]);await p.close();

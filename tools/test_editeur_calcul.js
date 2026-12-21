@@ -19,7 +19,7 @@ const path = require("node:path");
     await p.locator('[data-tab="reglages"]').evaluate(el=>el.click());
     
     const mathDoors = p.locator("#pedaMath .peda-door");
-    await mathDoors.first().waitFor();
+    await mathDoors.first().waitFor({state:"attached"});   /* depuis #590 : portes montées mais cachées sous le Catalogue */
     assert.equal(await mathDoors.count(),2);
     assert.equal(await mathDoors.filter({hasText:"Parcours des élèves"}).count(),0);
     await p.locator('.teacher-nav [data-tab="pedagogie"]').evaluate(el=>el.click());
