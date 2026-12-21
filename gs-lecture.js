@@ -566,7 +566,7 @@
     if (gesture) prompt(true); else later(function () { prompt(false); }, 120);
   }
   /* ---------- accueil GS : une seule grande action ---------- */
-  function home(body, sid, st) {
+  function home(body, sid, st, assignedGraph) {
     var C = ctx(), G = mine(sid), N = nowOf(sid), items = N.items, i = N.i, wheels = N.wheels, first = N.first, testing = N.testing;
     css(); audioLoad();
     var card = C.el("div", "card home-hero");
@@ -580,8 +580,13 @@
     else if (now) { btn = info.icon + " " + (info.badge ? info.badge + " · " : "") + info.name; key = null; text = (now.suite ? "Bravo, tu connais toutes les lettres ! " : "") + CARTE_SAY[act] + " Touche le gros bouton."; go = function () { cartePlay(sid, now); }; }
     else if (i < 0) { btn = "🔤 Je m’entraîne avec les lettres"; key = "c:fini"; text = "Bravo, tu connais toutes les lettres ! Tu peux t’entraîner encore."; go = function () { start(sid); }; }
     else { btn = "🔤 Je joue avec les lettres"; key = "c:mission"; text = "Ta mission : " + D.COMP[items[i].comp].mission + ". Touche le gros bouton."; go = function () { start(sid); }; }
-    card.appendChild(C.el("p", "instruction", testing ? "Ma mission : le défi des lettres" : N.rev && !wheels && !first ? (N.rev.bank ? "Ma mission : revoir « " + K.INFO[N.rev.bank.act].name + " »" : "Ma mission : revoir mes lettres") : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
-    var b = C.el("button", "primary big-btn go-next", btn); b.type = "button";
+    if (assignedGraph) {   /* exercice ponctuel choisi : le parcours GS garde son propre état */
+      btn = assignedGraph.label; key = null;
+      text = "Ton maître ou ta maîtresse t’a donné un motif à tracer.";
+      go = assignedGraph.go;
+    }
+    card.appendChild(C.el("p", "instruction", assignedGraph ? "Ma mission : tracer des motifs" : testing ? "Ma mission : le défi des lettres" : N.rev && !wheels && !first ? (N.rev.bank ? "Ma mission : revoir « " + K.INFO[N.rev.bank.act].name + " »" : "Ma mission : revoir mes lettres") : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
+    var b = C.el("button", "primary big-btn go-next" + (assignedGraph ? " home-next" : ""), btn); b.type = "button";
     b.addEventListener("click", function () { C.listenStopVoice(); audioStop(); go(); });
     var hear = C.el("button", "listen-play", "🔊"); hear.type = "button"; hear.setAttribute("aria-label", "Écouter la consigne");
     hear.addEventListener("click", function () { if (testing) C.listenSpeak(text, null, true); else C.listenSpeak("Bonjour " + st.name + " !", function () { say(key, text); }); });

@@ -1,6 +1,6 @@
 /* Étapes GS réglées depuis le Catalogue (21/12/2026) : ordre, retrait et remise des groupes, saisie des lettres ; à droite UNE liste par groupe
    (↑ ↓, interrupteur, roue crantée, « Revoir plus tard », compteurs), « + Ajouter une activité » (banque de français), révisions des 17 activités. Règles pures (gs-data.js) puis vrais écrans enseignant
-   (Catalogue › Apprendre à lire › À partir de la GS) et élève (Ma mission) sur les faux serveurs, ordinateur et téléphone 375 × 667.
+   (Catalogue › Je découvre les lettres · GS) et élève (Ma mission) sur les faux serveurs, ordinateur et téléphone 375 × 667.
    Profils fictifs seulement, rien n’est envoyé.   Lancer : python3 tools/build_test_pages.py && node tools/test_etapes_catalogue.js
    (CAPTURES=dossier : garde les captures) */
 const {chromium} = require("playwright"), {spawn} = require("child_process"), path = require("path"), fs = require("fs"), A = require("assert");
@@ -101,7 +101,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
 (async () => {
   const srv = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")], {stdio: "ignore"});   /* journal du serveur ignoré : non lu, il finirait par bloquer le serveur */
   await sleep(800);
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
   try {
     /* ================= 2. ENSEIGNANT ================= */
     async function teacher(w, h, keep, o) {
@@ -114,11 +114,10 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
       p.open = async () => { await p.goto(base + "enseignants-test.html?teacher=1&pedago=1&gs=1"); await p.locator('.teacher-nav [data-tab="pedagogie"]').waitFor({state: "visible"}); await sleep(500); };
       p.gsTab = async () => {
         await p.locator('.teacher-nav [data-tab="reglages"]').click(); await p.locator("#pedaCatalogue .cat-tile").first().waitFor();
-        await p.locator("#pedaCatalogue [data-cat-module=lire]").click();
-        await p.locator('#pedaCatalogue [data-cat-branch="lire.a-partir-de-la-gs"]').click(); await sleep(250);
+        await p.locator("#pedaCatalogue [data-cat-module=lettres]").click(); await sleep(250);
       };
       p.closeSheet = async () => { const s = p.locator("dialog.cat-step-sheet[open]"); if (await s.count()) { await s.locator("button", {hasText: "Fermer"}).first().click(); await sleep(150); } };
-      p.pick = async name => { await p.closeSheet(); await p.locator("#pedaCatalogue .cat-step", {hasText: name}).first().click(); await sleep(250); };
+      p.pick = async name => { await p.closeSheet(); await p.locator("#pedaCatalogue .cat-step", {hasText: name}).first().click(); await sleep(250); const d=p.locator("details:has([data-cat-etape])").locator("visible=true").first(); if(await d.count() && await d.getAttribute("open") === null) await d.locator("summary").click(); };
       p.names = () => p.locator("#pedaCatalogue .cat-step").evaluateAll(l => l.map(x => x.textContent.replace(/^\d+/, "").replace("→", "").trim()));
       p.box = () => p.locator("[data-cat-etape]").locator("visible=true").first();
       p.rows = () => p.box().locator("[data-cat-etape-row]").evaluateAll(l => l.map(x => x.dataset.catEtapeRow + "|" + x.dataset.sum));
@@ -362,7 +361,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
       await p.add(act);
       const acts = await p.acts(), i = acts.length - 1;
       A.equal(acts[i], act, act + " : ajoutée à la fin de la liste"); A.equal(await p.row(i).getAttribute("data-kind"), "bank");
-      A.equal(await p.row(i).locator("strong").innerText(), K.INFO[act].icon + " " + (K.INFO[act].badge ? K.INFO[act].badge + " · " : "") + K.INFO[act].name);
+      A.equal(await p.row(i).locator("strong").innerText(), (K.INFO[act].badge ? K.INFO[act].badge + " · " : "") + K.INFO[act].name);
       await p.gear(i);
       A.equal(await p.locator("[data-et-bank]").getAttribute("data-et-bank"), act);
       A.equal(await p.locator('[data-et-level], [data-et="q"], [data-et="seuil"]').count(), 0, act + " : ni « Choix proposés », ni questions, ni seuil (ce sont ceux de l’activité)");

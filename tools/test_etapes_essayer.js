@@ -178,10 +178,9 @@ const ANS = {}; "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(L => { ANS[L] = 0
       await p.goto(base + "enseignants-test.html?teacher=1&pedago=1");
       await p.locator('.teacher-nav [data-tab="pedagogie"]').waitFor({state: "visible"}); await sleep(500);
       await p.locator('.teacher-nav [data-tab="reglages"]').click();
-      await p.locator('#pedaCatalogue [data-cat-module="lire"]').click(); await sleep(200);
-      await p.locator('#pedaCatalogue [data-cat-branch="lire.a-partir-de-la-gs"]').click(); await sleep(250);
+      await p.locator('#pedaCatalogue [data-cat-module="lettres"]').click(); await sleep(250);
       p.closeSheet = async () => { const s = p.locator("dialog.cat-step-sheet[open]"); if (await s.count()) { await s.locator("button", {hasText: "Fermer"}).first().click(); await sleep(150); } };
-      p.pick = async name => { await p.closeSheet(); await p.locator("#pedaCatalogue .cat-step", {hasText: name}).first().click(); await sleep(250); };
+      p.pick = async name => { await p.closeSheet(); await p.locator("#pedaCatalogue .cat-step", {hasText: name}).first().click(); await sleep(250); const d = p.locator("details:has([data-cat-etape])").locator("visible=true").first(); if (await d.count() && await d.getAttribute("open") === null) await d.locator("summary").click(); };
       p.box = () => p.locator("[data-cat-etape]").locator("visible=true").first();
       p.acts = () => p.box().locator("[data-cat-etape-row]").evaluateAll(l => l.map(x => x.dataset.catEtapeRow));
       p.rowOf = act => p.box().locator('[data-cat-etape-row="' + act + '"]').first();

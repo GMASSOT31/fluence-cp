@@ -11,15 +11,43 @@
   var R = window.ZooCatalogueRegistre, host = null, home = null, observer = null, queued = false;
   var ICONS = { book: "◫", spark: "✧", pen: "✎", numbers: "#", plus: "+", minus: "−", target: "◎", times: "×", chess: "♞", divide: "÷", fraction: "½" };
   var STATUS = { future: "À venir", paused: "En veille" };
-  var state = { page: "home", m: "", b: 0, s: 0 }, trail = [], search = "", indexGroup = "";
+  var state = { page: "home", m: "", b: 0, s: 0 }, trail = [], search = "", indexGroup = "", indexDomain = "";
   /* modules de maths : leurs réglages ne sont proposés que si le Zoo de Calcul est chargé pour ce compte */
   var MATHS = { nombres: 1, addition: 1, soustraction: 1, faits: 1, division: 1, fractions: 1, problemes: 1, tables: 1, echecs: 1 };
   /* module du catalogue → tuiles de réglage qui existent déjà dans « Réglages actuels » (data-module de ZooModules) */
-  var LEGACY = { lire: ["lire"], sons: ["lire"], comprendre: ["vocab", "infer"], ecrire: ["ductus"], encoder: ["lire"], nombres: ["nombres"], addition: ["addition"], soustraction: ["soustraction"], problemes: ["resous"], tables: ["mult"], echecs: ["echecs"] };
+  var LEGACY = { lire: ["lire"], lettres: ["lire"], comprendre: ["vocab", "infer"], ecrire: ["ductus"], encoder: ["lire"], nombres: ["nombres"], addition: ["addition"], soustraction: ["soustraction"], problemes: ["resous"], tables: ["mult"], echecs: ["echecs"] };
   var LEGACY_NAME = { lire: "Apprendre à lire", vocab: "Apprendre du vocabulaire", infer: "Apprendre à faire des inférences", ductus: "Apprendre à écrire les lettres", nombres: "Apprendre la numération", addition: "Apprendre à additionner", soustraction: "Apprendre à soustraire", resous: "Apprendre à résoudre des problèmes", mult: "Apprendre les tables de multiplication", echecs: "J’apprends les échecs" };
 
   function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
   /* Safari ancien : ne dépendre ni de replaceChildren ni de :scope pour l’accueil et son repli. */
+  var DOMAIN_PATHS = {
+    phonologie: "M5 10a6 6 0 1 1 12 0c0 3-2 4-4 6-1 1-1 4-4 4-2 0-3-1-3-3m3-7a2.5 2.5 0 1 1 4 2c-1 1-2 1-2 3",
+    lettres: "M3 19c4 0 8-7 12-15 0 5-2 12-1 14 1 2 4 1 6-1M7 14c3 0 7 0 10-1",
+    decodage: "M3 15l4-9 4 9m-6-3h4m4 0h8m-3-3 3 3-3 3",
+    encodage: "m5 15 10-10 4 4-10 10-5 1 1-5zm8-8 4 4",
+    oral: "M15 10a5 5 0 0 1-5 5H7l-4 3v-6a5 5 0 0 1 5-7h2a5 5 0 0 1 5 5zM17.5 8a3.5 3.5 0 0 1 0 5m2-7a6.5 6.5 0 0 1 0 9",
+    ecrit: "M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v13",
+    evaluation: "M9 5H5v15h14V5h-4m-6 0V3h6v4H9zm-1 9 2 2 5-5",
+    calcul: "M5 4v7M2 7.5h6M14 7.5h7M3 15l5 5m0-5-5 5m11-4h7m-7 4h7",
+    problemes: "M5 4h10l4 4v12H5zm9 0v5h5m-9 3a2 2 0 1 1 3 2c-1 1-1 1-1 2m0 1.8v.2",
+    maths: "M5 4h14v16H5zm3 4h8m-8 5h1m3 0h1m3 0h1m-9 4h1m3 0h1m3 0h1"
+  };
+  function domainIcon(key, decorative) {
+    var name = R.DOMAINS[key], mark = el("span", "cat-domain-icon");
+    if (!name) { mark.hidden = true; return mark; }
+    mark.dataset.catIcon = key;
+    if (decorative) mark.setAttribute("aria-hidden", "true");
+    else { mark.setAttribute("role", "img"); mark.setAttribute("aria-label", name); mark.title = name; }
+    if (key === "echecs" || key === "numeration") {
+      mark.classList.add("cat-domain-glyph");
+      mark.textContent = key === "echecs" ? "♞" : "123";
+    } else {
+      var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+      svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+      path.setAttribute("d", DOMAIN_PATHS[key]); svg.append(path); mark.append(svg);
+    }
+    return mark;
+  }
   function showContent(parent, content) { parent.textContent = ""; if (content) parent.appendChild(content); }
   var OLD_DIALOG_NOTE = "Cette commande nécessite un navigateur plus récent. La consultation et les réglages habituels restent disponibles.";
   function hasModal() { return typeof document.createElement("dialog").showModal === "function"; }
@@ -47,11 +75,12 @@
   function canTry(a, status) { var c; return !!(a && a.id && TRY[a.id] && !status && typeof window.ZooExercisePreview === "function" && (c = ctx()) && c.sounds && c.sounds.length); }
   /* son de l’étape (« l », « voyelles », « au, eau »…) retrouvé dans la progression de l’enseignant ; sinon le premier son */
   function soundOf(step, list) {
+    if (step && step.cp && list.some(function (x) { return x.id === step.cp; })) return step.cp;
     var n = norm(step && step.name || "").replace(/[^a-z0-9]/g, ""), hit = null;
     list.forEach(function (x) { if (!hit && norm(x.label).replace(/[^a-z0-9]/g, "") === n) hit = x.id; });
     return hit;
   }
-  var dialogBusy = false;
+  var dialogBusy = false, cpAdvanced = false;
   function modal(titleTxt, build) {
     if (dialogBusy || !hasModal()) return null;
     dialogBusy = true;
@@ -64,10 +93,42 @@
     d.showModal();
     return d;
   }
+  /* Aperçu des gestes, hors progression et sans enregistrement. Les motifs ne font pas
+     partie de la banque de lettres de Ductus et n’alimentent pas les missions existantes. */
+  function graphButton(s) {
+    var U = window.ZooDuctus, series = U && U.graphSteps && U.graphSteps(s.index);
+    if (!U || !U.trace || !series || !hasModal()) return null;
+    var button = btn("▶ Essayer le tracé", "cat-chip cat-cmd", function () {
+      var start;
+      modal(s.name, function (d, close) {
+        var host = el("div", "cat-reading-body"), msg = el("p", "cat-note"), pos = 0, api = null;
+        var next = btn("Suivant", "cat-chip", function () { pos++; start(); });
+        msg.setAttribute("aria-live", "polite");
+        var back = btn("Fermer l’aperçu", "cat-chip", close), again = btn("Recommencer", "cat-chip", function () { start(); });
+        var foot = el("div", "cat-dactions"); foot.append(again, next, back);
+        d.append(el("p", "cat-note", "Aperçu sans résultat enregistré."), msg, host, foot);
+        d.__stop = function () { if (api) api.stop(); };
+        start = function () {
+          if (!d.isConnected) return;
+          if (api) api.stop();
+          var entry = series[pos];
+          next.hidden = true;
+          msg.textContent = entry[0] + " : pars du point vert et suis les flèches.";
+          api = U.trace(host, null, { shape: U.graphShape(s.index, pos), onDone: function () {
+            msg.textContent = pos + 1 < series.length ? "Motif terminé. Tu peux passer au suivant." : "Tous les motifs de cet aperçu sont terminés.";
+            next.hidden = pos + 1 >= series.length;
+          }, onMiss: function () { msg.textContent = entry[0] + " : reprends au point vert et suis le guide."; } });
+        };
+      });
+      if (start) start();
+    });
+    button.dataset.catTry = "lec.motifs";
+    return button;
+  }
   var READ_CONTENT = { "lec.read": "exo", "lec.listen": "exoecoute", "lec.write": "dictee" };
   function readingContent(m, branch, s, a, status) {
     var focus = m.id === "lire" && branch.level === "cp" && !status && READ_CONTENT[a.id];
-    var c = focus && ctx(), sound = c && c.sounds && soundOf(s, c.sounds);
+    var c = focus && ctx(), sound = c && (s.cp || (c.sounds && soundOf(s, c.sounds)));
     if (!sound || !c.ready || (c.role !== "teacher" && c.role !== "admin") || typeof c.mountReading !== "function" || !hasModal()) return null;
     var b = btn("Modifier le contenu", "cat-chip cat-cmd", function () {
       modal(a.title + " · " + s.name, function (d, close) {
@@ -91,7 +152,7 @@
      l’ordre, le retrait et la composition des groupes (colonne de gauche), les activités de l’étape choisie (colonne de droite, éditeur en fenêtre).
      Les données passent par le pont (gsEtapes, setGsEtape, setGsLecture) : settings.gs.lecture. Les étapes de gauche sont celles des réglages de
      l’enseignant, dans leur ordre réel ; « Bien démarrer », « Les lettres du prénom » et l’évaluation gardent leur place et leurs règles. */
-  var gsFlash = "", gsForm = null;   /* message d’état de la colonne de gauche ; formulaire ouvert (« new » ou « letters:<clé> ») */
+  var gsFlash = "", gsForm = null, gsAdvanced = false;   /* message d’état de la colonne de gauche ; formulaire ouvert (« new » ou « letters:<clé> ») */
   function gsCfg() {
     var c = ctx(), G = window.ZooGSData;
     return c && G && G.groupMove && typeof c.gsEtapes === "function" && typeof c.setGsLecture === "function" ? c.gsEtapes().cfg : null;
@@ -103,7 +164,7 @@
   function gsRest(cfg) { var used = cfg.groups.concat(cfg.retired).join(""); return Object.keys(window.ZooGSData.LETTER_SAY).filter(function (L) { return used.indexOf(L) < 0; }); }
   function spaced(g) { return g.split("").join(" "); }
   function gsSteps(m, b) {
-    if (m.id !== "lire" || b.level !== "gs" || b.steps.length < 4) return b.steps;
+    if (m.id !== "lettres" || b.level !== "gs" || b.steps.length < 4) return b.steps;
     var cfg = gsCfg(); if (!cfg) return b.steps;
     var reg = b.steps, out = [reg[0]], rest = gsRest(cfg);
     function mk(base, id, name, gs) { var o = {}; Object.keys(base).forEach(function (k) { o[k] = base[k]; }); o.id = id; o.name = name; o.gs = gs; return o; }
@@ -112,6 +173,19 @@
     if (rest.length > 1) out.push(mk(reg[2], "lire.gs.fin", "Dernières lettres · " + rest.join(" "), { kind: "fin", key: "fin", title: "Dernières lettres · " + rest.join(" ") }));
     out.push(reg[reg.length - 1]);
     return out;
+  }
+  function cpSteps(m, b) {
+    var c = ctx();
+    if (b.level !== "cp" || (m.id !== "lire" && m.id !== "sons-cp") || !c || !c.ready || !c.readingStages) return b.steps;
+    var titles = m.id === "lire" ? ["Je décode", "Je lis et je comprends"] : ["J’entends un son dans un mot"];
+    var units = c.readingStages().filter(function (x) { return m.id === "lire" ? x.read : x.phono; });
+    if (!units.length) return b.steps;
+    return units.map(function (x, i) {
+      var id = b.id + "." + x.id;
+      return { id: id, index: i, cp: x.id, name: x.label, acts: titles.filter(function (_, j) { return !j || x.compr; }).map(function (title, j) {
+        return { key: id + "#" + j, id: R.BY_TITLE[title].id, title: title };
+      }) };
+    });
   }
   /* enregistre des réglages de groupes ({cfg} ou {err} de gs-data) ; l’écran est redessiné tout de suite, l’étape choisie ne change pas */
   function gsApply(res, okText, focusSel) {
@@ -280,7 +354,7 @@
       }
       return o;
     }
-    function bname(a) { return K.INFO[a].icon + " " + (K.INFO[a].badge ? K.INFO[a].badge + " · " : "") + K.INFO[a].name; }
+    function bname(a, plain) { return (plain ? "" : K.INFO[a].icon + " ") + (K.INFO[a].badge ? K.INFO[a].badge + " · " : "") + K.INFO[a].name; }
     var missing = [{ name: "➕ Maths et ♟️ échecs", why: "hors de la banque de français : ils se règlent dans le parcours de maths" }];
     ((K && K.FAMILIES) || []).forEach(function (f) { if (f.id !== "maths") f.out.forEach(function (x) { missing.push({ name: f.icon + " " + x.name, why: x.why }); }); });
     missing.push({ name: "📍 Diagnostic de positionnement et 🩺 diagnostic de lecture", why: "ils sont prévus pour le CP et se donnent depuis la fiche de l’élève" });
@@ -290,7 +364,7 @@
       acts: G.COMPS.lecture.map(function (k) { return { id: k.id, name: k.nom, group: "Activités des lettres", what: k.mission ? k.mission.charAt(0).toUpperCase() + k.mission.slice(1) : "", content: here }; })
         .concat(BANK.map(function (a) { return { id: a, name: bname(a), group: "Autres activités de français", what: how(a).what.charAt(0).toUpperCase() + how(a).what.slice(1), content: (SRC[a] || [""])[0] }; })),
       bank: bank, missing: missing,
-      name: function (act) { return bank(act) ? bname(act) : ((G.COMP[act] || {}).nom || act); },
+      name: function (act, plain) { return bank(act) ? bname(act, plain) : ((G.COMP[act] || {}).nom || act); },
       next: info.key === "fin" ? "la suite du parcours" : "le groupe suivant",
       clean: function (plan) { return E.planClean(plan, G.ETAPE); },
       newId: function (used) { var all = { steps: JSON.parse(JSON.stringify(cfg.etapes.steps)) }; all.steps.zz = { items: used.map(function (id) { return { id: id }; }) }; return E.newId(all); },
@@ -445,13 +519,13 @@
       box.append(tot);
       var table = el("ol", "cat-etape-rows");
       rows.forEach(function (r, i) {
-        var li = el("li", "cat-etape-row"), mainC = el("div", "cat-etape-main"), tools = el("div", "cat-etape-tools"), B = A.bank(r.act), isOff = X.off(r), it = r.musts[0] || r.rev, name = A.name(r.act), mn = X.min(r, A), rt = X.revText(r);
+        var li = el("li", "cat-etape-row"), mainC = el("div", "cat-etape-main"), tools = el("div", "cat-etape-tools"), B = A.bank(r.act), isOff = X.off(r), it = r.musts[0] || r.rev, name = A.name(r.act, true), mn = X.min(r, A), rt = X.revText(r);
         li.dataset.catEtapeRow = r.act; li.dataset.catEtapePos = String(i); li.dataset.kind = B ? "bank" : "must"; li.dataset.off = isOff ? "1" : "0"; li.dataset.rev = !r.rev ? "0" : r.musts.length ? "1" : "only";
         li.dataset.ids = X.all(r).map(function (x) { return x.id || ""; }).join(" "); li.dataset.min = mn && mn.n != null ? String(mn.n) : "";
         /* réglages de la ligne, pour les essais et les lecteurs d’écran (le détail visible est dans la roue crantée) */
         if (!B) { var lv0 = r.musts.length ? r.musts : [r.rev]; li.dataset.sum = lv0.map(function (x) { return A.level.get(x); }).join(" puis ") + "|" + it.q + "|" + it.seuil + " % (" + X.good(it.q, it.seuil) + " sur " + it.q + ")|" + it.need; }
         else li.dataset.sum = B.serie ? B.serie.get(it).words + "|" + B.serie.get(it).good : "";
-        var title = el("strong", "", name); mainC.append(el("span", "cat-etape-no", String(i + 1)), title);
+        var title = el("strong", "", name); mainC.append(el("span", "cat-etape-no", String(i + 1)), domainIcon(R.gsDomain(r.act)), title);
         if (isOff) { var tg = el("span", "cat-etape-tag", "Désactivée"); tg.dataset.catEtapeOff = ""; mainC.append(tg); }
         if (!r.musts.length) { var ro = el("span", "cat-etape-tag", "Seulement en révision"); mainC.append(ro); }
         /* sous le titre : la charge réelle de l’activité dans ce groupe, puis d’où vient son contenu (le détail est dans la roue crantée) */
@@ -611,10 +685,10 @@
   /* ---------- navigation interne (aucune écriture : rien n’est gardé, ni local ni serveur) ---------- */
   function go(next, save) {
     if (save !== false) trail.push({ page: state.page, m: state.m, b: state.b, s: state.s, picked: state.picked });
-    state = next; draw(true);
+    state = next; cpAdvanced = false; gsAdvanced = false; draw(true);
   }
   function back() { var p = trail.pop() || { page: "home", m: "", b: 0, s: 0 }; state = p; draw(true); }
-  function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; }
+  function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; indexDomain = ""; }
   function open(m, b, s) { go({ page: "module", m: m, b: b || 0, s: s || 0, picked: typeof s === "number", reg: typeof s === "number" }); }
 
   function intro(kicker, title, sub, extra) {
@@ -668,40 +742,67 @@
     var p = el("input", "cat-search"), list = el("div", "cat-all");
     p.type = "search"; p.placeholder = "Rechercher une activité…"; p.setAttribute("aria-label", "Rechercher une activité"); p.value = search;
     var filters = el("div", "cat-tabs cat-index-filters"), choices = [["", "Tout"]].concat(R.GROUPS.map(function (g) { return [g, g]; }));
+    var domainTabs = el("div", "cat-tabs cat-domain-filters");
     filters.setAttribute("role", "group"); filters.setAttribute("aria-label", "Filtrer par matière");
+    domainTabs.setAttribute("role", "group"); domainTabs.setAttribute("aria-label", "Filtrer par domaine");
     var chips = choices.map(function (choice) {
-      var chip = btn(choice[1], "cat-chip", function () { indexGroup = choice[0]; fill(); });
+      var chip = btn(choice[1], "cat-chip", function () { indexGroup = choice[0]; indexDomain = ""; fill(); });
       filters.append(chip); return chip;
     });
+    function domainChoice(key, label) {
+      var chip = btn("", "cat-chip", function () {
+        indexDomain = key; fill();
+        var next = domainTabs.querySelector('[data-cat-domain-filter="' + key + '"]');
+        if (next) next.focus({preventScroll: true});
+      });
+      chip.dataset.catDomainFilter = key; chip.setAttribute("aria-pressed", String(key === indexDomain));
+      if (key) chip.append(domainIcon(key, true));
+      chip.append(el("span", "", label)); return chip;
+    }
+    function rowFor(e, grouped) {
+      var row = el("div", "cat-row"), where = el("div", "cat-locations"), title = el("div", "cat-row-name");
+      row.dataset.catAct = e.id || "";
+      title.append(domainIcon(R.domain(e.id), grouped), el("strong", "", e.title)); row.append(title);
+      if (e.places.length) where.append(el("span", "cat-note muted", "Dans"));
+      else if (e.id && R.ACTIVITIES[e.id] && R.ACTIVITIES[e.id].status === "future") where.append(tag("future"));
+      else where.append(el("span", "cat-note muted", "Activité complémentaire · non prévue par défaut"));
+      e.places.forEach(function (pl) { var c = btn(pl.moduleTitle, "cat-chip", function () { open(pl.module, pl.b, pl.s); }); c.dataset.catGo = pl.module; where.append(c); });
+      row.append(where); return row;
+    }
     function fill() {
       showContent(list);
       chips.forEach(function (chip, i) { chip.setAttribute("aria-pressed", String(choices[i][0] === indexGroup)); });
-      var query = norm(p.value.trim());
-      var shown = [];
-      entries.forEach(function (e) {
-        if (norm(e.title).indexOf(query) < 0) return;
-        var places = !indexGroup ? e.places : e.places.filter(function (pl) {
-          var mod = R.module(pl.module);
-          return mod && mod.group === indexGroup;
-        });
-        if (places.length) shown.push({title:e.title, id:e.id, places:places});
+      var domains = R.DOMAIN_ORDER[indexGroup] || [];
+      if (domains.indexOf(indexDomain) === -1) indexDomain = "";
+      if (!(domainTabs.dataset.matter === indexGroup && domainTabs.children.length)) {
+        showContent(domainTabs); domainTabs.dataset.matter = indexGroup; domainTabs.hidden = !domains.length;
+        if (domains.length) {
+          domainTabs.append(domainChoice("", indexGroup === "Français" ? "Tout le français" : "Toutes les maths"));
+          domains.forEach(function (key) { domainTabs.append(domainChoice(key, R.DOMAINS[key])); });
+        }
+      }
+      Array.prototype.forEach.call(domainTabs.children, function (chip) { chip.setAttribute("aria-pressed", String(chip.dataset.catDomainFilter === indexDomain)); });
+      var query = norm(p.value.trim()), shown = entries.filter(function (e) {
+        return (!indexGroup || e.group === indexGroup) && (!indexDomain || R.domain(e.id) === indexDomain) && norm(e.title).indexOf(query) !== -1;
       });
       shown.sort(function (a, b) { return a.title.localeCompare(b.title, "fr"); });
       var label = !indexGroup && !query
         ? count + (count === 1 ? " activité répertoriée" : " activités répertoriées")
         : shown.length + (shown.length === 1 ? " activité affichée sur " : " activités affichées sur ") + count;
       if (counter.textContent !== label) counter.textContent = label;
-      shown.forEach(function (e) {
-        var row = el("div", "cat-row"), where = el("div", "cat-locations");
-        row.dataset.catAct = e.id || ""; row.append(el("strong", "", e.title));
-        where.append(el("span", "cat-note muted", "Dans"));
-        e.places.forEach(function (pl) { var c = btn(pl.moduleTitle, "cat-chip", function () { open(pl.module, pl.b, pl.s); }); c.dataset.catGo = pl.module; where.append(c); });
-        row.append(where); list.append(row);
-      });
+      if (domains.length) {
+        domains.forEach(function (key) {
+          var found = shown.filter(function (e) { return R.domain(e.id) === key; });
+          if (!found.length) return;
+          var group = el("section", "cat-domain-block"), h = el("h3", "cat-domain-title");
+          group.dataset.catDomainBlock = key; h.append(domainIcon(key, true), el("span", "", R.DOMAINS[key]));
+          group.append(h); found.forEach(function (e) { group.append(rowFor(e, true)); }); list.append(group);
+        });
+      } else shown.forEach(function (e) { list.append(rowFor(e, false)); });
       if (!shown.length) list.append(el("p", "", "Aucune activité trouvée."));
     }
     p.addEventListener("input", function () { search = p.value; fill(); });
-    fill(); root.append(filters, p, list, foot());
+    fill(); root.append(filters, domainTabs, p, list, foot());
   }
 
   function settingsBox(title) {
@@ -757,7 +858,7 @@
   function legacyBlock(m, branch) {
     var calc = hasCalc(), maths = !!MATHS[m.id], x = settingsBox("Réglages du module");
     var box = x.box, row = x.row, proxy = x.proxy;
-    if (!maths) {
+    if (!maths && m.id !== "graphisme") {
       proxy("📚 Contenu des exercices", function () { return document.getElementById("doorContenu"); });
       proxy("🔤 Progressions", function () { return document.querySelector('#pedaLegacy [data-sub-btn="sons"]'); });
       proxy("🎯 Critères de réussite", function () { return document.getElementById("doorCrit"); });
@@ -826,7 +927,12 @@
   function drawModule(root, stepChanged) {
     var m = R.module(state.m);
     if (!m) { reset(); drawHome(root); return; }
-    var b = m.branches[Math.min(state.b, m.branches.length - 1)], steps = gsSteps(m, b), dyn = steps !== b.steps, cfgGs = dyn ? gsCfg() : null;
+    var b = m.branches[Math.min(state.b, m.branches.length - 1)], gs = gsSteps(m, b), dyn = gs !== b.steps, cfgGs = dyn ? gsCfg() : null;
+    var steps = dyn ? gs : cpSteps(m, b);
+    if (!dyn && state.reg && steps !== b.steps && b.steps[state.s]) {
+      var wanted = norm(b.steps[state.s].name), matching = steps.findIndex(function (x) { return norm(x.name) === wanted; });
+      if (matching >= 0) state.s = matching;
+    }
     if (dyn) {   /* étapes des réglages de l’enseignant : l’étape choisie est suivie par son identité, pas par son rang (un groupe déplacé reste choisi) */
       if (state.reg) state.s = state.s <= 1 ? state.s : state.s >= b.steps.length - 1 ? steps.length - 1 : Math.min(state.s, steps.length - 2);
       else if (state.sid) { var at = -1; steps.forEach(function (x, i) { if (x.id === state.sid) at = i; }); if (at >= 0) state.s = at; else { state.picked = false; state.s = 0; } }
@@ -855,7 +961,7 @@
     right.setAttribute("aria-labelledby", "catStepHeading");
     if (b.note) left.append(el("p", "cat-note cat-notebox", b.note));
     if (dyn) left.append(el("p", "cat-note", "Vos groupes de lettres, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer."));
-    else if (steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
+    else if (m.group !== "Français" && steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
       var o = btn("Modifier l’ordre · bientôt", "cat-chip", null); o.disabled = true; o.setAttribute("aria-disabled", "true"); o.dataset.catFuture = "ordre"; left.append(o);
     }
     left.append(el("p", "cat-note", steps.length + " " + (steps.length === 1 ? "entrée" : "entrées")), scroll);
@@ -936,20 +1042,22 @@
     if (st0) right.append(tag(st0));
     if (s.note) right.append(el("p", "cat-note cat-notebox", s.note));
     var anyCmd = false;
-    var own = !!(s.gs && etapeBlock);   /* étape de lettres GS : seulement SES activités (réglage propre ou parcours habituel), pas la liste générale */
-    (own ? [] : s.acts).forEach(function (a, j) {
+    var own = !!(m.id !== "lettres" && s.gs && etapeBlock);   /* étape de lettres GS : seulement SES activités (réglage propre ou parcours habituel), pas la liste générale */
+    function drawActivity(a, target) {
       var status = a.status || st0, row = el("div", "cat-act"), sp = spacesOf(a.id);
       row.dataset.catAct = a.id || ""; row.dataset.catKey = a.key; if (a.variant) row.dataset.catVariant = a.variant; if (status) row.dataset.status = status;
-      row.append(el("span", "cat-activity-mark"), el("b", "", a.title));
+      row.append(domainIcon(R.domain(a.id)), el("b", "", a.title));
       if (status) row.append(tag(status));
       if (a.note) row.append(el("p", "cat-note cat-actnote", a.note));
       if (sp.length && !status) { var ps = el("small", "cat-spaces", "Dans le Zoo : " + sp.join(" · ")); row.append(ps); }
-      if (canTry(a, status) && soundOf(s, ctx().sounds)) {   /* seulement une étape dont le son est dans la progression (pas une étape GS) */
+      if (b.level !== "gs" && canTry(a, status) && soundOf(s, ctx().sounds)) {   /* seulement une étape dont le son est dans la progression (pas une étape GS) */
         var supported = hasModal(), tb = btn("▶ Essayer", "cat-chip cat-cmd", supported ? function () { tryDialog(a, s); } : null);
         tb.dataset.catTry = a.id; row.append(tb);
         if (supported) anyCmd = true;
         else { tb.disabled = true; tb.setAttribute("aria-disabled", "true"); tb.title = OLD_DIALOG_NOTE; row.append(el("small", "cat-note cat-off", OLD_DIALOG_NOTE)); }
       }
+      var gb = m.id === "graphisme" && a.id === "lec.motifs" && graphButton(s);
+      if (gb) { row.append(gb); anyCmd = true; }
       var rc = readingContent(m, b, s, a, status);
       if (rc) { row.append(rc); anyCmd = true; }
       var es = editState(a, status);
@@ -967,13 +1075,36 @@
         });
         v.dataset.catVia = def.via.id; row.append(v);
       }
-      right.append(row);
-    });
+      target.append(row);
+    }
+    if (!own) s.acts.forEach(function (a) { drawActivity(a, right); });
+    var c = m.id === "lire" && b.level === "cp" && ctx(), extrasSound = c && c.sounds && soundOf(s, c.sounds);
+    if (extrasSound) {
+      var extra = el("details", "cat-notebox cat-cp-extras");
+      extra.open = cpAdvanced;
+      extra.addEventListener("toggle", function () { if (extra.isConnected) cpAdvanced = extra.open; });
+      extra.append(el("summary", "", "Activités complémentaires (hors modèle Lecture CP)"));
+      ["J’associe ce que j’entends à son écriture", "J’entends un son dans un mot", "J’encode"].forEach(function (title, i) {
+        var row = R.BY_TITLE[title];
+        if (row.id === "lec.phono" && window.ZooExo && !ZooExo.phonoKey(extrasSound)) return;
+        drawActivity({id: row.id, key: s.id + "#extra" + i, title: title}, extra);
+      });
+      right.append(extra);
+    }
     if (s.id === "comprendre.apprendre-des-mots.corpus-de-mots-images") { var im = imagiers(); if (im) right.append(im); }
     if (!own && (st0 || s.acts.some(function (x) { return x.status; }))) right.append(el("p", "cat-note", "Les activités « À venir » ou « En veille » sont consultables, mais non lançables et non attribuables."));
     if (!s.acts.length && !own) right.append(el("p", "cat-note", "Aucune activité n’est encore définie pour cette entrée."));
     var etape = etapeBlock(m, b, s);
-    if (etape) { right.append(etape); anyCmd = true; }
+    if (etape) {
+      if (m.id === "lettres") {
+        var advanced = el("details", "cat-notebox");
+        advanced.open = gsAdvanced;
+        advanced.addEventListener("toggle", function () { if (advanced.isConnected) gsAdvanced = advanced.open; });
+        advanced.append(el("summary", "", "Réglages du parcours GS actuel"), etape);
+        right.append(advanced);
+      } else right.append(etape);
+      anyCmd = true;
+    }
     var target = calcContent(m, s);
     if (target) {
       var contentLink = btn("Modifier le contenu de cette étape", "cat-chip cat-cmd", function () {
@@ -982,7 +1113,7 @@
       contentLink.dataset.catMathStep = target.act + ":" + target.id;
       right.append(contentLink);
     }
-    if (!own && !(m.id === "lire" && b.level === "gs")) right.append(future(anyCmd));   /* fiche GS de la lecture : plus d’encart « prochaine version » (22/12/2026) */
+    if (!own && (m.group !== "Français" || st0)) right.append(future(anyCmd));   /* fiche GS de la lecture : plus d’encart « prochaine version » (22/12/2026) */
     appendModuleWork();
     function appendModuleWork() {
       work.append(left, right);
@@ -1031,4 +1162,24 @@
     open: open, reset: reset,
     state: function () { return { page: state.page, m: state.m, b: state.b, s: state.s }; }
   };
+})();
+/* Onglets « Pilotage | Catalogue » posés dans le bandeau (ordinateur, CSS A2b, position fixe).
+   Le bandeau est collant (sticky) : quand quelque chose est affiché au-dessus de lui (bandeau jaune de la démo),
+   il descend d’autant ; on recopie ce décalage dans --cat-nav-y pour que les onglets restent dans le bandeau.
+   Sans rien au-dessus, le décalage vaut 0 et rien ne change. */
+(function () {
+  var root = document.documentElement, last = -1, queued = false;
+  function sync() {
+    queued = false;
+    var hero = document.querySelector("header.hero");
+    var y = hero ? Math.max(0, Math.round(hero.getBoundingClientRect().top)) : 0;
+    if (y !== last) { last = y; root.style.setProperty("--cat-nav-y", y + "px"); }
+  }
+  function later() { if (!queued) { queued = true; (window.requestAnimationFrame || setTimeout)(sync); } }
+  window.addEventListener("scroll", later, { passive: true });
+  window.addEventListener("resize", later);
+  window.addEventListener("load", later);
+  if (window.MutationObserver) new MutationObserver(later).observe(document.body || root, { childList: true });
+  if (window.ResizeObserver) { var ro = new ResizeObserver(later); ro.observe(root); if (document.body) ro.observe(document.body); }
+  sync();
 })();
