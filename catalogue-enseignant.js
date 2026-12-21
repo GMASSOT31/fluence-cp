@@ -64,6 +64,28 @@
     d.showModal();
     return d;
   }
+  var READ_CONTENT = { "lec.read": "exo", "lec.listen": "exoecoute", "lec.write": "dictee" };
+  function readingContent(m, branch, s, a, status) {
+    var focus = m.id === "lire" && branch.level === "cp" && !status && READ_CONTENT[a.id];
+    var c = focus && ctx(), sound = c && c.sounds && soundOf(s, c.sounds);
+    if (!sound || !c.ready || (c.role !== "teacher" && c.role !== "admin") || typeof c.mountReading !== "function" || !hasModal()) return null;
+    var b = btn("Modifier le contenu", "cat-chip cat-cmd", function () {
+      modal(a.title + " · " + s.name, function (d, close) {
+        d.classList.add("cat-reading-dialog");
+        var target = el("div", "cat-reading-body");
+        target.dataset.readingFocus = focus;
+        var back = btn("Retour à l’étape", "cat-chip", close); back.autofocus = true;
+        var foot = el("div", "cat-dactions"); foot.append(back);
+        d.append(el("p", "cat-note", "Son « " + s.name + " ». Les modifications s’enregistrent comme dans l’éditeur habituel."), target, foot);
+        var restore = c.mountReading(sound, focus, target);
+        if (restore) d.__stop = restore;
+        else target.append(el("p", "cat-msg err", "Ce contenu n’a pas pu être ouvert. Aucun réglage n’a été modifié."));
+      });
+    });
+    b.dataset.catReadingEdit = a.id;
+    return b;
+  }
+
   /* EDIT : activité du registre → UN réglage qui existe déjà (même champ, mêmes bornes, même enregistrement que « Critères de réussite »).
      Rôles : ceux qui ont déjà ce champ dans l’écran existant (enseignant, admin). Rien n’est écrit sans « Confirmer ». */
   var EDIT = { "lec.listen": { roles: ["teacher", "admin"], name: "J’écoute", what: "Séries à réussir pour valider un son" } };
@@ -353,6 +375,8 @@
         if (supported) anyCmd = true;
         else { tb.disabled = true; tb.setAttribute("aria-disabled", "true"); tb.title = OLD_DIALOG_NOTE; row.append(el("small", "cat-note cat-off", OLD_DIALOG_NOTE)); }
       }
+      var rc = readingContent(m, b, s, a, status);
+      if (rc) { row.append(rc); anyCmd = true; }
       var es = editState(a, status);
       if (es) {
         var eb = btn("✏️ Modifier", "cat-chip cat-cmd", es.ok ? function () { editDialog(a); } : null); eb.dataset.catEdit = a.id;

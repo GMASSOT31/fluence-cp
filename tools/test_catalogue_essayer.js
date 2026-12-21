@@ -72,6 +72,30 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     };
     const previewFrame = async p => { for (let i = 0; i < 40; i++) { const f = p.frames().find(x => /apercu=1/.test(x.url())); if (f) return f; await p.waitForTimeout(150); } throw new Error("cadre d’aperçu absent"); };
 
+    const reading = await page("?teacher=1&role=teacher&pedago=1", 375);
+    await openStep(reading, "lire", "CP", "03");
+    const readingInitial = await serverSnap(reading);
+    for (const [activity, focus] of [["lec.read","exo"],["lec.listen","exoecoute"],["lec.write","dictee"]]) {
+      await reading.locator('[data-cat-reading-edit="' + activity + '"]').click();
+      const dlg = reading.locator('dialog.cat-reading-dialog[open]');
+      await dlg.waitFor();
+      A(await reading.locator("#pedaCatalogue").isVisible() && await reading.locator("#pedaBack").isHidden());
+      A(await reading.locator("#contenuTabs").isHidden(), "aucune navigation historique");
+      A.equal(await dlg.locator("#sonMid .son-block:visible").count(), 1);
+      A(await dlg.locator('#sonMid [data-focus="' + focus + '"]').isVisible());
+      A.equal(await dlg.locator('#sonMid [data-focus="' + focus + '"]').evaluate(x=>getComputedStyle(x).backgroundColor), "rgb(41, 39, 34)");
+      A.match(await dlg.getByRole("complementary").innerText(), /son « l »/);
+      A(await dlg.evaluate(x=>x.scrollWidth <= x.clientWidth + 1), "pas de débordement à 375px");
+      await dlg.getByRole("button",{name:"Retour à l’étape"}).click();
+      await dlg.waitFor({state:"detached"});
+      A.equal(await reading.locator("#sonPanel #sonMid").count(), 1, "éditeur récupéré à la fermeture");
+      A(await reading.locator('[data-cat-reading-edit="' + activity + '"]').evaluate(x=>document.activeElement===x));
+    }
+    const readingAfter = await serverSnap(reading);
+    A.equal(readingAfter.settings, readingInitial.settings); A.equal(readingAfter.upserts, readingInitial.upserts);
+    A.deepEqual(reading.errors, []); await reading.ctx.close();
+    ok("contenu Lecture intégré à 375px : une activité, son correct, thème noir, retour au Catalogue et aucune écriture à l’ouverture");
+
     /* Simulation de deux API absentes, pas une recette Safari réelle. */
     const old = await page("?teacher=1&role=teacher&pedago=1", 768, true);
     await openStep(old, "lire", "CP", "03");

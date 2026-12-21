@@ -93,3 +93,9 @@ L’aperçu, comme tous les aperçus existants, lit les sons du Zoo (`audio/syll
 
 - L’accueil noir ne montre plus le bloc de réglages maths. « Apprendre la numération » conserve la porte commune vers les progressions GS–CP–CE1 et l’ouvre sur le niveau consulté. Le contenu et les critères communs s’ouvrent depuis Numération, Addition ou Soustraction, dans l’éditeur existant, présélectionné sur la matière.
 - Les échecs et les tables gardent leur accès de progression. Dans la fiche d’une étape utilisable, « Modifier le contenu de cette étape » ouvre précisément cette étape des échecs ou de la table. Aucune commande nouvelle sur une étape à venir. Ni nouveaux réglages ni changement à Pilotage ou aux droits.
+
+
+## Édition du contenu depuis la fiche Lecture (lot 1)
+
+- « Apprendre à lire » → une étape de CP conserve le son choisi. « Modifier le contenu » ouvre uniquement Je décode, J’écoute ou J’encode, dans le thème noir avec aperçu et retour à la même étape. Aucun changement de page ni ancienne barre de navigation.
+- Les champs existants et leur enregistrement automatique sont réutilisés ; l’ouverture ne sauvegarde rien. La personnalisation des autres contenus, les progressions, critères et médailles conservent leurs accès existants tant qu’ils ne sont pas raccordés. Aucun changement dans Pilotage.
