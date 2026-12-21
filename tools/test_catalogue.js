@@ -298,7 +298,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).locator("[data-cat-future]").evaluateAll(l => l.every(x => x.disabled)), true);
     await cat(p).getByRole("button", {name: "← Retour"}).click();
     A.equal(await cat(p).locator("[data-cat-legacy^=math-]").count(), 0, "pas de réglages maths sans accès Calcul");
-    for (const [label, target] of [["Contenu des exercices", "#contenuTabs"], ["Ordre des progressions", "#orderSettings"], ["Critères de réussite", "#sonCrit"], ["Médailles", "#evalSettings"]]) {
+    for (const [label, target] of [["Contenu des exercices", "#contenuTabs"], ["Progressions", "#soundOrderPanel"], ["Critères de réussite", "#sonCrit"], ["Médailles", "#evalPanel"]]) {
       await cat(p).locator("[data-cat-module=lire]").click();
       await cat(p).locator("[data-cat-legacy]").filter({hasText: label}).click();
       await p.locator(target).waitFor();
