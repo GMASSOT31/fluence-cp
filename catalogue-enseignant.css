@@ -200,7 +200,6 @@ dialog.cat-reading-dialog .cat-dactions { margin-top:12px; }
 #pedaCatalogue .cat-step-detail{border-top:2px solid #aa8b57}
 #pedaCatalogue .cat-step-closed{border-top-color:#6f654f;background:#24242a}
 #pedaCatalogue .cat-step-detail-top{margin-bottom:4px}
-#pedaCatalogue .cat-activity-mark{flex:none;width:7px;height:7px;border-radius:50%;background:#c9a96f}
 @media(max-width:720px){
  #pedaCatalogue .cat-step-arrow{transform:rotate(90deg)}
  #pedaCatalogue .cat-work > .cat-step-closed{display:none}
@@ -412,3 +411,17 @@ dialog.et-dialog[open] { display: flex; flex-direction: column; }
   .cat-etape-tools { align-self: stretch; justify-content: flex-end; padding-top: 6px; border-top: 1px solid #3a3731; }
   .et-dialog .et-banklist { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Un domaine, le même dessin sur les filtres, les titres et les activités. */
+#pedaCatalogue .cat-domain-filters[hidden]{display:none}
+#pedaCatalogue .cat-domain-filters{margin-block:0 12px}
+#pedaCatalogue .cat-domain-filters .cat-chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;text-align:left}
+#pedaCatalogue .cat-domain-icon{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;color:#edcf96;border-radius:6px;background:#42372a;vertical-align:middle}
+#pedaCatalogue .cat-domain-icon[hidden]{display:none}
+#pedaCatalogue .cat-domain-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#pedaCatalogue .cat-domain-glyph{font:700 .77rem/1 system-ui,sans-serif}
+#pedaCatalogue .cat-domain-glyph[data-cat-icon=echecs]{font-size:1.24rem}
+#pedaCatalogue .cat-domain-block{display:grid;gap:6px;margin-block:8px 18px;min-width:0}
+#pedaCatalogue .cat-row-name,#pedaCatalogue .cat-domain-title{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+#pedaCatalogue .cat-domain-title{margin:0 0 4px;font-size:1rem}
+#pedaCatalogue .cat-etape-main > .cat-domain-icon{margin-inline:0 6px}

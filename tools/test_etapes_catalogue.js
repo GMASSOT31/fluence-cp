@@ -356,7 +356,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
       await p.add(act);
       const acts = await p.acts(), i = acts.length - 1;
       A.equal(acts[i], act, act + " : ajoutée à la fin de la liste"); A.equal(await p.row(i).getAttribute("data-kind"), "bank");
-      A.equal(await p.row(i).locator("strong").innerText(), K.INFO[act].icon + " " + (K.INFO[act].badge ? K.INFO[act].badge + " · " : "") + K.INFO[act].name);
+      A.equal(await p.row(i).locator("strong").innerText(), (K.INFO[act].badge ? K.INFO[act].badge + " · " : "") + K.INFO[act].name);
       await p.gear(i);
       A.equal(await p.locator("[data-et-bank]").getAttribute("data-et-bank"), act);
       A.equal(await p.locator('[data-et-level], [data-et="q"], [data-et="seuil"]').count(), 0, act + " : ni « Choix proposés », ni questions, ni seuil (ce sont ceux de l’activité)");
