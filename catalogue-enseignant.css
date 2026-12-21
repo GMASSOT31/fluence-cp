@@ -412,3 +412,9 @@ dialog.et-dialog[open] { display: flex; flex-direction: column; }
   .cat-etape-tools { align-self: stretch; justify-content: flex-end; padding-top: 6px; border-top: 1px solid #3a3731; }
   .et-dialog .et-banklist { grid-template-columns: minmax(0, 1fr); }
 }
+/* « À partir du CP » : progression réelle des sons (↑ ↓ ✕, 🔒) et roue crantée des réglages communs à tous les sons */
+#pedaCatalogue .cat-step-tool[data-cat-cp-tool="retire"] { color: #f0b7a8; }
+#pedaCatalogue .cat-step .cat-lock { margin-left: 6px; padding: 0 5px; border: 0; background: none; font-size: .9rem; }
+#pedaCatalogue .cat-act .cat-gear { min-width: 44px; min-height: 40px; font-size: 1.15rem; line-height: 1; }
+dialog.cat-dialog .cat-scope { padding: 8px 10px; border: 1px solid #C9A45C; border-radius: 10px; font-weight: 700; }
+dialog.cat-dialog .cat-fields .cat-field span { font-size: .95rem; line-height: 1.35; }

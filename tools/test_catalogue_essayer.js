@@ -258,20 +258,22 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     const m = await page("?teacher=1&role=teacher&pedago=1");
     await openStep(m, "lire", "CP", "03"); await countSaves(m);
     const m0 = await serverSnap(m), u0 = await ups(m);
-    A.equal(await m.locator('[data-cat-edit="lec.listen"]').count(), 1, "« Modifier » sur J’écoute seulement");
-    A.equal(await m.locator("[data-cat-edit]").count(), 1);
+    A.equal(await m.locator('[data-cat-edit="lec.listen"]').count(), 1, "roue crantée sur J’écoute");
+    A.deepEqual(await m.locator("[data-cat-edit]").evaluateAll(l => l.map(x => x.dataset.catEdit).sort()), ["lec.listen", "lec.read", "lec.write"], "roue crantée : seulement les activités qui ont de vrais réglages (pas J’entends ni Je comprends)");
+    A.equal(await m.locator(".cat-act button", {hasText: "Modifier"}).filter({hasNotText: "contenu"}).count(), 0, "plus de bouton générique « Modifier »");
     await m.locator('[data-cat-edit="lec.listen"]').click();
     const dlg = m.locator("dialog.cat-dialog");
-    A(/Portée : vos classes qui suivent vos réglages/.test(await dlg.innerText()), "portée écrite");
+    A(/Portée : tous les sons de votre progression/.test(await dlg.innerText()) && /pas propres à l’étape « l »/.test(await dlg.innerText()), "portée écrite : tous les sons, pas l’étape");
+    A(/celles qui suivent vos réglages de lecture/.test(await dlg.innerText()), "classes concernées écrites");
     A(/de 1 à 10, 2 par défaut/.test(await dlg.innerText()), "bornes écrites");
     A(/Acquis gardés/.test(await dlg.innerText()), "acquis expliqués");
-    const val = m.locator("[data-cat-edit-value]");
+    const val = m.locator('[data-cat-edit-value="passes"]');
     A.equal(await val.inputValue(), "2"); A(await m.locator("[data-cat-edit-ok]").isDisabled(), "Confirmer inactif tant que rien ne change");
     /* bornes */
     await val.fill("0"); await val.dispatchEvent("change"); A.equal(await val.inputValue(), "1", "0 ramené à 1");
-    A(await dlg.getByRole("button", {name: "Une série de moins"}).isDisabled(), "− inactif à 1");
+    A(await dlg.getByRole("button", {name: "Séries à réussir pour valider un son : un de moins"}).isDisabled(), "− inactif à 1");
     await val.fill("25"); await val.dispatchEvent("change"); A.equal(await val.inputValue(), "10", "25 ramené à 10");
-    A(await dlg.getByRole("button", {name: "Une série de plus"}).isDisabled(), "+ inactif à 10");
+    A(await dlg.getByRole("button", {name: "Séries à réussir pour valider un son : un de plus"}).isDisabled(), "+ inactif à 10");
     /* annuler : rien n’est écrit */
     await val.fill("4"); await val.dispatchEvent("change");
     await m.locator("[data-cat-edit-cancel]").click();
@@ -280,7 +282,7 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     ok("Modifier (J’écoute) : portée, bornes 1 à 10 (0 → 1, 25 → 10, − / + bloqués aux bornes), « Annuler » n’écrit rien");
     /* confirmer en double clic : un seul enregistrement */
     await m.locator('[data-cat-edit="lec.listen"]').click();
-    await dlg.getByRole("button", {name: "Une série de plus"}).click();
+    await dlg.getByRole("button", {name: "Séries à réussir pour valider un son : un de plus"}).click();
     A.equal(await val.inputValue(), "3");
     await m.locator("[data-cat-edit-ok]").dblclick();
     await m.locator("[data-cat-edit-msg]").filter({hasText: "✓ Enregistré"}).waitFor();
@@ -342,7 +344,7 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
     await openStep(ad, "lire", "CP", "03");
     const a0 = await serverSnap(ad);
     await ad.locator('[data-cat-edit="lec.listen"]').click();
-    await ad.locator("dialog.cat-dialog").getByRole("button", {name: "Une série de plus"}).click();
+    await ad.locator("dialog.cat-dialog").getByRole("button", {name: "Séries à réussir pour valider un son : un de plus"}).click();
     await ad.locator("[data-cat-edit-ok]").click();
     await ad.locator("[data-cat-edit-msg]").filter({hasText: "✓ Enregistré"}).waitFor();
     A.equal(await passesOf(ad), 3);
