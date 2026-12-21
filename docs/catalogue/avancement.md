@@ -99,3 +99,14 @@ L’aperçu, comme tous les aperçus existants, lit les sons du Zoo (`audio/syll
 
 - « Apprendre à lire » → une étape de CP conserve le son choisi. « Modifier le contenu » ouvre uniquement Je décode, J’écoute ou J’encode, dans le thème noir avec aperçu et retour à la même étape. Aucun changement de page ni ancienne barre de navigation.
 - Les champs existants et leur enregistrement automatique sont réutilisés ; l’ouverture ne sauvegarde rien. La personnalisation des autres contenus, les progressions, critères et médailles conservent leurs accès existants tant qu’ils ne sont pas raccordés. Aucun changement dans Pilotage.
+
+
+## Édition depuis le module Encoder (lot suivant)
+
+- « Je décompose » et « J’encode » dans Encoder sont configurables dans la fenêtre noire du Catalogue. Une entrée qui ne désigne pas déjà un son demande d’en choisir un explicitement ; le changement de son ne doit ni afficher deux éditeurs ni enregistrer une modification à lui seul.
+- Les éditeurs et les règles existants restent la source de vérité. Les raccourcis historiques qui couvrent encore d’autres fonctions restent disponibles. Les sons commencés et les données élèves ne sont pas modifiés par ces raccourcis.
+
+- Dans une étape de lecture CP, « Régler les activités de cette étape » ouvre le choix de présence et d’ordre dans le Catalogue noir. L’ancien écran et le Catalogue utilisent la même validation ; une activité au moins reste nécessaire, un son commencé est verrouillé et la vérification est refaite avant tout enregistrement. L’ordre général des sons reste distinct.
+- La porte Progressions de la Numération ouvre le CP sur ses étapes, pas sur le CE1.
+
+- Échecs : les situations de l’étape sélectionnée utilisent le même éditeur et les mêmes contrôles de validité, dans une fenêtre noire. La progression d’une classe en échecs garde son accès actuel.

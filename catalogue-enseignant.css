@@ -166,7 +166,8 @@ dialog.cat-reading-dialog { max-width:min(880px, calc(100vw - 20px)); max-height
 .cat-reading-body .son-head, .cat-reading-body .son-see, .cat-reading-body #sonMid .son-block { display:none !important; }
 .cat-reading-body[data-reading-focus="exo"] #sonMid [data-focus="exo"],
 .cat-reading-body[data-reading-focus="exoecoute"] #sonMid [data-focus="exoecoute"],
-.cat-reading-body[data-reading-focus="dictee"] #sonMid [data-focus="dictee"] { display:grid !important; }
+.cat-reading-body[data-reading-focus="dictee"] #sonMid [data-focus="dictee"],
+.cat-reading-body[data-reading-focus="decomp"] #sonMid [data-focus="decomp"] { display:grid !important; }
 .cat-reading-body .son-block, .cat-reading-body .son-block.on, .cat-reading-body .son-prev,
 .cat-reading-body .son-view, .cat-reading-body .son-row span {
   background:#292722; border-color:#554e42; color:#f2eee6; box-shadow:none;
@@ -185,3 +186,19 @@ dialog.cat-reading-dialog .son-input { max-width:100%; }
 .cat-reading-body .save-state.err { color:#ffb4a8; }
 dialog.cat-reading-dialog .cat-dactions { margin-top:12px; }
 @media(max-width:640px) { .cat-reading-body { grid-template-columns:minmax(0,1fr); } }
+
+.cat-reading-body .dc-row { background:#211f1a; border-color:#554e42; }
+.cat-reading-body .dc-row label { color:#cbc3b4; }
+.cat-reading-body .dc-row .dc-ok { color:#b5dcb8; }
+.cat-reading-body .dc-row .dc-ko { color:#ffb4a8; }
+
+.cat-cp-progression .zm-list { display:grid; gap:7px; list-style:none; padding:0; }
+.cat-cp-progression .zm-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:8px; border:1px solid #554e42; border-radius:8px; background:#292722; }
+.cat-cp-progression .zm-tools { display:flex; flex-wrap:wrap; gap:5px; }
+.cat-cp-progression .zm-copy { color:#cbc3b4; }
+
+/* Intégration de l’éditeur Échecs : modale et aperçu dans le Catalogue. */
+.cat-chess-dialog .cvd-mid, .cat-chess-dialog .son-prev { background:#292722; border:1px solid #554e42; border-radius:12px; padding:12px; color:#f2eee6; box-shadow:none; }
+.cat-chess-dialog .chess-content-form { display:grid; gap:8px; }
+.cat-chess-dialog .path-note { color:#ecd49a; }
+.cat-chess-dialog .chess-content-preview { max-width:100%; overflow:auto; }
