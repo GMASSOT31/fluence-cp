@@ -38,9 +38,9 @@
       « maths » : une seule unité jamais « faite » (la prochaine étape de la mission de maths, tenue par le Zoo de Calcul et son serveur).
    9) FAMILIES = l’inventaire montré à l’enseignant : pour chaque famille, les entrées raccordées (in) et celles qui restent (out, avec la raison). */
 /* Lot du 19/12/2026 (activités GS du cahier « Zoo des savoirs »), sans migration :
-   10) CAH = quatre activités de plus, unités calculées par l’appelant comme pour GEN (gs-cahier.js, gs-data.js) : « phonogs » J’entends en GS
+   10) CAH = quatre activités de plus, unités calculées par l’appelant comme pour GEN (gs-cahier.js, gs-data.js) : « phonogs » J’entends un son dans un mot
        (les 23 premières étapes de « J’entends », même réussite progress.phono, jamais la 24e), « syll » Je compte les syllabes, « trouve » Je trouve
-       le son (ins.from = étape de « J’entends en GS » à valider avant : 10 par défaut, 0 = tout de suite), « trois » évaluation « Les trois écritures »
+       le son (ins.from = étape de « J’entends un son dans un mot » à valider avant : 10 par défaut, 0 = tout de suite), « trois » évaluation « Les trois écritures »
        (une unité par groupe de lettres dont les écritures sont validées ; réussite = passation à 100 % : progress.gs.carte.did.trois).
    11) Parcours GS par défaut : un élève SANS liste enregistrée reçoit DEFAULT (les quatre activités) ; dès que l’enseignant modifie le parcours
        de l’élève, sa liste est enregistrée telle quelle (même vide) et gagne. Les listes déjà enregistrées ne changent pas. */
@@ -64,13 +64,13 @@
     vocab: { icon: "🗂️", name: "J’apprends des mots", unit: "imagier", units: "imagiers" },
     tuiles: { icon: "🎹", name: "Tuiles des sons", unit: "paire", units: "paires" },
     lettres: { icon: "🔤", name: "Je révise mes lettres", unit: "révision", units: "révisions" },
-    phonogs: { icon: "🖼️", name: "J’entends en GS", unit: "étape", units: "étapes" },
+    phonogs: { icon: "🖼️", name: "J’entends un son dans un mot", unit: "étape", units: "étapes" },
     syll: { icon: "👏", name: "Je compte les syllabes", unit: "niveau", units: "niveaux" },
     trouve: { icon: "🔎", name: "Je trouve le son", unit: "son", units: "sons" },
     trois: { icon: "📋", name: "Les trois écritures", unit: "groupe de lettres", units: "groupes de lettres", badge: "Évaluation" }
   };
-  /* parcours GS par défaut (voir 11) : au départ de chaque étape « Je compte les syllabes » puis « J’entends en GS » ; à la fin « Je trouve le son »
-     (après l’étape 10 de « J’entends en GS ») puis l’évaluation « Les trois écritures » (2 par tour : une évaluation ratée ne retarde pas la suivante) */
+  /* parcours GS par défaut (voir 11) : au départ de chaque étape « Je compte les syllabes » puis « J’entends un son dans un mot » ; à la fin « Je trouve le son »
+     (après l’étape 10 de « J’entends un son dans un mot ») puis l’évaluation « Les trois écritures » (2 par tour : une évaluation ratée ne retarde pas la suivante) */
   var DEFAULT = [
     { id: "d1", act: "syll", at: "prenom", after: "", rep: 1 },
     { id: "d2", act: "phonogs", at: "prenom", after: "", rep: 1 },
@@ -126,6 +126,9 @@
     if (x.act === "ductus") o.mode = x.mode === "complet" ? "complet" : "etape";
     var n = Math.floor(Number(x.n)); if (n >= 2 && n <= MAXN && !(x.act === "ductus" && o.mode === "etape")) o.n = n;
     if (x.act === "trouve") { var f = Math.floor(Number(x.from)); o.from = f >= 0 && f <= 23 ? f : 10; }
+    /* série réglée dans une étape du Catalogue (gs-data.js › SERIE) : nombre de mots (ou d’images) et bonnes réponses exigées */
+    var w = Math.floor(Number(x.words)), g = Math.floor(Number(x.good));
+    if ((x.act === "syll" || x.act === "phonogs" || x.act === "trouve") && w >= 4 && w <= 12 && g >= 1 && g <= w) { o.words = w; o.good = g; }
     return o;
   }
   function listClean(a) {
@@ -394,7 +397,7 @@
     if (ins.act === "ductus") out.letters = [pal.list[pal.next].k];
     return out;
   }
-  /* « Je trouve le son » : fermé tant que l’étape ins.from de « J’entends en GS » n’est pas validée (E.gate = règle de gs-cahier.js) */
+  /* « Je trouve le son » : fermé tant que l’étape ins.from de « J’entends un son dans un mot » n’est pas validée (E.gate = règle de gs-cahier.js) */
   function gateWhy(ins, E) {
     if (!ins || ins.act !== "trouve" || !ins.from || !E || typeof E.gate !== "function") return "";
     return E.gate(ins.from, (E.units && E.units.phonogs) || []) || "";

@@ -92,7 +92,7 @@
   ];
   var SYL = { n: 8, err: 1, levels: [{ k: "n2", counts: [1, 2], name: "mots de 1 ou 2 syllabes" }, { k: "n3", counts: [1, 2, 3], name: "mots de 1 à 3 syllabes" }, { k: "n4", counts: [1, 2, 3, 4], name: "mots de 1 à 4 syllabes" }], min: 2 };
   var TROUVE = { n: 6, err: 1, min: 4 };
-  var PHONO_MAX = 23, TROUVE_FROM = 10;   /* « J’entends en GS » : 23 étapes, pas une de plus ; « Je trouve le son » : après l’étape 10 par défaut */
+  var PHONO_MAX = 23, TROUVE_FROM = 10;   /* « J’entends un son dans un mot » : 23 étapes, pas une de plus ; « Je trouve le son » : après l’étape 10 par défaut */
   var WORDS = BANK.map(function (b) { var ph = b[2].split("-"); return { w: b[0], cut: b[1].split("-"), ph: ph, n: ph.length, dbl: b[3] || "" }; });
   var BY = {}; WORDS.forEach(function (x) { BY[x.w] = x; });
   function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
@@ -137,14 +137,14 @@
     return SYL.levels.filter(function (L) { return sylReady(L, act); }).map(function (L) { return { k: L.k, name: L.name, done: !!(did && did[L.k]) }; });
   }
   /* une série : chaque nombre de syllabes revient à peu près autant, jamais le même mot deux fois tant qu’il en reste */
-  function sylBuild(k, act, rnd) {
-    rnd = rnd || Math.random;
+  function sylBuild(k, act, rnd, n) {
+    rnd = rnd || Math.random; n = n >= 1 ? Math.floor(n) : SYL.n;   /* n = nombre de mots réglé dans une étape (sinon 8) */
     var L = null; SYL.levels.forEach(function (x) { if (x.k === k) L = x; });
     if (!L || !sylReady(L, act)) return [];
     var by = {}, out = [], order = [], last = null;
     L.counts.forEach(function (c) { by[c] = shuffle(sylWords(L, act).filter(function (x) { return x.n === c; }), rnd); });
-    while (order.length < SYL.n) order = order.concat(shuffle(L.counts, rnd));
-    order = order.slice(0, SYL.n);
+    while (order.length < n) order = order.concat(shuffle(L.counts, rnd));
+    order = order.slice(0, n);
     order.forEach(function (c, i) {
       var pool = by[c], x = pool.shift(); pool.push(x);
       if (last && x.w === last.w && pool.length > 1) { x = pool.shift(); pool.push(x); }
@@ -170,8 +170,8 @@
     TARGETS.forEach(function (T) { if (trouveWords(T, act).length >= TROUVE.min) out.push({ k: "t-" + T.id, name: "son « " + T.id + " »", done: !!(did && did["t-" + T.id]) }); });
     return out;
   }
-  function trouveBuild(k, act, rnd) {
-    rnd = rnd || Math.random;
+  function trouveBuild(k, act, rnd, n) {
+    rnd = rnd || Math.random; n = n >= 1 ? Math.floor(n) : TROUVE.n;
     var T = target(String(k).replace(/^t-/, "")); if (!T) return [];
     var all = shuffle(trouveWords(T, act), rnd); if (all.length < TROUVE.min) return [];
     /* les places de la bonne case varient : un mot de chaque place à tour de rôle */
@@ -179,21 +179,21 @@
     all.forEach(function (x) { if (!by[x.pos]) { by[x.pos] = []; keys.push(x.pos); } by[x.pos].push(x); });
     keys = shuffle(keys, rnd);
     while (ws.length < all.length) for (k = 0; k < keys.length; k++) if (by[keys[k]].length) ws.push(by[keys[k]].shift());
-    while (out.length < TROUVE.n && i < 60) { var x = ws[i % ws.length]; i++; if (out.length && out[out.length - 1].w === x.w) continue; out.push({ w: x.w, n: x.n, pos: x.pos, say: T.say, id: T.id }); }
+    while (out.length < n && i < 60) { var x = ws[i % ws.length]; i++; if (out.length && out[out.length - 1].w === x.w) continue; out.push({ w: x.w, n: x.n, pos: x.pos, say: T.say, id: T.id }); }
     return out;
   }
-  /* ----- J’entends en GS : les N premières étapes de « J’entends » (sons de la progression qui ont l’exercice), jamais la suivante -----
+  /* ----- J’entends un son dans un mot : les N premières étapes de « J’entends » (sons de la progression qui ont l’exercice), jamais la suivante -----
      sounds = [{ id, label }] dans l’ordre de l’enseignant ; phono = progress.phono (la même réussite que « J’entends » : rien n’est copié). */
   function phonoUnits(sounds, phono) {
     var pd = (phono && phono.done) || {}, pp = (phono && phono.passes) || {};
     return (sounds || []).slice(0, PHONO_MAX).map(function (s, i) { return { k: s.id, name: "étape " + (i + 1) + " : son « " + (s.label || s.id) + " »", done: !!pd[s.id] || (pp[s.id] || 0) >= 1 }; });
   }
-  /* « Je trouve le son » s’ouvre quand l’étape `from` de « J’entends en GS » est validée (0 = tout de suite) ; renvoie "" ou la raison */
+  /* « Je trouve le son » s’ouvre quand l’étape `from` de « J’entends un son dans un mot » est validée (0 = tout de suite) ; renvoie "" ou la raison */
   function gate(from, units) {
     from = Math.floor(Number(from)) || 0;
     if (from < 1 || !units || !units.length) return "";
     var u = units[Math.min(from, units.length) - 1];
-    return u && u.done ? "" : "disponible après l’étape " + Math.min(from, units.length) + " de « J’entends en GS » (pas encore validée)";
+    return u && u.done ? "" : "disponible après l’étape " + Math.min(from, units.length) + " de « J’entends un son dans un mot » (pas encore validée)";
   }
   var api = { BANK: BANK, WORDS: WORDS, REFUS: REFUS, OK_STATIC: OK_STATIC, TARGETS: TARGETS, SYL: SYL, TROUVE: TROUVE, PHONO_MAX: PHONO_MAX, TROUVE_FROM: TROUVE_FROM,
     word: function (w) { return BY[w] || null; }, confClean: confClean, confEmpty: confEmpty, audioClean: audioClean, status: status, active: active, counts: counts,

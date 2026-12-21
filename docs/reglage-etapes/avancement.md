@@ -2,19 +2,60 @@
 
 État au 21/12/2026 : **PR #602 publiée sur `main` (`a777f1b`) avec l’accord de Gabriel, vérifiée en ligne, aucune migration.** Chromium seulement (pas de vrai Safari, pas de vraie tablette).
 
+## Lot 4 (21/12/2026) : réglages joués et « ▶ Essayer » — **PR en brouillon à valider, rien de publié, aucune migration**
+
+Demande de Gabriel : ne montrer que des réglages qui ont un effet, régler « Je compte les syllabes » de bout en bout, alléger les lignes, essayer chaque activité GS.
+
+**Série réglable** (`ZooGSData.SERIE` de gs-data.js) : trois activités de la banque ont une longueur et un seuil propres à chaque ligne d’un groupe.
+
+| Activité | Roue crantée | Défaut du jeu | Bornes |
+|---|---|---|---|
+| Je compte les syllabes (`syll`) | « Nombre de mots à écouter », « Bonnes réponses nécessaires » | 8 mots, 7 justes | 4 à 12 mots |
+| J’entends un son dans un mot (`phonogs`, ancien « J’entends en GS ») | « Nombre d’images à écouter », « Bonnes réponses nécessaires » | 8 images, 7 justes | 4 à 8 |
+| Je trouve le son (`trouve`) | « Nombre de mots à écouter », « Bonnes réponses nécessaires » | 6 mots, 5 justes | 4 à 8 |
+
+Un mot = une question. Rien n’est écrit tant que l’enseignant ne touche pas ces deux champs (`c.words`, `c.good` de la ligne) : sans eux, les règles du jeu ne changent pas. L’ancien « Exercices à ce passage » (`need`) n’est **pas** réinterprété : un ancien « 2 exercices » reste deux passages de 8 mots, affiché « Passages de l’activité avant la suite (ancien réglage) ». Les mots viennent toujours de la progression propre à l’activité. Chemin : ligne du plan → `etapeInserts` → `ZooGSCarte.insClean` (`words`, `good`) → `carteTarget` / `etBankRev` (révision : même moteur de révision, même réglage) → `gsPlay` → `ZooGSCahierUI.start(…, {words, good})` ou `phonoStart(…, {n, good})`.
+
+**Inventaire des 17 activités de la banque** (ce qui est réellement appliqué ; « Revoir plus tard » et l’interrupteur marchent pour toutes) :
+
+| Activité | Ce que fait l’élève | Contenu | Réussite | Réglages appliqués | Essayer |
+|---|---|---|---|---|---|
+| Je compte les syllabes | écoute un mot, touche le nombre de syllabes | progression propre (palier de mots) | bonnes réponses ≥ seuil | mots, seuil | oui |
+| J’entends un son dans un mot | touche l’image où l’on entend le son | progression propre (sons GS) | une erreur permise, ou seuil réglé | images, seuil | oui |
+| Je trouve le son | écoute un mot, touche le son entendu | progression propre | une erreur permise, ou seuil réglé | mots, seuil | oui |
+| Les trois écritures | évaluation des écritures du groupe | lettres du groupe | 100 % | aucun de plus | oui |
+| J’entends le début / la fin | 4 images, touche celle qui commence / finit pareil | progression propre (niveaux) | série réussie = niveau gagné | exercices à ce passage | oui |
+| J’entends (CP) | images où l’on entend le son | progression des sons | une erreur permise | exercices à ce passage | oui |
+| J’infère | histoires écoutées, question, 3 réponses | progression propre (120 histoires) | série faite | exercices à ce passage | oui |
+| Je trace la lettre | tracé cursif | lettres du groupe | lettre tracée | lettres choisies | oui |
+| J’écris, J’écoute, Je décompose | exercice CP du son | progression des sons | règles du CP (Critères de réussite) | exercices à ce passage | oui |
+| Je lis | lecture d’une minute | progression des sons | lecture faite | exercices à ce passage | non (micro) |
+| Je comprends | 4 mots / 4 images | progression des sons | une erreur permise | exercices à ce passage | non (images relues au serveur) |
+| J’apprends des mots | imagier | progression du vocabulaire | 4 sur 6 par bloc | exercices à ce passage | non (imagiers sur le serveur) |
+| Tuiles des sons | 20 bonnes tuiles | paire réglée | 20 tuiles | exercices à ce passage | non (pas prouvé sans écriture) |
+| Je révise mes lettres | rejoue un palier déjà validé | paliers validés par l’élève | série du palier | exercices à ce passage | non (aucun palier validé en aperçu) |
+
+**Reste à raccorder** : longueur et seuil propres pour les 14 autres activités (leurs séries gardent les règles du jeu ou les « Critères de réussite » communs du CP) ; la fréquence (« une fois sur N ») n’existe que pour les révisions de lettres, elle n’est donc pas affichée pour la banque ; les cinq activités « non » du tableau ne sont pas essayables et le disent sur leur ligne.
+
+**Lignes allégées** : interrupteur, roue, ↑ ↓, « ▶ Essayer » ; sous le titre, la charge réelle (« 4 mots à écouter », « 5 questions minimum », « 6 lettres à tracer »…) et la source (« Lettres du groupe », « Lettres du prénom de l’élève », « Progression : propre à l’activité », « Paliers de lettres déjà validés par l’élève ») ; plus de cellules « Exercice à ce passage » ni « Contenu ». Le compteur du groupe additionne les questions connues et cite à part ce qui n’est pas des questions (« 4 mots à écouter », « 1 série d’histoires »), sans rien convertir.
+
+**« ▶ Essayer »** (`gsTry` de catalogue-enseignant.js → aperçu `type:"gsetape"` de `bootExercisePreview`, zoo-connecte.html) : vrai exercice dans la fenêtre d’aperçu existante (`?apercu=1`, aucun client élève). Activité de lettres : lettres du groupe et réglages de la ligne (`ZooGS.previewItem`) ; étape du prénom : prénom de démonstration annoncé ; progression propre : premier niveau de l’activité, annoncé « niveau de démonstration », jamais le profil d’un élève. Les syllabes réglées à 4 mots en jouent 4. À la fermeture, le même groupe est affiché. Rien n’est écrit (témoins de l’essai : stockage local, base du navigateur, réseau ; seule la lecture publique des voix `get_voice_overrides` part).
+
+Essai : `node tools/test_etapes_essayer.js` (11 : règles, élève réel 4 mots / 3 justes, défaut 8 / 7 et ancien réglage inchangés, indépendance entre groupes, révision, images, lignes et compteurs, aperçu sans écriture de 14 activités, roue, prénom, téléphone 375 × 667). Limites : Chromium seulement, pas de vraie tablette ; une classe ou un élève au parcours personnalisé garde le sien (inchangé).
+
 ## Lot 3 (21/12/2026) : une liste par groupe, interrupteur, roue crantée, révisions sur la même ligne — **publié après essais (consigne de Gabriel : fusion directe si tout passe), aucune migration**
 
 Consigne consolidée de Gabriel (elle remplace les précédentes). Le volet de droite de Catalogue › Apprendre à lire › À partir de la GS devient **une seule liste par groupe, dans l’ordre réel où l’élève fait les activités**. Le gros bloc « Régler cette étape » et l’encadré « prévues dans une prochaine version » n’existent plus.
 
 **Chaque ligne** (`etapeBlock` de catalogue-enseignant.js) : numéro, nom, ses réglages, son minimum (« 20 questions minimum »), sa révision ; à droite **↑ ↓**, un **interrupteur** (désactiver sans perdre les réglages : `off: true` sur les éléments du plan, mêmes identités à la réactivation) et une **roue crantée**. Chaque geste enregistre tout de suite le plan de CE groupe (`setGsEtape`). En haut : « Minimum avant le groupe suivant : N questions · N exercices · N lettres à tracer » = activités actives et obligatoires du groupe, hors révisions et nouveaux essais. Aucune durée n’est estimée. En bas : « + Ajouter une activité » (banque : 6 activités des lettres + les 17 autres activités de français, ni maths ni échecs ; les activités non raccordées sont nommées avec la raison), puis « ↩ Revenir au parcours habituel pour ce groupe ».
 
-**Roue crantée** (`ZooEtapesEditor.edit` d’etapes-editeur.js, réécrit) : seulement les réglages qui ont un sens. Activité de lettres : Fréquence de passage, Choix proposés (chaque nombre coché = un palier), Questions par série, Seuil de réussite (%), Séries réussies d’affilée ; encadré recalculé à chaque geste (« 20 questions minimum pour terminer cette activité » = questions × séries × paliers réellement joués). Activité de la banque : ce que fait l’élève, d’où vient le contenu, « Exercices à ce passage » ; le tracé n’a ni choix ni quantité et se compte en lettres à tracer (les lettres du groupe). « Je trouve le son » : « Proposer l’activité après l’étape N de J’entends en GS ».
+**Roue crantée** (`ZooEtapesEditor.edit` d’etapes-editeur.js, réécrit) : seulement les réglages qui ont un sens. Activité de lettres : Fréquence de passage, Choix proposés (chaque nombre coché = un palier), Questions par série, Seuil de réussite (%), Séries réussies d’affilée ; encadré recalculé à chaque geste (« 20 questions minimum pour terminer cette activité » = questions × séries × paliers réellement joués). Activité de la banque : ce que fait l’élève, d’où vient le contenu, « Exercices à ce passage » ; le tracé n’a ni choix ni quantité et se compte en lettres à tracer (les lettres du groupe). « Je trouve le son » : « Proposer l’activité après l’étape N de J’entends un son dans un mot ».
 
 **« Revoir plus tard »** (même fenêtre, même ligne) : une case ; résumé « À faire dans ce groupe, puis à revoir dans 2 séances » ; délai, rythme et « Seulement en révision » repliés. La révision est un élément `kind: "rev"` du même plan, rangé juste après les paliers de l’activité : pas de deuxième ligne, elle ne compte pas dans le minimum et ne bloque jamais.
 
 **Révisions des 17 activités de la banque** (gs-lecture.js : `etRev`, `etBankRev`, `etBankPlay`, `etBankRecord`, fin commune `carteEnd`) : jouées par le vrai moteur de l’activité, notées sur l’élément de l’étape d’origine (`progress.gs.etapes.steps[étape].it[id]`), jamais dans un autre groupe, jamais comme réussite de lettres ; deux révisions au plus par séance, lettres comprises. Contenu : « Je trace la lettre » = les lettres du groupe d’origine (3 au plus par révision) ; « Les trois écritures » = l’évaluation de ce groupe ; « Je révise mes lettres » = un palier validé de ce groupe ; les 14 autres ont leur propre progression (sons, niveaux, imagiers) : la révision est un exercice de plus, là où l’élève en est. Rien à revoir (activité terminée ou indisponible) = révision non proposée.
 
-**Un groupe encore au parcours habituel** montre sa vraie liste (`etapeLegacy` : syllabes et J’entends en GS au départ, lettres, puis Je trouve le son et Les trois écritures, comme `ZooGSCarte.DEFAULT`). Régler une ligne enregistre toute la liste telle quelle : **la liste d’un groupe réglé fait foi** (`etapeList` retire les activités habituelles de ce groupe-là, `not` lu par `applies` de gs-carte.js : plus de doublon), les autres groupes gardent le parcours habituel. À la première réception, un palier de lettres déjà validé et exactement identique reste acquis (`plan.old`, `etSync`).
+**Un groupe encore au parcours habituel** montre sa vraie liste (`etapeLegacy` : syllabes et J’entends un son dans un mot au départ, lettres, puis Je trouve le son et Les trois écritures, comme `ZooGSCarte.DEFAULT`). Régler une ligne enregistre toute la liste telle quelle : **la liste d’un groupe réglé fait foi** (`etapeList` retire les activités habituelles de ce groupe-là, `not` lu par `applies` de gs-carte.js : plus de doublon), les autres groupes gardent le parcours habituel. À la première réception, un palier de lettres déjà validé et exactement identique reste acquis (`plan.old`, `etSync`).
 
 **Ce qui ne change pas** : c’est le parcours de base. Un élève ou une classe au parcours personnalisé (Pilotage), ou avec sa propre liste d’insertions, garde le sien.
 
@@ -22,7 +63,7 @@ Consigne consolidée de Gabriel (elle remplace les précédentes). Le volet de d
 
 **Limites**
 - Chromium seulement ; ni vrai Safari ni vraie tablette.
-- Régler un groupe en cours d’année : un élève au milieu de ce groupe peut refaire une fois les activités habituelles du groupe (syllabes, J’entends en GS…), car elles changent d’identité en entrant dans la liste réglée. Ses réussites de lettres identiques sont gardées.
+- Régler un groupe en cours d’année : un élève au milieu de ce groupe peut refaire une fois les activités habituelles du groupe (syllabes, J’entends un son dans un mot…), car elles changent d’identité en entrant dans la liste réglée. Ses réussites de lettres identiques sont gardées.
 - Au moins une activité de lettres doit rester active dans un groupe (c’est elle qui fait passer à la suite) ; 24 paliers au plus par groupe.
 - La fin de chaque exercice de la banque est essayée par le point d’arrivée commun `carteEnd` (les fins réelles de chaque moteur sont couvertes par `test_gs_carte`, `test_gs_familles`, `test_gs_cahier`, `test_ductus`).
 - La fiche de l’élève (Pilotage › Son parcours) ne montre pas encore la liste réglée d’un groupe.
@@ -49,7 +90,7 @@ Demande de Gabriel : le moteur ne change pas ; l’accès et la présentation ch
 - « L’ordre alphabétique » range les lettres déjà vues : si un groupe change de place, son palier d’ordre peut être à rejouer (jamais attribué à un autre groupe).
 - Lettres modifiées = nouveau groupe : les élèves retravaillent ce groupe (choix : ne jamais reporter une réussite vers d’autres lettres).
 - Une lettre déjà prise est refusée ; il faut d’abord l’enlever de l’autre groupe (pas de déplacement automatique).
-- Banque : la fin de chaque exercice passe par le point d’arrivée commun `carteEnd` (essayé pour les 17 ; les fins réelles de chaque moteur sont couvertes par `test_gs_carte`, `test_gs_familles`, `test_gs_cahier`). Les activités du parcours GS habituel d’un élève (syllabes, J’entends en GS, Je trouve le son, Les trois écritures) s’ajoutent toujours à chaque étape : une même activité posée aussi dans l’étape est jouée deux fois. Une activité de la banque ne peut pas être une révision programmée. Un élève ou une classe au parcours personnalisé garde son parcours.
+- Banque : la fin de chaque exercice passe par le point d’arrivée commun `carteEnd` (essayé pour les 17 ; les fins réelles de chaque moteur sont couvertes par `test_gs_carte`, `test_gs_familles`, `test_gs_cahier`). Les activités du parcours GS habituel d’un élève (syllabes, J’entends un son dans un mot, Je trouve le son, Les trois écritures) s’ajoutent toujours à chaque étape : une même activité posée aussi dans l’étape est jouée deux fois. Une activité de la banque ne peut pas être une révision programmée. Un élève ou une classe au parcours personnalisé garde son parcours.
 - La fiche de l’élève (Pilotage › Son parcours) ne montre pas encore les activités de la banque posées dans une étape ; la carte des étapes réglées les signale d’une ligne.
 - L’ancien écran « Lettres de GS » reste accessible : son ✕ garde l’ancien comportement (lettres renvoyées à la fin). Les réglages habituels communs à toutes les étapes (valeurs par défaut) s’y règlent encore : le raccourci n’est donc pas masqué.
 

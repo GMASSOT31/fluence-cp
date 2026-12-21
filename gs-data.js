@@ -246,13 +246,29 @@
      de cette étape seulement (etapeInserts), jouée par le vrai moteur de l’activité, avec sa progression et sa réussite à elle.
      « need » = nombre d’exercices à ce passage (1 à 4) ; questions, seuil et choix sont ceux du moteur de l’activité. */
   var BANK = ["syll", "phonogs", "trouve", "trois", "debut", "fin", "phono", "infer", "ductus", "read", "write", "listen", "compr", "decomp", "vocab", "tuiles", "lettres"];
+  /* Activités de la banque dont UNE série se règle dans une étape (23/12/2026, demandé par Gabriel) : un mot (ou une image) = une question.
+     n, err = règles du jeu sans réglage (inchangées) ; lo, hi = bornes du réglage ; what = ce que l’élève reçoit. Élément : c.words, c.good. */
+  var SERIE = {
+    syll: { n: 8, err: 1, lo: 4, hi: 12, what: "mots à écouter", one: "mot à écouter" },
+    phonogs: { n: 8, err: 1, lo: 4, hi: 8, what: "images à écouter", one: "image à écouter" },
+    trouve: { n: 6, err: 1, lo: 4, hi: 8, what: "mots à écouter", one: "mot à écouter" }
+  };
   var ETAPE = {
     bank: {},
     acts: {},
     def: function (act, kind) { return BANK.indexOf(act) >= 0 ? { q: 4, need: 1, seuil: 80 } : kind === "rev" ? { q: 6, need: 1, seuil: 80 } : { q: 8, need: 2, seuil: 80 }; },
     content: function (act, c) {
       c = c && typeof c === "object" ? c : {};
-      if (BANK.indexOf(act) >= 0) return act === "trouve" ? { from: clampInt(c.from, 0, 23, 0) } : {};   /* « Je trouve le son » : étape de « J’entends en GS » à valider avant (0 = tout de suite) */
+      if (BANK.indexOf(act) >= 0) {
+        var bo = act === "trouve" ? { from: clampInt(c.from, 0, 23, 0) } : {}, S = SERIE[act];   /* « Je trouve le son » : étape de « J’entends un son dans un mot » à valider avant (0 = tout de suite) */
+        /* longueur de la série et bonnes réponses exigées : gardées seulement si l’enseignant les a réglées (sinon les règles du jeu, inchangées) */
+        if (S && c.words != null) {
+          var bw = Math.round(Number(c.words)), bg = Math.round(Number(c.good));
+          bo.words = Math.max(S.lo, Math.min(S.hi, bw >= 1 ? bw : S.n));
+          bo.good = Math.min(bo.words, bg >= 1 ? bg : Math.max(1, bo.words - S.err));
+        }
+        return bo;
+      }
       var ord = COMP[act].act === "ordre", o = { n: clampInt(c.n, ord ? 3 : 2, ord ? 6 : 8, ord ? 3 : 2) }, p = c.plus && typeof c.plus === "object" ? c.plus : null;
       if (ord || !p) return o;
       if (p.m === "upto") o.plus = { m: "upto", n: clampInt(p.n, 2, 12, 6) };
@@ -279,6 +295,7 @@
         var o = { id: it.id, act: it.act, at: g.id, after: after, rep: 0 };
         if (it.act === "ductus") o.mode = "etape"; else if (it.need > 1) o.n = it.need;
         if (it.act === "trouve") o.from = (it.c && it.c.from) || 0;
+        if (SERIE[it.act] && it.c && it.c.words) { o.words = it.c.words; o.good = it.c.good; }
         out.push(o);
       });
     });
@@ -756,7 +773,7 @@
   }
   var api = { evalBuild: evalBuild, evalCheck: evalCheck, evalWritings: evalWritings, LETTER_SAY: LETTER_SAY, NUM_SAY: NUM_SAY, RANGES: RANGES, CCOMP: CCOMP, WEB_CALC: WEB_CALC, calcConfig: calcConfig, calcSteps: calcSteps, calcPath: calcPath, calcState: calcState, calcItem: calcItem,
     calcCurrent: calcCurrent, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, VISUEL: VISUEL, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
-    ETAPE: ETAPE, etapeKey: etapeKey, etapeTargets: etapeTargets, etapeAll: etapeAll, etapesView: etapesView, etapeReco: etapeReco, etapeLegacy: etapeLegacy, etapeInserts: etapeInserts, etapeList: etapeList, BANK: BANK, groupKey: groupKey, groupMove: groupMove, groupRetire: groupRetire, groupRestore: groupRestore, groupLetters: groupLetters, etapeLabel: etapeLabel, diagStep: diagStep,
+    ETAPE: ETAPE, SERIE: SERIE, etapeKey: etapeKey, etapeTargets: etapeTargets, etapeAll: etapeAll, etapesView: etapesView, etapeReco: etapeReco, etapeLegacy: etapeLegacy, etapeInserts: etapeInserts, etapeList: etapeList, BANK: BANK, groupKey: groupKey, groupMove: groupMove, groupRetire: groupRetire, groupRestore: groupRestore, groupLetters: groupLetters, etapeLabel: etapeLabel, diagStep: diagStep,
     COMP: COMP, WEB: WEB, LECTURE_ACTS: LECTURE_ACTS, lectureDefaults: lectureDefaults, lecturePlan: lecturePlan, lecturePlanClean: lecturePlanClean, lecturePlanItems: lecturePlanItems, diagnosticState: diagnosticState, diagnosticQuestion: diagnosticQuestion, radar: radar, config: config, groupsFor: groupsFor, steps: steps, path: path, lecState: lecState, pathCurrent: pathCurrent, pathSummary: pathSummary, glyph: glyph, buildSeries: buildSeries, compState: compState, current: current, record: record, summary: summary, stepLabel: stepLabel, letters: letters };
   root.ZooGSData = api;
 })(typeof window === "undefined" ? module.exports : window);

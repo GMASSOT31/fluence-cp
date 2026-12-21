@@ -120,13 +120,13 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
       p.pick = async name => { await p.closeSheet(); await p.locator("#pedaCatalogue .cat-step", {hasText: name}).first().click(); await sleep(250); const d=p.locator("details:has([data-cat-etape])").locator("visible=true").first(); if(await d.count() && await d.getAttribute("open") === null) await d.locator("summary").click(); };
       p.names = () => p.locator("#pedaCatalogue .cat-step").evaluateAll(l => l.map(x => x.textContent.replace(/^\d+/, "").replace("→", "").trim()));
       p.box = () => p.locator("[data-cat-etape]").locator("visible=true").first();
-      p.rows = () => p.box().locator("[data-cat-etape-row]").evaluateAll(l => l.map(x => x.dataset.catEtapeRow + "|" + [].slice.call(x.querySelectorAll("[data-cell] b")).map(y => y.textContent).join("|")));
+      p.rows = () => p.box().locator("[data-cat-etape-row]").evaluateAll(l => l.map(x => x.dataset.catEtapeRow + "|" + x.dataset.sum));
       p.acts = () => p.box().locator("[data-cat-etape-row]").evaluateAll(l => l.map(x => x.dataset.catEtapeRow + (x.dataset.off === "1" ? ":off" : "")));
       p.row = i => p.box().locator('[data-cat-etape-pos="' + i + '"]');
       p.pos = async act => (await p.acts()).map(x => x.split(":")[0]).indexOf(act);
       p.rtool = async (i, k) => { await p.row(i).locator('[data-cat-etape-tool="' + k + '"]').click(); await sleep(200); };
       p.gear = async i => { await p.row(i).locator('[data-cat-etape-tool="gear"]').click(); await p.locator("dialog.et-dialog[open]").waitFor(); };
-      p.total = () => p.box().locator("[data-cat-etape-total]").evaluate(e => [Number(e.dataset.q), Number(e.dataset.ex), Number(e.dataset.tr), e.textContent]);
+      p.total = () => p.box().locator("[data-cat-etape-total]").evaluate(e => [Number(e.dataset.q), JSON.parse(e.dataset.units), 0, e.textContent]);
       p.mins = () => p.box().locator("[data-cat-etape-row]").evaluateAll(l => l.map(x => x.dataset.min));
       p.min = () => p.locator("[data-et-min]").evaluate(e => [e.dataset.n, e.dataset.unit, e.textContent]);
       p.save = async () => { await p.locator("[data-et-save]").click(); await p.locator("dialog.et-dialog").waitFor({state: "detached"}); await sleep(150); };
@@ -162,6 +162,9 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     A.deepEqual(await p.acts(), ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"]);
     A.equal(await p.row(0).locator("strong").innerText(), "Les lettres capitales");
     A.equal(await p.box().locator('[data-cat-etape-row] [data-cat-etape-tool]').count(), 24, "chaque ligne : ↑ ↓, interrupteur, roue crantée");
+    A.equal(await p.box().locator("[data-cat-etape-row] [data-cat-etape-try]").count(), 6, "chaque activité de lettres : « ▶ Essayer »");
+    A.match(await p.row(0).locator("[data-cat-etape-load]").innerText(), /^6 questions minimum · Lettres du groupe$/, "sous le titre : la charge réelle puis la source");
+    A.ok(!/Exercices? à ce passage|Contenu/.test(await p.box().locator(".cat-etape-rows").innerText()), "plus de résumés « Exercice à ce passage » ni « Contenu » dans la liste");
     A.equal(await p.locator("[data-cat-etape-edit]").count(), 0, "plus de gros bloc « Régler cette étape »");
     A.ok(!/prochaine version/i.test(await p.locator("#pedaCatalogue").innerText()), "plus d’encadré « prévues dans une prochaine version »");
     A.ok(await p.box().evaluate(e => { const l = e.querySelector(".cat-etape-rows"), a = e.querySelector("[data-cat-etape-add]"); return !!(l.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING); }), "« + Ajouter une activité » en bas de la liste");
@@ -290,7 +293,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     A.equal(await p.row(0).getAttribute("data-rev"), "0"); A.deepEqual((await p.items("AIORLS")).filter(x => x.act === "curs").map(x => x.kind), ["must", "must"]);
     /* réglages avancés et révisions déjà enregistrés : gardés tels quels */
     await p.pick("prénom");
-    A.match(await p.row(1).locator("[data-cat-etape-adv]").innerText(), /une séance sur 2.*\+ 3 autres lettres/);
+    A.match(await p.row(1).locator("[data-cat-etape-adv]").innerText(), /une séance sur 2/); A.match(await p.row(1).locator("[data-cat-etape-src]").innerText(), /\+ 3 autres lettres/);
     await p.gear(0); await p.locator('[data-et="q+"]').click(); await p.save();
     const want = JSON.parse(JSON.stringify(REV)); want.items[0].q = 9;
     A.deepEqual((await p.gs()).lecture.etapes.steps.prenom, want, "une seule valeur changée : fréquence, lettres cibles et révisions gardées telles quelles");
@@ -352,6 +355,8 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     await shot(p, "pc-4-banque-de-francais");
     await p.locator("dialog.et-dialog [data-et-cancel]").click(); await p.locator("dialog.et-dialog").waitFor({state: "detached"});
     A.equal((await p.acts()).length, 4, "fermer la banque n’ajoute rien");
+    const LOADS = {syll: "8 mots à écouter", phonogs: "8 images à écouter", trouve: "6 mots à écouter", trois: "les lettres du prénom à évaluer", debut: "1 série d’images", fin: "1 série d’images", phono: "8 images à écouter", infer: "1 série d’histoires",
+      ductus: "les lettres du prénom à tracer", read: "1 lecture d’une minute", write: "1 dictée du son", listen: "1 série d’écoute", compr: "8 mots à relier à leur image", decomp: "2 mots à décomposer", vocab: "6 mots d’imagier", tuiles: "20 bonnes tuiles", lettres: "1 série de révision"};
     for (const act of D.BANK) {
       await p.add(act);
       const acts = await p.acts(), i = acts.length - 1;
@@ -360,27 +365,40 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
       await p.gear(i);
       A.equal(await p.locator("[data-et-bank]").getAttribute("data-et-bank"), act);
       A.equal(await p.locator('[data-et-level], [data-et="q"], [data-et="seuil"]').count(), 0, act + " : ni « Choix proposés », ni questions, ni seuil (ce sont ceux de l’activité)");
-      A.equal(await p.locator('[data-et="need"]').count(), act === "ductus" ? 0 : 1, act + " : quantité seulement si elle a un sens");
-      M = await p.min(); A.equal(M[1], act === "ductus" ? "tr" : "ex", act + " : compteur dans son unité");
-      A.match(M[2], act === "ductus" ? /lettres du prénom à tracer minimum/i : /^1 exercice minimum pour terminer cette activité/);
+      const serie = !!D.SERIE[act];
+      A.equal(await p.locator('[data-et="need"]').count(), act === "ductus" || serie ? 0 : 1, act + " : quantité seulement si elle a un sens");
+      A.equal(await p.locator('[data-et="words"], [data-et="good"]').count(), serie ? 2 : 0, act + " : longueur de série et bonnes réponses seulement si le jeu les applique");
+      M = await p.min(); A.equal(M[1], act === "ductus" ? "tr" : "u", act + " : compteur dans son unité");
+      A.ok(M[2].indexOf(LOADS[act] + " pour terminer cette activité") === 0, act + " : charge réelle « " + LOADS[act] + " », lu « " + M[2] + " »");
+      A.ok(!/question/.test(M[2]), act + " : aucun nombre de questions inventé");
       A.equal(await p.locator('[data-et="rev"]').count(), 1, act + " : « Revoir plus tard » proposé");
       await p.cancel();
     }
     IT = await p.items("prenom"); A.equal(IT.length, 4 + 17); A.deepEqual(IT.slice(4).map(x => x.act + ":" + x.kind), D.BANK.map(a => a + ":must"));
-    T = await p.total(); A.equal(T[1], 16, "16 exercices (le tracé se compte en lettres)"); A.match(T[3], /questions · 16 exercices · les lettres à tracer/);
+    T = await p.total();
+    A.deepEqual(T[1], {"mots à écouter": 14, "images à écouter": 16, "séries d’images": 2, "séries d’histoires": 1, "lectures d’une minute": 1, "dictées du son": 1, "séries d’écoute": 1, "mots à relier à leur image": 8, "mots à décomposer": 2, "mots d’imagier": 6, "bonnes tuiles": 20, "séries de révision": 1}, "chaque activité comptée dans son unité");
+    A.match(T[3], /questions · 14 mots à écouter · 16 images à écouter/); A.match(T[3], /les lettres du prénom à évaluer/); A.match(T[3], /les lettres du prénom à tracer/);
     /* quantité, révision et place d’une activité de la banque */
     let si = await p.pos("syll");
-    await p.gear(si); await p.locator('[data-et="need+"]').click(); M = await p.min(); A.equal(M[0], "2"); A.match(M[2], /^2 exercices minimum/);
+    await p.gear(si);
+    A.equal(await p.locator('[data-et="words"]').innerText(), "8"); A.equal(await p.locator('[data-et="good"]').innerText(), "7", "par défaut : 8 mots, 7 bonnes réponses");
+    for (let k = 0; k < 4; k++) await p.locator('[data-et="words-"]').click();
+    A.equal(await p.locator('[data-et="words"]').innerText(), "4"); A.equal(await p.locator('[data-et="good"]').innerText(), "3", "4 mots : la même erreur permise, soit 3 bonnes réponses");
+    A.equal(await p.locator('[data-et="words-"]').isDisabled(), true, "pas moins de 4 mots");
+    M = await p.min(); A.equal(M[0], "4"); A.match(M[2], /^4 mots à écouter pour terminer cette activité/);
+    A.match(await p.locator("[data-et-rule]").innerText(), /Niveau gagné avec 3 bonnes réponses sur 4/);
     await p.locator('[data-et="rev"]').check(); A.equal(await p.locator("[data-et-revsum]").innerText(), "À faire dans ce groupe, puis à revoir dans 2 séances.");
     await p.locator("[data-et-revmore] > summary").click(); A.match(await p.locator("[data-et-revmore]").innerText(), /Ce qui est revu : un exercice de plus de cette activité/);
     await p.save();
-    A.equal(await p.row(si).getAttribute("data-rev"), "1"); A.equal((await p.acts()).length, 21); A.equal((await p.total())[1], 17);
-    IT = await p.items("prenom"); A.deepEqual(IT.filter(x => x.act === "syll").map(x => x.kind + ":" + x.need), ["must:2", "rev:1"]);
+    A.equal(await p.row(si).getAttribute("data-rev"), "1"); A.equal((await p.acts()).length, 21); A.equal((await p.total())[1]["mots à écouter"], 10, "le compteur du groupe suit : 4 + 6 mots");
+    A.match(await p.row(si).locator("[data-cat-etape-load]").innerText(), /^4 mots à écouter · Progression : propre à l’activité$/);
+    IT = await p.items("prenom"); A.deepEqual(IT.filter(x => x.act === "syll").map(x => x.kind + ":" + x.need + ":" + JSON.stringify(x.c)), ['must:1:{"words":4,"good":3}', 'rev:1:{"words":4,"good":3}']);
+    A.deepEqual(IT.filter(x => x.act === "trouve")[0].c, {from: 0}, "les autres activités gardent les règles du jeu : rien d’écrit pour elles");
     const di = await p.pos("ductus");
     await p.gear(di); await p.locator('[data-et="rev"]').check(); await p.locator("[data-et-revmore] > summary").click(); A.match(await p.locator("[data-et-revmore]").innerText(), /les lettres du prénom de l’élève, à retracer/); await p.save();
     while (await p.pos("syll") > 0) await p.rtool(await p.pos("syll"), "up");
     A.equal((await p.acts())[0], "syll"); A.equal((await p.items("prenom"))[0].act, "syll");
-    await p.rtool(await p.pos("infer"), "toggle"); A.ok((await p.acts()).indexOf("infer:off") >= 0); A.equal((await p.total())[1], 16);
+    await p.rtool(await p.pos("infer"), "toggle"); A.ok((await p.acts()).indexOf("infer:off") >= 0); A.equal((await p.total())[1]["séries d’histoires"], undefined, "désactivée : elle ne compte plus");
     /* 24 paliers au plus par groupe */
     await p.add("capscript");
     A.equal((await p.items("prenom")).length, 24);
@@ -392,9 +410,9 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     A.equal(await p.box().getAttribute("data-cat-etape"), "EUMTFB");
     await p.add("ductus");
     const dj = await p.pos("ductus");
-    A.equal(await p.row(dj).locator('[data-cell="need"] b').innerText(), "6 lettres"); A.match(await p.row(dj).locator('[data-cell="content"] b').innerText(), /les lettres de ce groupe \(E U M T F B\)/);
-    A.equal((await p.total())[2], 6); A.match((await p.total())[3], /6 lettres à tracer/);
-    await p.gear(dj); M = await p.min(); A.deepEqual(M.slice(0, 2), ["6", "tr"]); A.match(M[2], /^6 lettres à tracer minimum pour terminer cette activité/); A.equal(await p.locator("[data-et-level]").count(), 0); await p.cancel();
+    A.equal(await p.row(dj).locator("[data-cat-etape-load]").innerText(), "6 lettres à tracer · Lettres du groupe");
+    A.equal((await p.total())[1].tr, 6); A.match((await p.total())[3], /6 lettres à tracer/);
+    await p.gear(dj); M = await p.min(); A.deepEqual(M.slice(0, 2), ["6", "tr"]); A.match(M[2], /^6 lettres à tracer pour terminer cette activité/); A.equal(await p.locator("[data-et-level]").count(), 0); await p.cancel();
     /* retirer une activité, revenir au parcours habituel */
     await p.gear(dj); await p.locator("[data-et-remove]").click(); await p.locator("[data-et-remove]").click(); await p.locator("dialog.et-dialog").waitFor({state: "detached"}); await sleep(200);
     A.equal(await p.pos("ductus"), -1);
@@ -410,7 +428,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     await p.gsTab(); await p.pick("Groupe 2");
     A.equal(await p.box().getAttribute("data-cat-etape-state"), "legacy");
     A.deepEqual(await p.acts(), ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "trois"]);
-    A.match(await p.row(8).locator("[data-cat-etape-adv]").innerText(), /après l’étape 10 de « J’entends en GS »/);
+    A.match(await p.row(8).locator("[data-cat-etape-adv]").innerText(), /après l’étape 10 de « J’entends un son dans un mot »/);
     await p.gear(2); await p.locator('[data-et="q+"]').click(); await p.save();
     IT = await p.items("AIORLS");
     A.deepEqual(IT.map(x => x.act).filter((a, i, l) => l.indexOf(a) === i), ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "trois"], "régler une ligne garde toute la liste habituelle");
@@ -420,7 +438,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     A.deepEqual(p.errors, []);
     await shot(p, "pc-5-parcours-habituel", {fullPage: true});
     await p.context().close();
-    ok("groupe au parcours habituel : la liste montre ses vraies activités (syllabes, J’entends en GS, lettres, Je trouve le son, évaluation) ; régler une ligne les garde toutes");
+    ok("groupe au parcours habituel : la liste montre ses vraies activités (syllabes, J’entends un son dans un mot, lettres, Je trouve le son, évaluation) ; régler une ligne les garde toutes");
 
     /* ----- téléphone 375 × 667 ----- */
     p = await teacher(375, 667, START);

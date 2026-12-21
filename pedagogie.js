@@ -2201,7 +2201,7 @@
     gsxAudio.again = again; gsxAudioLoad();
     /* parcours GS par défaut (gs-carte.js › DEFAULT) ou liste enregistrée pour cet élève */
     var isCustom = gsxCustom(sid), dp = mk("p", "gsx-default"); dp.setAttribute("data-gsx-default", isCustom ? "0" : "1");
-    dp.append(mk("span", null, isCustom ? "Parcours personnalisé pour " + name + " : ses activités insérées sont celles que vous avez enregistrées." : "Parcours GS par défaut : « Je compte les syllabes », « J’entends en GS », « Je trouve le son » et l’évaluation « Les trois écritures » sont dans la boucle. Dès que vous ajoutez ou retirez une activité, le parcours de " + name + " devient personnalisé."));
+    dp.append(mk("span", null, isCustom ? "Parcours personnalisé pour " + name + " : ses activités insérées sont celles que vous avez enregistrées." : "Parcours GS par défaut : « Je compte les syllabes », « J’entends un son dans un mot », « Je trouve le son » et l’évaluation « Les trois écritures » sont dans la boucle. Dès que vous ajoutez ou retirez une activité, le parcours de " + name + " devient personnalisé."));
     if (isCustom && own) {
       var rb = mk("button", "secondary gsx-reset", "↩ Revenir au parcours GS par défaut"); rb.type = "button";
       rb.onclick = function () { gsxSave(sid, null); ui.draft = null; ui.note = name + " suit de nouveau le parcours GS par défaut. Sa progression dans chaque activité est gardée."; ui.focus = "note"; again(); };
@@ -2299,18 +2299,18 @@
         li.append(mk("strong", null, I.icon + " " + I.name + (n.ins.act === "ductus" ? (n.ins.mode === "complet" ? " (parcours complet)" : " (lettres de l’étape)") : "")));
         if (I.badge) { li.classList.add("pv-eval"); li.append(mk("span", "pv-badge", "📋 " + I.badge)); }
         li.append(mk("small", null, (here ? "à faire maintenant · " : "") + txt));
-        if (n.ins.act === "trouve") {   /* seuil d’ouverture : étape de « J’entends en GS » à valider avant (réglage de l’insertion, pas un réglage global) */
+        if (n.ins.act === "trouve") {   /* seuil d’ouverture : étape de « J’entends un son dans un mot » à valider avant (réglage de l’insertion, pas un réglage global) */
           var fromV = n.ins.from == null ? 10 : n.ins.from;
           if (canEd) {
-            var fl = mk("label", "gsx-qty"), fs0 = document.createElement("select"); fs0.setAttribute("aria-label", "« Je trouve le son » s’ouvre après quelle étape de « J’entends en GS » ?"); fs0.setAttribute("data-from", "1");
-            [0, 5, 10, 15, 23].concat([0, 5, 10, 15, 23].indexOf(fromV) < 0 ? [fromV] : []).sort(function (a, b) { return a - b; }).forEach(function (v) { var fo = document.createElement("option"); fo.value = String(v); fo.textContent = v ? "ouvert après l’étape " + v + " de « J’entends en GS »" : "ouvert tout de suite"; if (v === fromV) fo.selected = true; fs0.append(fo); });
+            var fl = mk("label", "gsx-qty"), fs0 = document.createElement("select"); fs0.setAttribute("aria-label", "« Je trouve le son » s’ouvre après quelle étape de « J’entends un son dans un mot » ?"); fs0.setAttribute("data-from", "1");
+            [0, 5, 10, 15, 23].concat([0, 5, 10, 15, 23].indexOf(fromV) < 0 ? [fromV] : []).sort(function (a, b) { return a - b; }).forEach(function (v) { var fo = document.createElement("option"); fo.value = String(v); fo.textContent = v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite"; if (v === fromV) fo.selected = true; fs0.append(fo); });
             fs0.onchange = function () {
               var v = Number(fs0.value);
               gsxSave(sid, gsxList(sid).map(function (x) { if (x.id === n.ins.id) x.from = v; return x; }));
-              ui.note = "« Je trouve le son » : " + (v ? "ouvert après l’étape " + v + " de « J’entends en GS »" : "ouvert tout de suite") + " pour " + name + ". Enregistré."; ui.focus = "note"; again();
+              ui.note = "« Je trouve le son » : " + (v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite") + " pour " + name + ". Enregistré."; ui.focus = "note"; again();
             };
             fl.append(fs0); li.append(fl);
-          } else li.append(mk("small", "gsx-rep", fromV ? "ouvert après l’étape " + fromV + " de « J’entends en GS »" : "ouvert tout de suite"));
+          } else li.append(mk("small", "gsx-rep", fromV ? "ouvert après l’étape " + fromV + " de « J’entends un son dans un mot »" : "ouvert tout de suite"));
         }
         li.append(mk("small", "gsx-rep", n.ins.rep ? GSX_REP[n.ins.rep].toLowerCase() + (n.ins.at !== G.id ? " (depuis une étape précédente)" : "") : "cette étape seulement"));
         /* quantité : nombre d’exercices à chaque tour (pas pour « les lettres de l’étape », réglé par les lettres) */

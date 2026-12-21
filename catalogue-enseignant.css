@@ -411,6 +411,14 @@ dialog.et-dialog[open] { display: flex; flex-direction: column; }
   .cat-etape-tools { align-self: stretch; justify-content: flex-end; padding-top: 6px; border-top: 1px solid #3a3731; }
   .et-dialog .et-banklist { grid-template-columns: minmax(0, 1fr); }
 }
+/* lignes allégées (23/12/2026) : sous le titre, la charge réelle puis la source ; « ▶ Essayer » ; note de l’aperçu */
+.cat-etape-load { display: block; margin-top: 4px; font-size: .88rem; line-height: 1.35; color: #d9d2c4; }
+.cat-etape-load b { color: #ecd49a; }
+.cat-etape-row[data-off="1"] .cat-etape-load { opacity: .6; }
+.cat-etape-notry { display: block; margin-top: 4px; font-size: .8rem; color: #b8b1a3; }
+.cat-etape-tools .cat-etape-try { min-height: 44px; padding: 0 12px; white-space: nowrap; }
+.cat-preview-note { margin: 0; padding: 8px 14px; background: #fff7e0; color: #3b3320; font-size: .9rem; line-height: 1.35; border-bottom: 1px solid #e5d9b0; }
+@media (max-width: 720px) { .cat-etape-tools { flex-wrap: wrap; } }
 
 /* Un domaine, le même dessin sur les filtres, les titres et les activités. */
 #pedaCatalogue .cat-domain-filters[hidden]{display:none}
