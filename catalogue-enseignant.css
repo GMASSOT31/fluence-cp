@@ -193,3 +193,42 @@ dialog.cat-reading-dialog .son-input { max-width:100%; }
 .cat-reading-body .save-state.err { color:#ffb4a8; }
 dialog.cat-reading-dialog .cat-dactions { margin-top:12px; }
 @media(max-width:640px) { .cat-reading-body { grid-template-columns:minmax(0,1fr); } }
+
+/* Activités de l’étape : ouvrir à droite ou dans le volet mobile, sans modifier les exercices. */
+#pedaCatalogue .cat-step-hint{margin:0 0 8px;color:#d9cdb8}
+#pedaCatalogue .cat-step-arrow{flex:none;margin-left:auto;color:#f0d39a;font-size:1.15rem;line-height:1}
+#pedaCatalogue .cat-step-detail{border-top:2px solid #aa8b57}
+#pedaCatalogue .cat-step-closed{border-top-color:#6f654f;background:#24242a}
+#pedaCatalogue .cat-step-detail-top{margin-bottom:4px}
+#pedaCatalogue .cat-activity-mark{flex:none;width:7px;height:7px;border-radius:50%;background:#c9a96f}
+@media(max-width:720px){
+ #pedaCatalogue .cat-step-arrow{transform:rotate(90deg)}
+ #pedaCatalogue .cat-work > .cat-step-closed{display:none}
+ #pedaCatalogue .cat-step-sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:85vh;max-height:85dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #aa8b57;border-bottom:0;border-radius:20px 20px 0 0;background:#202127;color:var(--ink);padding:0 12px max(14px,env(safe-area-inset-bottom))}
+ #pedaCatalogue .cat-step-sheet::backdrop{background:#09090bb8}
+ #pedaCatalogue .cat-sheet-bar{position:sticky;top:0;z-index:1;display:flex;justify-content:flex-end;padding:10px 0;background:#202127}
+ #pedaCatalogue .cat-step-sheet .cat-chip{min-height:44px}
+ #pedaCatalogue .cat-step-sheet .cat-step-detail{animation:none}
+}
+@media(max-width:720px) and (prefers-reduced-motion:no-preference){#pedaCatalogue .cat-step-sheet[open]{animation:zoo-sheet-up .24s ease-out both}}
+@keyframes zoo-sheet-up{from{transform:translateY(100%)}to{transform:none}}
+
+/* Sur ordinateur, le volet se déroule depuis le bord proche des étapes. */
+@media(min-width:721px) and (prefers-reduced-motion:no-preference){
+ #pedaCatalogue .cat-step-detail.cat-reveal{animation:zoo-desktop-unfold .46s cubic-bezier(.27,.75,.32,1) both}
+}
+@keyframes zoo-desktop-unfold{
+ from{clip-path:inset(0 100% 0 0 round 12px)}
+ to{clip-path:inset(0 0 0 0 round 12px)}
+}
+
+#pedaCatalogue .cat-stage-sound{width:44px;min-height:44px;justify-content:center;padding:0;text-decoration:none}
+#pedaCatalogue .cat-stage-sound[aria-pressed=false]{text-decoration:none}
+#pedaCatalogue .cat-stage-sound[aria-pressed=true] .cat-speaker-slash,
+#pedaCatalogue .cat-stage-sound[aria-pressed=false] .cat-speaker-waves{display:none}
+
+#pedaCatalogue .cat-steps-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+#pedaCatalogue .cat-steps-head h3{margin:0}
+#pedaCatalogue .cat-steps-head .cat-stage-sound{flex:none}
+@media(max-width:720px){#pedaCatalogue .cat-work{grid-template-columns:1fr}}
+@media(min-width:721px){#pedaCatalogue .cat-step-sheet[open]{color:#f3eee7;background:#202127;border-color:#aa8b57;max-height:85vh;overflow:auto}}
