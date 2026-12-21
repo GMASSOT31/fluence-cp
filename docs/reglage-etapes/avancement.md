@@ -1,6 +1,6 @@
 # Réglage des étapes (français GS d’abord) — passation
 
-État au 21/12/2026 : **PR en brouillon à valider, rien de publié, aucune migration.** Chromium seulement (pas de vrai Safari, pas de vraie tablette).
+État au 21/12/2026 : **PR #602 publiée sur `main` (`a777f1b`) avec l’accord de Gabriel, vérifiée en ligne, aucune migration.** Chromium seulement (pas de vrai Safari, pas de vraie tablette).
 
 ## Ce que voit l’enseignant
 
