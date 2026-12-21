@@ -34,31 +34,33 @@ const DAY = d => new Date("2027-01-" + d + "T09:00:00");
       return p;
     }
     let p = await teacher(1280, 900);
+    /* pose le réglage recommandé (rangé avec les révisions, réglages avancés) puis enregistre */
+    p.reco = async () => { await p.locator("[data-et-rev-toggle]").click(); await p.locator("[data-et-reco]").click(); if (await p.locator("[data-et-reco]").innerText().then(t => /Confirmer/.test(t))) await p.locator("[data-et-reco]").click(); };
+    p.cancel = async () => { await p.locator("[data-et-cancel], [data-et-cancel2]").locator("visible=true").first().click(); };
     await p.step("prénom");
     A.equal(await p.box().getAttribute("data-cat-etape"), "prenom"); A.equal(await p.box().getAttribute("data-cat-etape-state"), "legacy");
     A.match(await p.box().innerText(), /Parcours habituel du Zoo/);
     const url0 = p.url();
     await shot(p, "pc-1-catalogue-etape");
-    ok("Catalogue : l’étape « Les lettres du prénom » a son bloc « Réglage de cette étape » (parcours habituel tant que rien n’est réglé)");
+    ok("Catalogue : l’étape « Les lettres du prénom » affiche ses activités (parcours habituel tant que rien n’est réglé)");
 
     await p.edit();
     A.equal(await p.locator("[data-et-state]").getAttribute("data-et-state"), "legacy");
-    await p.locator("[data-et-cancel]").first().click(); await p.closed();
+    await p.cancel(); await p.closed();
     A.match(await p.cur(), /prénom/); A.deepEqual(await p.gs(), {}); A.equal(p.url(), url0);
     ok("Annuler sans changement : éditeur fermé, même étape affichée, rien d’enregistré, aucun changement de page");
 
-    await p.edit(); await p.locator("[data-et-reco]").click();
-    A.equal(await p.locator('[data-et-sec="must"] [data-et-item]').count(), 2); A.equal(await p.locator('[data-et-sec="rev"] [data-et-item]').count(), 2);
+    await p.edit(); await p.reco();
+    A.equal(await p.locator('[data-et-sec="must"] [data-et-row]').count(), 2); A.equal(await p.locator('[data-et-sec="rev"] [data-et-item]').count(), 2);
     const txt = await p.locator("dialog.et-dialog").innerText();
-    for (const t of ["Fréquence de passage", "Questions par série", "Séries réussies exigées", "Passages obligatoires", "Révisions programmées", "Ce que vivra l’élève"]) A.ok(txt.includes(t), "éditeur : « " + t + " »");
+    for (const t of ["Questions par série", "Séries réussies d’affilée", "Choix proposés", "Réussite", "révisions programmées", "Avant le groupe suivant"]) A.ok(txt.includes(t), "éditeur : « " + t + " »");
     await shot(p, "pc-2-editeur-recommande");
-    await p.locator("dialog.et-dialog .et-body").evaluate(e => { e.scrollTop = e.scrollHeight; }); await shot(p, "pc-3-editeur-resume");
     /* modifié puis abandonné : deux touchers, rien n’est gardé */
-    await p.locator("[data-et-cancel]").first().click(); A.equal(await p.locator("dialog.et-dialog[open]").count(), 1, "un premier toucher prévient");
-    await p.locator("[data-et-cancel]").first().click(); await p.closed(); A.deepEqual(await p.gs(), {});
-    ok("éditeur : obligatoires et révisions séparés, les trois réglages nommés ; abandon d’un réglage modifié en deux touchers, rien d’enregistré");
+    await p.cancel(); A.equal(await p.locator("dialog.et-dialog[open]").count(), 1, "un premier toucher prévient");
+    await p.cancel(); await p.closed(); A.deepEqual(await p.gs(), {});
+    ok("éditeur : activités et révisions séparées, les quatre réglages nommés ; abandon d’un réglage modifié en deux touchers, rien d’enregistré");
 
-    await p.edit(); await p.locator("[data-et-reco]").click(); await p.locator("[data-et-save]").click(); await p.closed();
+    await p.edit(); await p.reco(); await p.locator("[data-et-save]").click(); await p.closed();
     A.equal(await p.box().getAttribute("data-cat-etape-state"), "saved"); A.match(await p.cur(), /prénom/); A.equal(p.url(), url0);
     A.match(await p.box().locator("[data-cat-etape-msg]").innerText(), /enregistré/i);
     let gs = await p.gs(), plan = gs.lecture.etapes.steps.prenom;
@@ -68,39 +70,42 @@ const DAY = d => new Date("2027-01-" + d + "T09:00:00");
     await shot(p, "pc-4-etape-reglee");
     ok("réglage recommandé enregistré : capitales 2 choix, puis d’autres lettres en cibles, script et cursive en révisions ; retour à la même étape");
 
-    /* rouvert après rechargement de la page */
+    /* rouvert après rechargement de la page : rien n’est simplifié ni effacé à l’ouverture */
     await p.open(); await p.step("prénom");
-    A.equal(await p.box().getAttribute("data-cat-etape-state"), "saved"); A.equal(await p.box().locator("[data-cat-etape-item]").count(), 4);
+    A.equal(await p.box().getAttribute("data-cat-etape-state"), "saved"); A.equal(await p.box().locator("[data-cat-etape-item]").count(), 2);
     await p.edit();
     A.equal(await p.locator("[data-et-state]").getAttribute("data-et-state"), "saved");
-    A.deepEqual(await p.locator("[data-et-item]").evaluateAll(l => l.map(x => x.dataset.etItem)), ids);
-    /* place et fréquence de la révision en cursive, ordre des révisions : sans toucher au contenu */
+    A.deepEqual(await p.locator("[data-et-row]").evaluateAll(l => l.map(x => x.dataset.etItems)), [ids[0], ids[1]]);
+    A.deepEqual(await p.locator('[data-et-sec="rev"] [data-et-item]').evaluateAll(l => l.map(x => x.dataset.etItem)), [ids[2], ids[3]]);
+    A.equal(await p.locator("[data-et-save]").isDisabled(), true, "rien changé : rien à enregistrer");
+    /* place et fréquence de la révision en cursive : sans toucher au contenu */
+    await p.locator("[data-et-rev-toggle]").click();
     const curs = p.locator('[data-et-item="' + ids[3] + '"]');
     await curs.locator('[data-et="after"]').selectOption("1"); await curs.locator('[data-et="every"]').selectOption("1");
-    await curs.locator('[data-et="up"]').click();
     A.equal(await p.locator("[data-et-warn]").locator("visible=true").count(), 0, "aucune alerte : le contenu n’a pas changé");
     await p.locator("[data-et-save]").click(); await p.closed();
     gs = await p.gs(); plan = gs.lecture.etapes.steps.prenom;
-    A.deepEqual(plan.items.map(x => x.id), [ids[0], ids[1], ids[3], ids[2]]); A.deepEqual([plan.items[2].after, plan.items[2].every], [1, 1]);
-    ok("réglage rouvert après rechargement : identique ; place, fréquence et ordre des révisions changés, mêmes identifiants");
+    A.deepEqual(plan.items.map(x => x.id), ids); A.deepEqual([plan.items[3].after, plan.items[3].every], [1, 1]);
+    ok("réglage rouvert après rechargement : identique ; place et fréquence d’une révision changées, mêmes identifiants");
 
-    /* contenu changé : l’éditeur prévient ; puis on remet le réglage recommandé pour la suite */
+    /* contenu changé : l’éditeur prévient ; puis on remet le réglage pour la suite */
     await p.edit();
-    await p.locator('[data-et-item="' + ids[0] + '"] [data-et="n"]').selectOption("4");
-    A.equal(await p.locator('[data-et-item="' + ids[0] + '"] [data-et-warn]').isVisible(), true);
-    A.match(await p.locator('[data-et-item="' + ids[0] + '"] [data-et-warn]').innerText(), /recommenc|refaire|repart/i);
-    await p.locator('[data-et-item="' + ids[0] + '"] [data-et="n"]').selectOption("2");
-    A.equal(await p.locator('[data-et-item="' + ids[0] + '"] [data-et-warn]').isVisible(), false, "contenu remis : plus d’alerte");
-    await curs.locator('[data-et="after"]').selectOption("2"); await curs.locator('[data-et="every"]').selectOption("2"); await curs.locator('[data-et="down"]').click();
+    const row0 = p.locator('[data-et-row="0"]');
+    await row0.locator(".et-adv > summary").click(); await row0.locator('[data-et="plus"]').selectOption("add");
+    A.equal(await p.locator('[data-et-row="0"] [data-et-warn]').isVisible(), true);
+    A.match(await p.locator('[data-et-row="0"] [data-et-warn]').innerText(), /recommenc|refaire|repart/i);
+    await p.cancel(); await p.cancel(); await p.closed();
+    await p.edit(); await p.locator("[data-et-rev-toggle]").click();
+    await p.locator('[data-et-item="' + ids[3] + '"] [data-et="after"]').selectOption("2"); await p.locator('[data-et-item="' + ids[3] + '"] [data-et="every"]').selectOption("2");
     await p.locator("[data-et-save]").click(); await p.closed();
-    ok("contenu d’un palier changé : l’éditeur prévient que les élèves le referont ; remis à l’identique = plus d’alerte");
+    ok("contenu d’un palier changé : l’éditeur prévient que les élèves le referont ; abandonné, rien ne change");
 
-    /* deuxième étape : Groupe 1 (clé = ses lettres), deux passages obligatoires + deux révisions */
+    /* deuxième étape : Groupe 1 (clé = ses lettres) */
     await p.step("Groupe 1"); A.equal(await p.box().getAttribute("data-cat-etape"), "AIORLS"); A.equal(await p.box().getAttribute("data-cat-etape-state"), "legacy");
-    await p.edit(); await p.locator("[data-et-reco]").click(); await p.locator("[data-et-save]").click(); await p.closed();
+    await p.edit(); await p.reco(); await p.locator("[data-et-save]").click(); await p.closed();
     A.match(await p.cur(), /Groupe 1/);
     /* puis retour au parcours habituel d’une étape d’essai (Groupe 2) : rien ne reste */
-    await p.step("Groupe 2"); await p.edit(); await p.locator("[data-et-reco]").click(); await p.locator("[data-et-save]").click(); await p.closed();
+    await p.step("Groupe 2"); await p.edit(); await p.reco(); await p.locator("[data-et-save]").click(); await p.closed();
     A.ok((await p.gs()).lecture.etapes.steps.EUMTFB);
     await p.edit(); await p.locator("[data-et-back]").click(); A.equal(await p.locator("dialog.et-dialog[open]").count(), 1); await p.locator("[data-et-back]").click(); await p.closed();
     gs = await p.gs();
@@ -114,6 +119,7 @@ const DAY = d => new Date("2027-01-" + d + "T09:00:00");
 
     /* téléphone 375 × 667 : plein écran, retour à la même étape */
     p = await teacher(375, 667, SETTINGS);
+    p.cancel = async () => { await p.locator("[data-et-cancel], [data-et-cancel2]").locator("visible=true").first().click(); };
     await p.step("prénom"); await shot(p, "tel-1-catalogue-etape");
     A.equal(await p.box().getAttribute("data-cat-etape-state"), "saved");
     await p.edit();
@@ -121,18 +127,18 @@ const DAY = d => new Date("2027-01-" + d + "T09:00:00");
     A.deepEqual(r.slice(0, 4), [0, 0, 375, 667], "plein écran sur téléphone"); A.ok(r[4] <= 375, "pas de défilement horizontal");
     A.ok(await p.locator("dialog.et-dialog .et-body").evaluate(e => e.scrollWidth <= e.clientWidth + 1), "le contenu tient dans la largeur");
     await shot(p, "tel-2-editeur");
-    await p.locator("dialog.et-dialog .et-body").evaluate(e => { e.scrollTop = 420; }); await shot(p, "tel-3-editeur-palier");
-    await p.locator("dialog.et-dialog .et-body").evaluate(e => { e.scrollTop = e.scrollHeight; }); await shot(p, "tel-4-editeur-resume");
+    await p.locator("[data-et-rev-toggle]").click();
     const q0 = await p.locator('[data-et-item="' + PRE[2].id + '"] output[data-et="q"]').innerText();
     await p.locator('[data-et-item="' + PRE[2].id + '"]').getByLabel("Questions par série : plus").click();
     await p.locator("[data-et-save]").click(); await p.closed();
     A.equal((await p.gs()).lecture.etapes.steps.prenom.items[2].q, Number(q0) + 1);
     A.equal(await p.box().getAttribute("data-cat-etape"), "prenom"); A.equal(await p.box().isVisible(), true);
-    await p.edit(); await p.locator("[data-et-cancel]").first().click(); await p.closed(); A.equal(await p.box().isVisible(), true);
+    await p.edit(); await p.cancel(); await p.closed(); A.equal(await p.box().isVisible(), true);
     A.deepEqual(p.errors, []);
     await shot(p, "tel-5-etape-reglee");
     ok("téléphone 375 × 667 : éditeur en plein écran, sans défilement horizontal ; après enregistrement ou annulation, la même étape est affichée");
     await p.context().close();
+
 
     /* ================= ÉLÈVE : le Zoo reçoit ces réglages ================= */
     async function student(o) {

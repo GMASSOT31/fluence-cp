@@ -20,7 +20,7 @@
    Sortir d’une étape (out) ne valide rien : by = « ok » (obligatoires acquis ou dispensés) ou « passe » (élève déplacé, ou déjà plus loin à la réception). */
 (function (root) {
   "use strict";
-  var MAX = 12, KINDS = ["must", "rev"];
+  var MAX = 24, KINDS = ["must", "rev"];
   function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
   function int(v, a, b, d) { v = Math.round(Number(v)); return isFinite(v) && v >= a && v <= b ? v : d; }
   function idOK(s) { return typeof s === "string" && /^[a-z0-9]{3,6}$/.test(s); }

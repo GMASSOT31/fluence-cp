@@ -2,7 +2,32 @@
 
 État au 21/12/2026 : **PR #602 publiée sur `main` (`a777f1b`) avec l’accord de Gabriel, vérifiée en ligne, aucune migration.** Chromium seulement (pas de vrai Safari, pas de vraie tablette).
 
-## Ce que voit l’enseignant
+## Lot 2 (21/12/2026) : tout régler depuis le Catalogue — **PR en brouillon à valider, rien de publié, aucune migration**
+
+Demande de Gabriel : le moteur ne change pas ; l’accès et la présentation changent. Tout se fait dans Catalogue › Apprendre à lire › À partir de la GS, sans repasser par « Lettres de GS » de l’ancienne Pédagogie (qui reste en secours, non masquée).
+
+**À gauche, « Étapes de la progression »** : les étapes viennent des réglages de l’enseignant (`gsSteps` de catalogue-enseignant.js), dans son ordre ; « Bien démarrer », « Les lettres du prénom » et l’évaluation gardent leur rôle. Sur chaque groupe : **↑ ↓** (ordre), **✕** (retire du parcours sans rien supprimer). « Étapes retirées » › « Remettre » rend le groupe avec ses lettres, son numéro et son réglage, à la fin. Un groupe retiré ne revient pas en « dernières lettres ». « + Créer un groupe de lettres » et, dans l’étape, « ✏️ Modifier les lettres » : une lettre déjà dans un autre groupe est refusée en nommant ce groupe ; si l’étape avait un réglage, l’écran prévient avant d’enregistrer. Case « Commencer par les lettres du prénom » dans l’étape du prénom.
+
+**Identité des groupes (gs-data.js)** : `settings.gs.lecture.ids = {lettres: numéro}`, `nid` (prochain numéro, jamais réutilisé), `retired = [lettres]`. Sans `ids` enregistrés, numéro = rang (comme avant : aucune clé ne change). Les clés de réussite `g<numéro>-<palier>` suivent donc les lettres, pas la place. Déplacer, retirer, remettre : aucun numéro ne change. **Changer les lettres = groupe nouveau** (numéro neuf) : aucune réussite reportée ; le réglage de l’étape est recopié sous les nouvelles lettres avec de nouvelles identités, l’ancien est gardé. Fonctions : `groupMove`, `groupRetire`, `groupRestore`, `groupLetters`, `groupKey`. Enregistrement : pont `setGsLecture` d’enseignants.html (même enregistrement que l’ancien écran).
+
+**À droite, « Activités de cette étape »** : une ligne par activité de CETTE étape (nom, Choix proposés, Questions par série, Réussite « 80 % (4 sur 5) », Séries réussies d’affilée), puis « Avant le groupe suivant : X séries réussies, Y questions minimum ». Une étape sans réglage affiche son parcours habituel écrit comme une liste (`etapeLegacy`) ; l’éditeur s’ouvre dessus et n’enregistre que si l’enseignant modifie. Chaque étape est donc indépendante : modifier « Lettres capitales » du groupe 1 ne touche pas le groupe 2.
+
+**Éditeur (`etapes-editeur.js` réécrit)** : une ligne par activité ; les nombres cochés de « Choix proposés » sont des paliers (2 choix, puis 3…), pas un découpage des questions ; fréquence et lettres cibles derrière « Réglages avancés de cette activité » ; révisions derrière « Réglages avancés : révisions programmées plus tard (N) » ; rien n’est effacé à l’ouverture ; résumé collé au-dessus de « Enregistrer » ; 24 paliers au plus par étape (`MAX` d’etapes.js). Téléphone : plein écran, « Enregistrer » et « Annuler » ramènent à la même étape.
+
+**Banque de français dans « + Ajouter une activité » (demandé le 21/12/2026)** : le menu de chaque ligne propose les six activités des lettres et **17 autres activités de français** (`ZooGSData.BANK` : celles du « + » du parcours GS, sans les maths ; les échecs n’y ont jamais été). Une activité de la banque posée dans une étape n’est pas un palier de lettres : `etapeInserts` la transforme en insertion de cette étape seulement (format de gs-carte.js, `rep: 0`, identité = celle de l’élément, clé de passage `gs:<étape>:<id>`), ajoutée à la liste de l’élève dans zoo-connecte.html. Elle est jouée par le vrai moteur, garde sa progression et sa réussite, ne retarde jamais le groupe suivant. Seul réglage : « Exercices à ce passage » (1 à 4 ; le tracé prend les lettres de l’étape). Une étape doit garder au moins une activité de lettres. Les entrées non raccordées sont listées dans l’éditeur avec ce qui manque (inventaire `ZooGSCarte.FAMILIES`, maths, diagnostics du CP).
+
+**Essais** : `node tools/test_etapes_catalogue.js` (17 : règles, enseignant ordinateur et 375 × 667, élève, les 17 activités de la banque lancées depuis une étape), `node tools/test_etapes_gs.js` (25, adapté au nouvel écran), `node tools/test_etapes_moteur.js` (19).
+
+**Limites et choix à confirmer**
+- Chromium seulement ; ni vrai Safari ni vraie tablette.
+- « L’ordre alphabétique » range les lettres déjà vues : si un groupe change de place, son palier d’ordre peut être à rejouer (jamais attribué à un autre groupe).
+- Lettres modifiées = nouveau groupe : les élèves retravaillent ce groupe (choix : ne jamais reporter une réussite vers d’autres lettres).
+- Une lettre déjà prise est refusée ; il faut d’abord l’enlever de l’autre groupe (pas de déplacement automatique).
+- Banque : la fin de chaque exercice passe par le point d’arrivée commun `carteEnd` (essayé pour les 17 ; les fins réelles de chaque moteur sont couvertes par `test_gs_carte`, `test_gs_familles`, `test_gs_cahier`). Les activités du parcours GS habituel d’un élève (syllabes, J’entends en GS, Je trouve le son, Les trois écritures) s’ajoutent toujours à chaque étape : une même activité posée aussi dans l’étape est jouée deux fois. Une activité de la banque ne peut pas être une révision programmée. Un élève ou une classe au parcours personnalisé garde son parcours.
+- La fiche de l’élève (Pilotage › Son parcours) ne montre pas encore les activités de la banque posées dans une étape ; la carte des étapes réglées les signale d’une ligne.
+- L’ancien écran « Lettres de GS » reste accessible : son ✕ garde l’ancien comportement (lettres renvoyées à la fin). Les réglages habituels communs à toutes les étapes (valeurs par défaut) s’y règlent encore : le raccourci n’est donc pas masqué.
+
+## Ce que voit l’enseignant (lot 1, PR #602)
 
 Catalogue › Apprendre à lire › À partir de la GS › une étape (« Les lettres du prénom », « Groupe 1 »…) › bloc **« Réglage de cette étape »** › « ⚙️ Régler cette étape ». L’éditeur s’ouvre dans le Catalogue (plein écran sur téléphone) ; après « Enregistrer » ou « Annuler », la même étape est affichée. Aucun renvoi vers l’ancienne interface.
 

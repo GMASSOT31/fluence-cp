@@ -275,10 +275,6 @@ dialog.et-dialog[open] { display: flex; flex-direction: column; }
 .et-dialog .et-ex { color: #cfc8ba; line-height: 1.4; }
 .et-dialog .et-warn { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #4a3a1c; color: #ffe2a6; font-size: .88rem; line-height: 1.4; }
 .et-dialog .et-preview { padding: 12px; border-radius: 14px; background: #2b2a26; }
-.et-dialog .et-sum { margin: 6px 0 0; padding-left: 22px; line-height: 1.5; font-size: .92rem; list-style: none; counter-reset: etn; }
-.et-dialog .et-sum li:not(.et-exit) { counter-increment: etn; position: relative; }
-.et-dialog .et-sum li:not(.et-exit)::before { content: counter(etn) "."; position: absolute; left: -22px; }
-.et-dialog .et-sum .et-exit { list-style: none; margin: 6px 0 6px -22px; padding: 6px 10px; border-left: 3px solid #C9A45C; color: #ecd49a; font-weight: 700; }
 @media (max-width: 720px) {
   dialog.cat-dialog.et-dialog { max-width: none; width: 100vw; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; }
   .et-dialog .et-grid { grid-template-columns: minmax(0, 1fr); }
@@ -286,4 +282,84 @@ dialog.et-dialog[open] { display: flex; flex-direction: column; }
   .et-dialog .et-body { padding: 12px 14px; }
   .et-dialog .et-foot { padding: 8px 14px 12px; }
   .et-dialog .et-foot .cat-dactions > button { flex: 1 1 auto; min-height: 46px; }
+}
+
+/* ---------- Étapes GS réglées dans le Catalogue (21/12/2026) : ordre, retrait, lettres, activités de l’étape ---------- */
+#pedaCatalogue .cat-step-line { display: flex; align-items: stretch; gap: 5px; margin-bottom: 5px; }
+#pedaCatalogue .cat-step-line .cat-step { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+#pedaCatalogue .cat-step-tools { display: flex; flex: none; gap: 4px; }
+#pedaCatalogue .cat-step-tool { min-width: 40px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+#pedaCatalogue .cat-step-tool:hover:not(:disabled) { border-color: #c5a774; background: #33302b; }
+#pedaCatalogue .cat-step-tool:disabled { opacity: .35; cursor: default; }
+#pedaCatalogue .cat-step-tool[data-cat-gs-tool="retire"] { color: #f0b7a8; }
+#pedaCatalogue .cat-step[data-status="off"] { opacity: .7; }
+#pedaCatalogue [data-cat-gs-msg] { min-height: 1.2em; margin: 8px 0; color: #ecd49a; font-size: .9rem; line-height: 1.4; }
+#pedaCatalogue .cat-msg.err { color: #ffb9a8; }
+#pedaCatalogue .cat-gs-form { margin: 8px 0 12px; padding: 12px; border: 1px solid #aa8b57; border-radius: 12px; background: #262522; }
+#pedaCatalogue .cat-gs-form .cat-field { display: block; margin: 0 0 6px; font-weight: 700; font-size: .92rem; line-height: 1.35; }
+#pedaCatalogue .cat-gs-form input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 8px 12px; border: 1px solid #6b6557; border-radius: 8px; background: #1b1a18; color: #f3eee7; font-size: 1.15rem; letter-spacing: .12em; text-transform: uppercase; }
+#pedaCatalogue .cat-gs-form .cat-msg { min-height: 1.3em; margin: 8px 0; font-size: .9rem; line-height: 1.45; color: #ecd49a; }
+#pedaCatalogue .cat-gs-form .cat-dactions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+#pedaCatalogue button.cat-primary { min-height: 44px; padding: 8px 16px; border: 1px solid #C9A45C; border-radius: 8px; background: #C9A45C; color: #1b1a18; font-weight: 750; cursor: pointer; }
+#pedaCatalogue button.cat-primary:disabled { opacity: .45; cursor: default; }
+#pedaCatalogue .cat-gs-retired { margin: 14px 0 0; padding: 12px; border: 1px dashed #6b6557; border-radius: 12px; }
+#pedaCatalogue .cat-gs-retired h4 { margin: 0 0 4px; font-size: .98rem; }
+#pedaCatalogue .cat-gs-retired-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; letter-spacing: .04em; }
+#pedaCatalogue .cat-gs-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 6px; font-weight: 700; }
+#pedaCatalogue .cat-gs-check input { width: 22px; height: 22px; flex: none; }
+#pedaCatalogue .cat-gs-letters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+#pedaCatalogue .cat-gs-letters .cat-gs-form { flex: 1 1 100%; margin: 0; }
+#pedaCatalogue .cat-gs-lettersline { letter-spacing: .04em; }
+.cat-etape-rows { list-style: none; margin: 0 0 10px; padding: 0; counter-reset: etr; }
+.cat-etape-row { counter-increment: etr; margin: 0 0 8px; padding: 10px 12px; border: 1px solid #4a463f; border-radius: 12px; background: #2b2a26; }
+.cat-etape-row > strong::before { content: counter(etr) ". "; color: #ecd49a; }
+.cat-etape-cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.cat-etape-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cat-etape-cell small { color: #cfc8ba; font-size: .78rem; line-height: 1.25; }
+.cat-etape-cell b { font-size: .98rem; }
+.cat-etape-adv { display: block; margin-top: 6px; color: #ecd49a; }
+.cat-etape-sum { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid #C9A45C; font-weight: 700; line-height: 1.4; }
+.et-dialog .et-scope { margin: 0; padding: 6px 10px; border-left: 3px solid #C9A45C; color: #ecd49a; font-size: .9rem; line-height: 1.4; }
+.et-dialog .et-row { border: 1px solid #4a463f; border-radius: 14px; padding: 12px; background: #262522; }
+.et-dialog .et-row.et-rev { border-style: dashed; }
+.et-dialog .et-no-rev { background: #6b6557; color: #fff; }
+.et-dialog .et-grid4 { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.et-dialog .et-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.et-dialog .et-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.et-dialog .et-chip { min-width: 40px; min-height: 40px; padding: 0 6px; border: 1px solid #6b6557; border-radius: 8px; background: #1b1a18; color: #f3eee7; font-weight: 700; font-size: 1rem; cursor: pointer; }
+.et-dialog .et-chip[aria-pressed="true"] { background: #C9A45C; border-color: #C9A45C; color: #1b1a18; }
+.et-dialog .et-eq { color: #ecd49a !important; }
+.et-dialog .et-adv { margin-top: 10px; font-size: .9rem; }
+.et-dialog .et-adv summary, .et-dialog .et-revs > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #d9d2c4; font-weight: 700; }
+.et-dialog .et-adv summary::before, .et-dialog .et-revs > summary::before { content: "▸"; }
+.et-dialog .et-adv[open] summary::before, .et-dialog .et-revs[open] > summary::before { content: "▾"; }
+.et-dialog .et-adv summary::-webkit-details-marker, .et-dialog .et-revs > summary::-webkit-details-marker { display: none; }
+.et-dialog .et-advtag { padding: 2px 8px; border-radius: 999px; background: #4a3a1c; color: #ffe2a6; font-weight: 700; font-size: .82rem; }
+.et-dialog .et-adv-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 8px 0 2px; max-width: 420px; }
+.et-dialog .et-revs { margin: 0 0 8px; padding: 4px 12px; border: 1px dashed #5a554c; border-radius: 12px; }
+.et-dialog .et-revs-in { padding: 4px 0 10px; }
+.et-dialog .et-revs .et-link { display: block; margin-top: 10px; }
+.et-dialog .et-link { background: none; border: 0; padding: 6px 0; color: #ecd49a; text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
+.et-dialog .et-sum { margin: 0 0 8px; padding: 8px 10px; border-left: 3px solid #C9A45C; background: #262522; border-radius: 0 10px 10px 0; font-size: .9rem; line-height: 1.4; }
+.et-dialog .et-sum p { margin: 0; }
+.et-dialog .et-sum-main { font-weight: 800; color: #ecd49a; font-size: .98rem; }
+.et-dialog .et-sum-rev, .et-dialog .et-sum-note { color: #d9d2c4; }
+@media (max-width: 720px) {
+  .cat-etape-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .et-dialog .et-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .et-dialog .et-grid4 > :first-child { grid-column: 1 / -1; }
+  .et-dialog .et-grid2 { grid-template-columns: minmax(0, 1fr); }
+  .et-dialog .et-sum-rev { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #pedaCatalogue .cat-step-tool { min-width: 44px; flex: 1 1 0; }
+  #pedaCatalogue .cat-step-line { flex-wrap: wrap; margin-bottom: 10px; }
+  #pedaCatalogue .cat-step-line .cat-step { flex: 1 1 100%; }
+  #pedaCatalogue .cat-step-tools { flex: 1 1 100%; }
+  .et-dialog .et-head { padding: 8px 14px 6px; }
+  .et-dialog .et-head > button { display: none; }
+  .et-dialog .et-scope { font-size: .8rem; padding: 2px 8px; line-height: 1.3; }
+  .et-dialog .et-card-top select { flex: 1 1 100%; }
+  .et-dialog .et-card-top .et-no { order: -1; }
+  .et-dialog .et-sum { margin-bottom: 6px; padding: 5px 8px; font-size: .8rem; }
+  .et-dialog .et-sum-main { font-size: .88rem; }
+  .et-dialog .et-sum-rev { -webkit-line-clamp: 1; }
 }

@@ -67,6 +67,21 @@
       var seen = {}, gs = o.groups.map(function (g) { return letters(g).filter(function (c) { if (seen[c]) return false; seen[c] = 1; return true; }).join(""); }).filter(function (g) { return g.length >= 2; });
       if (gs.length) d.groups = gs;
     }
+    /* Identité STABLE des groupes (21/12/2026) : ids = { lettres: numéro }, jamais le rang. Sans ids enregistrés, numéro = rang (comme avant) ;
+       un groupe aux lettres nouvelles reçoit un numéro jamais servi (nid) : aucune réussite n’est reportée vers d’autres lettres.
+       retired = groupes retirés du parcours (lettres, numéro et réglage d’étape gardés) : leurs lettres ne reviennent pas dans le groupe de fin. */
+    var rawIds = o.ids && typeof o.ids === "object" && !Array.isArray(o.ids) ? o.ids : null, ids = {}, taken = {}, nid = clampInt(o.nid, 1, 99, 1), act = d.groups.join("");
+    d.retired = [];
+    (Array.isArray(o.retired) ? o.retired : []).forEach(function (g) {
+      g = letters(g).join("");
+      if (g.length >= 2 && d.groups.indexOf(g) < 0 && d.retired.indexOf(g) < 0 && !g.split("").some(function (c) { return act.indexOf(c) >= 0 || d.retired.join("").indexOf(c) >= 0; })) d.retired.push(g);
+    });
+    d.groups.concat(d.retired).forEach(function (g, i) {
+      var n = rawIds ? clampInt(rawIds[g], 1, 99, 0) : (i < d.groups.length ? i + 1 : 0);
+      if (n && !taken[n]) { ids[g] = n; taken[n] = 1; nid = Math.max(nid, n + 1); }
+    });
+    d.groups.concat(d.retired).forEach(function (g) { if (!ids[g]) { while (taken[nid] && nid < 99) nid++; ids[g] = nid; taken[nid] = 1; nid = Math.min(99, nid + 1); } });
+    d.ids = ids; d.nid = nid;
     COMPS.lecture.forEach(function (k) {
       var id = k.id, c = o[id] && typeof o[id] === "object" ? o[id] : {}, lo = k.act === "ordre" ? 3 : 2, hi = 8;   /* « Choix proposés » : de 2 à 8 depuis le 18/12/2026 (avant : 4) */
       if (typeof c.on === "boolean") d[id].on = c.on;
@@ -86,12 +101,21 @@
     return d;
   }
   /* Groupes de l'élève : son prénom d'abord (lettres retirées des groupes suivants), puis les groupes du réglage ; toutes les lettres restantes à la fin */
+  /* lettres réglées du groupe d’identifiant « gN » (null pour le prénom et la fin) */
+  function groupKey(cfg, id) {
+    var m = /^g([0-9]+)$/.exec(id || ""), n = m ? Number(m[1]) : 0, i;
+    if (!n) return null;
+    if (!cfg.ids) return cfg.groups[n - 1] || null;
+    for (i = 0; i < cfg.groups.length; i++) if (cfg.ids[cfg.groups[i]] === n) return cfg.groups[i];
+    return null;
+  }
   function groupsFor(cfg, prenom) {
     var first = cfg.prenom ? letters(prenom) : [], out = [];
     if (first.length >= 2) out.push({ id: "prenom", letters: first });
     var used = first.slice();
-    cfg.groups.forEach(function (g, i) { var l = letters(g).filter(function (c) { return used.indexOf(c) < 0; }); used = used.concat(l); if (l.length) out.push({ id: "g" + (i + 1), letters: l }); });
-    var rest = Object.keys(LETTER_SAY).filter(function (c) { return used.indexOf(c) < 0; });
+    cfg.groups.forEach(function (g, i) { var l = letters(g).filter(function (c) { return used.indexOf(c) < 0; }); used = used.concat(l); if (l.length) out.push({ id: "g" + (cfg.ids && cfg.ids[g] || i + 1), letters: l }); });
+    var gone = (cfg.retired || []).join("");   /* groupes retirés par l’enseignant : pas de retour automatique à la fin */
+    var rest = Object.keys(LETTER_SAY).filter(function (c) { return used.indexOf(c) < 0 && gone.indexOf(c) < 0; });
     if (rest.length) { if (rest.length === 1 && out.length) out[out.length - 1].letters.push(rest[0]); else out.push({ id: "fin", letters: rest }); }
     return out;
   }
@@ -193,7 +217,7 @@
     order.concat.apply(order.slice(), Object.keys(templates).map(function (k) { return templates[k]; })).forEach(function (id) { if (COMP[id] && !lists[id]) lists[id] = steps(id, cfg, prenom); });
     var plans = Array.isArray(chosen) ? [] : etapeAll(cfg, prenom);   /* un parcours personnalisé (classe ou élève) passe avant le réglage d’étape */
     groups.forEach(function (group, i) {
-      var key = /^g[0-9]+$/.test(group.id) ? cfg.groups[Number(group.id.slice(1)) - 1] : null;
+      var key = groupKey(cfg, group.id);
       var planned = plans.filter(function (x) { return x.groupId === group.id; })[0];
       if (planned) { planned.items.forEach(function (x) { if (x.item.kind === "must") out.push({ comp: x.comp, step: x.step }); }); return; }   /* étape réglée : ses passages obligatoires remplacent la suite habituelle */
       var sequence = key && templates[key] || order;
@@ -215,10 +239,17 @@
        plus.m = « upto » (compléter jusqu’à plus.n cibles : utile pour un prénom court), « add » (plus.n lettres de plus), « list » (plus.l, lettres précises).
      Les lettres ajoutées sont les suivantes de la progression (groupes d’après, puis d’avant) : toujours les mêmes pour un même élève.
      L’écriture jouée est celle de l’activité (cap, script, curs…) : elle fait partie de l’empreinte, comme les choix et les cibles. */
+  /* Banque de français utilisable dans une étape réglée (21/12/2026, demandé par Gabriel) : les activités déjà lancées en GS par le « + » du
+     parcours (gs-carte.js), sans les maths. Dans un plan d’étape, un élément de la banque n’est PAS un palier de lettres : il devient une insertion
+     de cette étape seulement (etapeInserts), jouée par le vrai moteur de l’activité, avec sa progression et sa réussite à elle.
+     « need » = nombre d’exercices à ce passage (1 à 4) ; questions, seuil et choix sont ceux du moteur de l’activité. */
+  var BANK = ["syll", "phonogs", "trouve", "trois", "debut", "fin", "phono", "infer", "ductus", "read", "write", "listen", "compr", "decomp", "vocab", "tuiles", "lettres"];
   var ETAPE = {
+    bank: {},
     acts: {},
-    def: function (act, kind) { return kind === "rev" ? { q: 6, need: 1, seuil: 80 } : { q: 8, need: 2, seuil: 80 }; },
+    def: function (act, kind) { return BANK.indexOf(act) >= 0 ? { q: 4, need: 1, seuil: 80 } : kind === "rev" ? { q: 6, need: 1, seuil: 80 } : { q: 8, need: 2, seuil: 80 }; },
     content: function (act, c) {
+      if (BANK.indexOf(act) >= 0) return {};
       c = c && typeof c === "object" ? c : {};
       var ord = COMP[act].act === "ordre", o = { n: clampInt(c.n, ord ? 3 : 2, ord ? 6 : 8, ord ? 3 : 2) }, p = c.plus && typeof c.plus === "object" ? c.plus : null;
       if (ord || !p) return o;
@@ -227,10 +258,30 @@
       else if (p.m === "list") { var l = letters(p.l).slice(0, 12).join(""); if (l) o.plus = { m: "list", l: l }; }
       return o;
     },
-    sig: function (act, c) { return act + ":" + c.n + ":" + (c.plus ? c.plus.m + (c.plus.n || "") + (c.plus.l || "") : ""); }
+    sig: function (act, c) { return BANK.indexOf(act) >= 0 ? act : act + ":" + c.n + ":" + (c.plus ? c.plus.m + (c.plus.n || "") + (c.plus.l || "") : ""); }
   };
   COMPS.lecture.forEach(function (k) { ETAPE.acts[k.id] = true; });
-  function etapeKey(cfg, group) { return /^g[0-9]+$/.test(group.id) ? cfg.groups[Number(group.id.slice(1)) - 1] : group.id; }
+  BANK.forEach(function (a) { ETAPE.acts[a] = true; ETAPE.bank[a] = true; });
+  /* activités de la banque posées dans les étapes réglées → insertions au format de gs-carte.js, pour cette étape seulement (rep 0) :
+     placées après l’activité de lettres qui les précède dans la liste de l’étape (« » = au départ) ; identité = celle de l’élément du plan */
+  function etapeInserts(cfg, prenom) {
+    var out = [], steps = cfg && cfg.etapes && cfg.etapes.steps;
+    if (!E || !steps || !Object.keys(steps).length) return out;
+    groupsFor(cfg, prenom).forEach(function (g) {
+      var plan = steps[etapeKey(cfg, g)], after = "";
+      if (!plan) return;
+      plan.items.forEach(function (it) {
+        if (it.kind !== "must") return;
+        if (!ETAPE.bank[it.act]) { after = it.act; return; }
+        var o = { id: it.id, act: it.act, at: g.id, after: after, rep: 0 };
+        if (it.act === "ductus") o.mode = "etape"; else if (it.need > 1) o.n = it.need;
+        if (it.act === "trouve") o.from = 0;   /* posée dans l’étape par l’enseignant : proposée tout de suite */
+        out.push(o);
+      });
+    });
+    return out;
+  }
+  function etapeKey(cfg, group) { return /^g[0-9]+$/.test(group.id) ? groupKey(cfg, group.id) : group.id; }
   /* lettres cibles d’un élément : celles de l’étape (base) + les lettres ajoutées (extra) */
   function etapeTargets(groups, gi, c) {
     var base = groups[gi].letters.slice(), cand = [], extra = [], p = c && c.plus, i;
@@ -253,6 +304,7 @@
       var key = etapeKey(cfg, g), plan = steps[key]; if (!plan) return;
       var o = { key: key, groupId: g.id, group: gi + 1, plan: plan, letters: g.letters.slice(), items: [] };
       plan.items.forEach(function (it) {
+        if (ETAPE.bank[it.act]) return;   /* activité de la banque : jouée comme insertion de l’étape (etapeInserts), pas comme palier de lettres */
         var T = etapeTargets(groups, gi, it.c), pool = seen.slice(), ord = COMP[it.act].act === "ordre";
         T.targets.forEach(function (L) { if (pool.indexOf(L) < 0) pool.push(L); });
         if (ord && pool.length < 3) return;   /* pas assez de lettres vues pour les ranger : l’élément n’existe pas pour cet élève */
@@ -282,8 +334,74 @@
       { act: "curs", kind: "rev", every: 2, q: 6, need: 1, seuil: 80, after: 2, c: { n: 2 } }
     ] };
   }
+  /* Parcours HABITUEL d’une étape, écrit comme un plan (sans identifiants) : ce que l’étape fait tant qu’elle n’a pas de réglage à elle.
+     Sert à afficher l’étape et à ouvrir l’éditeur sur l’existant ; rien n’est enregistré tant que l’enseignant n’enregistre pas. */
+  function etapeLegacy(cfg, key, prenom) {
+    var groups = groupsFor(cfg, prenom || "Léa"), g = groups.filter(function (x) { return etapeKey(cfg, x) === key; })[0], items = [];
+    if (!g) return { items: items };
+    var order = (cfg.byGroup || {})[key] || lectureDefaults(cfg);
+    order.forEach(function (id) {
+      steps(id, cfg, prenom || "Léa").forEach(function (st) {
+        if (st.groupId === g.id) items.push({ act: id, kind: "must", every: 1, q: cfg[id].questions, need: cfg[id].series, seuil: cfg[id].seuil, c: { n: st.n } });
+      });
+    });
+    return { items: items };
+  }
+  /* ---------- Groupes de lettres : ordre, retrait, remise, composition (Catalogue, 21/12/2026) ----------
+     Chaque fonction part des réglages effectifs (config) et renvoie { cfg } à enregistrer tel quel dans settings.gs.lecture, ou { err }.
+     Déplacer, retirer ou remettre ne change ni les lettres, ni le numéro, ni le réglage d’étape : aucune réussite ne change de groupe.
+     Changer les lettres crée un groupe NOUVEAU (numéro jamais servi) : rien n’est reporté vers des lettres différentes. */
+  function groupName(cfg, key) { var i = cfg.groups.indexOf(key); return i >= 0 ? "Groupe " + (i + 1) : "une étape retirée"; }
+  function groupMove(cfg, key, dir) {
+    var c = clone(cfg), i = c.groups.indexOf(key), j = i + dir;
+    if (i < 0 || j < 0 || j >= c.groups.length) return { err: "Déplacement impossible." };
+    c.groups[i] = c.groups[j]; c.groups[j] = key;
+    return { cfg: c };
+  }
+  function groupRetire(cfg, key) {
+    var c = clone(cfg), i = c.groups.indexOf(key);
+    if (i < 0) return { err: "Groupe introuvable." };
+    if (c.groups.length < 2) return { err: "Gardez au moins un groupe de lettres dans le parcours." };
+    c.groups.splice(i, 1); c.retired = (c.retired || []).concat([key]);
+    return { cfg: c };
+  }
+  function groupRestore(cfg, key) {
+    var c = clone(cfg), i = (c.retired || []).indexOf(key);
+    if (i < 0) return { err: "Étape introuvable." };
+    c.retired.splice(i, 1); c.groups.push(key);
+    return { cfg: c };
+  }
+  /* Saisie des lettres d’un groupe (key = lettres actuelles) ou d’un nouveau groupe (key = null). Mêmes règles que l’ancien écran : lettres sans
+     accent, sans doublon, au moins 2. Une lettre déjà prise par un autre groupe (ou une étape retirée) est refusée, avec le nom du groupe.
+     Renvoie { cfg, key, same, plan } : plan = vrai si l’étape avait un réglage (recopié avec de nouveaux identifiants : tout est à refaire). */
+  function groupLetters(cfg, key, text) {
+    var l = letters(text), c = clone(cfg), i = key ? c.groups.indexOf(key) : -1, taken = [], nk = l.join(""), had = false;
+    if (key && i < 0) return { err: "Groupe introuvable." };
+    if (l.length < 2) return { err: "Un groupe compte au moins 2 lettres." };
+    if (key && l.length === key.length && l.every(function (x) { return key.indexOf(x) >= 0; })) return { cfg: c, key: key, same: true };
+    c.groups.concat(c.retired || []).forEach(function (g) {
+      if (g === key) return;
+      var hit = l.filter(function (x) { return g.indexOf(x) >= 0; });
+      if (hit.length) taken.push(hit.join(" ") + (hit.length > 1 ? " sont déjà dans " : " est déjà dans ") + (c.groups.indexOf(g) >= 0 ? "le " + groupName(c, g) : "une étape retirée") + " (" + g.split("").join(" ") + ")");
+    });
+    if (taken.length) return { err: taken.join(" ; ") + ". Retirez d’abord " + (taken.length > 1 || taken[0].indexOf(" sont ") > 0 ? "ces lettres" : "cette lettre") + " de l’autre groupe." };
+    if (c.groups.length >= 12 && !key) return { err: "Douze groupes au plus." };
+    if (key) {
+      c.groups[i] = nk; delete c.ids[key];
+      if (c.byGroup && c.byGroup[key]) { c.byGroup[nk] = c.byGroup[key]; delete c.byGroup[key]; }
+      var old = c.etapes && c.etapes.steps[key];
+      if (old && E && !c.etapes.steps[nk]) {   /* réglage recopié pour les nouvelles lettres, identifiants neufs : les réussites restent avec les anciennes lettres */
+        had = true;
+        var copy = clone(old);
+        copy.items.forEach(function (it) { c.etapes.steps.zz = { items: copy.items }; it.id = E.newId(c.etapes); });
+        delete c.etapes.steps.zz; c.etapes.steps[nk] = copy;
+      } else if (old) had = true;
+    } else c.groups.push(nk);
+    return { cfg: config({ lecture: c }), key: nk, plan: had };
+  }
   /* texte court d’un élément pour l’enseignant */
   function etapeLabel(it) {
+    if (ETAPE.bank[it.act]) { var KI = root.ZooGSCarte && root.ZooGSCarte.INFO[it.act]; return KI ? KI.icon + " " + KI.name : it.act; }
     var K = COMP[it.act], c = it.c || {}, p = c.plus;
     var plus = !p ? "" : p.m === "upto" ? ", complétées jusqu’à " + p.n + " lettres" : p.m === "add" ? " + " + p.n + " autre" + (p.n > 1 ? "s" : "") + " lettre" + (p.n > 1 ? "s" : "") : " + " + p.l.split("").join(" ");
     return K.court + " · " + (K.act === "ordre" ? c.n + " lettres à ranger" : c.n + " choix · lettres de l’étape" + plus);
@@ -302,10 +420,15 @@
   }
   function lecturePlanItems(items, from) {
     if (!from) return items;
-    function rank(id) { return id === "prenom" ? 0 : id === "fin" ? 10000 : (Number(String(id).slice(1)) || 0); }
+    /* rang = place réelle du groupe dans le parcours de l’élève (step.group), jamais son numéro : un groupe déplacé garde ses règles */
+    var place = {};
+    items.forEach(function (x) { if (!(x.step.groupId in place)) place[x.step.groupId] = x.step.group; });
+    function old(id) { return id === "prenom" ? 0 : id === "fin" ? 10000 : (Number(String(id).slice(1)) || 0); }
     return items.filter(function (x) {
       var f = from[x.comp];
-      return f !== "*" && (!f || rank(x.step.groupId) >= rank(f));
+      if (f === "*") return false;
+      if (!f) return true;
+      return f in place ? x.step.group >= place[f] : old(x.step.groupId) >= old(f);
     });
   }
   function lecturePlan(cfg, prenom, diagnostic, st, old, selected) {
@@ -614,7 +737,7 @@
   }
   var api = { evalBuild: evalBuild, evalCheck: evalCheck, evalWritings: evalWritings, LETTER_SAY: LETTER_SAY, NUM_SAY: NUM_SAY, RANGES: RANGES, CCOMP: CCOMP, WEB_CALC: WEB_CALC, calcConfig: calcConfig, calcSteps: calcSteps, calcPath: calcPath, calcState: calcState, calcItem: calcItem,
     calcCurrent: calcCurrent, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, VISUEL: VISUEL, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
-    ETAPE: ETAPE, etapeKey: etapeKey, etapeTargets: etapeTargets, etapeAll: etapeAll, etapesView: etapesView, etapeReco: etapeReco, etapeLabel: etapeLabel, diagStep: diagStep,
+    ETAPE: ETAPE, etapeKey: etapeKey, etapeTargets: etapeTargets, etapeAll: etapeAll, etapesView: etapesView, etapeReco: etapeReco, etapeLegacy: etapeLegacy, etapeInserts: etapeInserts, BANK: BANK, groupKey: groupKey, groupMove: groupMove, groupRetire: groupRetire, groupRestore: groupRestore, groupLetters: groupLetters, etapeLabel: etapeLabel, diagStep: diagStep,
     COMP: COMP, WEB: WEB, LECTURE_ACTS: LECTURE_ACTS, lectureDefaults: lectureDefaults, lecturePlan: lecturePlan, lecturePlanClean: lecturePlanClean, lecturePlanItems: lecturePlanItems, diagnosticState: diagnosticState, diagnosticQuestion: diagnosticQuestion, radar: radar, config: config, groupsFor: groupsFor, steps: steps, path: path, lecState: lecState, pathCurrent: pathCurrent, pathSummary: pathSummary, glyph: glyph, buildSeries: buildSeries, compState: compState, current: current, record: record, summary: summary, stepLabel: stepLabel, letters: letters };
   root.ZooGSData = api;
 })(typeof window === "undefined" ? module.exports : window);

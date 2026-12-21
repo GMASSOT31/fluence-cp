@@ -1926,8 +1926,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="positionnement.js?v=1"></script>
 <script src="ductus-data.js?v=2"></script>
 <script src="ductus.js?v=2"></script>
-<script src="etapes.js?v=1"></script>
-<script src="gs-data.js?v=13"></script>
+<script src="etapes.js?v=2"></script>
+<script src="gs-data.js?v=14"></script>
 <script src="gs-cahier.js?v=2"></script>
 <script src="gs-carte.js?v=4"></script>
 <script src="gs-lecture.js?v=20"></script>
@@ -3030,6 +3030,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (JSON.stringify(gsActivities[sid] || null) !== JSON.stringify(chosen)) changed = true;
       gsActivities[sid] = chosen;
       var ins = window.ZooGSCarte ? ZooGSCarte.listFor(settings.paths && settings.paths.gs && settings.paths.gs.inserts, sid) : [];
+      /* activités de la banque de français posées dans une étape réglée (Catalogue) : insertions de cette étape seulement ; un parcours personnalisé garde le sien */
+      if (window.ZooGSCarte && ZooGSData.etapeInserts && gsCfg && !chosen) { try { var gst = studentById(sid); ins = ins.concat(ZooGSData.etapeInserts(ZooGSData.config(gsCfg), gst ? gst.name : "")); } catch (e) {} }
       if (JSON.stringify(gsInserts[sid] || []) !== JSON.stringify(ins)) changed = true;
       gsInserts[sid] = ins;
       var plc = window.ZooGSCarte && ZooGSCarte.placeFor ? ZooGSCarte.placeFor(settings.paths && settings.paths.gs && settings.paths.gs.place, sid) : null;
