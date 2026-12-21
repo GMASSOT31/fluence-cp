@@ -172,12 +172,12 @@
 
   /* ---------- navigation interne (aucune écriture : rien n’est gardé, ni local ni serveur) ---------- */
   function go(next, save) {
-    if (save !== false) trail.push({ page: state.page, m: state.m, b: state.b, s: state.s });
+    if (save !== false) trail.push({ page: state.page, m: state.m, b: state.b, s: state.s, picked: state.picked });
     state = next; draw(true);
   }
   function back() { var p = trail.pop() || { page: "home", m: "", b: 0, s: 0 }; state = p; draw(true); }
   function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; }
-  function open(m, b, s) { go({ page: "module", m: m, b: b || 0, s: s || 0 }); }
+  function open(m, b, s) { go({ page: "module", m: m, b: b || 0, s: s || 0, picked: typeof s === "number" }); }
 
   function intro(kicker, title, sub, extra) {
     var w = el("div", "cat-intro"), l = el("div"), h = el("h2", "cat-title", title);
@@ -351,7 +351,41 @@
     ["Essayer", "Attribuer", "Modifier"].forEach(function (t) { var b = btn(t, "cat-chip", null); b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = "Bientôt"; b.dataset.catFuture = t; f.append(b); });
     return f;
   }
-  function drawModule(root) {
+  var stepAudio = document.getElementById("zooStepSound"), stepSoundOn = true;
+  function playStepSound() {
+    if (!stepSoundOn || !stepAudio) return;
+    try {
+      stepAudio.currentTime = 0;
+      var playing = stepAudio.play();
+      if (playing) playing.catch(function () {});
+    } catch (e) { /* La navigation reste utilisable sans son. */ }
+  }
+
+  /* Le volet mobile utilise les mêmes commandes que le panneau ordinateur. */
+  function showStepSheet(pos) {
+    if (!window.matchMedia || !window.matchMedia("(max-width: 720px)").matches) return false;
+    var panel = host.querySelector(".cat-step-detail"), list = host.querySelector(".cat-scroller");
+    if (!panel) return false;
+    if (!hasModal()) { panel.scrollIntoView({ block: "nearest" }); return false; }
+    var sheet = el("dialog", "cat-step-sheet"), bar = el("div", "cat-sheet-bar");
+    var close = btn("Fermer", "cat-chip", function () { sheet.close(); });
+    close.autofocus = true;
+    sheet.setAttribute("aria-labelledby", "catStepHeading");
+    bar.append(close); sheet.append(bar, panel); host.append(sheet);
+    sheet.addEventListener("click", function (event) { if (event.target === sheet) sheet.close(); });
+    sheet.addEventListener("close", function () {
+      if (!host.contains(sheet)) return;
+      var y = list ? list.scrollTop : 0;
+      state.picked = false; draw();
+      var next = host.querySelector(".cat-scroller"), step = host.querySelectorAll(".cat-step")[pos];
+      if (next) next.scrollTop = y;
+      if (step) step.focus({ preventScroll: true });
+    });
+    try { sheet.showModal(); return true; }
+    catch (e) { host.querySelector(".cat-work").append(panel); sheet.remove(); return false; }
+  }
+
+  function drawModule(root, stepChanged) {
     var m = R.module(state.m);
     if (!m) { reset(); drawHome(root); return; }
     var b = m.branches[Math.min(state.b, m.branches.length - 1)], s = b.steps[Math.min(state.s, b.steps.length - 1)];
@@ -362,13 +396,18 @@
     if (m.branches.length > 1) {
       var tabs = el("div", "cat-tabs"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Choisir une rubrique");
       m.branches.forEach(function (br, j) {
-        var c = btn(br.name, "cat-chip", function () { state.b = j; state.s = 0; draw(); var t = host.querySelectorAll(".cat-tabs button")[j]; if (t) t.focus(); });
+        var c = btn(br.name, "cat-chip", function () { state.b = j; state.s = 0; state.picked = false; draw(); var t = host.querySelectorAll(".cat-tabs button")[j]; if (t) t.focus(); });
         c.setAttribute("aria-pressed", String(j === state.b)); c.dataset.catBranch = br.id; tabs.append(c);
       });
       root.append(tabs);
     }
-    var work = el("div", "cat-work"), left = el("section", "cat-pane"), right = el("section", "cat-pane"), scroll = el("div", "cat-scroller");
-    left.append(el("h3", "", b.kind || b.name));
+    var work = el("div", "cat-work"), left = el("section", "cat-pane"), right = el("section", "cat-pane cat-step-detail" + (stepChanged ? " cat-reveal" : "")), scroll = el("div", "cat-scroller");
+    var stepsHead = el("div", "cat-steps-head");
+    stepsHead.append(el("h3", "", b.kind || b.name));
+    left.append(stepsHead);
+    if (b.steps.length > 1) left.append(el("p", "cat-note cat-step-hint", "Choisis une étape pour voir ses activités."));
+    right.id = "catStepActivities";
+    right.setAttribute("aria-labelledby", "catStepHeading");
     if (b.note) left.append(el("p", "cat-note cat-notebox", b.note));
     if (b.steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
       var o = btn("Modifier l’ordre · bientôt", "cat-chip", null); o.disabled = true; o.setAttribute("aria-disabled", "true"); o.dataset.catFuture = "ordre"; left.append(o);
@@ -376,22 +415,82 @@
     left.append(el("p", "cat-note", b.steps.length + " " + (b.steps.length === 1 ? "entrée" : "entrées")), scroll);
     var active = null;
     b.steps.forEach(function (v, pos) {
-      var it = btn("", "cat-step", function () { state.s = pos; draw(); var n = host.querySelectorAll(".cat-step")[pos]; if (n) n.focus({ preventScroll: true }); });
+      var it = btn("", "cat-step", function () {
+        if (state.picked && state.s === pos && (!window.matchMedia || !window.matchMedia("(max-width: 720px)").matches)) return;
+        var y = scroll.scrollTop;
+        state.s = pos; state.picked = true; playStepSound();
+        draw(false, true);
+        var next = host.querySelector(".cat-scroller"), n = host.querySelectorAll(".cat-step")[pos];
+        if (next) next.scrollTop = y;
+        if (!showStepSheet(pos) && n) n.focus({ preventScroll: true });
+      });
+      it.setAttribute("aria-controls", right.id);
+      it.setAttribute("aria-expanded", String(!!state.picked && pos === state.s));
       it.dataset.catStep = v.id;
       it.append(el("span", "cat-no", String(pos + 1).padStart(2, "0")), el("span", "", v.name));
       var st = v.status || m.status; if (st) { it.dataset.status = st; it.append(tag(st)); }
-      if (pos === state.s) { it.setAttribute("aria-current", "true"); active = it; }
+      if (state.picked && pos === state.s) { it.setAttribute("aria-current", "true"); active = it; }
+      if (active === it || (!state.picked && pos === 0)) {
+        var arrow = el("span", "cat-step-arrow", "→");
+        arrow.setAttribute("aria-hidden", "true");
+        it.append(arrow);
+      }
       scroll.append(it);
     });
     /* fiche de l’étape */
-    var st0 = s.status || m.status;
-    right.append(el("div", "cat-kicker", "FICHE DU CATALOGUE"), el("h3", "", s.name)); if (st0) right.append(tag(st0));
+    var st0 = s && s.status || m.status;
+    var heading = el("h3", "", state.picked ? s.name : "Choisis une étape");
+    heading.id = "catStepHeading";
+    var detailTop = el("div", "cat-step-detail-top");
+    detailTop.append(el("div", "cat-kicker", "ACTIVITÉS DE CETTE ÉTAPE"));
+    if (b.steps.length && stepAudio) {
+      var sound = btn("", "cat-chip cat-stage-sound", function () {
+        stepSoundOn = !stepSoundOn;
+        syncSound();
+        if (!stepSoundOn) stepAudio.pause();
+      });
+      var svgNS = "http://www.w3.org/2000/svg";
+      var speaker = document.createElementNS(svgNS, "svg");
+      speaker.setAttribute("viewBox", "0 0 24 24");
+      speaker.setAttribute("aria-hidden", "true");
+      speaker.setAttribute("focusable", "false");
+      speaker.setAttribute("width", "20");
+      speaker.setAttribute("height", "20");
+      speaker.setAttribute("fill", "none");
+      speaker.setAttribute("stroke", "currentColor");
+      speaker.setAttribute("stroke-width", "1.7");
+      speaker.setAttribute("stroke-linecap", "round");
+      speaker.setAttribute("stroke-linejoin", "round");
+      function iconPath(shape, token) {
+        var path = document.createElementNS(svgNS, "path");
+        path.setAttribute("d", shape);
+        if (token) path.setAttribute("class", token);
+        speaker.appendChild(path);
+      }
+      iconPath("M3 9h4l5-4v14l-5-4H3z");
+      iconPath("M15 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10", "cat-speaker-waves");
+      iconPath("M3 3l18 18", "cat-speaker-slash");
+      function syncSound() {
+        sound.setAttribute("aria-label", "Son d’ouverture");
+        sound.setAttribute("aria-pressed", String(stepSoundOn));
+        sound.title = stepSoundOn ? "Couper le son d’ouverture" : "Activer le son d’ouverture";
+      }
+      sound.append(speaker); syncSound(); stepsHead.append(sound);
+    }
+    right.append(detailTop, heading);
+    if (!state.picked || !b.steps.length) {
+      right.classList.add("cat-step-closed");
+      right.append(el("p", "cat-note", b.steps.length ? "Ses activités s’afficheront ici." : "Aucune étape disponible."));
+      appendModuleWork();
+      return;
+    }
+    if (st0) right.append(tag(st0));
     if (s.note) right.append(el("p", "cat-note cat-notebox", s.note));
     var anyCmd = false;
     s.acts.forEach(function (a, j) {
       var status = a.status || st0, row = el("div", "cat-act"), sp = spacesOf(a.id);
       row.dataset.catAct = a.id || ""; row.dataset.catKey = a.key; if (a.variant) row.dataset.catVariant = a.variant; if (status) row.dataset.status = status;
-      row.append(el("span", "cat-no", String(j + 1).padStart(2, "0")), el("b", "", a.title));
+      row.append(el("span", "cat-activity-mark"), el("b", "", a.title));
       if (status) row.append(tag(status));
       if (a.note) row.append(el("p", "cat-note cat-actnote", a.note));
       if (sp.length && !status) { var ps = el("small", "cat-spaces", "Dans le Zoo : " + sp.join(" · ")); row.append(ps); }
@@ -432,19 +531,22 @@
       right.append(contentLink);
     }
     right.append(future(anyCmd));
-    work.append(left, right);
-    root.append(work); var settings = legacyBlock(m, b); if (settings) root.append(settings); root.append(foot());
-    if (active && state.s > 4) scroll.scrollTop = active.offsetTop - scroll.offsetTop;
+    appendModuleWork();
+    function appendModuleWork() {
+      work.append(left, right);
+      root.append(work); var settings = legacyBlock(m, b); if (settings) root.append(settings); root.append(foot());
+      if (active && state.s > 4) scroll.scrollTop = active.offsetTop - scroll.offsetTop;
+    }
   }
 
   /* ---------- dessin ---------- */
-  function draw(moved) {
+  function draw(moved, stepChanged) {
     host = document.getElementById("pedaCatalogue"); home = document.getElementById("pedaHome");
     if (!host || !home) return;
     if (!R || !R.MODULES) { host.hidden = true; showContent(host); home.classList.remove("cat-on", "cat-detail"); return; }
     try {
       var root = document.createDocumentFragment();
-      if (state.page === "index") drawIndex(root); else if (state.page === "module") drawModule(root); else drawHome(root);
+      if (state.page === "index") drawIndex(root); else if (state.page === "module") drawModule(root, stepChanged); else drawHome(root);
       showContent(host, root);
       host.hidden = false; home.classList.add("cat-on"); home.classList.toggle("cat-detail", state.page !== "home");
       host.dataset.catPage = state.page;
@@ -462,7 +564,7 @@
     if (!pm || observer || !window.MutationObserver) return;
     observer = new MutationObserver(function () {
       if (queued) return; queued = true;
-      (window.requestAnimationFrame || setTimeout)(function () { queued = false; if (host && !host.hidden && !document.getElementById("pedaHome").classList.contains("hidden")) draw(); });
+      (window.requestAnimationFrame || setTimeout)(function () { queued = false; if (host && !host.hidden && !host.querySelector(".cat-step-sheet[open]") && !document.getElementById("pedaHome").classList.contains("hidden")) draw(); });
     });
     observer.observe(pm, { attributes: true, attributeFilter: ["hidden", "class"], childList: true });
   }
