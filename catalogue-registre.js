@@ -72,6 +72,7 @@
   one("cal.dizaines", "Je décompose un nombre", { calcul: ["dizaines"] });
   one("cal.place", "Je place", { calcul: ["place"] }, "exercise", PAU);
   one("cal.chiffre", "Je trace le chiffre", {}, "exercise", FUT);
+  one("gs.doigts", "Je reconnais un nombre sur les doigts", {}, "exercise", FUT);   /* demandé par Gabriel le 22/12/2026 : à développer */
   one("cal.surcompte", "Je surcompte", {}, "exercise", FUT);
   one("cal.addition", "J’additionne", { calcul: ["addition"] });
   /* variantes de l’addition : même activité du Zoo, autre type de calcul */
@@ -149,9 +150,10 @@
   var PHRASE_NOTE = "Écouter la phrase et choisir l’image correspondante. Les phrases inédites passent dans l’ordre de la banque, sans compétence à valider avant la suivante.";
   var SURC = act("Je surcompte", FUT, "Exemple : deux bonbons déjà comptés, puis dire trois, quatre en ajoutant les deux suivants.");
   var TRACE = act("Je trace le chiffre", FUT, "Travailler le geste graphique en maths.");
+  var DOIGTS = act("Je reconnais un nombre sur les doigts", FUT, "Reconnaître d’un coup d’œil, sans compter les doigts un à un, un nombre de 1 à 10 montré avec les mains, et l’associer à son écriture. Temps d’affichage court, sans chronomètre visible ni pression.");
   var NOMB_NOTE = "Les exercices compatibles suivent le palier du parcours. Aucun déplacement de l’élève depuis le Catalogue.";
   function palier(name, withSurcompte) { return step(name, ["Je reconnais le nombre que j’entends", "Je compare des nombres"].concat(withSurcompte ? [SURC] : []), ""); }
-  function gsPalier(name) { return step(name, ["Je reconnais le nombre que j’entends", "Je range les nombres dans l’ordre", "Je compte les objets", "Je compare deux collections", "Je construis une collection", "Je compare des nombres", TRACE], ""); }
+  function gsPalier(name) { return step(name, ["Je reconnais le nombre que j’entends", "Je range les nombres dans l’ordre", "Je compte les objets", "Je compare deux collections", "Je construis une collection", "Je compare des nombres", TRACE, DOIGTS], ""); }
   function cahier(act1, rows, wording) { return rows.map(function (r) { return step(wording + ", de " + r, [act1], ""); }); }
   var CUBES = ["1 à 5", "1 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "60 à 69", "70 à 79", "80 à 89", "90 à 99"];
   var VOISIN = ["0 à 5", "0 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "60 à 69", "70 à 79", "80 à 89", "90 à 99"];
@@ -308,7 +310,7 @@
   addDomain("oral", "lec.vocab lec.indices lec.infer");
   addDomain("ecrit", "lec.compr");
   addDomain("evaluation", "gs.positionnement");
-  addDomain("numeration", "cal.nombres gs.ccomp.ordre gs.ccomp.denombre gs.collections gs.ccomp.collec cal.compare cal.chiffre cal.cubes cal.voisin cal.dizaines cal.place");
+  addDomain("numeration", "cal.nombres gs.ccomp.ordre gs.ccomp.denombre gs.collections gs.ccomp.collec gs.doigts cal.compare cal.chiffre cal.cubes cal.voisin cal.dizaines cal.place");
   addDomain("calcul", "cal.surcompte cal.addition cal.trois-termes cal.soustraction cal.complements cal.doubles cal.moities cal.partition cal.quotition cal.mult cal.mult-bilan");
   addDomain("problemes", "cal.resous");
   GS_DOMAINS.phono = "phonologie"; /* variante CP insérée dans une étape GS */

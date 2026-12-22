@@ -866,11 +866,7 @@
   }
   function ixGs(p) { var cfg = gsCfg(); p.payload.settings.gs = { lecture: ixCopy(cfg || (window.pedaGsCfg && window.pedaGsCfg.lecture) || {}) }; return p; }
   var IX_NOCALC = "L’aperçu des activités de maths s’ouvre pour les comptes qui ont le Zoo de Calcul.";
-  var IX_NOTRY = {
-    "lec.revision": "Pas d’aperçu : l’activité rejoue une série déjà validée par un élève, il n’y en a pas dans un essai.",
-    "gs.positionnement": "Pas encore d’aperçu : le défi se joue une seule fois, avec la progression d’un élève.",
-    "gs.comptine": "Pas encore d’aperçu : la comptine s’ouvre depuis l’accueil d’un élève de GS."
-  };
+  var IX_NOTRY = {};   /* activité → raison écrite quand aucun aperçu n’existe (plus aucune depuis le 22/12/2026) */
   /* intitulé de l’index → étape réelle présélectionnée dans « Essayer » (étapes de CalcEngine ; tables : lettre de l’étape, table de 2 par défaut) */
   var IX_PRE = { "J’additionne jusqu’à 10 sans dessin": "a3", "Je complète à 10": "a4", "Je franchis la dizaine": "a7", "J’ajoute des dizaines entières": "a8", "J’ajoute des unités sans changer de dizaine": "a8", "Je trouve l’écart": "s5" };
   var IX_MULT = { "Produits de ×1 à ×6 dans l’ordre": "a", "Produits de ×7 à ×12 dans l’ordre": "b", "Produits dans le désordre": "c", "Trouver un facteur": "d", "Trouver les deux facteurs": "e", "Bilan des tables travaillées": "r" };
@@ -932,6 +928,16 @@
           run: function (v) { return { custom: function () { graphButton(gsteps[Number(v[0])]).click(); } }; } };
       case "gs.syllabes": case "gs.trouve":
         return { note: "Niveau de démonstration : le premier de l’activité, pas celui d’un élève.", run: function () { return ixGs(ixFr("gsetape", "", { etape: { act: id === "gs.syllabes" ? "syll" : "trouve" } })); } };
+      case "gs.positionnement":
+        return { note: "Le défi complet : 26 lettres, une question par lettre. Vous pouvez fermer la fenêtre quand vous voulez.", run: function () { return ixGs(ixFr("gsetape", "", { etape: { act: "defi" } })); } };
+      case "gs.comptine":
+        return { note: "La comptine dure environ 25 secondes.", run: function () { return ixGs(ixFr("gsetape", "", { etape: { act: "comptine" } })); } };
+      case "lec.revision":
+        var GD = window.ZooGSData, rc = gsCfg(), rcomps = GD ? R.COMP.filter(function (kk) { return GD.COMP[kk] && (!rc || !rc[kk] || rc[kk].on !== false); }) : [];
+        if (!rcomps.length) return { off: "L’aperçu n’est pas disponible sur cette page." };
+        return { picks: [{ label: "Écriture révisée", list: function () { return rcomps.map(function (kk) { return { v: kk, label: GD.COMP[kk].nom }; }); } }],
+          note: "Série de démonstration : le premier palier de cette écriture. L’élève, lui, revoit un palier qu’il a déjà validé.",
+          run: function (v) { return ixGs(ixFr("gs", v[0])); } };
       case "gs.trois":
         var G = window.ZooGSData, cfg = gsCfg(), grp = cfg && cfg.groups && cfg.groups[0], comps = cfg ? R.COMP.filter(function (kk) { return cfg[kk] && cfg[kk].on; }) : [];
         if (!G || !grp || G.evalWritings(comps).length < 2) return { off: "Pas d’aperçu : l’évaluation demande au moins deux écritures actives dans vos réglages de GS." };

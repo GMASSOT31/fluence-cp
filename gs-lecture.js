@@ -623,8 +623,8 @@
       clear(); sayAll.tok = null; audioStop(); C.listenStopVoice();
       G.rituel.lecture = Date.now(); C.save();
       cells.forEach(function (c) { c.className = "seen"; });
-      main.textContent = "🔤 Je joue avec les lettres"; main.hidden = false; main.onclick = function () { start(run.sid); };
-      skip.textContent = "🔁 Encore"; skip.onclick = function () { rituel(run.sid); };
+      main.textContent = run.pv ? "Terminer l’aperçu" : "🔤 Je joue avec les lettres"; main.hidden = false; main.onclick = function () { if (run.pv) C.goTo("home"); else start(run.sid); };
+      skip.textContent = "🔁 Encore"; skip.onclick = function () { if (run.pv) previewSpecial(run.sid, "comptine"); else rituel(run.sid); };
       say("c:alphafin", "Bravo ! Tu as écouté toutes les lettres.");
     }
     function next() {
@@ -710,6 +710,13 @@
     var s = D.buildSeries(hit.step, cfg(), hit.comp, false);
     R = { sid: sid, comp: hit.comp, K: D.COMP[hit.comp], step: hit.step, free: true, pv: true, aid: false, qs: s.qs, n: 0, good: 0, answers: [], id: ctx().uid() };
     audioLoad(); ctx().goTo("gs"); return true;
+  }
+  /* Aperçu enseignant du défi des lettres ou de la comptine (Catalogue › index › « ▶ Essayer ») : élève de démonstration sans progression,
+     le vrai écran ; rien n’est enregistré (page d’aperçu sans compte), la fin ramène au message de fin d’aperçu. */
+  function previewSpecial(sid, kind) {
+    if (kind === "comptine") { R = { rituel: true, sid: sid, pv: true }; audioLoad(); ctx().goTo("gs"); return true; }
+    if (kind === "defi") return diagnostic(sid, false, false);
+    return false;
   }
   function render() {
     var C = ctx(); clear(); css();
@@ -917,5 +924,5 @@
   /* évaluation « Les trois écritures » : une passation commence (empreinte du tirage gardée, compteur) */
   function evalMark(sid, k, sig) { var M = carteMine(sid); M.ev = M.ev || {}; var e = M.ev[k] || { n: 0, sig: "" }; e.n = Math.min(99, e.n + 1); e.sig = String(sig || "").slice(0, 400); M.ev[k] = e; }
   function stop() { clear(); sayAll.tok = null; audioStop(); if (window.ZooGSCahierUI) ZooGSCahierUI.stop(); R = null; if (X) { X.listenStopVoice(); X.listenFocus(false); } }
-  window.ZooGS = { previewItem: previewItem, say: say, css: css, letBtn: letBtn, audioLoad: audioLoad, evalMark: evalMark, out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A, _now: nowOf, _mine: mine };
+  window.ZooGS = { previewItem: previewItem, say: say, css: css, letBtn: letBtn, audioLoad: audioLoad, evalMark: evalMark, out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, previewSpecial: previewSpecial, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A, _now: nowOf, _mine: mine };
 })();
