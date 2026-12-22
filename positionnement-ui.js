@@ -8,6 +8,8 @@
 (function () {
   "use strict";
   var Z = window.ZooPosit, SAVE = {};
+  /* intitulé de l’activité côté enseignant : celui du registre du Catalogue */
+  function regRead() { var R = window.ZooCatalogueRegistre; return (R && R.lecTitle && R.lecTitle("read")) || "Je lis"; }
   function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, fn) { var b = mk("button", cls, text); b.type = "button"; b.onclick = fn; return b; }
   function q2(t) { return "« " + t + " »"; }
@@ -99,7 +101,7 @@
       /* suggestion ciblée, seulement si elle est justifiée : une étape réussie de justesse sous l’étape proposée */
       if (res.enough && res.frag.length) {
         var fs = res.frag[res.frag.length - 1], sg = mk("div", "pz-warn pz-sugg"), kinds = kit.kinds(fs);
-        sg.append(mk("span", null, "Suggestion ciblée : le son " + q2(kit.label(fs)) + " est réussi de justesse. Un exercice « Je lis » sur ce son peut le consolider. "));
+        sg.append(mk("span", null, "Suggestion ciblée : le son " + q2(kit.label(fs)) + " est réussi de justesse. Un exercice « " + regRead() + " » sur ce son peut le consolider. "));
         if (kit.hasExo && kit.hasExo(fs)) sg.append(mk("strong", null, "Exercice déjà donné."));
         else if (kinds.length) sg.append(btn("secondary pz-exo", "Donner cet exercice", function () { var m = box.querySelector(".pz-sugg"); if (kit.addExo({ type: "read", sons: [fs], kind: kinds.indexOf("m") >= 0 ? "m" : kinds[0], ts: Date.now() })) { kit.save(); paint(); } else if (m) m.append(mk("strong", null, " " + kit.name + " a déjà trois exercices en cours.")); }));
         c2.append(sg);
@@ -111,7 +113,7 @@
     function effectText(d) {
       if (d.t === "ignore") return "Parcours inchangé : la proposition a été ignorée.";
       return d.how === "start" ? "Ma mission commencera au son " + q2(kit.label(d.son)) + ". Aucun son n’est validé, rien n’est effacé."
-        : d.how === "exo" ? "Exercice « Je lis » sur le son " + q2(kit.label(d.son)) + " ajouté en tête de sa mission. Rien n’est effacé."
+        : d.how === "exo" ? "Exercice « " + regRead() + " » sur le son " + q2(kit.label(d.son)) + " ajouté en tête de sa mission. Rien n’est effacé."
         : "Parcours inchangé : " + q2(kit.label(d.son)) + " est déjà son étape en cours.";
     }
     function decide(res, dec) {

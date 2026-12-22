@@ -1072,21 +1072,21 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <div id="pedaMath" class="peda-math" hidden><h3 class="peda-subj">➕ Maths</h3><div class="peda-doors"></div><div class="peda-more"></div></div>
  </div>
 </section>
-<div class="prog-tabs" id="contenuTabs" data-section="reglages" role="group" aria-label="Activités à modifier"><button type="button" class="path-chip" data-sub-btn="son">🔤 Les sons du CP</button><button type="button" class="path-chip" data-sub-btn="comprehension">🧩 Images de « Je comprends »</button><button type="button" class="path-chip" data-sub-btn="gslettres">🔠 Lettres de GS</button><button type="button" class="path-chip" data-sub-btn="tiles">🎹 Tuiles de son</button><button type="button" class="path-chip" data-sub-btn="decroches">🖼️ Corpus de mots</button><button type="button" class="path-chip" data-sub-btn="infer">🧠 J’infère</button><button type="button" class="path-chip" data-sub-btn="ductus">✍️ Je trace la lettre</button><button type="button" class="path-chip" data-sub-btn="xact">🎯 Phonologie type éval. janv.</button></div>
+<div class="prog-tabs" id="contenuTabs" data-section="reglages" role="group" aria-label="Activités à modifier"><button type="button" class="path-chip" data-sub-btn="son">🔤 Les sons du CP</button><button type="button" class="path-chip" data-sub-btn="comprehension">🧩 Images de « <span data-reg-lec="compr">Je comprends</span> »</button><button type="button" class="path-chip" data-sub-btn="gslettres">🔠 Lettres de GS</button><button type="button" class="path-chip" data-sub-btn="tiles">🎹 <span data-reg-lec="tiles">Tuiles de son</span></button><button type="button" class="path-chip" data-sub-btn="decroches">🖼️ Corpus de mots</button><button type="button" class="path-chip" data-sub-btn="infer">🧠 J’infère</button><button type="button" class="path-chip" data-sub-btn="ductus">✍️ <span data-reg-lec="ductus">Je trace la lettre</span></button><button type="button" class="path-chip" data-sub-btn="xact">🎯 Phonologie type éval. janv.</button></div>
 <details id="progressionPicker" class="pedagogy-picker exercise-picker" data-section="reglages"><summary>Progression et réussite</summary><div class="sub-picker set-pick" data-section="reglages" role="group" aria-label="Progression et réussite"><button type="button" data-sub-btn="obj"><span class="sp-ico">🎯</span><strong>Critère de réussite Fluence</strong><small>Vitesse à atteindre, passage au son suivant</small></button><button type="button" data-sub-btn="sons"><span class="sp-ico">🔤</span><strong>Progression des phonèmes</strong><small>L’ordre de la progression</small></button><button type="button" data-sub-btn="eval"><span class="sp-ico">🏅</span><strong>Explication des médailles</strong><small>Lecture enregistrée par l’élève</small></button></div></details>
 <details id="readingActivities" class="pedagogy-picker exercise-picker" data-section="reglages">
   <summary>Les activités</summary>
   <h3 id="autonomousActivitiesTitle">Du parcours autonome de CP</h3>
   <div class="sub-picker activity-route" role="group" aria-labelledby="autonomousActivitiesTitle">
-    <button type="button" data-sub-btn="phono"><span class="sp-ico" aria-hidden="true">🖼️</span><strong>J’entends</strong></button>
+    <button type="button" data-sub-btn="phono"><span class="sp-ico" aria-hidden="true">🖼️</span><strong data-reg-lec="phono">J’entends</strong></button>
     <span class="activity-arrow" aria-hidden="true"></span>
-    <button type="button" data-sub-btn="exoecoute"><span class="sp-ico" aria-hidden="true">👂</span><strong>J’écoute</strong></button>
+    <button type="button" data-sub-btn="exoecoute"><span class="sp-ico" aria-hidden="true">👂</span><strong data-reg-lec="listen">J’écoute</strong></button>
     <span class="activity-arrow" aria-hidden="true"></span>
-    <button type="button" data-sub-btn="dictee"><span class="sp-ico" aria-hidden="true">✏️</span><strong>J’écris</strong></button>
+    <button type="button" data-sub-btn="dictee"><span class="sp-ico" aria-hidden="true">✏️</span><strong data-reg-lec="write">J’écris</strong></button>
     <span class="activity-arrow" aria-hidden="true"></span>
-    <button type="button" data-sub-btn="exo"><span class="sp-ico" aria-hidden="true">📖</span><strong>Je lis</strong></button>
+    <button type="button" data-sub-btn="exo"><span class="sp-ico" aria-hidden="true">📖</span><strong data-reg-lec="read">Je lis</strong></button>
     <span class="activity-arrow" aria-hidden="true"></span>
-    <button type="button" data-sub-btn="comprehension"><span class="sp-ico" aria-hidden="true">🧩</span><strong>Je comprends</strong></button>
+    <button type="button" data-sub-btn="comprehension"><span class="sp-ico" aria-hidden="true">🧩</span><strong data-reg-lec="compr">Je comprends</strong></button>
   </div>
   <h3 id="gsActivitiesTitle">Du parcours de GS (les lettres)</h3>
   <div class="sub-picker set-pick" role="group" aria-labelledby="gsActivitiesTitle">
@@ -1094,7 +1094,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
   </div>
   <h3 id="detachedActivitiesTitle">Activités décrochées du parcours</h3>
   <div class="sub-picker set-pick" role="group" aria-labelledby="detachedActivitiesTitle">
-    <button type="button" data-sub-btn="tiles"><span class="sp-ico" aria-hidden="true">🎹</span><strong>Tuiles de son</strong></button>
+    <button type="button" data-sub-btn="tiles"><span class="sp-ico" aria-hidden="true">🎹</span><strong data-reg-lec="tiles">Tuiles de son</strong></button>
     <button type="button" data-sub-btn="decroches"><span class="sp-ico" aria-hidden="true">🖼️</span><strong>Corpus de mots</strong></button>
   </div>
 </details>
@@ -1131,12 +1131,12 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
 <section class="panel feature-card peda-card" data-section="reglages" id="listenExoPanel" data-sub="exoecoute"><div class="section-head"><div class="section-icon">👂</div><div><h2>Modifier l’exercice d’écoute</h2><p class="muted">Une voix dit une syllabe ou un mot : l’élève touche comment il s’écrit. Choisissez ce que la voix doit dire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="lxSave" role="status"></p><label for="lxSound">Son</label><select id="lxSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="lxItems">Syllabes ou sons à écouter <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="lxItems" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="lxWords">Mots à écouter <span class="muted">(dernière série du son, à partir de « r »)</span></label><textarea id="lxWords" rows="3" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Les propositions de l’élève sont fabriquées automatiquement à partir de chaque élément. Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetListenExo">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série d’écoute</h3><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Questions <input type="number" id="lxQ" min="3" max="20" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="lxErr" min="0" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="lxPasses" min="1" max="10" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="lxCoins" min="0" max="50" style="width:80px"></label></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" id="dicteePanel" data-sub="dictee"><div class="section-head"><div class="section-icon">✏️</div><div><h2>Modifier l’exercice de dictée</h2><p class="muted">L’élève entend un son, une syllabe ou un mot et l’écrit avec des lettres à toucher. Choisissez ce qu’il doit écrire pour chaque son. Enregistrement automatique.</p></div></div><p class="save-state" id="dicteeSave" role="status"></p><label for="dicteeSound">Son</label><select id="dicteeSound" style="width:100%;padding:12px;border-radius:10px"></select><label for="dicteeSyl">Syllabes ou sons à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeSyl" rows="3" placeholder="ex. la li lo lu" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><label for="dicteeWords">Mots à écrire <span class="muted">(ce que les élèves ont aujourd’hui pour ce son)</span></label><textarea id="dicteeWords" rows="3" placeholder="ex. lune lire" style="width:100%;padding:14px;border:1px solid #c9bfdf;border-radius:12px;font:inherit"></textarea><p class="muted">Ces listes montrent ce que les élèves ont <strong>aujourd’hui</strong> : modifiez, ajoutez ou retirez des éléments (séparés par des espaces). Une liste laissée telle quelle reste automatique (le Zoo la choisit). Écrivez comme on le prononce si la voix épelle une syllabe.</p><button type="button" class="secondary" id="resetDictee">Rétablir l’exercice automatique de ce son</button><h3 style="margin-top:18px">Une série de dictée</h3><p class="muted">Une série compte au moins 8 questions en tout (syllabes + mots). Si la liste d’un son est plus courte, certaines questions reviennent dans un autre ordre.</p><div class="row" style="align-items:flex-end;gap:14px"><label style="display:flex;flex-direction:column;gap:4px">Syllabes <input type="number" id="dicSylN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Mots <input type="number" id="dicWordN" min="0" max="12" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Erreurs permises <input type="number" id="dicErr" min="0" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Séries à réussir <input type="number" id="dicPasses" min="1" max="5" style="width:80px"></label><label style="display:flex;flex-direction:column;gap:4px">Pièces gagnées <input type="number" id="dicCoins" min="0" max="50" style="width:80px"></label></div></section>
 <section class="panel" data-section="reglages" data-sub="xact" id="xactPanel"><div id="xactBody"></div></section>
-<div class="peda-more" id="ductusShortcuts" data-section="reglages" data-sub="ductus"><button type="button" class="secondary" id="ductusPathBtn">🧭 Ajouter « Je trace la lettre » au parcours de la classe</button></div>
+<div class="peda-more" id="ductusShortcuts" data-section="reglages" data-sub="ductus"><button type="button" class="secondary" id="ductusPathBtn">🧭 Ajouter « <span data-reg-lec="ductus">Je trace la lettre</span> » au parcours de la classe</button></div>
 <section class="panel" data-section="reglages" data-sub="ductus" id="ductusPanel" aria-label="Apprendre à écrire les lettres"></section>
 <div class="peda-more" id="inferShortcuts" data-section="reglages" data-sub="infer"><button type="button" class="secondary" id="inferPathBtn">🧭 Ajouter « J’infère » au parcours de la classe</button></div>
 <section class="panel son-panel" data-section="reglages" data-sub="infer" id="inferPanel"><div class="son-grid"><div class="son-col son-stick"><p class="son-step"><b>1</b>Choisissez l’histoire</p><div class="inf-list" id="inferList" role="listbox" aria-label="Histoires à écouter"></div></div><div class="son-col"><p class="son-step"><b>2</b>Modifiez l’histoire, la question, les réponses</p><div class="son-mid" id="inferMid"></div></div><div class="son-col son-stick"><p class="son-step"><b>3</b>Vérifiez ce que voit l’élève</p><aside class="son-prev" id="inferPrev" aria-label="Ce que voit l’élève"></aside></div></div></section>
 <section class="panel path-panel" data-section="reglages" data-sub="parcours" id="pathPanel"><div id="pathBody"></div></section>
-<section class="panel son-panel" data-section="reglages" data-sub="son" id="sonPanel"><div class="son-grid"><div class="son-col son-stick"><p class="son-step"><b>1</b>Choisissez le son</p><div class="son-list" id="sonList" role="listbox" aria-label="Sons de la progression"></div></div><div class="son-col"><p class="son-step"><b>2</b>Modifiez le contenu de l’exercice</p><div class="son-mid" id="sonMid"></div></div><div class="son-col son-stick"><p class="son-step"><b>3</b>Vérifiez ce que voit l’élève</p><aside class="son-prev" id="sonPrev" aria-label="Ce que voit l’élève"></aside></div></div><div class="son-crit" id="sonCrit"><p class="son-step"><b>4</b>Réglez les critères de réussite <small>(les mêmes pour tous les sons)</small></p><div class="son-crit-grid"><div class="son-block" id="critRead"><h3>📖 Je lis</h3></div><div class="son-block" id="critListen"><h3>👂 J’écoute</h3><p class="muted">Une série d’écoute :</p></div><div class="son-block" id="critWrite"><h3>✏️ J’écris</h3></div></div><p class="muted">🖼️ J’entends : 8 questions, 1 erreur permise. 🧩 Je comprends : 2 tableaux de 4 mots, 1 erreur permise. Ces deux activités ne se règlent pas.</p></div></section>
+<section class="panel son-panel" data-section="reglages" data-sub="son" id="sonPanel"><div class="son-grid"><div class="son-col son-stick"><p class="son-step"><b>1</b>Choisissez le son</p><div class="son-list" id="sonList" role="listbox" aria-label="Sons de la progression"></div></div><div class="son-col"><p class="son-step"><b>2</b>Modifiez le contenu de l’exercice</p><div class="son-mid" id="sonMid"></div></div><div class="son-col son-stick"><p class="son-step"><b>3</b>Vérifiez ce que voit l’élève</p><aside class="son-prev" id="sonPrev" aria-label="Ce que voit l’élève"></aside></div></div><div class="son-crit" id="sonCrit"><p class="son-step"><b>4</b>Réglez les critères de réussite <small>(les mêmes pour tous les sons)</small></p><div class="son-crit-grid"><div class="son-block" id="critRead"><h3>📖 <span data-reg-lec="read">Je lis</span></h3></div><div class="son-block" id="critListen"><h3>👂 <span data-reg-lec="listen">J’écoute</span></h3><p class="muted">Une série d’écoute :</p></div><div class="son-block" id="critWrite"><h3>✏️ <span data-reg-lec="write">J’écris</span></h3></div></div><p class="muted">🖼️ <span data-reg-lec="phono">J’entends</span> : 8 questions, 1 erreur permise. 🧩 <span data-reg-lec="compr">Je comprends</span> : 2 tableaux de 4 mots, 1 erreur permise. Ces deux activités ne se règlent pas.</p></div></section>
 <p class="muted" data-section="reglages" id="readingScope">Ces réglages s’appliquent à vos classes qui utilisent vos réglages personnels.</p>
 <div class="prog-tabs" data-section="reglages" data-sub="sons" id="progTabs" role="group" aria-label="Progressions"></div>
 <section class="panel prog-panel" data-section="reglages" data-sub="sons" id="levelPanel"><div id="levelBody"></div></section>
@@ -1150,12 +1150,12 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
   </div>
 </section>
 <section class="panel feature-card hidden" data-section="reglages" data-sub="comprehension" id="comprEditor">
-  <h2>🧩 Exercice Je comprends</h2>
+  <h2>🧩 <span data-reg-lec="compr">Je comprends</span></h2>
   <div id="comprPreviewAdmin" data-admin-surface hidden><span class="admin-scope-label">Administration</span><p class="muted">Ajoutez des mots ou de courtes expressions déchiffrables pour chaque son et déposez une image sur chaque ligne ou choisissez un fichier. Il faut quatre mots illustrés pour afficher l’activité, en comptant ceux des sons déjà étudiés. Les ajouts font partie de vos réglages de Lecture et du modèle des prochains inscrits.</p>
   <div id="comprEditorBody"></div></div>
 </section>
-<section class="panel feature-card" data-section="reglages" data-sub="phono" id="phonoPreview"><h2>J’entends</h2></section>
-<section class="panel feature-card" data-section="reglages" data-sub="tiles" id="tilesPreview"><h2>Tuiles des sons</h2></section>
+<section class="panel feature-card" data-section="reglages" data-sub="phono" id="phonoPreview"><h2 data-reg-lec="phono">J’entends</h2></section>
+<section class="panel feature-card" data-section="reglages" data-sub="tiles" id="tilesPreview"><h2 data-reg-lec="tiles">Tuiles des sons</h2></section>
 <section class="panel feature-card" data-section="reglages" data-sub="gslettres" id="gsSettingsPanel"><h2>🔤 Parcours de GS : les lettres</h2><div id="gsSettingsBody" class="gs-set"></div></section>
 <section class="panel feature-card peda-card" data-section="reglages" data-role="admin" id="exoDefaultsPanel">
   <h2>Partager mes réglages de Lecture</h2>
@@ -1256,7 +1256,7 @@ body.teacher-mode header .zoo-hero :focus-visible{outline-color:#C9A45C}
  <h3 style="margin:22px 0 8px">✉️ Messages du formulaire de contact</h3><p class="muted">Écrits sans compte depuis la page Contact du site. Répondez par e-mail.</p><p class="msg" id="ctMsg" role="status"></p><div id="ctList" class="content-list"></div>
 </section>
 </div>
-</section></main><script src="hors-classe.js?v=6"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=31"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=23"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=3"></script><script src="progressions.js?v=1"></script><script src="diagnostic-banque.js?v=1"></script><script src="diagnostic-lecture.js?v=1"></script><script src="diagnostic-ui.js?v=2"></script><script src="positionnement-banque.js?v=1"></script><script src="positionnement.js?v=1"></script><script src="positionnement-ui.js?v=1"></script><script src="inferences.js?v=4"></script><script src="etapes.js?v=3"></script><script src="gs-data.js?v=16"></script><script src="gs-cahier.js?v=3"></script><script src="gs-carte.js?v=6"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=120"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
+</section></main><script src="hors-classe.js?v=6"></script><script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=31"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script>');})();</script><script src="profils.js?v=2"></script><script src="intro-cinematique.js?v=8"></script><script src="exo-data.js?v=23"></script><script src="ductus-data.js?v=2"></script><script src="ductus.js?v=3"></script><script src="progressions.js?v=1"></script><script src="diagnostic-banque.js?v=1"></script><script src="diagnostic-lecture.js?v=1"></script><script src="diagnostic-ui.js?v=3"></script><script src="positionnement-banque.js?v=1"></script><script src="positionnement.js?v=1"></script><script src="positionnement-ui.js?v=2"></script><script src="inferences.js?v=4"></script><script src="etapes.js?v=3"></script><script src="gs-data.js?v=16"></script><script src="gs-cahier.js?v=3"></script><script src="gs-carte.js?v=6"></script><script src="vocabulaire.js?v=5"></script><script src="vocabulaire-import.js?v=3"></script><script src="vendor/qrcode.js?v=1.4.4"></script><script src="bilan-projet.js?v=3"></script><script src="pedagogie.js?v=121"></script><script src="mes-sons.js?v=1"></script><script src="calcul/echecs.js?v=6"></script><script src="lionceau.js?v=6"></script><script src="compr-admin.js?v=5"></script><script>
 (function(){
 "use strict";
 /* Retour du lien « Mot de passe oublié » : on lit l’adresse avant que la bibliothèque Supabase ne la nettoie */
@@ -1731,7 +1731,7 @@ function renderSon(){
  const head=document.createElement("div");head.className="son-head";head.id="sonHeadBox";
  mid.append(head);sonHead();
  /* Je lis */
- const read=sonBlock("📖","Je lis","exo"),kinds=document.createElement("div");kinds.className="son-kinds";
+ const read=sonBlock("📖",regLec("read","Je lis"),"exo"),kinds=document.createElement("div");kinds.className="son-kinds";
  [["s","Syllabes"],["m","Mots"],["t","Texte"]].forEach(([k,label])=>{const b=document.createElement("button");b.type="button";b.className="son-kind"+(k===sonKind?" on":"");b.textContent=label;b.onclick=()=>{sonKind=k;sonFocus="exo";renderSon()};kinds.append(b)});
  read.append(kinds);
  const saveRead=text=>{const key=sonKind+":"+sonSound;if(text.trim()&&text.trim()!==String(ORIGINAL_TEXTS[key]??"").trim())cfgTexts[key]=text;else delete cfgTexts[key];queueSave("pedaSave");sonFocus="exo";sonSynced()};
@@ -1747,12 +1747,12 @@ function renderSon(){
  mid.append(read);
  /* J'écoute */
  if(sound.id!=="h"&&sound.id!=="sz"){
-  const lis=sonBlock("👂","J’écoute","exoecoute");
+  const lis=sonBlock("👂",regLec("listen","J’écoute"),"exoecoute");
   lis.append(sonWordLists(()=>cfgListen&&cfgListen.items&&cfgListen.items[sonSound],st=>{cfgListen=cfgListen||{};cfgListen.items=cfgListen.items||{};if(st.syl.length||st.words.length)cfgListen.items[sonSound]=st;else delete cfgListen.items[sonSound]},"lxSave","exoecoute"));
   mid.append(lis);
  }
  /* J'écris */
- const wr=sonBlock("✏️","J’écris","dictee");
+ const wr=sonBlock("✏️",regLec("write","J’écris"),"dictee");
  wr.append(sonWordLists(()=>cfgDictee.items[sonSound],st=>{if(st.syl.length||st.words.length)cfgDictee.items[sonSound]=st;else delete cfgDictee.items[sonSound]},"dicteeSave","dictee"));
  mid.append(wr);
  /* Je décompose : deux mots transparents, leur découpage (syllabes « / », sons séparés par un espace) et les lettres pièges */
@@ -1784,7 +1784,7 @@ function renderSon(){
  }
  /* J'entends et Je comprends : contenu choisi par le Zoo */
  const auto=document.createElement("section");auto.className="son-block son-auto";
- [["🖼️ J’entends","phono","Images choisies par le Zoo."],["🧩 Je comprends","comprehension","Mots illustrés déjà déchiffrables."]].forEach(([label,type,text])=>{
+ [["🖼️ "+regLec("phono","J’entends"),"phono","Images choisies par le Zoo."],["🧩 "+regLec("compr","Je comprends"),"comprehension","Mots illustrés déjà déchiffrables."]].forEach(([label,type,text])=>{
   const row=document.createElement("p"),b=document.createElement("button");b.type="button";b.className="secondary";b.textContent="▶ Essayer";b.onclick=()=>sonTry(type,b);
   const strong=document.createElement("strong");strong.textContent=label;row.append(strong,document.createTextNode(" · "+text+" "),b);auto.append(row);
  });
@@ -1803,7 +1803,7 @@ async function sonTry(type,btn){
 function sonPreview(){
  const box=$("sonPrev");box.replaceChildren();
  const sound=cfgSounds.find(x=>x.id===sonSound);if(!sound)return;
- const names={exo:"Je lis · "+({s:"syllabes",m:"mots",t:"texte"}[sonKind]),exoecoute:"J’écoute",dictee:"J’écris",decomp:"Je décompose"};
+ const names={exo:regLec("read","Je lis")+" · "+({s:"syllabes",m:"mots",t:"texte"}[sonKind]),exoecoute:regLec("listen","J’écoute"),dictee:regLec("write","J’écris"),decomp:regLec("decomp","Je décompose")};
  const h=document.createElement("h3");h.textContent="Aperçu";const sub=document.createElement("p");sub.className="muted";sub.textContent=names[sonFocus]+" · son « "+sound.label+" »";
  box.append(h,sub);
  const view=document.createElement("div");view.className="son-view";
@@ -2452,8 +2452,13 @@ function pathIsGs(){return pathGrade==="gs"}
 function pathGroup(){return pathIsGs()?window.pedaPaths.gs:window.pedaPaths}
 function pathBase(){return pathIsGs()?ZooGSData.LECTURE_ACTS:ZooExo.PATH_ACTS}
 function pathDefaults(){return pathIsGs()?ZooGSData.lectureDefaults(ZooGSData.config(window.pedaGsCfg)):ZooExo.PATH_ACTS}
-function pathLabelName(a){return pathIsGs()?ZooGSData.COMP[a].nom:PATH_PLAIN[a]}
-function pathDisplayName(a){return pathIsGs()?"🔤 "+pathLabelName(a):PATH_NAMES[a]}
+/* Intitulés affichés : ceux du registre du Catalogue (un identifiant = un intitulé), lus à l’affichage ; PATH_NAMES / PATH_PLAIN ne donnent plus que l’emoji et le repli sans registre (maths : noms gardés). */
+/* textes fixes de la page marqués data-reg-lec : remplis par le titre du registre une fois celui-ci chargé (script différé) */
+document.addEventListener("DOMContentLoaded",()=>document.querySelectorAll("[data-reg-lec]").forEach(n=>{n.textContent=regLec(n.dataset.regLec,n.textContent)}));
+function regLec(a,fb){const R=window.ZooCatalogueRegistre;return(R&&R.lecTitle&&R.lecTitle(a))||fb}
+function regGs(a,fb){const R=window.ZooCatalogueRegistre;return(R&&R.gsTitle&&R.gsTitle(a))||fb}
+function pathLabelName(a){return pathIsGs()?regGs(a,ZooGSData.COMP[a].nom):regLec(a,PATH_PLAIN[a])}
+function pathDisplayName(a){return pathIsGs()?"🔤 "+pathLabelName(a):PATH_NAMES[a].split(" ")[0]+" "+pathLabelName(a)}
 function pathExtra(){return pathIsGs()?[]:ZooExo.PATH_EXTRA}
 function pathModels(){return pathIsGs()?[["Recommandé",pathDefaults()]]:PATH_MODELS}
 /* ordre d’affichage des cinq blocs : les activités allumées dans leur ordre, les éteintes gardent leur place */
@@ -2651,7 +2656,7 @@ function pathStore(group,id,all,on){
  if(pathLock&&(group!=="students"||id!==pathLock)){pathNote="Rien n’a été enregistré : ce parcours ne concerne que l’élève choisi.";renderPath();return}
  pathNote="";
  let r=all.indexOf("read"),c=all.indexOf("compr");
- if(on.includes("read")&&on.includes("compr")&&c<r){all.splice(c,1);all.splice(all.indexOf("read")+1,0,"compr");pathNote="« Je comprends » reste après « Je lis » : l’élève retrouve les images des mots qu’il vient de lire.";}
+ if(on.includes("read")&&on.includes("compr")&&c<r){all.splice(c,1);all.splice(all.indexOf("read")+1,0,"compr");pathNote="« "+regLec("compr","Je comprends")+" » reste après « "+regLec("read","Je lis")+" » : l’élève retrouve les images des mots qu’il vient de lire.";}
  const steps=all.filter(a=>on.includes(a));
  /* une classe revenue à l’ordre habituel, un élève revenu à la boucle de sa classe : plus rien à garder */
  const st=group==="students"?allStudents.find(x=>x.id===id):null,ref=st?pathEntry("classes",st.class_id).steps:pathDefaults();
@@ -2751,7 +2756,7 @@ function pathEditor(box,group,id){
    if(!pathLock)details.append(btn("Régler les exercices de ce son",()=>{stop();sonSound=u.id;sonFocus=focus;pedaContenu=true;activeSubs.reglages="son";showTab("reglages");document.querySelector('#sonMid [data-focus="'+focus+'"]')?.scrollIntoView({block:"start"})}));
   }else if(a==="ductus"){
    const dl=ZooDuctus.forSound(u.id,window.pedaDuctus);
-   details.append(el("p","muted",dl.length?"À cette étape, l’élève trace : "+dl.join(", ")+".":"Pas de lettre évidente pour cette étape : « Je trace la lettre » est sautée, la mission continue."));
+   details.append(el("p","muted",dl.length?"À cette étape, l’élève trace : "+dl.join(", ")+".":"Pas de lettre évidente pour cette étape : « "+regLec("ductus","Je trace la lettre")+" » est sautée, la mission continue."));
    if(!pathLock)details.append(btn("Voir ou choisir les lettres",()=>{stop();openDuctus()}));
   }else if(a==="vocab"){
    details.append(el("p","muted","L’élève reçoit le prochain imagier disponible. L’ordre des imagiers se règle dans Pédagogie → Progressions."));
@@ -2771,7 +2776,7 @@ function pathEditor(box,group,id){
    }
   }
   if(u)select.value=u.id;
-  title.textContent=finished?"Fin de l’aperçu":a?"Ma mission : "+(gs?ZooGSData.COMP[a].mission:pathLabelName(a)):"Ma mission";
+  title.textContent=finished?"Fin de l’aperçu":a?"Ma mission : "+(gs?ZooGSData.COMP[a].mission:PATH_PLAIN[a]):"Ma mission";
   caption.textContent=finished?"Le parcours reste inchangé pendant l’aperçu.":a&&u?(gs?u.label:"Son « "+u.label+" »"):"Lancez l’aperçu pour suivre le lionceau.";
   paintDetails();
  }
@@ -2989,7 +2994,7 @@ function renderDuctus(){
  view.append(host,cap,row);s1.append(grid,view);wrap.append(s1);
  /* 2. les étapes du parcours */
  const s2=mk("section","du-sec");s2.append(mk("h3","","🧭 Dans le parcours de lecture : quelle lettre à quelle étape ?"),
-  mk("p","muted","Quand « Je trace la lettre » est dans le parcours, l’élève trace la lettre du son qu’il travaille, dans l’ordre de votre progression. Un son écrit avec plusieurs lettres (ou, ch…) n’a pas de lettre évidente : l’étape est sautée, sauf si vous choisissez vous-même les lettres."));
+  mk("p","muted","Quand « "+regLec("ductus","Je trace la lettre")+" » est dans le parcours, l’élève trace la lettre du son qu’il travaille, dans l’ordre de votre progression. Un son écrit avec plusieurs lettres (ou, ch…) n’a pas de lettre évidente : l’étape est sautée, sauf si vous choisissez vous-même les lettres."));
  const ul=mk("ul","du-steps");
  cfgSounds.filter(x=>x&&x.id&&!x.retired).forEach(x=>{
   const mine=Array.isArray(window.pedaDuctus.items[x.id]),list=Z.forSound(x.id,window.pedaDuctus),li=mk("li");li.dataset.sound=x.id;
@@ -3007,8 +3012,8 @@ function renderDuctus(){
  s2.append(ul);wrap.append(s2);
  /* 3. les deux façons de la donner */
  const s3=mk("section","du-sec");s3.append(mk("h3","","🎯 Deux façons de la donner"),
-  mk("p","muted","À toute la classe ou à un élève, dans le parcours : bouton « 🧭 Ajouter au parcours de la classe » ci-dessus, puis « + ✍️ Je trace la lettre » ; vous la placez où vous voulez dans la boucle."),
-  mk("p","muted","À un seul élève, pour une lettre précise (« tracer le d » alors qu’il en est au g) : Ma classe › sa fiche › « 🎯 Insérer un exercice » › « ✍️ Je trace la lettre ». L’exercice passe en tête de sa mission, puis il reprend son parcours à la même étape."));
+  mk("p","muted","À toute la classe ou à un élève, dans le parcours : bouton « 🧭 Ajouter au parcours de la classe » ci-dessus, puis « + ✍️ "+regLec("ductus","Je trace la lettre")+" » ; vous la placez où vous voulez dans la boucle."),
+  mk("p","muted","À un seul élève, pour une lettre précise (« tracer le d » alors qu’il en est au g) : Ma classe › sa fiche › « 🎯 Insérer un exercice » › « ✍️ "+regLec("ductus","Je trace la lettre")+" ». L’exercice passe en tête de sa mission, puis il reprend son parcours à la même étape."));
  wrap.append(s3);
  root.replaceChildren(wrap);show(false);
 }
@@ -4119,6 +4124,6 @@ refresh();
 <script src="share.js" defer></script>
 <script src="install.js?v=2" defer></script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="catalogue-registre.js?v=5" defer></script><audio id="zooStepSound" src="audio/catalogue-ouverture-gy.wav" preload="auto" hidden></audio><script src="etapes-editeur.js?v=4" defer></script><script src="catalogue-enseignant.js?v=35" defer></script><script src="modules-pedagogie.js?v=9" defer></script>
+<script src="catalogue-registre.js?v=6" defer></script><audio id="zooStepSound" src="audio/catalogue-ouverture-gy.wav" preload="auto" hidden></audio><script src="etapes-editeur.js?v=4" defer></script><script src="catalogue-enseignant.js?v=36" defer></script><script src="modules-pedagogie.js?v=9" defer></script>
 <script src="labo-switch.js?v=78" defer></script>
 </body></html>

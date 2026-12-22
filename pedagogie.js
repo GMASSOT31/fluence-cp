@@ -592,9 +592,9 @@
     cp.forEach(function (r) { if (r.inactive) return; studentConf(r).forEach(function (x) { (conf[x[0]] = conf[x[0]] || []).push(r); }); });
     Object.keys(conf).filter(function (k) { return conf[k].length >= 2; }).sort(function (a, b) { return conf[b].length - conf[a].length; }).slice(0, 3).forEach(function (k) {
       var pr = k.split(" / ");
-      group("🔀 Confondent « " + pr[0] + " » et « " + pr[1] + " »", "Exercice proposé : Tuiles des sons, 20 bonnes tuiles.", conf[k], function () { return { type: "tiles", pair: pr.slice(), ts: Date.now() }; }, "Donner les Tuiles « " + k + " »");
+      group("🔀 Confondent « " + pr[0] + " » et « " + pr[1] + " »", "Exercice proposé : « " + lecName("tiles", "Tuiles des sons") + " », 20 bonnes tuiles.", conf[k], function () { return { type: "tiles", pair: pr.slice(), ts: Date.now() }; }, "Donner l’exercice « " + k + " »");
     });
-    [["phono", "phono", "J’entends"], ["ecoute", "listen", "J’écoute"], ["dictee", "write", "J’écris"]].forEach(function (g) {
+    [["phono", "phono", lecName("phono", "J’entends")], ["ecoute", "listen", lecName("listen", "J’écoute")], ["dictee", "write", lecName("write", "J’écris")]].forEach(function (g) {
       var list = data.filter(function (d) { var v = val(d, g[0]); return !d.r.inactive && v !== null && v < DIAG_LOW && d.r.next; }).map(function (d) { return d.r; });
       /* plus de la moitié de la classe : ce n'est plus un groupe de besoin, c'est à revoir en grand groupe */
       if (list.length < 2 || list.length > activeN / 2) { if (list.length >= 2) wide.push(g[2]); return; }
@@ -625,7 +625,7 @@
       sec.append(c);
     }
     /* 1. sons les plus ratés : élèves avec au moins GRP_MIN réponses et GRP_ERR % d'erreurs sur ce son */
-    var AK = { p: ["J’entends", "phono"], l: ["J’écoute", "exoecoute"], w: ["J’écris", "dictee"], c: ["Je comprends", "exoecoute"] }, bySound = {};
+    var AK = { p: [lecName("phono", "J’entends"), "phono"], l: [lecName("listen", "J’écoute"), "exoecoute"], w: [lecName("write", "J’écris"), "dictee"], c: [lecName("compr", "Je comprends"), "exoecoute"] }, bySound = {};
     act.forEach(function (r) {
       var snd = (r.p.stats && r.p.stats.snd) || {};
       Object.keys(snd).forEach(function (id) {
@@ -663,8 +663,17 @@
   }
 
   /* « Maintenant » : qui est sur le Zoo et ce qu'il y fait, à qui donner une tablette libre, ce qui se règle en un geste */
-  var LIVE_ACT = { phono: "🖼️ J’entends", audition: "👂 J’écoute", dictee: "✏️ J’écris", lecture: "📖 lit", compr: "🧩 Je comprends", vocabulaire: "🖼️ imagier",
-    jeux: "🎮 salle de jeux", jeu: "🎮 joue", boutique: "🛍️ boutique", roue: "🎡 roue", ecoute: "🎧 écoute avec vous", home: "🎯 choisit sa mission", gs: "🔤 les lettres" };
+  /* Intitulé d’une activité de la Lecture pour l’écran enseignant : celui du registre du Catalogue (un identifiant = un intitulé), lu au moment de
+     l’affichage (le registre est chargé après ce fichier). Sans registre : l’ancien nom court. Les boutons de l’élève gardent leurs noms courts. */
+  function lecName(key, fallback) { var R = window.ZooCatalogueRegistre; return (R && R.lecTitle && R.lecTitle(key)) || fallback; }
+  /* dictionnaire { clé : [emoji, clé du registre, nom de repli] } → objet lu comme avant (« emoji titre »), ou [emoji, titre] avec pair */
+  function lecDict(spec, pair) {
+    var o = {}; Object.keys(spec).forEach(function (k) {
+      var x = spec[k]; Object.defineProperty(o, k, { enumerable: true, get: function () { var n = x[1] ? lecName(x[1], x[2]) : x[2]; return pair ? [x[0], n] : (x[0] ? x[0] + " " : "") + n; } });
+    }); return o;
+  }
+  var LIVE_ACT = lecDict({ phono: ["🖼️", "phono", "J’entends"], audition: ["👂", "listen", "J’écoute"], dictee: ["✏️", "write", "J’écris"], lecture: ["📖", "", "lit"], compr: ["🧩", "compr", "Je comprends"], vocabulaire: ["🖼️", "", "imagier"],
+    jeux: ["🎮", "", "salle de jeux"], jeu: ["🎮", "", "joue"], boutique: ["🛍️", "", "boutique"], roue: ["🎡", "", "roue"], ecoute: ["🎧", "", "écoute avec vous"], home: ["🎯", "", "choisit sa mission"], gs: ["🔤", "", "les lettres"] });
   function liveWhat(r) {
     /* signal venu du Zoo de Lecture (sauvegarde avec liveAge) : on connaît l'écran ; sinon le signal commun vient du Calcul ou des jeux */
     if (r.lectAt && Date.now() - r.lectAt < ONLINE_MS) return LIVE_ACT[r.liveAct] || "sur le Zoo de Lecture";
@@ -825,7 +834,7 @@
       var who = rows.filter(function (r) { return (conf[k].who[r.s.id] || 0) >= 2; });
       return { k: k, total: conf[k].total, who: who };
     }).filter(function (c) { return c.who.length; }).sort(function (a, b) { return b.who.length - a.who.length || b.total - a.total; }).slice(0, 3).forEach(function (c) {
-      card("a-conf", "🔀 Confondent « " + c.k.replace(" / ", " » et « ") + " »", c.who, "Au moins 2 fois. Un exercice « Tuiles des sons » peut aider (« Donner un exercice »).");
+      card("a-conf", "🔀 Confondent « " + c.k.replace(" / ", " » et « ") + " »", c.who, "Au moins 2 fois. Un exercice « " + lecName("tiles", "Tuiles des sons") + " » peut aider (« Donner un exercice »).");
     });
     var reminders = vocabularyReminders(rows);
     if (reminders.length) {
@@ -892,7 +901,7 @@
 
   /* une barre de la tuile : remplissage = fait / total de l'année, petit trait = attendu à cette date ; vert = au niveau, orange = un peu en dessous, rouge = loin */
   /* Entraînement à cinq formats de janvier, pas une prédiction de l'évaluation. */
-  var JAN = [["debut", "J’entends le début"], ["fin", "J’entends la fin"], ["resous", "Je résous"], ["compare", "Je compare"], ["place", "Je place"]];
+  var JAN = [["debut", "J’entends le début"], ["fin", "J’entends la fin"], ["resous", "Je résous"], ["compare", "Je compare"], ["place", "Je place"]];   /* noms lus par lecName à l’affichage */
   function janStatus(entry, mathHistory) {
     return JAN.map(function (item, i) {
       var act = item[0], row = entry && entry[act], defs = window.ZooExo && ZooExo.XACTS[act];
@@ -911,7 +920,7 @@
       var ok = ready.filter(function (h) { return h.ok; }).length, color = ready.length < 2 ? "gray" : ok >= 2 ? "green" : "orange";
       var status = color === "green" ? "Réussite régulière" : color === "orange" ? "À consolider" :
         i >= 2 && mathHistory === null ? "Résultats maths non disponibles" : "Pas assez d’essais";
-      return { label: item[1], color: color, status: status, n: ready.length, ok: ok };
+      return { label: i < 2 ? lecName(act, item[1]) : item[1], color: color, status: status, n: ready.length, ok: ok };
     });
   }
   function janFor(r) {
@@ -989,7 +998,7 @@
     ["a-gift", "Cadeaux à remettre"], ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
   function keep(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive) || (f === "allo" && r.allo); }
   /* Carte d'un élève (tour de contrôle, lot 2 du 07/12/2026) : où il en est, et la chose la plus importante qui l'attend */
-  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends", V: "🗂️ J’apprends des mots", D: "✂️ Je décompose", I: "🧠 J’infère", B: "🚀 J’entends le début", F: "🏁 J’entends la fin", X1: "🧩 Je résous", X2: "⚖️ Je compare", X3: "📏 Je place", U: "✍️ Je trace la lettre" };
+  var ACT = lecDict({ P: ["🖼️", "phono", "J’entends"], L: ["👂", "listen", "J’écoute"], W: ["✏️", "write", "J’écris"], R: ["📖", "read", "Je lis"], C: ["🧩", "compr", "Je comprends"], V: ["🗂️", "vocab", "J’apprends des mots"], D: ["✂️", "decomp", "Je décompose"], I: ["🧠", "infer", "J’infère"], B: ["🚀", "debut", "J’entends le début"], F: ["🏁", "fin", "J’entends la fin"], X1: ["🧩", "", "Je résous"], X2: ["⚖️", "", "Je compare"], X3: ["📏", "", "Je place"], U: ["✍️", "ductus", "Je trace la lettre"] });
   function whereText(r) {
     if (trackOf(r.s.id) === "gs") return "Parcours GS · les lettres";
     if (r.idle === null) return "Pas encore commencé";
@@ -2318,12 +2327,12 @@
         if (n.ins.act === "trouve") {   /* seuil d’ouverture : étape de « J’entends un son dans un mot » à valider avant (réglage de l’insertion, pas un réglage global) */
           var fromV = n.ins.from == null ? 10 : n.ins.from;
           if (edI) {
-            var fl = mk("label", "gsx-qty"), fs0 = document.createElement("select"); fs0.setAttribute("aria-label", "« Je trouve le son » s’ouvre après quelle étape de « J’entends un son dans un mot » ?"); fs0.setAttribute("data-from", "1");
+            var fl = mk("label", "gsx-qty"), fs0 = document.createElement("select"); fs0.setAttribute("aria-label", "« " + gsxTitle("trouve", "Je trouve le son") + " » s’ouvre après quelle étape de « J’entends un son dans un mot » ?"); fs0.setAttribute("data-from", "1");
             [0, 5, 10, 15, 23].concat([0, 5, 10, 15, 23].indexOf(fromV) < 0 ? [fromV] : []).sort(function (a, b) { return a - b; }).forEach(function (v) { var fo = document.createElement("option"); fo.value = String(v); fo.textContent = v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite"; if (v === fromV) fo.selected = true; fs0.append(fo); });
             fs0.onchange = function () {
               var v = Number(fs0.value);
               gsxSave(sid, gsxList(sid).map(function (x) { if (x.id === n.ins.id) x.from = v; return x; }));
-              ui.note = "« Je trouve le son » : " + (v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite") + " pour " + name + ". Enregistré."; ui.focus = "note"; again();
+              ui.note = "« " + gsxTitle("trouve", "Je trouve le son") + " » : " + (v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite") + " pour " + name + ". Enregistré."; ui.focus = "note"; again();
             };
             fl.append(fs0); li.append(fl);
           } else li.append(mk("small", "gsx-rep", fromV ? "ouvert après l’étape " + fromV + " de « J’entends un son dans un mot »" : "ouvert tout de suite"));
@@ -2533,7 +2542,7 @@
      La simulation n’écrit rien : ni réglage, ni progression, ni score, ni pièce, ni récompense.
      Pour un nouveau niveau (CE1 lecture, CM1…) : écrire son adaptateur et, côté élève, exposer la décision de son accueil dans ZooSim. */
   var PV = { zoo: { frame: null, api: null, st: "idle", src: "zoo-connecte.html?apercu=1&version=2" }, calc: { frame: null, api: null, st: "idle", src: "labo-calcul.html?apercu=1" } };
-  var PV_ACT = { phono: ["🖼️", "J’entends"], listen: ["👂", "J’écoute"], write: ["✏️", "J’écris"], read: ["📖", "Je lis"], compr: ["🧩", "Je comprends"], vocab: ["🗂️", "J’apprends des mots"], decomp: ["✂️", "Je décompose"], infer: ["🧠", "J’infère"], debut: ["🚀", "J’entends le début"], fin: ["🏁", "J’entends la fin"], ductus: ["✍️", "Je trace la lettre"], posit: ["📍", "Diagnostic de positionnement"] };
+  var PV_ACT = lecDict({ phono: ["🖼️", "phono", "J’entends"], listen: ["👂", "listen", "J’écoute"], write: ["✏️", "write", "J’écris"], read: ["📖", "read", "Je lis"], compr: ["🧩", "compr", "Je comprends"], vocab: ["🗂️", "vocab", "J’apprends des mots"], decomp: ["✂️", "decomp", "Je décompose"], infer: ["🧠", "infer", "J’infère"], debut: ["🚀", "debut", "J’entends le début"], fin: ["🏁", "fin", "J’entends la fin"], ductus: ["✍️", "ductus", "Je trace la lettre"], posit: ["📍", "", "Diagnostic de positionnement"] }, true);
   /* ===== Positionnement autonome en décodage (18/12/2026) : attribué par le « + » du parcours visuel d’une étape de lecture CP, jamais ailleurs.
      Réglage : window.pedaPosit[élève] = { asg: { ts, son, pos }, decs: { ts de la passation: décision } } (settings.posit, positionnement.js).
      Ce n’est pas une activité du parcours (absente de ZooExo.PATH_EXTRA) : ni par défaut, ni pour la classe, ni hors classe. ===== */
@@ -2566,6 +2575,11 @@
       b.append(d);
     }
     side.append(b);
+  }
+  /* colonnes « sons × activités » de la fiche (même ordre que r.grid) : intitulés du registre */
+  function gridNames() {
+    return [["🖼️", "phono", "J’entends"], ["👂", "listen", "J’écoute"], ["✏️", "write", "J’écris"], ["📖", "read", "Je lis"], ["🧩", "compr", "Je comprends"], ["🗂️", "vocab", "J’apprends des mots"], ["✂️", "decomp", "Je décompose"], ["🧠", "infer", "J’infère"], ["🚀", "debut", "J’entends le début"], ["🏁", "fin", "J’entends la fin"], ["🧩", "", "Je résous"], ["⚖️", "", "Je compare"], ["📏", "", "Je place"], ["✍️", "ductus", "Je trace la lettre"]]
+      .map(function (x) { return x[0] + " " + (x[1] ? lecName(x[1], x[2]) : x[2]); });
   }
   function pvName(a) { var x = PV_ACT[a]; return x ? x[0] + " " + x[1] : a; }
   function pvMine(r) { return !!(C.simPayload && C.currentUser && r.s.teacher_id === C.currentUser.id); }
@@ -2633,7 +2647,7 @@
       badge: function (a) { return a === PO ? "Évaluation" : ""; },
       rest: function (draft) { return X.PATH_ACTS.concat(X.PATH_EXTRA).filter(function (a) { return draft.indexOf(a) < 0 && PV_ACT[a]; }).concat(Zp && window.ZooPositUI && draft.indexOf(PO) < 0 ? [PO] : []); },
       clean: function (next) {
-        var sp = split(next), c = X.pathClean(sp.plain), say = c && c.join() !== sp.plain.join() ? "« Je comprends » reste après « Je lis » : l’élève retrouve les images des mots qu’il vient de lire." : "";
+        var sp = split(next), c = X.pathClean(sp.plain), say = c && c.join() !== sp.plain.join() ? "« " + lecName("compr", "Je comprends") + " » reste après « " + lecName("read", "Je lis") + " » : l’élève retrouve les images des mots qu’il vient de lire." : "";
         if (c && sp.k >= 0) c.splice(Math.min(sp.k, c.length), 0, PO);
         return { list: c, say: say };
       },
@@ -3069,7 +3083,7 @@
         fr.body.append(stp);
       }
       var sid = ids[fsel], gg = (r.grid && r.grid[sid]) || [], ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"];
-      var NAMES = ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Mots", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place", "✍️ Je trace"], SK = { phono: "p", listen: "l", write: "w", compr: "c" };
+      var NAMES = gridNames(), SK = { phono: "p", listen: "l", write: "w", compr: "c" };
       var snd = (((r.p || {}).stats || {}).snd || {})[sid] || {}, acts = mk("div", "pb-cacts"), tries = triesFor(r, sid), TK = { phono: "phono", listen: "listen", write: "write", compr: "compr" }, anyTry = false;
       ((r.loopBy && r.loopBy[sid]) || (r.loop && r.loop.length ? r.loop : ACTS.slice(0, 5))).forEach(function (a) {
         var c = ACTS.indexOf(a), v = gg[c]; if (c < 0 || (v !== true && v !== false)) return;
@@ -3240,7 +3254,7 @@
     var sec = section("🧭 Où en est " + r.s.nickname + ", son par son", null), wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-grid");
     var hd = mk("tr"); hd.append(mk("th", null, "Son"));
     var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
-    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ J’apprends des mots", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place", "✍️ Je trace la lettre"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
+    cols.map(function (c) { return gridNames()[c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
     t.append(hd);
     ids.slice(0, stop).forEach(function (id) {
       var g = r.grid[id] || [], tr = mk("tr", r.valid[id] ? "g-ok" : (r.next && r.next.id === id ? "g-cur" : null));
@@ -3334,7 +3348,7 @@
     var target = offered ? expected(offered, now) : 0;
     return { k: "phono", name: "Phonologie", v: target && (cleared || p.phono) ? Math.round(cleared * 100 / target) : null,
       txt: !target || (!cleared && !p.phono) ? "pas encore mesuré" : plur(cleared, "son", "sons") + " · " + target + " attendus",
-      tip: "Étapes « J’entends » réussies ou considérées comme acquises dans le parcours" };
+      get tip() { return "Étapes « " + lecName("phono", "J’entends") + " » réussies ou considérées comme acquises dans le parcours"; } };
   }
   function comprehensionAxis(progress, now) {
     var order = (C.cfgSounds || []).map(function (sound) { return sound.id; });
@@ -3346,7 +3360,7 @@
     }).length : null;
     return { k: "compr", name: "Compréhension de mots", v: target && done !== null ? Math.round(done * 100 / target) : null,
       txt: !target ? "aucun exercice disponible" : done === null ? "pas encore mesuré" : plur(done, "son", "sons") + " · " + target + " attendus",
-      tip: "Associer un mot lu à son image (activité « Je comprends »)" };
+      get tip() { return "Associer un mot lu à son image (activité « " + lecName("compr", "Je comprends") + " »)"; } };
   }
   function axes(r, now) {
     var p = r.p, tot = Math.max(1, r.total), thr = thrOf();
@@ -3614,7 +3628,7 @@
     var list = assignmentsOf(id);
     return list.filter(function (a) { return !asgState(a, rm).ok; })[0] || list[list.length - 1] || null;
   }
-  var RT = { graphisme: "✏️ Je trace des motifs", phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", vocabulaire: "🗂️ J’apprends des mots", decomp: "✂️ Je décompose", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons", ductus: "✍️ Je trace la lettre" };
+  var RT = lecDict({ graphisme: ["✏️", "graphisme", "Je trace des motifs"], phono: ["🖼️", "phono", "J’entends"], listen: ["👂", "listen", "J’écoute"], write: ["✏️", "write", "J’écris"], read: ["📖", "read", "Je lis"], compr: ["🧩", "compr", "Je comprends"], vocabulaire: ["🗂️", "vocabulaire", "J’apprends des mots"], decomp: ["✂️", "decomp", "Je décompose"], infer: ["🧠", "infer", "J’infère"], debut: ["🚀", "debut", "J’entends le début"], fin: ["🏁", "fin", "J’entends la fin"], tiles: ["🎹", "tiles", "Tuiles des sons"], ductus: ["✍️", "ductus", "Je trace la lettre"] });
   var RT_HELP = { graphisme: "suivre le guide pour tracer des motifs au doigt, au stylet ou à la souris", ductus: "regarder le modèle animé de la lettre en écriture attachée, puis la tracer deux fois au doigt en partant du bon point et dans le bon sens", phono: "trouver les images où l’on entend le son", listen: "reconnaître le son entendu parmi des écritures", write: "écrire ce que dit la voix", read: "lire à voix haute, une fois, la série choisie", compr: "lire des mots et trouver leur image", decomp: "écouter deux mots du son et les découper en syllabes, en sons, puis en lettres", infer: "écouter trois petites histoires du thème choisi et répondre à une question (réussi avec la moitié de bonnes réponses)", debut: "écouter des mots et trouver l’image qui commence par le même son, au niveau choisi", fin: "écouter des mots et trouver l’image qui finit par le même son, au niveau choisi", tiles: "toucher une écriture et éviter celle qu’il confond (20 bonnes tuiles)", vocabulaire: "écouter et répéter les mots, puis reconnaître les images par blocs de six" };
   var RT_SHORT = { graphisme: "Tracer des formes sans lettres", ductus: "Tracer une lettre attachée", phono: "Trouver l’image du son", listen: "Reconnaître le son", write: "Écrire ce qu’on entend", debut: "Image qui commence pareil", fin: "Image qui finit pareil", read: "Lire à voix haute", compr: "Relier mots et images", vocabulaire: "Imagier à apprendre", infer: "Comprendre des histoires", decomp: "Découper un mot", tiles: "Corriger une confusion" };
   function asgSoon(pos) { return pos === 1 ? "tout de suite en tête de sa mission" : pos === 2 ? "fait après l’exercice déjà prévu" : "fait après les " + (pos - 1) + " exercices déjà prévus"; }

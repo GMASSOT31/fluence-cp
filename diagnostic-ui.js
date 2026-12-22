@@ -8,6 +8,8 @@
 (function () {
   "use strict";
   var Z = window.ZooDiag, COMP = "decod";
+  /* intitulé de l’activité côté enseignant : celui du registre du Catalogue */
+  function regRead() { var R = window.ZooCatalogueRegistre; return (R && R.lecTitle && R.lecTitle("read")) || "Je lis"; }
   function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, fn) { var b = mk("button", cls, text); b.type = "button"; b.onclick = fn; return b; }
   function q2(t) { return "« " + t + " »"; }
@@ -160,7 +162,7 @@
     function effectText(d) {
       if (d.t === "ignore") return "Parcours inchangé : la recommandation a été ignorée.";
       return d.how === "start" ? "Ma mission commencera au son " + q2(kit.label(d.son)) + "."
-        : d.how === "exo" ? "Exercice « Je lis » sur le son " + q2(kit.label(d.son)) + " ajouté en tête de sa mission. Rien n’est effacé."
+        : d.how === "exo" ? "Exercice « " + regRead() + " » sur le son " + q2(kit.label(d.son)) + " ajouté en tête de sa mission. Rien n’est effacé."
         : "Parcours inchangé : " + q2(kit.label(d.son)) + " est déjà son étape en cours.";
     }
     function decide(rec, res) {

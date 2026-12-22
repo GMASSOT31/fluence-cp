@@ -215,7 +215,7 @@ function ok(label) { checks++; console.log("  ✓ " + label); }
       /* règle du Zoo : « Je comprends » reste après « Je lis » */
       await tap(p, p.locator('.pv-card[data-act="compr"] [data-tool="up"]'), touch);
       assert.deepEqual((await cards(p)).slice(-2), ["read", "compr"], "« Je comprends » reste après « Je lis »");
-      assert.match(await p.locator(".pv-note").textContent(), /reste après « Je lis »/);
+      assert.match(await p.locator(".pv-note").textContent(), /« Je lis et je comprends » reste après « Je décode »/);
       /* Retirer */
       await tap(p, p.locator('.pv-card[data-act="write"] [data-tool="rm"]'), touch);
       assert.ok(!(await cards(p)).includes("write") && !(await seq(p)).includes("write"), label + " : Retirer, aperçu sans « J’écris »");
@@ -254,14 +254,14 @@ function ok(label) { checks++; console.log("  ✓ " + label); }
     Object.keys(s0).filter(k => k !== "paths").forEach(k => assert.deepEqual(s1[k], s0[k], "réglage « " + k + " » inchangé"));
     assert.equal(await progressOf(p), g0, "aucune progression modifiée");
     assert.match(await p.locator(".pv-flash").textContent(), /enregistrée pour Lucas seulement/);
-    assert.match(await p.locator(".pv-own").textContent(), /Je trace la lettre › J’entends/);
+    assert.match(await p.locator(".pv-own").textContent(), /Je trace la ou les lettres › J’entends un son dans un mot/);
     assert.match(await p.locator(".pb-cacts").innerText(), /Je trace/, "le détail de l’étape montre la nouvelle activité");
     ok("Enregistrer : seulement Lucas, seulement le son m ; classe, autres élèves et autres réglages intacts");
     await p.reload();
     await p.locator('.teacher-nav [data-tab="pedagogie"]').evaluate(el => el.click());
     await p.locator(".pb-kid").first().waitFor();
     await kid(p, "Lucas");
-    assert.match(await p.locator(".pv-own").textContent(), /Je trace la lettre/, "après rechargement : étape toujours modifiée");
+    assert.match(await p.locator(".pv-own").textContent(), /Je trace la ou les lettres/, "après rechargement : étape toujours modifiée");
     await p.locator('[data-pv="edit"]').click(); await p.locator(".pv-seq").waitFor({ timeout: 30000 });
     assert.deepEqual(await cards(p), want, "après rechargement : l’éditeur montre la boucle enregistrée");
     await p.locator(".pv-cancel").click();

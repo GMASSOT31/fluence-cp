@@ -779,7 +779,7 @@
   }
   function tryDialog(a, step) {
     var t = TRY[a.id], c = ctx(); if (!t || !c) return;
-    modal("Essayer « " + t.name + " » comme un élève", function (d, close) {
+    modal("Essayer « " + (a.title || t.name) + " » comme un élève", function (d, close) {
       var sel = el("select"), pre = soundOf(step, c.sounds);
       sel.setAttribute("aria-label", "Son à essayer"); sel.dataset.catTrySound = "";
       c.sounds.forEach(function (x) { var o = el("option", "", x.label); o.value = x.id; sel.append(o); });
@@ -1043,11 +1043,7 @@
   }
   /* « J’apprends à lire · CP » : ce que font VRAIMENT les classes du compte pour ce son (lecture seule). La liste du haut est le modèle général ;
      une classe ou un élève peut avoir sa propre boucle (Pilotage) : on la montre telle qu’elle est jouée, avec les titres du registre. */
-  var LEC_TITLES = null;
-  function lecTitle(key) {
-    if (!LEC_TITLES) { LEC_TITLES = {}; Object.keys(R.ACTIVITIES).forEach(function (id) { (R.ACTIVITIES[id].refs.lecture || []).forEach(function (k) { if (!LEC_TITLES[k]) LEC_TITLES[k] = R.ACTIVITIES[id].title; }); }); }
-    return LEC_TITLES[key] || key;
-  }
+  function lecTitle(key) { return R.lecTitle(key) || key; }
   function cpLoopsBox(sound) {
     var c = ctx(), list; if (!c || typeof c.cpLoops !== "function") return null;
     try { list = c.cpLoops(sound); } catch (e) { return null; }

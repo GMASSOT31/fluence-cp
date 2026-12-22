@@ -6,6 +6,8 @@
       dans le Catalogue, le Pilotage et la mission jouée ; identités gardées ; évaluation ; révision revenue plus tard ;
    4. téléphone 375 × 667 et ordinateur : consultation sans écriture, une seule liste, pas de menu déroulant, pas de bouton inactif trompeur ;
    5. les 8 fiches de français et les maths : nature annoncée (parcours réglable ici / description / à venir), CP : boucle réelle de chaque classe.
+   7. CP : mêmes intitulés (registre) dans le Catalogue, Pilotage › Parcours des élèves, le menu « + », la fiche et « Insérer un exercice » ;
+      libellés courts de l’écran élève inchangés, identifiants inchangés.
    Lancer : python3 tools/build_test_pages.py && node tools/test_catalogue_liste_unique.js   (CAPTURES=dossier : garde les captures) */
 const {chromium} = require("playwright"), {spawn} = require("child_process"), path = require("path"), fs = require("fs"), A = require("assert");
 const D = require("../gs-data").ZooGSData, K = require("../gs-carte").ZooGSCarte, R = require("../catalogue-registre.js");
@@ -111,6 +113,7 @@ const HABITUEL = ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs",
       p.play = async (act, key) => {   /* vrai bouton, vrai écran de l’activité, puis le point d’arrivée commun des moteurs */
         await p.home(); await p.locator(".home-hero .go-next").click(); await sleep(500);
         const v = await p.evaluate(() => [].slice.call(document.querySelectorAll("[id^=v-]")).filter(x => !x.hidden).map(x => x.id).join(","));
+        await p.waitForFunction(() => typeof __t !== "undefined" && __t.getSes && __t.getSes());   /* une activité peut recharger l’écran : attendre le Zoo */
         await p.evaluate(a => { const sid = __t.getSes().sid; if (a.act === "ductus") __t.ductusEnd(); else ZooGS.carteEnd(sid, a.act, a.key, true); __t.show("home"); }, {act, key});
         await sleep(120); return v;
       };
@@ -389,6 +392,86 @@ const HABITUEL = ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs",
     A.deepEqual(t.errors, []);
     await t.context().close();
     ok("8 fiches de français : nature annoncée partout (parcours réglable ici / description / à venir), aucun bouton inactif ni faux « Attribuer » ; CP : ordre réel, modèle gardé, boucle de chaque classe en lecture seule");
+
+    /* ================= 7. CP : Catalogue = Pilotage (Parcours des élèves, menus d’insertion, simulation, fiche) ================= */
+    {
+      const CP = ["phono", "listen", "write", "read", "compr"], EXTRA = ["vocab", "decomp", "infer", "debut", "fin", "ductus"];
+      const OLD = /J’écoute|J’écris|Je lis(?! et je comprends)|Je comprends(?! grâce)|Tuiles des sons|Je trace la lettre|J’entends(?! un son dans un mot| le début| la fin)/;
+      /* règles pures : une clé du moteur CP = l’identité et l’intitulé du registre ; les clés d’écran désignent la même activité ; rien d’inventé */
+      A.deepEqual(CP.map(R.lecTitle), ["J’entends un son dans un mot", "J’associe ce que j’entends à son écriture", "J’encode", "Je décode", "Je lis et je comprends"]);
+      CP.concat(EXTRA).forEach(k => A.equal(R.lecTitle(k), R.ACTIVITIES[R.lecId(k)].title));
+      A.equal(R.lecTitle("phono"), R.ACTIVITIES["lec.phono"].title, "en CP, pas de précision « (sons du CP) »");
+      [["exoecoute", "listen"], ["dictee", "write"], ["exo", "read"], ["comprehension", "compr"], ["tiles", "tuiles"], ["vocabulaire", "vocab"]].forEach(x => A.equal(R.lecId(x[0]), R.lecId(x[1])));
+      A.equal(R.lecTitle("resous"), ""); A.equal(R.lecTitle("posit"), "");
+      const W = {}; new Function("window", fs.readFileSync(path.join(__dirname, "..", "exo-data.js"), "utf8"))(W); const ZX = W.ZooExo;
+      A.deepEqual(ZX.PATH_ACTS, CP, "identifiants de la boucle inchangés");
+
+      const ctx = await b.newContext({viewport: {width: 1280, height: 900}, reducedMotion: "reduce"});
+      await ctx.route("**/*", r => { if (r.request().method() !== "GET") writes.push(r.request().method() + " " + r.request().url()); return r.request().url().startsWith(base) ? r.continue() : r.abort(); });
+      const p = await ctx.newPage(); p.setDefaultTimeout(10000); const errs = []; p.on("pageerror", e => errs.push(e.message));
+      const open = async () => { await p.goto(base + "enseignants-test.html?teacher=1&pedago=1"); await p.locator('.teacher-nav [data-tab="pedagogie"]').waitFor({state: "visible"}); await sleep(900); };
+      const bare = l => l.map(x => x.replace(/^[^A-Za-zÀ-ÿ]+/, "").replace(/\s+/g, " ").trim());
+      await open();
+      const snapCp = () => p.evaluate(() => JSON.stringify(window.__auth && window.__auth.zooSettings || null).replace(/"ts":\d+/g, '"ts":0'));   /* dates du faux serveur refaites à chaque ouverture */
+      const before = await snapCp();
+      /* a) Catalogue : boucle réelle de la classe pour un son */
+      await p.locator('.teacher-nav [data-tab="reglages"]').click(); await sleep(400);
+      await p.locator('#pedaCatalogue [data-cat-module="lire"]').click(); await sleep(300);
+      await p.locator("#pedaCatalogue .cat-step", {hasText: "ch"}).first().click(); await sleep(300);
+      const catLoop = await p.locator("#pedaCatalogue [data-cat-loop]").first().evaluate(x => ({steps: x.dataset.steps.split(" "), text: x.innerText}));
+      A.deepEqual(catLoop.steps, CP);
+      CP.forEach(k => A.ok(catLoop.text.indexOf(R.lecTitle(k)) >= 0, "Catalogue : " + k));
+      /* b) Pilotage › Parcours des élèves du CP : mêmes intitulés, même ordre */
+      await p.locator('.teacher-nav [data-tab="pedagogie"]').click(); await sleep(500);
+      await p.locator(".pb-view", {hasText: "parcours FRANÇAIS"}).first().click(); await sleep(900);
+      const flow = bare(await p.locator("#pathPanel .path-tog").allInnerTexts());
+      A.deepEqual(flow, CP.map(R.lecTitle), "Parcours des élèves : la boucle porte les intitulés du registre, dans l’ordre du Catalogue");
+      /* menu d’insertion « + » : intitulés du registre (les activités de maths gardent leur nom) */
+      const plus = bare((await p.locator("#pathPanel button").allInnerTexts()).filter(x => /^\+\s/.test(x)).map(x => x.replace(/^\+\s*/, "")));
+      A.ok(plus.length >= 4, "menu d’insertion : " + plus.join(" | "));
+      EXTRA.forEach(k => A.ok(plus.indexOf(R.lecTitle(k)) >= 0, "menu d’insertion : « " + R.lecTitle(k) + " » (" + plus.join(" | ") + ")"));
+      const panel = await p.locator("#pathPanel").innerText();
+      A.ok(!OLD.test(panel.replace(/Ma mission[^\n]*/g, "")), "Parcours des élèves : plus d’ancien nom côté enseignant (" + (panel.match(OLD) || [""])[0] + ")");
+      /* aperçu « Ce que voit l’élève » : le libellé court de l’élève est gardé */
+      await p.locator("#pathPanel button", {hasText: "Voir comme un élève"}).first().click(); await sleep(1200);
+      const mission = await p.locator("#pathPanel").innerText();
+      A.match(mission, /Ma mission : (J’entends|J’écoute|J’écris|Je lis|Je comprends)\b/, "aperçu élève : libellé court de l’élève inchangé");
+      /* c) fiche d’un élève de CP : son en cours, grille sons × activités, menu « Insérer un exercice », remédiation */
+      await open();
+      await p.locator(".pb-kid").first().click(); await sleep(700);
+      await p.locator("button", {hasText: "Fiche PDF · détail"}).first().click(); await sleep(600);
+      const grid = bare(await p.locator(".pb-glab").allInnerTexts());
+      A.deepEqual(grid.slice(0, 5), CP.map(R.lecTitle), "fiche : colonnes de la grille");
+      await p.locator("button", {hasText: "Insérer un exercice"}).first().click(); await sleep(400);
+      const fr = p.locator("button", {hasText: "Exercice de français"}).first(); if (await fr.count()) { await fr.click(); await sleep(400); }
+      const tiles = await p.locator(".pb-tile b").allInnerTexts();
+      const wantTiles = ["phono", "listen", "write", "debut", "fin", "read", "compr", "infer", "decomp", "tiles", "ductus", "graphisme"].map(R.lecTitle);
+      wantTiles.forEach(tl => A.ok(tiles.indexOf(tl) >= 0, "Insérer un exercice : « " + tl + " » (" + tiles.join(" | ") + ")"));
+      tiles.forEach(tl => A.ok(R.BY_TITLE[tl], "Insérer un exercice : « " + tl + " » est un intitulé du registre"));
+      const fiche = await p.locator(".pb-scope").first().innerText();
+      A.ok(!OLD.test(fiche), "fiche élève : plus d’ancien nom (" + (fiche.match(OLD) || [""])[0] + ")");
+      /* d) simulation d’une étape depuis la fiche : l’éditeur enseignant porte les intitulés du registre */
+      const mod = p.locator("button", {hasText: /^✏️ Modifier$/}).first();
+      if (await mod.count()) {
+        await mod.click(); await sleep(700);
+        /* le bloc « Dans Ma mission » (.pv-prev) recopie exprès les mots de l’écran de l’élève : il est lu à part */
+        const ed = await p.locator(".pb-scope").first().evaluate(x => { const c = x.cloneNode(true); c.querySelectorAll(".pv-prev, .pv-sim").forEach(n => n.remove()); c.style.cssText = "position:absolute;left:-9999px"; document.body.append(c); const t = c.innerText; c.remove(); return t; });
+        A.match(await p.locator(".pv-prev").first().innerText(), /Je lis le son/, "aperçu de la mission : libellés courts de l’élève gardés");
+        A.ok(CP.some(k => ed.indexOf(R.lecTitle(k)) >= 0), "éditeur d’étape : intitulés du registre");
+        A.ok(!OLD.test(ed), "éditeur d’étape : plus d’ancien nom (" + (ed.match(OLD) || [""])[0] + ")");
+      }
+      A.equal(await snapCp(), before, "CP : consulter n’écrit rien");
+      A.deepEqual(errs, []);
+      await shot(p, "7-cp-pilotage", {fullPage: true});
+      await ctx.close();
+      /* e) écran de l’élève : libellés courts inchangés */
+      const zc = fs.readFileSync(path.join(__dirname, "..", "zoo-connecte.html"), "utf8");
+      ["J’entends", "J’écoute", "J’écris", "Je lis", "Je comprends"].forEach(x => A.ok(zc.indexOf(x) >= 0, "élève : « " + x + " » gardé"));
+      A.ok(zc.indexOf("J’associe ce que j’entends") < 0 && zc.indexOf("J’encode") < 0, "élève : aucun intitulé long du registre");
+      /* get_voice_overrides = lecture publique des voix (audio-lecture.js), appelée par l’aperçu de l’élève ; l’essai la bloque comme tout appel extérieur */
+      A.deepEqual(writes.filter(w => !/\/rpc\/get_voice_overrides$/.test(w)), [], "aucune écriture réseau : " + JSON.stringify(writes));
+      ok("CP : Catalogue = Parcours des élèves = fiche (boucle, menu « + », grille, « Insérer un exercice », éditeur d’étape) avec les intitulés du registre ; libellés courts de l’élève inchangés ; identifiants inchangés ; aucune écriture");
+    }
     console.log("\n" + n + " contrôles réussis.");
   } finally { await b.close(); srv.kill(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -324,6 +324,15 @@
   GS_TITLES.phono = ACTIVITIES["lec.phono"].title + " (sons du CP)";
   function gsId(key) { return GS_IDS[key] || ""; }
   function gsTitle(key) { return GS_TITLES[key] || ""; }
+  /* Même chose pour le CP : une clé d’activité de la Lecture (boucle d’un son ZooExo.PATH_ACTS / PATH_EXTRA, exercice donné, écran de contenu) → son
+     identité et SON intitulé du registre. Le Catalogue, « Parcours des élèves », la fiche de l’élève, les menus d’insertion et les simulations de
+     l’espace enseignant lisent ce titre ; les boutons de l’écran élève gardent leurs noms courts. Les clés d’écran (LEC_ALIAS) désignent la même
+     activité sous le nom que lui donne un autre fichier : aucune clé de donnée n’est renommée. Clé inconnue (maths, jeux…) = "". */
+  var LEC_IDS = {}, LEC_ALIAS = { tiles: "tuiles", graphisme: "motifs", exoecoute: "listen", ecoute: "listen", audition: "listen", dictee: "write", exo: "read", lecture: "read", comprehension: "compr" };
+  Object.keys(ACTIVITIES).forEach(function (id) { (ACTIVITIES[id].refs.lecture || []).forEach(function (k) { if (!LEC_IDS[k]) LEC_IDS[k] = id; }); });
+  LEC_IDS.motifs = "lec.motifs";
+  function lecId(key) { return LEC_IDS[key] || LEC_IDS[LEC_ALIAS[key]] || ""; }
+  function lecTitle(key) { var id = lecId(key); return id ? ACTIVITIES[id].title : ""; }
 
   /* ---------- modèle enrichi : identifiants stables, activités résolues ---------- */
   function slug(s) {
@@ -392,7 +401,7 @@
     SPACES: SPACES, GROUPS: GROUPS, ACTIVITIES: ACTIVITIES, BY_TITLE: BY_TITLE, MODULES: MODEL, OUTSIDE: OUTSIDE,
     /* COMP (lettres de la GS) et CCOMP (maths de la GS) : deux listes à clés qui se recoupent (« ordre », « compare »), jamais fusionnées */
     COMP: ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"], CCOMP: ["chiffres", "ordre", "denombre", "compare", "collec"],
-    module: findModule, index: index, asReference: asReference, slug: slug, DOMAINS: DOMAINS, DOMAIN_ORDER: DOMAIN_ORDER, domain: domain, gsDomain: gsDomain, gsId: gsId, gsTitle: gsTitle
+    module: findModule, index: index, asReference: asReference, slug: slug, DOMAINS: DOMAINS, DOMAIN_ORDER: DOMAIN_ORDER, domain: domain, gsDomain: gsDomain, gsId: gsId, gsTitle: gsTitle, lecId: lecId, lecTitle: lecTitle
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.ZooCatalogueRegistre;
 })(typeof window !== "undefined" ? window : globalThis);
