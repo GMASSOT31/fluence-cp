@@ -31,7 +31,7 @@ const port=8833, url="http://127.0.0.1:"+port+"/", SHOTS=process.env.SHOTS;
   await kid(p,"Amine");
   A.equal(await rem(p).count(),1);
   let t=await rem(p,"fr").innerText();
-  A.match(t,/Proposition de remédiation · Français/); A.match(t,/A confondu « b » et « d » 3 fois/); A.match(t,/Exercice : 🎹 Tuiles des sons « b » et « d »/);
+  A.match(t,/Proposition de remédiation · Français/); A.match(t,/A confondu « b » et « d » 3 fois/); A.match(t,/Exercice : 🎹 Je distingue des graphies proches « b » et « d »/);
   A.equal(await rem(p,"fr").getByRole("button",{name:"Attribuer cet exercice"}).count(),1);
   A.equal(await assign(p,"p2"),null);   /* rien n’est attribué tant que l’enseignant n’a pas touché le bouton */
   await shot(p,"francais-1280-avant");
@@ -40,7 +40,7 @@ const port=8833, url="http://127.0.0.1:"+port+"/", SHOTS=process.env.SHOTS;
   let a=await assign(p,"p2");
   A(!Array.isArray(a)); A.deepEqual(a.pair,["b","d"]); A(a.ts>0);
   A.equal(await rem(p).count(),0);   /* plus de proposition : pas de doublon possible */
-  A.match(await reg(p).innerText(),/🎯 🎹 Tuiles des sons « b » et « d » · ⏳ pas encore fait/);
+  A.match(await reg(p).innerText(),/🎯 🎹 Je distingue des graphies proches « b » et « d » · ⏳ pas encore fait/);
   A.match(await p.locator(".pb-dmsg").innerText(),/Exercice attribué à Amine/);
   await shot(p,"francais-1280-apres");
   /* le bon élève seulement : les autres réglages d’exercices sont intacts */

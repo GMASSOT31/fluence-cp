@@ -170,14 +170,14 @@
       { name: "À partir du CP", kind: "Graphèmes de la progression", level: "cp", note: "Le modèle Lecture CP garde « Je décode », puis « Je lis et je comprends » lorsqu’il y a un exercice disponible. Les activités complémentaires restent dans l’Index.",
         steps: CP.map(function (x) { return step(x[0], code(x[1].replace(/[^DC]/g, "")), ""); }) }] },
     { id: "lettres", title: "Je découvre les lettres · GS", icon: "book", desc: "Reconnaître et nommer les lettres en capitale, en script et en cursive.", group: "Français", branches: [
-      { name: "Lettres", kind: "Étapes de la progression", level: "gs", note: "Les activités ci-dessous forment le socle. Les réglages du parcours GS en cours restent inchangés.", steps: [
+      { name: "Lettres", kind: "Étapes de la progression", level: "gs", note: "Chaque groupe affiche la liste réelle des activités de l’élève, dans l’ordre où il les fait. C’est le parcours de base : une classe ou un élève au parcours personnalisé (Pilotage) garde le sien.", steps: [
         step("Bien démarrer", ["Évaluation de positionnement GS"], "Positionnement facultatif."),
         step("Les lettres du prénom", LETTRES.slice(0, 5), "Reconnaître, nommer et associer les écritures des lettres du prénom."),
         step("Groupe 1 · A I O R L S", LETTRES.slice(0, 5), LETTRES_NOTE),
         step("Groupe 2 · E U M T F B", LETTRES.slice(0, 5), LETTRES_NOTE),
         step("Groupe 3 · P N C V J Z", LETTRES.slice(0, 5), LETTRES_NOTE),
         step("Groupe 4 · D G Q K H Y X W", LETTRES.slice(0, 5), LETTRES_NOTE),
-        step("Évaluer les trois écritures de chaque groupe", ["Évaluation : les trois écritures des lettres"], "Évaluation distincte : capitale, script et cursive, groupe par groupe.")] }] },
+        step("Évaluer les trois écritures de chaque groupe", ["Évaluation : les trois écritures des lettres"], "Ce n’est pas une étape à part : l’évaluation (capitale, script et cursive) est jouée dans chaque groupe. Elle figure dans la liste du groupe, où elle se déplace, se règle ou se désactive.")] }] },
     { id: "graphisme", title: "Découvrir le graphisme · Maternelle", icon: "pen", desc: "Tracer des formes et des motifs sans former de lettres.", group: "Français", branches: [
       { name: "Gestes et motifs", kind: "Étapes de la progression", note: "À attribuer dans la fiche d’un élève : Insérer un exercice → Je trace des motifs.", steps: [
         step("Traits verticaux, horizontaux et obliques", ["Je trace des motifs"], "Suivre trois directions, du repère de départ à l’arrivée."),
@@ -314,6 +314,25 @@
   GS_DOMAINS.phono = "phonologie"; /* variante CP insérée dans une étape GS */
   function domain(id) { return /^ech\./.test(id || "") ? "echecs" : DOMAIN_IDS[id] || ""; }
   function gsDomain(id) { return GS_DOMAINS[id] || ""; }
+  /* Une clé d’activité du parcours GS (gs-carte.js › INFO, gs-data.js › COMP) → son identité stable et SON intitulé du registre : le Catalogue et le
+     Pilotage affichent ce titre-là, jamais un second nom (22/12/2026). « phono » = la variante du CP posée dans un groupe de GS : même identité,
+     précisée, car elle suit la progression des sons du CP et non les 23 étapes de la GS. Clé inconnue (maths…) = "" : l’appelant garde son nom. */
+  var GS_IDS = { phono: "lec.phono" }, GS_TITLES = {};
+  Object.keys(ACTIVITIES).forEach(function (id) {
+    (ACTIVITIES[id].refs.gs || []).forEach(function (ref) { if (!/^ccomp:/.test(ref)) { GS_IDS[ref.replace(/^comp:/, "")] = id; GS_TITLES[ref.replace(/^comp:/, "")] = ACTIVITIES[id].title; } });
+  });
+  GS_TITLES.phono = ACTIVITIES["lec.phono"].title + " (sons du CP)";
+  function gsId(key) { return GS_IDS[key] || ""; }
+  function gsTitle(key) { return GS_TITLES[key] || ""; }
+  /* Même chose pour le CP : une clé d’activité de la Lecture (boucle d’un son ZooExo.PATH_ACTS / PATH_EXTRA, exercice donné, écran de contenu) → son
+     identité et SON intitulé du registre. Le Catalogue, « Parcours des élèves », la fiche de l’élève, les menus d’insertion et les simulations de
+     l’espace enseignant lisent ce titre ; les boutons de l’écran élève gardent leurs noms courts. Les clés d’écran (LEC_ALIAS) désignent la même
+     activité sous le nom que lui donne un autre fichier : aucune clé de donnée n’est renommée. Clé inconnue (maths, jeux…) = "". */
+  var LEC_IDS = {}, LEC_ALIAS = { tiles: "tuiles", graphisme: "motifs", exoecoute: "listen", ecoute: "listen", audition: "listen", dictee: "write", exo: "read", lecture: "read", comprehension: "compr" };
+  Object.keys(ACTIVITIES).forEach(function (id) { (ACTIVITIES[id].refs.lecture || []).forEach(function (k) { if (!LEC_IDS[k]) LEC_IDS[k] = id; }); });
+  LEC_IDS.motifs = "lec.motifs";
+  function lecId(key) { return LEC_IDS[key] || LEC_IDS[LEC_ALIAS[key]] || ""; }
+  function lecTitle(key) { var id = lecId(key); return id ? ACTIVITIES[id].title : ""; }
 
   /* ---------- modèle enrichi : identifiants stables, activités résolues ---------- */
   function slug(s) {
@@ -382,7 +401,7 @@
     SPACES: SPACES, GROUPS: GROUPS, ACTIVITIES: ACTIVITIES, BY_TITLE: BY_TITLE, MODULES: MODEL, OUTSIDE: OUTSIDE,
     /* COMP (lettres de la GS) et CCOMP (maths de la GS) : deux listes à clés qui se recoupent (« ordre », « compare »), jamais fusionnées */
     COMP: ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"], CCOMP: ["chiffres", "ordre", "denombre", "compare", "collec"],
-    module: findModule, index: index, asReference: asReference, slug: slug, DOMAINS: DOMAINS, DOMAIN_ORDER: DOMAIN_ORDER, domain: domain, gsDomain: gsDomain
+    module: findModule, index: index, asReference: asReference, slug: slug, DOMAINS: DOMAINS, DOMAIN_ORDER: DOMAIN_ORDER, domain: domain, gsDomain: gsDomain, gsId: gsId, gsTitle: gsTitle, lecId: lecId, lecTitle: lecTitle
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.ZooCatalogueRegistre;
 })(typeof window !== "undefined" ? window : globalThis);

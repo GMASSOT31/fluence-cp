@@ -162,7 +162,7 @@
      l’ordre, le retrait et la composition des groupes (colonne de gauche), les activités de l’étape choisie (colonne de droite, éditeur en fenêtre).
      Les données passent par le pont (gsEtapes, setGsEtape, setGsLecture) : settings.gs.lecture. Les étapes de gauche sont celles des réglages de
      l’enseignant, dans leur ordre réel ; « Bien démarrer », « Les lettres du prénom » et l’évaluation gardent leur place et leurs règles. */
-  var gsFlash = "", gsForm = null, gsAdvanced = false;   /* message d’état de la colonne de gauche ; formulaire ouvert (« new » ou « letters:<clé> ») */
+  var gsFlash = "", gsForm = null;   /* message d’état de la colonne de gauche ; formulaire ouvert (« new » ou « letters:<clé> ») */
   function gsCfg() {
     var c = ctx(), G = window.ZooGSData;
     return c && G && G.groupMove && typeof c.gsEtapes === "function" && typeof c.setGsLecture === "function" ? c.gsEtapes().cfg : null;
@@ -364,17 +364,18 @@
       }
       return o;
     }
-    function bname(a, plain) { return (plain ? "" : K.INFO[a].icon + " ") + (K.INFO[a].badge ? K.INFO[a].badge + " · " : "") + K.INFO[a].name; }
+    /* un identifiant = un intitulé : celui du registre (catalogue-registre.js › gsTitle) ; l’icône est celle du domaine, posée par la ligne */
+    function bname(a) { return R.gsTitle(a) || ((K.INFO[a].badge ? K.INFO[a].badge + " · " : "") + K.INFO[a].name); }
     var missing = [{ name: "➕ Maths et ♟️ échecs", why: "hors de la banque de français : ils se règlent dans le parcours de maths" }];
     ((K && K.FAMILIES) || []).forEach(function (f) { if (f.id !== "maths") f.out.forEach(function (x) { missing.push({ name: f.icon + " " + x.name, why: x.why }); }); });
     missing.push({ name: "📍 Diagnostic de positionnement et 🩺 diagnostic de lecture", why: "ils sont prévus pour le CP et se donnent depuis la fiche de l’élève" });
     function ord(act) { return !!G.COMP[act] && G.COMP[act].act === "ordre"; }
     function plusText(p) { return !p ? "" : p.m === "upto" ? "lettres complétées jusqu’à " + p.n : p.m === "add" ? "+ " + p.n + (p.n > 1 ? " autres lettres" : " autre lettre") : "+ " + spaced(p.l); }
     return {
-      acts: G.COMPS.lecture.map(function (k) { return { id: k.id, name: k.nom, group: "Activités des lettres", what: k.mission ? k.mission.charAt(0).toUpperCase() + k.mission.slice(1) : "", content: here }; })
+      acts: G.COMPS.lecture.map(function (k) { return { id: k.id, name: R.gsTitle(k.id) || k.nom, group: "Activités des lettres", what: k.mission ? k.mission.charAt(0).toUpperCase() + k.mission.slice(1) : "", content: here }; })
         .concat(BANK.map(function (a) { return { id: a, name: bname(a), group: "Autres activités de français", what: how(a).what.charAt(0).toUpperCase() + how(a).what.slice(1), content: (SRC[a] || [""])[0] }; })),
       bank: bank, missing: missing,
-      name: function (act, plain) { return bank(act) ? bname(act, plain) : ((G.COMP[act] || {}).nom || act); },
+      name: function (act) { return bank(act) ? bname(act) : (R.gsTitle(act) || (G.COMP[act] || {}).nom || act); },
       next: info.key === "fin" ? "la suite du parcours" : "le groupe suivant",
       clean: function (plan) { return E.planClean(plan, G.ETAPE); },
       newId: function (used) { var all = { steps: JSON.parse(JSON.stringify(cfg.etapes.steps)) }; all.steps.zz = { items: used.map(function (id) { return { id: id }; }) }; return E.newId(all); },
@@ -522,7 +523,7 @@
       }
       var T = X.total(rows, A), nOn = rows.filter(function (r) { return !X.off(r); }).length;
       box.append(el("h4", "", info.kind === "group" ? "Activités de ce groupe, dans l’ordre" : "Activités de cette étape, dans l’ordre"));
-      box.append(el("p", "cat-etape-state", plan ? "✅ Liste réglée par vous, pour " + (info.kind === "group" ? "ce groupe" : "cette étape") + " seulement" : "⚪ Parcours habituel du Zoo : voici sa vraie liste. Régler une ligne garde les autres telles quelles."));
+      box.append(el("p", "cat-etape-state", plan ? "✅ Liste réglée par vous, pour " + (info.kind === "group" ? "ce groupe" : "cette étape") + " seulement : c’est ce que fait l’élève." : "⚪ Parcours habituel du Zoo : c’est ce que fait l’élève. Régler une ligne garde les autres telles quelles."));
       var tot = el("p", "cat-etape-sum"), tu = {}; T.order.forEach(function (k) { tu[k] = T.units[k].n; });
       tot.dataset.catEtapeTotal = ""; tot.dataset.q = String(T.q); tot.dataset.units = JSON.stringify(tu);
       tot.append(el("b", "", "Minimum avant " + A.next + " : " + (T.parts.length ? T.parts.join(" · ") : "rien d’obligatoire") + "."), el("small", "", "Activités actives et faites dans le groupe ; hors révisions et nouveaux essais après un échec. Chaque activité est comptée dans son unité : rien n’est converti en questions."));
@@ -530,7 +531,7 @@
       var table = el("ol", "cat-etape-rows");
       rows.forEach(function (r, i) {
         var li = el("li", "cat-etape-row"), mainC = el("div", "cat-etape-main"), tools = el("div", "cat-etape-tools"), B = A.bank(r.act), isOff = X.off(r), it = r.musts[0] || r.rev, name = A.name(r.act, true), mn = X.min(r, A), rt = X.revText(r);
-        li.dataset.catEtapeRow = r.act; li.dataset.catEtapePos = String(i); li.dataset.kind = B ? "bank" : "must"; li.dataset.off = isOff ? "1" : "0"; li.dataset.rev = !r.rev ? "0" : r.musts.length ? "1" : "only";
+        li.dataset.catEtapeRow = r.act; li.dataset.catId = R.gsId(r.act); li.dataset.catEtapePos = String(i); li.dataset.kind = B ? "bank" : "must"; li.dataset.off = isOff ? "1" : "0"; li.dataset.rev = !r.rev ? "0" : r.musts.length ? "1" : "only";
         li.dataset.ids = X.all(r).map(function (x) { return x.id || ""; }).join(" "); li.dataset.min = mn && mn.n != null ? String(mn.n) : "";
         /* réglages de la ligne, pour les essais et les lecteurs d’écran (le détail visible est dans la roue crantée) */
         if (!B) { var lv0 = r.musts.length ? r.musts : [r.rev]; li.dataset.sum = lv0.map(function (x) { return A.level.get(x); }).join(" puis ") + "|" + it.q + "|" + it.seuil + " % (" + X.good(it.q, it.seuil) + " sur " + it.q + ")|" + it.need; }
@@ -781,7 +782,7 @@
   }
   function tryDialog(a, step) {
     var t = TRY[a.id], c = ctx(); if (!t || !c) return;
-    modal("Essayer « " + t.name + " » comme un élève", function (d, close) {
+    modal("Essayer « " + (a.title || t.name) + " » comme un élève", function (d, close) {
       var sel = el("select"), pre = soundOf(step, c.sounds);
       sel.setAttribute("aria-label", "Son à essayer"); sel.dataset.catTrySound = "";
       c.sounds.forEach(function (x) { var o = el("option", "", x.label); o.value = x.id; sel.append(o); });
@@ -802,7 +803,7 @@
   /* ---------- navigation interne (aucune écriture : rien n’est gardé, ni local ni serveur) ---------- */
   function go(next, save) {
     if (save !== false) trail.push({ page: state.page, m: state.m, b: state.b, s: state.s, picked: state.picked });
-    state = next; cpAdvanced = false; gsAdvanced = false; folds = {}; orderMode = false; draw(true);
+    state = next; cpAdvanced = false; folds = {}; orderMode = false; draw(true);
   }
   function back() { var p = trail.pop() || { page: "home", m: "", b: 0, s: 0 }; state = p; draw(true); }
   function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; indexDomain = ""; cpFlash = ""; cpAsked = false; }
@@ -1001,11 +1002,67 @@
     box.append(ol);
     return box;
   }
-  function future(some) {
-    var f = el("div", "cat-future"), why = el("p", "cat-note", some ? "Pour les autres activités de cette fiche, prévu dans une prochaine version :" : "Prévu dans une prochaine version, pas disponible ici :");
-    f.append(why);
-    ["Essayer", "Attribuer", "Modifier"].forEach(function (t) { var b = btn(t, "cat-chip", null); b.disabled = true; b.setAttribute("aria-disabled", "true"); b.title = "Bientôt"; b.dataset.catFuture = t; f.append(b); });
-    return f;
+  /* Nature de ce qu’on regarde (22/12/2026) : l’enseignant doit savoir si la liste affichée EST ce que fera l’élève (parcours réglable ici),
+     si elle DÉCRIT des activités disponibles (leur place se règle ailleurs, dit où) ou si c’est À VENIR. Jamais de bouton inactif.
+     kind : "real" | "info" | "future". Les textes disent le moteur réel et le chemin qui existe déjà ; rien n’est inventé. */
+  var PILOT = "Pilotage › fiche de l’élève", LOOP_FR = "Pilotage › « Pilotage du parcours FRANÇAIS » (classe) ou la fiche d’un élève › « Changer son parcours »";
+  var NATURE = {
+    "lettres": "Cette liste de référence n’est pas un réglage : la liste réelle de chaque groupe s’affiche quand vos réglages sont chargés.",
+    "graphisme.gestes-et-motifs": "Activité disponible, hors parcours : elle se donne à un élève dans " + PILOT + " › « Insérer un exercice » › « Je trace des motifs ». Les trois entrées décrivent ses motifs ; il n’y a pas d’ordre à régler ici.",
+    "sons.compter-les-syllabes": "Niveaux propres à l’activité, dans un ordre fixe : l’élève les suit là où il en est. Sa place, le nombre de mots et le seuil se règlent dans la liste de chaque groupe de « Je découvre les lettres · GS ».",
+    "sons.entendre-un-son-dans-un-mot": "Les 23 étapes propres à l’activité, dans un ordre fixe : l’élève les suit là où il en est. Sa place, le nombre d’images et le seuil se règlent dans la liste de chaque groupe de « Je découvre les lettres · GS ».",
+    "sons.localiser-le-son": "Progression propre à l’activité. Sa place, son ouverture (après une étape de « J’entends un son dans un mot »), le nombre de mots et le seuil se règlent dans la liste de chaque groupe de « Je découvre les lettres · GS ».",
+    "sons-cp.entendre-un-son-dans-un-mot": "Les sons sont ceux de votre progression (ordre réglé dans « J’apprends à lire · CP »). La place de l’activité dans la boucle d’un son se règle dans " + LOOP_FR + ".",
+    "sons-cp.debut-et-fin": "Niveaux propres aux deux activités, dans un ordre fixe. Elles ne sont dans aucun parcours par défaut : on les ajoute à la boucle dans " + LOOP_FR + ", ou à un groupe de « Je découvre les lettres · GS ».",
+    "comprendre.apprendre-des-mots": "L’ordre des imagiers est celui de « Progressions » › Progression du vocabulaire (bouton en bas de la fiche). L’activité n’est dans le parcours que si vous l’y ajoutez : " + LOOP_FR + ".",
+    "comprendre.comprendre-des-phrases": "Pas de moteur propre : ces phrases sont le thème « Comprendre la phrase » de « J’infère ». Les quatre types sont des repères de contenu, pas des étapes ; pour en faire un parcours, il faudrait une progression par type dans la banque de phrases.",
+    "comprendre.apprendre-a-inferer": "Banque d’histoires dans un ordre fixe ; les thèmes sont des repères, pas des étapes. L’activité n’est dans le parcours que si vous l’y ajoutez (" + LOOP_FR + ") ; le contenu se modifie par « Régler « Apprendre à faire des inférences » ».",
+    "ecrire.lettres-seules": "Banque de lettres : la liste sert à retrouver une lettre, ce n’est pas l’ordre joué. Dans un parcours, l’élève trace la lettre du son (CP) ou du groupe (GS) en cours ; une lettre précise se donne dans " + PILOT + " › « Insérer un exercice ».",
+    "encoder.encodage": "Deux activités de la boucle d’un son au CP, pas deux étapes qui se suivent : elles suivent votre progression des sons. Leur place se règle dans " + LOOP_FR + " ; les réglages de « J’encode » sont sur la roue crantée de « J’apprends à lire · CP » › Activités complémentaires."
+  };
+  var NATURE_MATH = "Fiche descriptive : les étapes sont celles du Zoo de Calcul. Le parcours joué (ordre des activités par palier) se règle dans Pilotage › « Pilotage du parcours MATH » ou la fiche d’un élève ; les boutons en bas de la fiche ouvrent les réglages existants.";
+  function nature(m, b, s, own, dynCp) {
+    var st = (s && s.status) || m.status, kind, text;
+    if (own) return null;   /* la liste réelle porte déjà son état (« c’est ce que fait l’élève ») */
+    if (st === "paused") { kind = "future"; text = "L’activité existe mais n’est pas proposée ici. La fiche la décrit seulement."; }
+    else if (st === "future" || b.kind === "À venir" || b.kind === "Activités à venir") { kind = "future"; text = "Rien n’est jouable ni attribuable pour l’instant. La fiche décrit ce qui est prévu."; }
+    else if (m.id === "lire" && b.level === "cp") {
+      kind = dynCp ? "real" : "info";
+      text = dynCp ? "L’ordre des sons (à gauche) et les réglages des roues crantées sont réels : ce sont ceux que suivent vos élèves. Les deux activités ci-dessous sont le modèle Lecture CP (celui d’une classe nouvelle) ; la boucle jouée par chacune de vos classes est affichée en bas de la fiche."
+        : "Liste de référence : votre progression réelle s’affiche quand vos réglages sont chargés.";
+    } else if (m.id === "lettres") {
+      if (s && s.acts.some(function (a) { return a.id === "gs.comp.cap"; })) { kind = "info"; text = NATURE.lettres; }
+      else if (s && s.acts.some(function (a) { return a.id === "gs.positionnement"; })) { kind = "info"; text = "Passage unique au tout début du parcours GS (le défi des lettres, puis la comptine). Il n’a pas de réglage ici : une capitale reconnue au défi sort provisoirement des séries de capitales."; }
+      else { kind = "info"; text = ""; }
+    } else if (NATURE[b.id]) { kind = "info"; text = NATURE[b.id]; }
+    else if (MATHS[m.id]) { kind = "info"; text = hasCalc() ? NATURE_MATH : "Fiche descriptive : les réglages de maths s’affichent pour les comptes qui ont le Zoo de Calcul."; }
+    else return null;
+    var box = el("div", "cat-nature"); box.dataset.catNature = kind;
+    box.append(el("b", "", kind === "real" ? "Parcours réglable ici" : kind === "future" ? (st === "paused" ? "En veille" : "À venir") : "Description · pas un parcours"));
+    if (text) box.append(el("span", "", text));
+    /* un vrai lien vers l’endroit où la place de l’activité se règle (les trois rubriques de la phonologie de maternelle) */
+    if (m.id === "sons" && kind === "info") { var lk = btn("Ouvrir « Je découvre les lettres · GS »", "cat-chip cat-via", function () { open("lettres", 0); }); lk.dataset.catNatureGo = "lettres"; box.append(lk); }
+    return box;
+  }
+  /* « J’apprends à lire · CP » : ce que font VRAIMENT les classes du compte pour ce son (lecture seule). La liste du haut est le modèle général ;
+     une classe ou un élève peut avoir sa propre boucle (Pilotage) : on la montre telle qu’elle est jouée, avec les titres du registre. */
+  function lecTitle(key) { return R.lecTitle(key) || key; }
+  function cpLoopsBox(sound) {
+    var c = ctx(), list; if (!c || typeof c.cpLoops !== "function") return null;
+    try { list = c.cpLoops(sound); } catch (e) { return null; }
+    if (!list || !list.length) return null;
+    var box = el("section", "cat-loops"), ul = el("ul", "cat-loops-list"); box.dataset.catLoops = sound;
+    box.append(el("h4", "", "Ce que font vos classes pour ce son"), el("p", "cat-note", "Lecture seule. La boucle d’une classe ou d’un élève se règle dans " + LOOP_FR + ". Une activité sans exercice pour ce son est sautée."));
+    list.forEach(function (k) {
+      var li = el("li"), ol = el("ol", "cat-loops-steps"); li.dataset.catLoop = k.id; li.dataset.steps = k.steps.join(" "); li.dataset.own = k.own ? "1" : k.bySound ? "son" : "0";
+      li.append(el("b", "", k.name), el("small", "", k.own ? "Boucle propre à cette classe" : k.bySound ? "Réglage de ce son dans le module Lecture CP" : "Boucle habituelle du Zoo"));
+      k.steps.forEach(function (a) { ol.append(el("li", "", lecTitle(a))); });
+      li.append(ol);
+      if (k.students) li.append(el("small", "cat-loops-kids", k.students + (k.students > 1 ? " élèves ont" : " élève a") + " un parcours personnel : il passe avant celui de la classe."));
+      ul.append(li);
+    });
+    box.append(ul);
+    return box;
   }
   var stepAudio = document.getElementById("zooStepSound"), stepSoundOn = true;
   function playStepSound() {
@@ -1087,9 +1144,6 @@
     var legend = fold("legende", "Légende", "cat-fold-plain");
     if (dyn) legend.append(el("p", "cat-note", "Vos groupes de lettres, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer."));
     else if (dynCp) legend.append(el("p", "cat-note", "Votre progression des sons, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer. 🔒 : un élève a déjà commencé ce son, sa place est protégée." + (ctx().role === "admin" ? " Compte administrateur : votre ordre des sons sert aussi de modèle aux nouveaux comptes, comme dans « Progressions »." : "")));
-    else if (m.group !== "Français" && steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
-      var o = btn("Modifier l’ordre · bientôt", "cat-chip", null); o.disabled = true; o.setAttribute("aria-disabled", "true"); o.dataset.catFuture = "ordre"; left.append(o);
-    }
     if (dyn || dynCp) left.append(legend);
     var count = el("div", "cat-count");
     count.append(el("p", "cat-note", steps.length + " " + (steps.length === 1 ? "entrée" : "entrées")));
@@ -1179,7 +1233,10 @@
     if (st0) right.append(tag(st0));
     if (s.note) right.append(el("p", "cat-note cat-notebox", s.note));
     var anyCmd = false;
-    var own = !!(m.id !== "lettres" && s.gs && etapeBlock);   /* étape de lettres GS : seulement SES activités (réglage propre ou parcours habituel), pas la liste générale */
+    /* Étape de lettres GS : UNE seule liste, la vraie (réglage propre ou parcours habituel), avec ses commandes. La liste de référence du registre
+       n’est affichée que si le moteur n’est pas joignable (page ancienne, réglages non chargés) : elle est alors annoncée comme un simple repère. */
+    var etape = etapeBlock(m, b, s), own = !!etape;
+    var nat = nature(m, b, s, own, dynCp); if (nat) right.append(nat);
     function drawActivity(a, target) {
       var status = a.status || st0, row = el("div", "cat-act"), sp = spacesOf(a.id);
       row.dataset.catAct = a.id || ""; row.dataset.catKey = a.key; if (a.variant) row.dataset.catVariant = a.variant; if (status) row.dataset.status = status;
@@ -1229,20 +1286,11 @@
       });
       right.append(extra);
     }
+    if (extrasSound) { var lp = cpLoopsBox(extrasSound); if (lp) right.append(lp); }
     if (s.id === "comprendre.apprendre-des-mots.corpus-de-mots-images") { var im = imagiers(); if (im) right.append(im); }
     if (!own && (st0 || s.acts.some(function (x) { return x.status; }))) right.append(el("p", "cat-note", "Les activités « À venir » ou « En veille » sont consultables, mais non lançables et non attribuables."));
     if (!s.acts.length && !own) right.append(el("p", "cat-note", "Aucune activité n’est encore définie pour cette entrée."));
-    var etape = etapeBlock(m, b, s);
-    if (etape) {
-      if (m.id === "lettres") {
-        var advanced = el("details", "cat-notebox");
-        advanced.open = gsAdvanced;
-        advanced.addEventListener("toggle", function () { if (advanced.isConnected) gsAdvanced = advanced.open; });
-        advanced.append(el("summary", "", "Réglages du parcours GS actuel"), etape);
-        right.append(advanced);
-      } else right.append(etape);
-      anyCmd = true;
-    }
+    if (etape) { right.append(etape); anyCmd = true; }
     var target = calcContent(m, s);
     if (target) {
       var contentLink = btn("Modifier le contenu de cette étape", "cat-chip cat-cmd", function () {
@@ -1251,7 +1299,7 @@
       contentLink.dataset.catMathStep = target.act + ":" + target.id;
       right.append(contentLink);
     }
-    if (!own && (m.group !== "Français" || st0)) right.append(future(anyCmd));   /* fiche GS de la lecture : plus d’encart « prochaine version » (22/12/2026) */
+    void anyCmd;   /* plus d’encart « Essayer / Attribuer / Modifier · bientôt » : un bouton inactif laissait croire qu’on attribue d’ici (22/12/2026) */
     appendModuleWork();
     function appendModuleWork() {
       work.append(left, right);

@@ -164,7 +164,7 @@ function progAt(n) {
     /* pas de raccourci dans « ⋯ » de l’élève */
     await p.locator(".pb-fbar .more-btn, .pb-fbar button", { hasText: "⋯" }).first().click();
     const menu = await p.evaluate(() => document.body.innerText);
-    assert.ok(/Faire un cadeau/.test(menu), "menu ⋯ ouvert");
+    assert.ok(/Renommer/.test(menu), "menu ⋯ ouvert");
     assert.ok(!/positionnement/i.test(menu), "aucune entrée de positionnement dans le menu ⋯ ni dans la fiche");
     await p.keyboard.press("Escape"); await p.mouse.click(5, 5);
     await p.locator('[data-pv="edit"]').first().click();

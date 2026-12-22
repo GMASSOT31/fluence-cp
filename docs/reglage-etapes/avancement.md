@@ -66,7 +66,7 @@ Consigne consolidée de Gabriel (elle remplace les précédentes). Le volet de d
 - Régler un groupe en cours d’année : un élève au milieu de ce groupe peut refaire une fois les activités habituelles du groupe (syllabes, J’entends un son dans un mot…), car elles changent d’identité en entrant dans la liste réglée. Ses réussites de lettres identiques sont gardées.
 - Au moins une activité de lettres doit rester active dans un groupe (c’est elle qui fait passer à la suite) ; 24 paliers au plus par groupe.
 - La fin de chaque exercice de la banque est essayée par le point d’arrivée commun `carteEnd` (les fins réelles de chaque moteur sont couvertes par `test_gs_carte`, `test_gs_familles`, `test_gs_cahier`, `test_ductus`).
-- La fiche de l’élève (Pilotage › Son parcours) ne montre pas encore la liste réglée d’un groupe.
+- ~~La fiche de l’élève (Pilotage › Son parcours) ne montre pas encore la liste réglée d’un groupe.~~ Levée le 22/12/2026 (PR à valider) : « Son parcours » affiche la liste du groupe telle qu’elle est jouée, voir [Catalogue › Une seule liste par étape](../catalogue/avancement.md).
 - L’ancien écran « Contenu des exercices › Lettres de GS » est **gardé** : les réglages par défaut communs à tous les groupes (questions, seuil, séries de chaque écriture) ne se règlent encore que là.
 
 ## Lot 2 (21/12/2026) : tout régler depuis le Catalogue — remplacé pour le volet de droite par le lot 3 ci-dessus (groupes, lettres et identités : toujours valables)
@@ -91,7 +91,7 @@ Demande de Gabriel : le moteur ne change pas ; l’accès et la présentation ch
 - Lettres modifiées = nouveau groupe : les élèves retravaillent ce groupe (choix : ne jamais reporter une réussite vers d’autres lettres).
 - Une lettre déjà prise est refusée ; il faut d’abord l’enlever de l’autre groupe (pas de déplacement automatique).
 - Banque : la fin de chaque exercice passe par le point d’arrivée commun `carteEnd` (essayé pour les 17 ; les fins réelles de chaque moteur sont couvertes par `test_gs_carte`, `test_gs_familles`, `test_gs_cahier`). Les activités du parcours GS habituel d’un élève (syllabes, J’entends un son dans un mot, Je trouve le son, Les trois écritures) s’ajoutent toujours à chaque étape : une même activité posée aussi dans l’étape est jouée deux fois. Une activité de la banque ne peut pas être une révision programmée. Un élève ou une classe au parcours personnalisé garde son parcours.
-- La fiche de l’élève (Pilotage › Son parcours) ne montre pas encore les activités de la banque posées dans une étape ; la carte des étapes réglées les signale d’une ligne.
+- ~~La fiche de l’élève (Pilotage › Son parcours) ne montre pas encore les activités de la banque posées dans une étape.~~ Levée le 22/12/2026 (même PR) : elles y figurent, marquées « Catalogue · liste de ce groupe ».
 - L’ancien écran « Lettres de GS » reste accessible : son ✕ garde l’ancien comportement (lettres renvoyées à la fin). Les réglages habituels communs à toutes les étapes (valeurs par défaut) s’y règlent encore : le raccourci n’est donc pas masqué.
 
 ## Ce que voit l’enseignant (lot 1, PR #602)

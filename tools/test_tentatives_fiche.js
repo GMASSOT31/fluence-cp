@@ -69,26 +69,26 @@ const port=8834, url="http://127.0.0.1:"+port+"/", SHOTS=process.env.SHOTS;
   await p.evaluate(setup); await refresh(p);
   await kid(p,"Lucas");
   let t=await step(p,"Français","Son « l »");
-  A.equal(t["J’entends"],"Réussi du 1er coup");                    /* ancien élève, prouvé par les totaux */
-  A.equal(t["J’écoute"],"Validé en 2 séries (2 réussites demandées)");
-  A.equal(t["J’écris"],"Réussi du 1er coup");
-  A.equal(t["Je lis"],"syllabes : au 4e essai · mots : du 1er coup · texte : validé par l’enseignant");   /* un rang par niveau, lecture trop courte comptée, lectures rejouées non comptées */
-  A.equal(t["Je comprends"],undefined);                             /* pas de « Je comprends » pour ce son : rien d’affiché */
+  A.equal(t["J’entends un son dans un mot"],"Réussi du 1er coup");                    /* ancien élève, prouvé par les totaux */
+  A.equal(t["J’associe ce que j’entends à son écriture"],"Validé en 2 séries (2 réussites demandées)");
+  A.equal(t["J’encode"],"Réussi du 1er coup");
+  A.equal(t["Je décode"],"syllabes : au 4e essai · mots : du 1er coup · texte : validé par l’enseignant");   /* un rang par niveau, lecture trop courte comptée, lectures rejouées non comptées */
+  A.equal(t["Je lis et je comprends"],undefined);                             /* pas de « Je comprends » pour ce son : rien d’affiché */
   A.match(await card(p,"Français").innerText(),/Essais = séries terminées jusqu’à la première réussite/);
   await shot(p,"fiche-1280-francais-l");
   t=await step(p,"Français","Son « f »");
-  A.equal(t["J’écoute"],"Validé en 5 séries (2 réussites demandées)");
-  A.equal(t["J’écris"],"Réussi au 4e essai");                     /* les 15 séries rejouées ensuite (tries) ne changent rien */
-  A.equal(t["Je lis"],"syllabes : du 1er coup · mots : au 30e essai · texte : historique incomplet");
+  A.equal(t["J’associe ce que j’entends à son écriture"],"Validé en 5 séries (2 réussites demandées)");
+  A.equal(t["J’encode"],"Réussi au 4e essai");                     /* les 15 séries rejouées ensuite (tries) ne changent rien */
+  A.equal(t["Je décode"],"syllabes : du 1er coup · mots : au 30e essai · texte : historique incomplet");
   await shot(p,"fiche-1280-francais-f");
   t=await step(p,"Français","Son « ch »");
-  A.equal(t["J’écoute"],"Validé en 30 séries (2 réussites demandées)");
-  A.equal(t["J’écris"],"Historique incomplet");
+  A.equal(t["J’associe ce que j’entends à son écriture"],"Validé en 30 séries (2 réussites demandées)");
+  A.equal(t["J’encode"],"Historique incomplet");
   t=await step(p,"Français","Son « s »");
-  A.equal(t["J’écoute"],null);                                    /* 3 séries terminées, pas encore réussi : aucun rang */
+  A.equal(t["J’associe ce que j’entends à son écriture"],null);                                    /* 3 séries terminées, pas encore réussi : aucun rang */
   /* autre élève, données d’origine du faux serveur (avant le compteur) : rien d’inventé */
   await kid(p,"Inaya"); t=await step(p,"Français","Son « l »");
-  A.equal(t["J’écoute"],"Historique incomplet"); A.equal(t["J’entends"],"Compté fait sans série");
+  A.equal(t["J’associe ce que j’entends à son écriture"],"Historique incomplet"); A.equal(t["J’entends un son dans un mot"],"Compté fait sans série");
   /* Maths : tentatives distinctes de celles du Français */
   await kid(p,"lea");
   t=await step(p,"Maths","Nombres de 0 à 5"); A.equal(t["Réussie"],"Réussi du 1er coup");
@@ -108,12 +108,12 @@ const port=8834, url="http://127.0.0.1:"+port+"/", SHOTS=process.env.SHOTS;
   await refresh(p); await kid(p,"lea");
   t=await step(p,"Maths","Additions jusqu’à 5"); A.equal(t["Réussie"],"Réussi au 4e essai");
   t=await step(p,"Maths","Soustractions jusqu’à 5"); A.equal(t["Réussie"],"Réussi au 3e essai");
-  await kid(p,"Lucas"); t=await step(p,"Français","Son « s »"); A.equal(t["J’écoute"],"Validé en 4 séries (2 réussites demandées)");
+  await kid(p,"Lucas"); t=await step(p,"Français","Son « s »"); A.equal(t["J’associe ce que j’entends à son écriture"],"Validé en 4 séries (2 réussites demandées)");
   A.deepEqual(p.errors,[]); await p.close();
 
   /* ===== téléphone 375 × 667 ===== */
   p=await open("",375); await p.evaluate(setup); await refresh(p);
-  await kid(p,"Lucas"); t=await step(p,"Français","Son « l »"); A.equal(t["Je lis"],"syllabes : au 4e essai · mots : du 1er coup · texte : validé par l’enseignant");
+  await kid(p,"Lucas"); t=await step(p,"Français","Son « l »"); A.equal(t["Je décode"],"syllabes : au 4e essai · mots : du 1er coup · texte : validé par l’enseignant");
   A.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true);   /* pas de défilement horizontal de la page */
   await shot(p,"fiche-375-francais");
   await kid(p,"lea"); t=await step(p,"Maths","+1 et +2"); A.equal(t["Réussie"],"Réussi au 30e essai");

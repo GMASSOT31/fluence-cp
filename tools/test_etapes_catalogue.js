@@ -4,7 +4,7 @@
    Profils fictifs seulement, rien n’est envoyé.   Lancer : python3 tools/build_test_pages.py && node tools/test_etapes_catalogue.js
    (CAPTURES=dossier : garde les captures) */
 const {chromium} = require("playwright"), {spawn} = require("child_process"), path = require("path"), fs = require("fs"), A = require("assert");
-const D = require("../gs-data").ZooGSData, E = require("../etapes").ZooEtapes, K = require("../gs-carte").ZooGSCarte;
+const D = require("../gs-data").ZooGSData, E = require("../etapes").ZooEtapes, K = require("../gs-carte").ZooGSCarte, REG = require("../catalogue-registre.js");
 const port = 8876, base = "http://127.0.0.1:" + port + "/", SHOTS = process.env.CAPTURES || "";
 let n = 0; const ok = t => console.log("OK " + (++n) + " " + t);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -160,7 +160,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     let rows = await p.rows();
     A.equal(rows[0], "cap|3|6|70 % (5 sur 6)|1", "capitales : les réglages de l’enseignant (3 choix, 6 questions, 70 %, 1 série)");
     A.deepEqual(await p.acts(), ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"]);
-    A.equal(await p.row(0).locator("strong").innerText(), "Les lettres capitales");
+    A.equal(await p.row(0).locator("strong").innerText(), "Je connais le nom des lettres capitales");
     A.equal(await p.box().locator('[data-cat-etape-row] [data-cat-etape-tool]').count(), 24, "chaque ligne : ↑ ↓, interrupteur, roue crantée");
     A.equal(await p.box().locator("[data-cat-etape-row] [data-cat-etape-try]").count(), 6, "chaque activité de lettres : « ▶ Essayer »");
     A.match(await p.row(0).locator("[data-cat-etape-load]").innerText(), /^6 questions minimum · Lettres du groupe$/, "sous le titre : la charge réelle puis la source");
@@ -361,7 +361,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
       await p.add(act);
       const acts = await p.acts(), i = acts.length - 1;
       A.equal(acts[i], act, act + " : ajoutée à la fin de la liste"); A.equal(await p.row(i).getAttribute("data-kind"), "bank");
-      A.equal(await p.row(i).locator("strong").innerText(), (K.INFO[act].badge ? K.INFO[act].badge + " · " : "") + K.INFO[act].name);
+      A.ok(REG.gsTitle(act), act + " : un titre dans le registre"); A.equal(await p.row(i).locator("strong").innerText(), REG.gsTitle(act), act + " : le titre du registre, pas un autre nom");
       await p.gear(i);
       A.equal(await p.locator("[data-et-bank]").getAttribute("data-et-bank"), act);
       A.equal(await p.locator('[data-et-level], [data-et="q"], [data-et="seuil"]').count(), 0, act + " : ni « Choix proposés », ni questions, ni seuil (ce sont ceux de l’activité)");

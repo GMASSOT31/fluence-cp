@@ -144,3 +144,60 @@ Code : `fold(clé, titre, classe)` (`<details data-cat-fold>`), `folds` (blocs d
 ### Fenêtre de réglages d’une activité (22/12/2026, demandé par Gabriel)
 
 Sur téléphone, dans « Réglages de « … » » (roue crantée ⚙ de J’écoute, J’encode, Je décode, pour tous les sons), la portée, les notes et la mention du compte administrateur sont repliées sous « ℹ️ À savoir · vaut pour tous les sons » (`fold("aide-reglages")`, `data-cat-edit-help`). Le titre garde l’essentiel : ces réglages s’appliquent à tous les sons. Ordinateur inchangé. L’éditeur des groupes de GS (`etapes-editeur.js`) n’est pas concerné : ses explications sont placées à côté de chaque réglage.
+
+## Une seule liste par étape (22/12/2026, demandé par Gabriel) — **PR à valider, rien de publié, aucune migration**
+
+**Constat.** Dans « Je découvre les lettres · GS », un groupe ouvrait deux listes : cinq activités décrites par le registre (nouveaux intitulés), puis, dans un menu « Réglages du parcours GS actuel », la vraie liste modifiable (anciens intitulés). L’enseignant ne savait pas laquelle l’élève jouait.
+
+**Ce qui change.**
+- **Une seule liste** : pour une étape qui a un moteur de réglage (aujourd’hui les groupes de lettres de GS, `etapeBlock`), le Catalogue affiche directement la liste réelle, dans l’ordre joué, avec ↑ ↓, interrupteur, roue crantée, « + Ajouter une activité », « ▶ Essayer » et les révisions. La liste descriptive et le menu déroulant sont supprimés ; aucun réglage n’est retiré.
+- **Un identifiant = un intitulé** : `ZooCatalogueRegistre.gsId(clé)` / `gsTitle(clé)` relient les clés du moteur GS (`cap`, `phonogs`, `trouve`, `trois`, `read`…) à l’identité stable et au titre du registre. Le Catalogue (lignes, roue, banque du « + ») et Pilotage › fiche GS › « Son parcours » (nœuds, « + », aperçu, placement, « À poursuivre ») affichent ces titres. Clés internes, logique, banques et acquis inchangés.
+- **Pilotage = Catalogue = élève** : « Son parcours » applique la règle du Zoo de l’élève (`gsxShown` de pedagogie.js = `ZooGSData.etapeList` quand ni la classe ni l’élève n’ont de parcours personnalisé). La liste d’un groupe réglé dans le Catalogue y apparaît telle qu’elle est jouée ; ses activités sont marquées « Catalogue · liste de ce groupe », sans commandes (elles se règlent dans le Catalogue). Un élève au parcours personnalisé garde le sien, et l’écran le dit.
+- **Nature de chaque fiche** (`nature()`, bandeau `.cat-nature`) : « Parcours réglable ici », « Description · pas un parcours », « À venir » ou « En veille ». Les boutons inactifs (« Essayer », « Attribuer », « Modifier », « Modifier l’ordre · bientôt ») sont retirés.
+- **CP** : l’ordre des sons, les roues crantées et le modèle Lecture CP (Je décode, Je lis et je comprends) sont gardés. En bas de la fiche d’un son, « Ce que font vos classes pour ce son » (pont `cpLoops`, lecture seule) montre la boucle réellement jouée par chaque classe (une classe ancienne garde la boucle à cinq activités) et le nombre d’élèves au parcours personnel.
+
+**Les fiches de français.**
+
+| Fiche | Nature | Où se règle le parcours joué |
+|---|---|---|
+| Je découvre les lettres · GS (groupes) | parcours réel, réglable ici | ici ; exceptions par élève dans le Pilotage |
+| … › « Évaluer les trois écritures » | description (l’évaluation est une ligne de chaque groupe) | liste du groupe |
+| J’apprends à lire · CP | ordre des sons et roues réels ; activités = modèle Lecture CP | boucle : Pilotage › Pilotage du parcours FRANÇAIS |
+| Je joue avec les sons · GS | description (niveaux propres, ordre fixe) | liste de chaque groupe de lettres |
+| Je joue avec les sons · CP (J’entends, début / fin) | description | boucle d’un son (Pilotage) |
+| Je comprends (mots, inférences) | description | Progressions › vocabulaire ; boucle (Pilotage) |
+| Je comprends › phrases | description, **pas de moteur propre** (thème de « J’infère ») | — |
+| J’écris les lettres | description (banque de lettres) | boucle, groupe GS ou exercice donné |
+| Graphisme | description (activité hors parcours) | Pilotage › Insérer un exercice |
+| J’encode | description (deux activités de la boucle) | boucle d’un son (Pilotage) |
+| Rubriques « À venir » / « En veille » | à venir | — |
+
+Les fiches de maths sont annoncées « fiche descriptive » (le parcours se règle dans Pilotage › parcours MATH).
+
+**Arbitrages.**
+- Les libellés de l’écran **élève** (boutons de « Ma mission », `ZooGSCarte.INFO`) ne changent pas : ils sont courts et lus aux enfants. « Simuler » montre donc les noms de l’élève.
+- L’entrée « Évaluer les trois écritures de chaque groupe » reste (lien de l’Index), annoncée comme une description.
+- Les activités venues du Catalogue ne sont pas modifiables depuis la fiche d’un élève : y toucher créerait un parcours personnel qui sortirait l’élève du modèle général sans le dire.
+
+**Limites et moteur restant à faire.**
+- Chromium seulement ; pas vérifié sur un vrai Safari / iPad.
+- Seuls les groupes de lettres GS ont une liste réglable dans le Catalogue. Pour raccorder une autre fiche : écrire son adaptateur pour `etapes.js` / `etapes-editeur.js` (comme `gsEtapeAdapter`) et faire lire la liste par le moteur élève. Candidats : boucle d’un son au CP (aujourd’hui `settings.paths`, réglée dans le Pilotage), « Comprendre des phrases » (demande d’abord une progression par type dans la banque).
+- Un élève auquel on insère une activité dans « Son parcours » suit ensuite son parcours personnel : les listes du Catalogue ne s’appliquent plus à lui (règle existante, maintenant écrite à l’écran).
+
+### Intitulés du CP : un seul nom par activité côté enseignant (22/12/2026, même PR #616)
+
+Avant, le Catalogue disait « J’associe ce que j’entends à son écriture », « J’encode », « Je décode », et le Pilotage (« Parcours des élèves » du CP, fiche, grille, « Insérer un exercice »…) disait « J’écoute », « J’écris », « Je lis ». Maintenant, tous ces écrans lisent le même titre, celui du registre.
+
+- **Une seule source** : `ZooCatalogueRegistre.lecId(clé)` / `lecTitle(clé)` (catalogue-registre.js) donnent, pour une clé du moteur CP (`phono`, `listen`, `write`, `read`, `compr`, `vocab`, `decomp`, `infer`, `debut`, `fin`, `ductus`, `tuiles`), l’identité et le titre du registre. Les clés d’écran (`exoecoute`, `dictee`, `exo`, `comprehension`, `tiles`, `vocabulaire`, `graphisme`, `audition`, `lecture`) pointent vers la même activité (`LEC_ALIAS`). En CP, « J’entends un son dans un mot » n’a pas la précision « (sons du CP) », réservée à la variante posée dans un groupe de GS (`gsTitle`).
+- **Pas de nouveau dictionnaire** : les anciens tableaux de noms ne gardent que l’emoji et un nom de repli (utilisé seulement si le registre n’est pas chargé, et pour les maths). Le titre est lu au moment de l’affichage : `regLec` / `regGs` et `pathLabelName` / `pathDisplayName` d’enseignants.html ; `lecName`, `lecDict` (`ACT`, `PV_ACT`, `RT`, `LIVE_ACT`) et `gridNames` de pedagogie.js ; `lecTitle` de catalogue-enseignant.js ; `regRead` de diagnostic-ui.js et positionnement-ui.js. Les textes fixes de la page portent `data-reg-lec="clé"` et sont remplis au chargement.
+- **Écrans raccordés** : Parcours des élèves du CP (boucle, « + », Monter / Descendre, « Ce que cela change », phrase de parcours, liste des élèves à parcours propre), Contenu des exercices (onglets, éditeur son par son, critères de réussite), fiche élève (prochaine étape, son en cours, grille sons × activités, tentatives, « Insérer un exercice », exercices donnés, remédiation, hors classe, évaluation de janvier), éditeur et simulation d’une étape, Pilotage en direct (« sur le Zoo »), Remédiation TBI et individuelle, diagnostic et positionnement, fenêtre « Essayer » du Catalogue.
+- **Inchangé, volontairement** : les boutons, titres de mission et consignes orales de l’élève (zoo-connecte.html, `ZooGSCarte.INFO`) ; les aperçus « Ce que voit l’élève » et « Dans Ma mission » recopient donc ses mots courts (« Ma mission : J’entends », « Je lis le son l »). Aucun identifiant, aucune clé de `settings` ou de `progress`, aucun moteur, aucun exercice, aucun acquis n’est touché ; aucune migration.
+
+**Limites restantes des intitulés.**
+- Maths : le Pilotage du calcul garde ses noms (« Écouter », « Je compare »…) ; le registre dit parfois autrement (« Je compare des nombres »). Hors de ce lot.
+- Les axes des toiles et de la fiche PDF (« Phonologie », « Écoute », « Dictée », « Lecture », « Compréhension ») sont des noms de compétences, pas d’activités : gardés.
+- Les modèles de parcours (« Complet », « Oral d’abord », « Lecture seule ») et la mention « sur le Zoo : lit » sont gardés.
+- Anciens panneaux encore dans la page mais plus affichés (`#readingActivities`, anciens éditeurs par activité) : leurs titres suivent le registre quand ils portent `data-reg-lec`, sinon ils ne sont pas visibles.
+- Les guides publics et la page d’accueil parlent encore de « J’écoute », « Je lis » : ce sont les mots de l’élève.
+
+**Essai** : `node tools/test_catalogue_liste_unique.js` (7 parties : registre ; GS groupe 1 sans réglage puis réglé — une activité désactivée, une ajoutée, une révision, deux roues — comparé dans le Catalogue, le Pilotage et la mission jouée ; élève personnalisé ; consultation 375 × 667 et ordinateur sans écriture ; 8 fiches et CP ; CP : Catalogue = Parcours des élèves = fiche, menus d’insertion, éditeur d’étape, libellés élève inchangés). Essais existants mis à jour pour les nouveaux intitulés. Déjà en échec sur `main` et sans rapport : `test_gs_recette.js` (T03, T13).

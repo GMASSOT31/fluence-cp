@@ -216,7 +216,7 @@ function audioFor() {
     let ns = await nodes(t);
     assert.equal(ns.length, 4, "les quatre activités par défaut sont dans la boucle : " + ns.join(" | "));
     assert.match(ns[0], /Je compte les syllabes.*sautée : aucun mot validé à l’écoute par un adulte/); assert.match(ns[1], /J’entends un son dans un mot.*étape 1 sur 23/);
-    assert.match(ns[2], /Je trouve le son.*sautée/); assert.match(ns[3], /Les trois écritures.*📋 Évaluation.*sautée : aucun groupe de lettres terminé à évaluer/);
+    assert.match(ns[2], /Je repère le son dans la bonne syllabe.*sautée/); assert.match(ns[3], /Évaluation : les trois écritures des lettres.*📋 Évaluation.*sautée : aucun groupe de lettres terminé à évaluer/);
     assert.equal((await settings(t)).paths && (await settings(t)).paths.gs && (await settings(t)).paths.gs.inserts, undefined, "afficher le parcours par défaut n’enregistre rien");
     await shot(t, "1-enseignant-parcours-defaut", ".gsx");
     /* 🎧 Mots à écouter : rien n’est validé ; « Valider » reste fermé tant que le mot n’a pas été écouté jusqu’au bout */
@@ -250,7 +250,7 @@ function audioFor() {
     t = await teacher({ viewport: { width: 1280, height: 900 } }, { settings: seedAll });
     await kid(t, "Alya");
     ns = await nodes(t);
-    assert.match(ns[0], /Je compte les syllabes/); assert.match(ns[1], /J’entends un son dans un mot/); assert.match(ns[3], /Les trois écritures.*📋 Évaluation/); assert.doesNotMatch(ns[3], /sautée/, "lettres du prénom validées : l’évaluation est à faire");
+    assert.match(ns[0], /Je compte les syllabes/); assert.match(ns[1], /J’entends un son dans un mot/); assert.match(ns[3], /Évaluation : les trois écritures des lettres.*📋 Évaluation/); assert.doesNotMatch(ns[3], /sautée/, "lettres du prénom validées : l’évaluation est à faire");
     /* étape 1 d’Alya terminée (lettres du prénom) : la boucle affichée est celle de l’étape en cours ; on regarde l’étape 1 */
     await t.locator(".gsx .pb-c1dot, .gsx [data-step]").first().waitFor({ state: "attached" }).catch(() => {});
     const cat0 = await t.evaluate(() => Array.prototype.map.call(document.querySelectorAll(".gsx-loop li.gsx-node.ins"), x => x.getAttribute("data-ins")));
@@ -262,8 +262,8 @@ function audioFor() {
     assert.deepEqual(acts, K.ACTS); ["phonogs", "syll", "trouve", "trois"].forEach(a => assert.ok(acts.indexOf(a) >= 0, a + " est dans le catalogue du +"));
     const txt = async a => (await t.locator('.gsx-acts [data-act="' + a + '"]').innerText()).replace(/\s+/g, " ");
     assert.match(await txt("phonogs"), /J’entends un son dans un mot étape 4 sur 23 · 3 faits/); assert.match(await txt("syll"), /Je compte les syllabes niveau 1 sur 3/);
-    assert.match(await txt("trouve"), /Je trouve le son son 1 sur \d+/); assert.match(await txt("trois"), /Les trois écritures 📋 Évaluation groupe de lettres 1 sur 1/);
-    assert.match(await txt("phono"), /J’entends son 4 sur 32/, "« J’entends » d’origine garde ses 32 sons");
+    assert.match(await txt("trouve"), /Je repère le son dans la bonne syllabe son 1 sur \d+/); assert.match(await txt("trois"), /Évaluation : les trois écritures des lettres 📋 Évaluation groupe de lettres 1 sur 1/);
+    assert.match(await txt("phono"), /J’entends un son dans un mot \(sons du CP\) son 4 sur 32/, "« J’entends » d’origine garde ses 32 sons");
     await shot(t, "3-enseignant-catalogue", ".gsx-ed");
     /* insérer « Je compte les syllabes » au départ de l’étape : le parcours devient personnalisé = les 4 par défaut + l’ajout */
     await t.locator('.gsx-acts [data-act="syll"]').click();

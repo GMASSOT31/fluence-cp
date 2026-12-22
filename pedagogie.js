@@ -592,9 +592,9 @@
     cp.forEach(function (r) { if (r.inactive) return; studentConf(r).forEach(function (x) { (conf[x[0]] = conf[x[0]] || []).push(r); }); });
     Object.keys(conf).filter(function (k) { return conf[k].length >= 2; }).sort(function (a, b) { return conf[b].length - conf[a].length; }).slice(0, 3).forEach(function (k) {
       var pr = k.split(" / ");
-      group("🔀 Confondent « " + pr[0] + " » et « " + pr[1] + " »", "Exercice proposé : Tuiles des sons, 20 bonnes tuiles.", conf[k], function () { return { type: "tiles", pair: pr.slice(), ts: Date.now() }; }, "Donner les Tuiles « " + k + " »");
+      group("🔀 Confondent « " + pr[0] + " » et « " + pr[1] + " »", "Exercice proposé : « " + lecName("tiles", "Tuiles des sons") + " », 20 bonnes tuiles.", conf[k], function () { return { type: "tiles", pair: pr.slice(), ts: Date.now() }; }, "Donner l’exercice « " + k + " »");
     });
-    [["phono", "phono", "J’entends"], ["ecoute", "listen", "J’écoute"], ["dictee", "write", "J’écris"]].forEach(function (g) {
+    [["phono", "phono", lecName("phono", "J’entends")], ["ecoute", "listen", lecName("listen", "J’écoute")], ["dictee", "write", lecName("write", "J’écris")]].forEach(function (g) {
       var list = data.filter(function (d) { var v = val(d, g[0]); return !d.r.inactive && v !== null && v < DIAG_LOW && d.r.next; }).map(function (d) { return d.r; });
       /* plus de la moitié de la classe : ce n'est plus un groupe de besoin, c'est à revoir en grand groupe */
       if (list.length < 2 || list.length > activeN / 2) { if (list.length >= 2) wide.push(g[2]); return; }
@@ -625,7 +625,7 @@
       sec.append(c);
     }
     /* 1. sons les plus ratés : élèves avec au moins GRP_MIN réponses et GRP_ERR % d'erreurs sur ce son */
-    var AK = { p: ["J’entends", "phono"], l: ["J’écoute", "exoecoute"], w: ["J’écris", "dictee"], c: ["Je comprends", "exoecoute"] }, bySound = {};
+    var AK = { p: [lecName("phono", "J’entends"), "phono"], l: [lecName("listen", "J’écoute"), "exoecoute"], w: [lecName("write", "J’écris"), "dictee"], c: [lecName("compr", "Je comprends"), "exoecoute"] }, bySound = {};
     act.forEach(function (r) {
       var snd = (r.p.stats && r.p.stats.snd) || {};
       Object.keys(snd).forEach(function (id) {
@@ -663,8 +663,17 @@
   }
 
   /* « Maintenant » : qui est sur le Zoo et ce qu'il y fait, à qui donner une tablette libre, ce qui se règle en un geste */
-  var LIVE_ACT = { phono: "🖼️ J’entends", audition: "👂 J’écoute", dictee: "✏️ J’écris", lecture: "📖 lit", compr: "🧩 Je comprends", vocabulaire: "🖼️ imagier",
-    jeux: "🎮 salle de jeux", jeu: "🎮 joue", boutique: "🛍️ boutique", roue: "🎡 roue", ecoute: "🎧 écoute avec vous", home: "🎯 choisit sa mission", gs: "🔤 les lettres" };
+  /* Intitulé d’une activité de la Lecture pour l’écran enseignant : celui du registre du Catalogue (un identifiant = un intitulé), lu au moment de
+     l’affichage (le registre est chargé après ce fichier). Sans registre : l’ancien nom court. Les boutons de l’élève gardent leurs noms courts. */
+  function lecName(key, fallback) { var R = window.ZooCatalogueRegistre; return (R && R.lecTitle && R.lecTitle(key)) || fallback; }
+  /* dictionnaire { clé : [emoji, clé du registre, nom de repli] } → objet lu comme avant (« emoji titre »), ou [emoji, titre] avec pair */
+  function lecDict(spec, pair) {
+    var o = {}; Object.keys(spec).forEach(function (k) {
+      var x = spec[k]; Object.defineProperty(o, k, { enumerable: true, get: function () { var n = x[1] ? lecName(x[1], x[2]) : x[2]; return pair ? [x[0], n] : (x[0] ? x[0] + " " : "") + n; } });
+    }); return o;
+  }
+  var LIVE_ACT = lecDict({ phono: ["🖼️", "phono", "J’entends"], audition: ["👂", "listen", "J’écoute"], dictee: ["✏️", "write", "J’écris"], lecture: ["📖", "", "lit"], compr: ["🧩", "compr", "Je comprends"], vocabulaire: ["🖼️", "", "imagier"],
+    jeux: ["🎮", "", "salle de jeux"], jeu: ["🎮", "", "joue"], boutique: ["🛍️", "", "boutique"], roue: ["🎡", "", "roue"], ecoute: ["🎧", "", "écoute avec vous"], home: ["🎯", "", "choisit sa mission"], gs: ["🔤", "", "les lettres"] });
   function liveWhat(r) {
     /* signal venu du Zoo de Lecture (sauvegarde avec liveAge) : on connaît l'écran ; sinon le signal commun vient du Calcul ou des jeux */
     if (r.lectAt && Date.now() - r.lectAt < ONLINE_MS) return LIVE_ACT[r.liveAct] || "sur le Zoo de Lecture";
@@ -825,7 +834,7 @@
       var who = rows.filter(function (r) { return (conf[k].who[r.s.id] || 0) >= 2; });
       return { k: k, total: conf[k].total, who: who };
     }).filter(function (c) { return c.who.length; }).sort(function (a, b) { return b.who.length - a.who.length || b.total - a.total; }).slice(0, 3).forEach(function (c) {
-      card("a-conf", "🔀 Confondent « " + c.k.replace(" / ", " » et « ") + " »", c.who, "Au moins 2 fois. Un exercice « Tuiles des sons » peut aider (« Donner un exercice »).");
+      card("a-conf", "🔀 Confondent « " + c.k.replace(" / ", " » et « ") + " »", c.who, "Au moins 2 fois. Un exercice « " + lecName("tiles", "Tuiles des sons") + " » peut aider (« Donner un exercice »).");
     });
     var reminders = vocabularyReminders(rows);
     if (reminders.length) {
@@ -892,7 +901,7 @@
 
   /* une barre de la tuile : remplissage = fait / total de l'année, petit trait = attendu à cette date ; vert = au niveau, orange = un peu en dessous, rouge = loin */
   /* Entraînement à cinq formats de janvier, pas une prédiction de l'évaluation. */
-  var JAN = [["debut", "J’entends le début"], ["fin", "J’entends la fin"], ["resous", "Je résous"], ["compare", "Je compare"], ["place", "Je place"]];
+  var JAN = [["debut", "J’entends le début"], ["fin", "J’entends la fin"], ["resous", "Je résous"], ["compare", "Je compare"], ["place", "Je place"]];   /* noms lus par lecName à l’affichage */
   function janStatus(entry, mathHistory) {
     return JAN.map(function (item, i) {
       var act = item[0], row = entry && entry[act], defs = window.ZooExo && ZooExo.XACTS[act];
@@ -911,7 +920,7 @@
       var ok = ready.filter(function (h) { return h.ok; }).length, color = ready.length < 2 ? "gray" : ok >= 2 ? "green" : "orange";
       var status = color === "green" ? "Réussite régulière" : color === "orange" ? "À consolider" :
         i >= 2 && mathHistory === null ? "Résultats maths non disponibles" : "Pas assez d’essais";
-      return { label: item[1], color: color, status: status, n: ready.length, ok: ok };
+      return { label: i < 2 ? lecName(act, item[1]) : item[1], color: color, status: status, n: ready.length, ok: ok };
     });
   }
   function janFor(r) {
@@ -989,7 +998,7 @@
     ["a-gift", "Cadeaux à remettre"], ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
   function keep(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive) || (f === "allo" && r.allo); }
   /* Carte d'un élève (tour de contrôle, lot 2 du 07/12/2026) : où il en est, et la chose la plus importante qui l'attend */
-  var ACT = { P: "🖼️ J’entends", L: "👂 J’écoute", W: "✏️ J’écris", R: "📖 Je lis", C: "🧩 Je comprends", V: "🗂️ J’apprends des mots", D: "✂️ Je décompose", I: "🧠 J’infère", B: "🚀 J’entends le début", F: "🏁 J’entends la fin", X1: "🧩 Je résous", X2: "⚖️ Je compare", X3: "📏 Je place", U: "✍️ Je trace la lettre" };
+  var ACT = lecDict({ P: ["🖼️", "phono", "J’entends"], L: ["👂", "listen", "J’écoute"], W: ["✏️", "write", "J’écris"], R: ["📖", "read", "Je lis"], C: ["🧩", "compr", "Je comprends"], V: ["🗂️", "vocab", "J’apprends des mots"], D: ["✂️", "decomp", "Je décompose"], I: ["🧠", "infer", "J’infère"], B: ["🚀", "debut", "J’entends le début"], F: ["🏁", "fin", "J’entends la fin"], X1: ["🧩", "", "Je résous"], X2: ["⚖️", "", "Je compare"], X3: ["📏", "", "Je place"], U: ["✍️", "ductus", "Je trace la lettre"] });
   function whereText(r) {
     if (trackOf(r.s.id) === "gs") return "Parcours GS · les lettres";
     if (r.idle === null) return "Pas encore commencé";
@@ -2048,6 +2057,17 @@
     if (!Object.keys(G.inserts.students).length) delete G.inserts;
     if (C.queueSave) C.queueSave("pedaSave");
   }
+  /* Liste AFFICHÉE dans « Son parcours » = celle que joue l’élève (même règle que zoo-connecte.html) : sans parcours personnalisé (classe ou élève),
+     la liste d’un groupe réglé dans le Catalogue remplace, pour ce groupe, les activités habituelles. gsxList reste la liste ENREGISTRABLE de l’élève. */
+  function gsxShown(r, route) {
+    var K = window.ZooGSCarte, D = window.ZooGSData, base = gsxList(r.s.id), out = base;
+    if (K && D && D.etapeList && !route.chosen && !gsxCustom(r.s.id)) { try { out = D.etapeList(route.cfg, r.s.nickname, base); } catch (e) { out = base; } }
+    return { list: out, plan: out !== base && JSON.stringify(out) !== JSON.stringify(base) };
+  }
+  /* un identifiant = un intitulé : celui du registre du Catalogue (catalogue-registre.js › gsTitle) ; sans registre, le nom d’origine */
+  function gsxTitle(act, fallback) { var R = window.ZooCatalogueRegistre; return (R && R.gsTitle && R.gsTitle(act)) || fallback; }
+  /* fiche d’une activité GS pour l’écran enseignant : même icône et mêmes unités que le Zoo, intitulé du registre du Catalogue */
+  function gsxInfo(a) { var I = window.ZooGSCarte.INFO[a], o = {}, k; for (k in I) o[k] = I[k]; o.name = gsxTitle(a, I.name); return o; }
   function gsxCustom(sid) { var K = window.ZooGSCarte, P = window.pedaPaths; return !!(K && K.custom && K.custom(P && P.gs && P.gs.inserts, sid)); }
   /* enregistrements des mots GS (audio/gs-mots.json) : chargés une fois ; les mots « activables » = enregistrés ET validés à l’écoute (gs-cahier.js) */
   var gsxAudio = { asked: false, map: null, again: null, el: null, timer: null };
@@ -2185,9 +2205,9 @@
   function gsCarteView(r, g, route, own, again) {
     var K = window.ZooGSCarte, D = window.ZooGSData, box = mk("div", "gsx");
     if (!K || !route.items.length) return box;
-    var sid = r.s.id, uiK = "gsx:" + sid, ui = state.folded[uiK] || (state.folded[uiK] = {}), env = gsxEnv(r, route), list = gsxList(sid);
+    var sid = r.s.id, uiK = "gsx:" + sid, ui = state.folded[uiK] || (state.folded[uiK] = {}), env = gsxEnv(r, route), list = gsxList(sid), shown = gsxShown(r, route);
     var tp = gsxPlace(sid), RP = K.resolve(tp, g.place, route.items, route.st, env.P, env.cfg, env.E);
-    var R = K.route(route.items, route.st, list, env.P, env.cfg, env.E, RP), groups = R.groups, cfg = route.cfg, name = r.s.nickname;
+    var R = K.route(route.items, route.st, shown.list, env.P, env.cfg, env.E, RP), groups = R.groups, cfg = route.cfg, name = r.s.nickname;
     var series = Array.isArray(g.series) ? g.series : [], custom = !!route.chosen, diag = route.diagnostic || {};
     var first = custom ? null : (!diag.done && (Object.keys(diag.answers || {}).length || (!series.length && !(g.rituel && g.rituel.lecture))) ? "D’abord : le défi des lettres (26 lettres, une fois)" : !(g.rituel && g.rituel.lecture) ? "D’abord : la comptine des lettres (ou « Plus tard »)" : null);
     var lecView = RP.path ? K.pathView(route.items, route.st, RP.path).st : route.st;   /* compteurs de séries vus par la mission (placement : étapes à refaire) */
@@ -2201,7 +2221,8 @@
     gsxAudio.again = again; gsxAudioLoad();
     /* parcours GS par défaut (gs-carte.js › DEFAULT) ou liste enregistrée pour cet élève */
     var isCustom = gsxCustom(sid), dp = mk("p", "gsx-default"); dp.setAttribute("data-gsx-default", isCustom ? "0" : "1");
-    dp.append(mk("span", null, isCustom ? "Parcours personnalisé pour " + name + " : ses activités insérées sont celles que vous avez enregistrées." : "Parcours GS par défaut : « Je compte les syllabes », « J’entends un son dans un mot », « Je trouve le son » et l’évaluation « Les trois écritures » sont dans la boucle. Dès que vous ajoutez ou retirez une activité, le parcours de " + name + " devient personnalisé."));
+    if (shown.plan) dp.setAttribute("data-gsx-plan", "1");
+    dp.append(mk("span", null, isCustom ? "Parcours personnalisé pour " + name + " : ses activités insérées sont celles que vous avez enregistrées (les listes de groupes réglées dans le Catalogue ne s’appliquent pas à lui)." : shown.plan ? "Parcours de base de la classe : au moins un groupe a sa liste réglée dans le Catalogue (« Je découvre les lettres · GS »). Les activités marquées « Catalogue » se règlent là-bas, pour tous. Si vous ajoutez ou retirez une activité ici, le parcours de " + name + " devient personnalisé et ne suit plus ces listes." : "Parcours GS par défaut : « Je compte les syllabes », « J’entends un son dans un mot », « Je trouve le son » et l’évaluation « Les trois écritures » sont dans la boucle. Dès que vous ajoutez ou retirez une activité, le parcours de " + name + " devient personnalisé."));
     if (isCustom && own) {
       var rb = mk("button", "secondary gsx-reset", "↩ Revenir au parcours GS par défaut"); rb.type = "button";
       rb.onclick = function () { gsxSave(sid, null); ui.draft = null; ui.note = name + " suit de nouveau le parcours GS par défaut. Sa progression dans chaque activité est gardée."; ui.focus = "note"; again(); };
@@ -2245,13 +2266,14 @@
       if (pz.childNodes.length) box.append(pz);
     }
     /* même paire d’actions que les autres parcours : « Modifier » montre les + de la boucle, « Simuler » déroule l’accueil GS pas à pas */
-    var pvA = own ? pvGs(r, G, gi) : null, pvU = pvA ? pvUi(ui, "pv", pvA) : null, canEd = own && (!pvA || pvU.tool === "edit");
+    var pvA = own ? pvGs(r, G, gi) : null, pvU = pvA ? pvUi(ui, "pv", pvA) : null, canEd0 = own && (!pvA || pvU.tool === "edit"), canEd = canEd0;
     if (pvA) box.append(pvTools(pvA, r, pvU, again));
     /* boucle de l’étape */
     var laterDone = groups.slice(gi + 1).some(function (x) { return x.done > 0; }), loop = G.loop, ring = mk("div", "gsx-ring"), ol = mk("ol", "gsx-loop");
     ol.setAttribute("aria-label", "Boucle de l’étape " + (gi + 1) + " : activités dans l’ordre");
     function compDone(c) { var n = 0, t = 0; G.items.forEach(function (it) { if (it.comp === c) { t++; if (route.st[c] && route.st[c].val[it.step.key]) n++; } }); return [n, t]; }
-    function nodeName(n) { return n ? (n.t === "comp" ? D.COMP[n.comp].court : K.INFO[n.ins.act].name) : null; }
+    function nodeName(n) { return n ? (n.t === "comp" ? gsxTitle(n.comp, D.COMP[n.comp].court) : gsxTitle(n.ins.act, gsxInfo(n.ins.act).name)) : null; }
+    function fromPlan(ins) { return shown.plan && !list.some(function (x) { return x.id === ins.id; }); }   /* activité venue de la liste d’un groupe réglé dans le Catalogue */
     function passedAt(pos) {   /* un point d’insertion est dépassé si une activité des lettres placée après est déjà validée */
       if (laterDone) return true;
       for (var j = pos; j < loop.length; j++) if (loop[j].t === "comp" && compDone(loop[j].comp)[0] > 0) return true;
@@ -2286,28 +2308,31 @@
       if (n.t === "comp") {
         var dc = compDone(n.comp), cur = R.cur >= 0 && R.seq[R.cur].t === "item" && R.seq[R.cur].gid === G.id && R.seq[R.cur].item.comp === n.comp;
         li.classList.add(dc[0] >= dc[1] ? "ok" : cur ? "cur" : "todo");
-        li.append(mk("strong", null, "🔤 " + D.COMP[n.comp].court), mk("small", null, dc[0] >= dc[1] ? "validée ✓" : (cur ? "en cours · " : "") + dc[0] + " sur " + dc[1] + " " + plw(dc[1], "palier", "paliers")));
+        li.setAttribute("data-act", n.comp);
+        li.append(mk("strong", null, "🔤 " + gsxTitle(n.comp, D.COMP[n.comp].court)), mk("small", null, dc[0] >= dc[1] ? "validée ✓" : (cur ? "en cours · " : "") + dc[0] + " sur " + dc[1] + " " + plw(dc[1], "palier", "paliers")));
       } else {
-        var I = K.INFO[n.ins.act], s = n.s, here = R.cur >= 0 && R.seq[R.cur].t === "ins" && R.seq[R.cur].gid === G.id && R.seq[R.cur].ins.id === n.ins.id, txt;
+        var I0 = gsxInfo(n.ins.act), I = { icon: I0.icon, name: gsxTitle(n.ins.act, I0.name), unit: I0.unit, units: I0.units, badge: I0.badge }, s = n.s, here = R.cur >= 0 && R.seq[R.cur].t === "ins" && R.seq[R.cur].gid === G.id && R.seq[R.cur].ins.id === n.ins.id, txt;
+        var cat = fromPlan(n.ins), edI = canEd0 && !cat;   /* réglée dans le Catalogue : affichée telle qu’elle est jouée, modifiable là-bas seulement */
         if (s.st === "done") txt = "faite ✓";
         else if (n.passed) txt = "déjà dépassée : pas jouée à cette étape";
         else if (s.st === "skip") txt = "sautée : " + s.why;
         else if (n.ins.act === "ductus" && n.ins.mode !== "complet") txt = (s.letters.length > 1 ? "lettres " : "lettre ") + s.letters.join(", ") + (s.more ? "…" : "");
         else txt = I.unit + " " + (s.pal.next + 1) + " sur " + s.pal.total + (s.need > 1 ? " · exercice " + (s.count + 1) + " sur " + s.need + " de ce tour" : "");
         li.classList.add(s.st === "done" ? "ok" : here ? "cur" : s.st === "skip" || n.passed ? "skip" : "todo");
-        li.setAttribute("data-ins", n.ins.id);
+        li.setAttribute("data-ins", n.ins.id); li.setAttribute("data-act", n.ins.act); if (cat) { li.setAttribute("data-plan", "1"); }
         li.append(mk("strong", null, I.icon + " " + I.name + (n.ins.act === "ductus" ? (n.ins.mode === "complet" ? " (parcours complet)" : " (lettres de l’étape)") : "")));
         if (I.badge) { li.classList.add("pv-eval"); li.append(mk("span", "pv-badge", "📋 " + I.badge)); }
         li.append(mk("small", null, (here ? "à faire maintenant · " : "") + txt));
+        if (cat) li.append(mk("small", "gsx-rep", "Catalogue · liste de ce groupe" + (n.ins.words ? " · " + n.ins.words + " à écouter, " + n.ins.good + " justes" : "")));
         if (n.ins.act === "trouve") {   /* seuil d’ouverture : étape de « J’entends un son dans un mot » à valider avant (réglage de l’insertion, pas un réglage global) */
           var fromV = n.ins.from == null ? 10 : n.ins.from;
-          if (canEd) {
-            var fl = mk("label", "gsx-qty"), fs0 = document.createElement("select"); fs0.setAttribute("aria-label", "« Je trouve le son » s’ouvre après quelle étape de « J’entends un son dans un mot » ?"); fs0.setAttribute("data-from", "1");
+          if (edI) {
+            var fl = mk("label", "gsx-qty"), fs0 = document.createElement("select"); fs0.setAttribute("aria-label", "« " + gsxTitle("trouve", "Je trouve le son") + " » s’ouvre après quelle étape de « J’entends un son dans un mot » ?"); fs0.setAttribute("data-from", "1");
             [0, 5, 10, 15, 23].concat([0, 5, 10, 15, 23].indexOf(fromV) < 0 ? [fromV] : []).sort(function (a, b) { return a - b; }).forEach(function (v) { var fo = document.createElement("option"); fo.value = String(v); fo.textContent = v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite"; if (v === fromV) fo.selected = true; fs0.append(fo); });
             fs0.onchange = function () {
               var v = Number(fs0.value);
               gsxSave(sid, gsxList(sid).map(function (x) { if (x.id === n.ins.id) x.from = v; return x; }));
-              ui.note = "« Je trouve le son » : " + (v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite") + " pour " + name + ". Enregistré."; ui.focus = "note"; again();
+              ui.note = "« " + gsxTitle("trouve", "Je trouve le son") + " » : " + (v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite") + " pour " + name + ". Enregistré."; ui.focus = "note"; again();
             };
             fl.append(fs0); li.append(fl);
           } else li.append(mk("small", "gsx-rep", fromV ? "ouvert après l’étape " + fromV + " de « J’entends un son dans un mot »" : "ouvert tout de suite"));
@@ -2315,7 +2340,7 @@
         li.append(mk("small", "gsx-rep", n.ins.rep ? GSX_REP[n.ins.rep].toLowerCase() + (n.ins.at !== G.id ? " (depuis une étape précédente)" : "") : "cette étape seulement"));
         /* quantité : nombre d’exercices à chaque tour (pas pour « les lettres de l’étape », réglé par les lettres) */
         if (!(n.ins.act === "ductus" && n.ins.mode !== "complet")) {
-          if (canEd) {
+          if (edI) {
             var ql = mk("label", "gsx-qty"), qs = document.createElement("select"); qs.setAttribute("aria-label", "Nombre d’exercices de « " + I.name + " » à chaque tour");
             for (var qn = 1; qn <= K.MAXN; qn++) { var qo = document.createElement("option"); qo.value = String(qn); qo.textContent = qn + " " + plw(qn, "exercice", "exercices") + " par tour"; if ((n.ins.n || 1) === qn) qo.selected = true; qs.append(qo); }
             qs.onchange = function () {
@@ -2326,7 +2351,7 @@
             ql.append(qs); li.append(ql);
           } else if ((n.ins.n || 1) > 1) li.append(mk("small", "gsx-rep", n.ins.n + " exercices par tour"));
         }
-        if (canEd) {
+        if (edI) {
           var rm = mk("button", "gsx-rm", "✕ Retirer"); rm.type = "button"; rm.setAttribute("aria-label", "Retirer « " + I.name + " » du parcours de " + name + (n.ins.rep ? " (toutes les étapes)" : ""));
           rm.onclick = function () {
             gsxSave(sid, list.filter(function (x) { return x.id !== n.ins.id; }));
@@ -2346,13 +2371,14 @@
     if (canEd) box.append(mk("small", "muted gsx-help", "Touchez un + sur une flèche pour insérer une activité à cet endroit. Un + grisé : endroit déjà dépassé par " + name + "."));
     if (ui.note) { var note = mk("p", "msg gsx-note", ui.note); note.setAttribute("role", "status"); note.tabIndex = -1; if (ui.focus === "note") note.setAttribute("data-gsx-focus", "1"); box.append(note); ui.note = null; }
     /* éditeur d’insertion : activité, portée, aperçu, puis enregistrement */
+    function pvTitle(x) { return x.act ? gsxTitle(x.act, x.title) : x.comp ? gsxTitle(x.comp, x.title) : x.title; }
     function aheadList(lines, newId) {
       var wrapA = mk("div", "gsx-aheadbox"), olp = mk("ol", "gsx-ahead");
       wrapA.append(olp);
       lines.forEach(function (x) {
-        if (x.pre || x.end) { var pe = mk("p", x.pre ? "gsx-pre" : "gsx-end"); pe.append(mk("strong", null, x.icon + " " + x.title)); if (x.detail) pe.append(mk("span", null, " · " + x.detail)); if (x.pre) wrapA.insertBefore(pe, olp); else wrapA.append(pe); return; }
+        if (x.pre || x.end) { var pe = mk("p", x.pre ? "gsx-pre" : "gsx-end"); pe.append(mk("strong", null, x.icon + " " + pvTitle(x))); if (x.detail) pe.append(mk("span", null, " · " + x.detail)); if (x.pre) wrapA.insertBefore(pe, olp); else wrapA.append(pe); return; }
         var li = mk("li", (x.skip ? "skip" : "") + (x.ins && x.ins === newId ? " new" : ""));
-        li.append(mk("strong", null, x.icon + " " + x.title + (x.ins && x.ins === newId ? " (nouveau)" : "")));
+        li.append(mk("strong", null, x.icon + " " + pvTitle(x) + (x.ins && x.ins === newId ? " (nouveau)" : "")));
         if (x.detail) li.append(mk("span", null, " · " + x.detail));
         if (x.rule) li.append(mk("small", null, x.rule));
         (x.branches || []).forEach(function (b) { li.append(mk("small", "gsx-br", "↳ " + b)); });
@@ -2366,7 +2392,7 @@
       ed.append(mk("h5", null, "Insérer " + dr.spot + " (étape " + (gi + 1) + ")"));
       var acts = mk("div", "gsx-acts"); acts.setAttribute("role", "group"); acts.setAttribute("aria-label", "Activité à insérer");
       K.ACTS.forEach(function (a, k) {
-        var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E, RP.acts[a]), b = mk("button", "gsx-act" + (dr.act === a ? " on" : "")); b.type = "button";
+        var I = gsxInfo(a), pal = K.paliers(a, env.P, env.cfg, env.E, RP.acts[a]), b = mk("button", "gsx-act" + (dr.act === a ? " on" : "")); b.type = "button";
         b.setAttribute("aria-pressed", String(dr.act === a)); b.setAttribute("data-act", a);
         b.append(mk("strong", null, I.icon + " " + I.name)); if (I.badge) { b.classList.add("pv-eval"); b.append(mk("span", "pv-badge", "📋 " + I.badge)); }
         b.append(mk("small", null, !pal.ready ? "indisponible : " + (pal.why || "pour le moment") : a === "maths" ? "la prochaine étape de sa mission de maths" : pal.next < 0 ? "terminée : " + pal.seen + " sur " + pal.total : I.unit + " " + (pal.next + 1) + " sur " + pal.total + " · " + pal.seen + " " + plw(pal.seen, "fait", "faits")));
@@ -2382,7 +2408,7 @@
       offD.open = !!ui.offOpen; offD.ontoggle = function () { ui.offOpen = offD.open; };
       K.FAMILIES.forEach(function (f) {
         var li0 = mk("li", null); li0.setAttribute("data-fam", f.id);
-        li0.append(mk("strong", null, f.icon + " " + f.name), mk("span", null, " : raccordé → " + f.in.map(function (a) { return "« " + K.INFO[a].name + " » (" + K.HOW[a].what + ")"; }).join(", ") + "."));
+        li0.append(mk("strong", null, f.icon + " " + f.name), mk("span", null, " : raccordé → " + f.in.map(function (a) { return "« " + gsxInfo(a).name + " » (" + K.HOW[a].what + ")"; }).join(", ") + "."));
         if (f.out.length) { var ul0 = mk("ul", null); f.out.forEach(function (o) { var l1 = mk("li", null); l1.setAttribute("data-rest", f.id); l1.append(mk("em", null, "Reste : " + o.name), mk("span", null, " : " + o.why + ".")); ul0.append(l1); }); li0.append(ul0); }
         offL.append(li0);
       });
@@ -2402,7 +2428,7 @@
       if (dr.act) {
         var all = dr.act === "ductus" && dr.mode === "etape" ? "Sur toutes les étapes avec une lettre, au même endroit" : GSX_REP[1];
         ed.append(radios("Où l’insérer ?", "gsxr", [[0, GSX_REP[0]], [1, all, "à partir de cette étape"], [2, GSX_REP[2], "à partir de cette étape : un rythme plus léger"]], dr.rep, function (v) { dr.rep = v; }));
-        var qty = !(dr.act === "ductus" && dr.mode === "etape"), unitsN = K.INFO[dr.act].units;
+        var qty = !(dr.act === "ductus" && dr.mode === "etape"), unitsN = gsxInfo(dr.act).units;
         if (qty) {
           var qf = mk("label", "gsx-fs gsx-qtyed"), qsel = document.createElement("select"); qsel.setAttribute("data-qty", "1");
           qf.append(mk("span", "gsx-qlab", "Combien d’exercices à chaque tour ?"));
@@ -2427,7 +2453,7 @@
         if (dr.n > 1 && !(dr.act === "ductus" && dr.mode === "etape")) item.n = dr.n;
         fresh.forEach(function (x, k) { if (x.id === dr.before) at = k; }); if (at >= 0) fresh.splice(at, 0, item); else fresh.push(item);
         gsxSave(sid, fresh);
-        ui.note = "« " + K.INFO[dr.act].name + " » est insérée dans le parcours de " + name + " (" + (dr.rep ? GSX_REP[dr.rep].toLowerCase() : "cette étape seulement") + (item.n ? ", " + item.n + " exercices par tour" : "") + "). Enregistré.";
+        ui.note = "« " + gsxInfo(dr.act).name + " » est insérée dans le parcours de " + name + " (" + (dr.rep ? GSX_REP[dr.rep].toLowerCase() : "cette étape seulement") + (item.n ? ", " + item.n + " exercices par tour" : "") + "). Enregistré.";
         ui.draft = null; ui.focus = "note"; again();
       };
       no.onclick = function () { ui.draft = null; ui.focus = "add"; ui.back = dr.pos; again(); };
@@ -2446,7 +2472,7 @@
     if (shown.length) {
       var au = mk("div", "gsx-autos"); au.append(mk("h5", null, "Progressions propres (indépendantes des étapes GS)"));
       shown.forEach(function (a) {
-        var I = K.INFO[a], pal = K.paliers(a, env.P, env.cfg, env.E, RP.acts[a]), rowA = mk("div", "gsx-auto"); rowA.setAttribute("data-auto", a);
+        var I = gsxInfo(a), pal = K.paliers(a, env.P, env.cfg, env.E, RP.acts[a]), rowA = mk("div", "gsx-auto"); rowA.setAttribute("data-auto", a);
         var canPl = canEd && pal.ready && a !== "maths" && !(a === "ductus" && !list.some(function (x) { return x.act === "ductus" && x.mode === "complet"; }));   /* « lettres de l’étape » suit l’étape : pas de placement propre */
         var head = mk("p", null); head.append(mk("strong", null, I.icon + " " + I.name), mk("span", "gsx-count", a === "maths" ? (pal.ready ? "progression tenue par le Zoo de Calcul (carte Maths de la fiche)" : "indisponible : " + (pal.why || "pour le moment")) : pal.ready ? pal.done + " sur " + pal.total + " " + I.units + (a === "infer" ? " réussies" + (pal.seen > pal.done ? " · " + pal.seen + " écoutées" : "") : "") : "indisponible"));
         rowA.append(head);
@@ -2496,7 +2522,7 @@
       if (!S.length) su.append(mk("p", null, "Tout est terminé : il ne reste rien à poursuivre."));
       else {
         var sl = mk("ol", null);
-        S.forEach(function (o, k) { var I = K.INFO[o.act]; sl.append(mk("li", null, I.icon + " " + I.name + " : " + I.unit + " " + (o.pal.next + 1) + " sur " + o.pal.total + (k === 0 ? " · proposé en premier" : ""))); });
+        S.forEach(function (o, k) { var I = gsxInfo(o.act); sl.append(mk("li", null, I.icon + " " + I.name + " : " + I.unit + " " + (o.pal.next + 1) + " sur " + o.pal.total + (k === 0 ? " · proposé en premier" : ""))); });
         su.append(sl, mk("small", "muted", "Proposées à tour de rôle sur son accueil. Les lettres restent en entraînement libre : le parcours GS n’est pas rouvert."));
       }
       box.append(su);
@@ -2516,7 +2542,7 @@
      La simulation n’écrit rien : ni réglage, ni progression, ni score, ni pièce, ni récompense.
      Pour un nouveau niveau (CE1 lecture, CM1…) : écrire son adaptateur et, côté élève, exposer la décision de son accueil dans ZooSim. */
   var PV = { zoo: { frame: null, api: null, st: "idle", src: "zoo-connecte.html?apercu=1&version=2" }, calc: { frame: null, api: null, st: "idle", src: "labo-calcul.html?apercu=1" } };
-  var PV_ACT = { phono: ["🖼️", "J’entends"], listen: ["👂", "J’écoute"], write: ["✏️", "J’écris"], read: ["📖", "Je lis"], compr: ["🧩", "Je comprends"], vocab: ["🗂️", "J’apprends des mots"], decomp: ["✂️", "Je décompose"], infer: ["🧠", "J’infère"], debut: ["🚀", "J’entends le début"], fin: ["🏁", "J’entends la fin"], ductus: ["✍️", "Je trace la lettre"], posit: ["📍", "Diagnostic de positionnement"] };
+  var PV_ACT = lecDict({ phono: ["🖼️", "phono", "J’entends"], listen: ["👂", "listen", "J’écoute"], write: ["✏️", "write", "J’écris"], read: ["📖", "read", "Je lis"], compr: ["🧩", "compr", "Je comprends"], vocab: ["🗂️", "vocab", "J’apprends des mots"], decomp: ["✂️", "decomp", "Je décompose"], infer: ["🧠", "infer", "J’infère"], debut: ["🚀", "debut", "J’entends le début"], fin: ["🏁", "fin", "J’entends la fin"], ductus: ["✍️", "ductus", "Je trace la lettre"], posit: ["📍", "", "Diagnostic de positionnement"] }, true);
   /* ===== Positionnement autonome en décodage (18/12/2026) : attribué par le « + » du parcours visuel d’une étape de lecture CP, jamais ailleurs.
      Réglage : window.pedaPosit[élève] = { asg: { ts, son, pos }, decs: { ts de la passation: décision } } (settings.posit, positionnement.js).
      Ce n’est pas une activité du parcours (absente de ZooExo.PATH_EXTRA) : ni par défaut, ni pour la classe, ni hors classe. ===== */
@@ -2549,6 +2575,11 @@
       b.append(d);
     }
     side.append(b);
+  }
+  /* colonnes « sons × activités » de la fiche (même ordre que r.grid) : intitulés du registre */
+  function gridNames() {
+    return [["🖼️", "phono", "J’entends"], ["👂", "listen", "J’écoute"], ["✏️", "write", "J’écris"], ["📖", "read", "Je lis"], ["🧩", "compr", "Je comprends"], ["🗂️", "vocab", "J’apprends des mots"], ["✂️", "decomp", "Je décompose"], ["🧠", "infer", "J’infère"], ["🚀", "debut", "J’entends le début"], ["🏁", "fin", "J’entends la fin"], ["🧩", "", "Je résous"], ["⚖️", "", "Je compare"], ["📏", "", "Je place"], ["✍️", "ductus", "Je trace la lettre"]]
+      .map(function (x) { return x[0] + " " + (x[1] ? lecName(x[1], x[2]) : x[2]); });
   }
   function pvName(a) { var x = PV_ACT[a]; return x ? x[0] + " " + x[1] : a; }
   function pvMine(r) { return !!(C.simPayload && C.currentUser && r.s.teacher_id === C.currentUser.id); }
@@ -2616,7 +2647,7 @@
       badge: function (a) { return a === PO ? "Évaluation" : ""; },
       rest: function (draft) { return X.PATH_ACTS.concat(X.PATH_EXTRA).filter(function (a) { return draft.indexOf(a) < 0 && PV_ACT[a]; }).concat(Zp && window.ZooPositUI && draft.indexOf(PO) < 0 ? [PO] : []); },
       clean: function (next) {
-        var sp = split(next), c = X.pathClean(sp.plain), say = c && c.join() !== sp.plain.join() ? "« Je comprends » reste après « Je lis » : l’élève retrouve les images des mots qu’il vient de lire." : "";
+        var sp = split(next), c = X.pathClean(sp.plain), say = c && c.join() !== sp.plain.join() ? "« " + lecName("compr", "Je comprends") + " » reste après « " + lecName("read", "Je lis") + " » : l’élève retrouve les images des mots qu’il vient de lire." : "";
         if (c && sp.k >= 0) c.splice(Math.min(sp.k, c.length), 0, PO);
         return { list: c, say: say };
       },
@@ -3052,7 +3083,7 @@
         fr.body.append(stp);
       }
       var sid = ids[fsel], gg = (r.grid && r.grid[sid]) || [], ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"];
-      var NAMES = ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ Mots", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place", "✍️ Je trace"], SK = { phono: "p", listen: "l", write: "w", compr: "c" };
+      var NAMES = gridNames(), SK = { phono: "p", listen: "l", write: "w", compr: "c" };
       var snd = (((r.p || {}).stats || {}).snd || {})[sid] || {}, acts = mk("div", "pb-cacts"), tries = triesFor(r, sid), TK = { phono: "phono", listen: "listen", write: "write", compr: "compr" }, anyTry = false;
       ((r.loopBy && r.loopBy[sid]) || (r.loop && r.loop.length ? r.loop : ACTS.slice(0, 5))).forEach(function (a) {
         var c = ACTS.indexOf(a), v = gg[c]; if (c < 0 || (v !== true && v !== false)) return;
@@ -3223,7 +3254,7 @@
     var sec = section("🧭 Où en est " + r.s.nickname + ", son par son", null), wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-grid");
     var hd = mk("tr"); hd.append(mk("th", null, "Son"));
     var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
-    cols.map(function (c) { return ["🖼️ J’entends", "👂 J’écoute", "✏️ J’écris", "📖 Je lis", "🧩 Je comprends", "🗂️ J’apprends des mots", "✂️ Je décompose", "🧠 J’infère", "🚀 Début", "🏁 Fin", "🧩 Je résous", "⚖️ Je compare", "📏 Je place", "✍️ Je trace la lettre"][c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
+    cols.map(function (c) { return gridNames()[c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
     t.append(hd);
     ids.slice(0, stop).forEach(function (id) {
       var g = r.grid[id] || [], tr = mk("tr", r.valid[id] ? "g-ok" : (r.next && r.next.id === id ? "g-cur" : null));
@@ -3317,7 +3348,7 @@
     var target = offered ? expected(offered, now) : 0;
     return { k: "phono", name: "Phonologie", v: target && (cleared || p.phono) ? Math.round(cleared * 100 / target) : null,
       txt: !target || (!cleared && !p.phono) ? "pas encore mesuré" : plur(cleared, "son", "sons") + " · " + target + " attendus",
-      tip: "Étapes « J’entends » réussies ou considérées comme acquises dans le parcours" };
+      get tip() { return "Étapes « " + lecName("phono", "J’entends") + " » réussies ou considérées comme acquises dans le parcours"; } };
   }
   function comprehensionAxis(progress, now) {
     var order = (C.cfgSounds || []).map(function (sound) { return sound.id; });
@@ -3329,7 +3360,7 @@
     }).length : null;
     return { k: "compr", name: "Compréhension de mots", v: target && done !== null ? Math.round(done * 100 / target) : null,
       txt: !target ? "aucun exercice disponible" : done === null ? "pas encore mesuré" : plur(done, "son", "sons") + " · " + target + " attendus",
-      tip: "Associer un mot lu à son image (activité « Je comprends »)" };
+      get tip() { return "Associer un mot lu à son image (activité « " + lecName("compr", "Je comprends") + " »)"; } };
   }
   function axes(r, now) {
     var p = r.p, tot = Math.max(1, r.total), thr = thrOf();
@@ -3597,7 +3628,7 @@
     var list = assignmentsOf(id);
     return list.filter(function (a) { return !asgState(a, rm).ok; })[0] || list[list.length - 1] || null;
   }
-  var RT = { graphisme: "✏️ Je trace des motifs", phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", vocabulaire: "🗂️ J’apprends des mots", decomp: "✂️ Je décompose", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons", ductus: "✍️ Je trace la lettre" };
+  var RT = lecDict({ graphisme: ["✏️", "graphisme", "Je trace des motifs"], phono: ["🖼️", "phono", "J’entends"], listen: ["👂", "listen", "J’écoute"], write: ["✏️", "write", "J’écris"], read: ["📖", "read", "Je lis"], compr: ["🧩", "compr", "Je comprends"], vocabulaire: ["🗂️", "vocabulaire", "J’apprends des mots"], decomp: ["✂️", "decomp", "Je décompose"], infer: ["🧠", "infer", "J’infère"], debut: ["🚀", "debut", "J’entends le début"], fin: ["🏁", "fin", "J’entends la fin"], tiles: ["🎹", "tiles", "Tuiles des sons"], ductus: ["✍️", "ductus", "Je trace la lettre"] });
   var RT_HELP = { graphisme: "suivre le guide pour tracer des motifs au doigt, au stylet ou à la souris", ductus: "regarder le modèle animé de la lettre en écriture attachée, puis la tracer deux fois au doigt en partant du bon point et dans le bon sens", phono: "trouver les images où l’on entend le son", listen: "reconnaître le son entendu parmi des écritures", write: "écrire ce que dit la voix", read: "lire à voix haute, une fois, la série choisie", compr: "lire des mots et trouver leur image", decomp: "écouter deux mots du son et les découper en syllabes, en sons, puis en lettres", infer: "écouter trois petites histoires du thème choisi et répondre à une question (réussi avec la moitié de bonnes réponses)", debut: "écouter des mots et trouver l’image qui commence par le même son, au niveau choisi", fin: "écouter des mots et trouver l’image qui finit par le même son, au niveau choisi", tiles: "toucher une écriture et éviter celle qu’il confond (20 bonnes tuiles)", vocabulaire: "écouter et répéter les mots, puis reconnaître les images par blocs de six" };
   var RT_SHORT = { graphisme: "Tracer des formes sans lettres", ductus: "Tracer une lettre attachée", phono: "Trouver l’image du son", listen: "Reconnaître le son", write: "Écrire ce qu’on entend", debut: "Image qui commence pareil", fin: "Image qui finit pareil", read: "Lire à voix haute", compr: "Relier mots et images", vocabulaire: "Imagier à apprendre", infer: "Comprendre des histoires", decomp: "Découper un mot", tiles: "Corriger une confusion" };
   function asgSoon(pos) { return pos === 1 ? "tout de suite en tête de sa mission" : pos === 2 ? "fait après l’exercice déjà prévu" : "fait après les " + (pos - 1) + " exercices déjà prévus"; }

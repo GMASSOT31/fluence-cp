@@ -23,7 +23,7 @@ const DAY = d => new Date("2027-01-" + d + "T09:00:00");
         await p.locator('.teacher-nav [data-tab="reglages"]').click(); await p.locator("#pedaCatalogue .cat-tile").first().waitFor();
         await p.locator("#pedaCatalogue [data-cat-module=lettres]").click();
         await p.locator("#pedaCatalogue .cat-step", {hasText: name}).first().click(); await sleep(250);
-        await p.locator("details:has([data-cat-etape]) summary").click();
+        await p.locator("#pedaCatalogue .cat-step-detail [data-cat-etape]").first().waitFor();
       };
       p.box = () => p.locator("[data-cat-etape]").locator("visible=true").first();
       p.edit = async () => { await p.box().locator("[data-cat-etape-edit]").click(); await p.locator("dialog.et-dialog[open]").waitFor(); };
