@@ -209,16 +209,16 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await cat(p).getByLabel("Rechercher une activité").fill("decompose");
     A.deepEqual(await cat(p).locator(".cat-row strong").allInnerTexts(), ["Je décompose", "Je décompose un nombre"]);
     const rowNum = cat(p).locator(".cat-row").filter({hasText: "Je décompose un nombre"});
-    A.equal(await rowNum.locator(".cat-note").innerText(), "Dans");
-    A.deepEqual(await rowNum.locator("button").allInnerTexts(), ["Apprendre la numération"]);
-    await rowNum.locator("button").click();
+    A.equal(await rowNum.locator(".cat-locations .cat-note").innerText(), "Dans");
+    A.deepEqual(await rowNum.locator(".cat-locations button").allInnerTexts(), ["Apprendre la numération"]);   /* les commandes de l’index (« ▶ Essayer », ⚙) sont à part : tools/test_catalogue_index.js */
+    await rowNum.locator(".cat-locations button").click();
     A.equal(await cat(p).locator(".cat-title").first().innerText(), "Apprendre la numération");
     A.match(await cat(p).locator(".cat-pane").nth(1).innerText(), /Je décompose un nombre/);
     A.equal(await cat(p).locator(".cat-step[aria-current=true]").getAttribute("data-cat-step"), "nombres.cubes-voisin-et-decomposition.dizaines-et-unites-de-21-a-29");
     await cat(p).getByRole("button", {name: "← Retour"}).click();
     A.equal(await cat(p).getByLabel("Rechercher une activité").inputValue(), "decompose");
     await cat(p).getByLabel("Rechercher une activité").fill("J’encode");
-    A.deepEqual(await cat(p).locator(".cat-row").filter({hasText: /^J’encode/}).locator("button").allInnerTexts(), ["Apprendre à encoder"]);
+    A.deepEqual(await cat(p).locator(".cat-row").filter({hasText: /^J’encode/}).locator(".cat-locations button").allInnerTexts(), ["Apprendre à encoder"]);
     await cat(p).getByLabel("Rechercher une activité").fill("zzz");
     A.match(await cat(p).innerText(), /Aucune activité trouvée/);
     ok("index : 76 activités ; recherche sans accents ; « Dans » + boutons vers la bonne fiche et la bonne étape ; retour garde la recherche");

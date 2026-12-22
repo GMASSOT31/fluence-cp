@@ -510,3 +510,11 @@ dialog.cat-dialog .cat-fold[open] > summary::after { content: "▴"; }
   .et-dialog .et-foot .cat-dactions > button.et-link { flex: 1 1 100%; min-height: 30px; padding: 2px 0; font-size: .85rem; text-align: left; }
   .et-dialog .et-foot .cat-dactions > button:not(.et-link) { flex: 1 1 0; min-height: 44px; }
 }
+/* Index des activités (22/12/2026) : phrase de description, « ▶ Essayer », roue crantée des réglages généraux, réglages particuliers */
+#pedaCatalogue .cat-row .cat-ix-desc { margin: 5px 0 0; color: #d9d3c7; font-size: .93rem; line-height: 1.35; }
+#pedaCatalogue .cat-row .cat-ix-cmds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+#pedaCatalogue .cat-row .cat-ix-cmds .cat-chip { min-height: 40px; }
+#pedaCatalogue .cat-row .cat-gear { min-width: 44px; font-size: 1.15rem; line-height: 1; }
+#pedaCatalogue .cat-row .cat-off { display: block; color: #b8b0a2; margin-top: 6px; }
+#pedaCatalogue .cat-row .cat-msg { display: block; margin-top: 6px; }
+#pedaCatalogue .cat-row .cat-ix-spec, dialog.cat-dialog .cat-note.cat-ix-spec { display: block; margin-top: 6px; color: #f0c674; }

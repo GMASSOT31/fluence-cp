@@ -205,3 +205,25 @@ Avant, le Catalogue disait « J’associe ce que j’entends à son écriture »
 ### Fenêtre de réglage d’une activité de GS (22/12/2026, demandé par Gabriel)
 
 Sur téléphone, la fenêtre de la roue crantée d’un groupe de lettres (`etapes-editeur.js`) est compacte : l’en-tête ne garde que le nom du groupe (la suite de la phrase est dans `.et-more`), « N paliers » sans sa phrase d’explication, explications sous « ℹ️ À savoir » (`tip()`, `data-et-tip`), résumé « Pas de révision programmée » masqué quand la case est décochée, « Annuler » et « Enregistrer » sur une ligne. Contenu à faire défiler : 913 px → 739 px à 375 × 667. Ordinateur inchangé, aucun réglage touché.
+
+## Index des activités : aperçu et réglages généraux (22/12/2026, demandé par Gabriel) — **PR #619 publiée le 22/12/2026 avec l’accord de Gabriel, aucune migration**
+
+Demande : dans l’index, voir pour chaque activité non seulement son intitulé et sa catégorie, mais aussi un aperçu, et une roue crantée pour ses réglages **généraux** (ceux de l’enseignant, avant tout réglage particulier d’un parcours). Choix de Gabriel : description **et** « ▶ Essayer » ; toutes les activités ; signaler quand un réglage particulier existe.
+
+**Ce que montre une ligne** (`ixCommands` de catalogue-enseignant.js) :
+- une phrase qui dit ce que fait l’élève (`DESC` par identité, `DESC_TITLE` pour les intitulés d’une même activité, `R.desc` de catalogue-registre.js ; phrases relues une à une contre le code des exercices) ;
+- « ▶ Essayer » (`ixTryPlan`, `ixTry`) : le vrai exercice en aperçu sans compte élève, avec les mêmes charges utiles que les boutons « Visualiser / Essayer » qui existent déjà dans les éditeurs (`ZooExercisePreview`, `zoo-connecte.html?apercu=1` ou `labo-calcul.html?apercu=1`). Quand il y a un choix (son, niveau, imagier, thème, lettre, étape, table), une petite fenêtre le demande ; l’intitulé présélectionne son étape (`IX_PRE`, `IX_MULT` : « Je franchis la dizaine » = a7, « Produits dans le désordre » = table de 2, étape c, « Bilan des tables » = « je révise ») ;
+- ⚙ (`ixGearPlan`, `ixGear`) : champs réels pour J’associe / J’encode / Je décode (roue du CP existante) ; sinon la fenêtre dit la portée et ouvre l’éditeur qui existe déjà (histoires de J’infère, critères du calcul, lettres de GS, tables, échecs…) ; « Rien à régler » est écrit quand c’est le cas ;
+- « ⚠️ Réglages particuliers » (`ixSpecifics`, ponts `pathUse` / `calcPathUse` = `catPathUse` d’enseignants.html, lecture seule) : nombre de classes et d’élèves dont le parcours ajoute ou retire l’activité, groupes de lettres de GS qui ont leur liste avec cette activité. Ils gardent la priorité et ne sont pas modifiés d’ici ; la fenêtre ⚙ le redit.
+
+**Couverture (76 lignes)** : 61 activités existantes ont leur phrase ; 57 ont « ▶ Essayer » ; 60 ont ⚙. Sans aperçu, avec la raison écrite : « Évaluation de positionnement GS », « Je connais l’ordre alphabétique », « Je révise mes lettres » (elles dépendent de la progression d’un élève). Les 15 activités « À venir » et « Je place » (en veille) n’ont pas de commande. Maths : aperçu et réglages seulement pour les comptes qui ont le Zoo de Calcul (sinon la raison est écrite).
+
+**Ce qui ne change pas** : aucun réglage nouveau, aucune donnée nouvelle, aucun moteur touché ; les fiches de module gardent leurs commandes. Un aperçu n’écrit rien (0 enregistrement de réglages, 0 requête d’écriture dans l’essai ; seules lectures : `get_voice_overrides`, `get_comprehension_exercises`, `get_vocabulary_corpora`, `lab_teacher_settings_get`).
+
+**Limites.**
+- Chromium seulement ; pas vérifié sur un vrai Safari / iPad.
+- Les réglages généraux de la plupart des activités s’ouvrent dans leur éditeur existant (un clic de plus) : seuls J’associe, J’encode et Je décode ont leurs champs dans la fenêtre. Suite possible : champs directs pour J’entends le début / la fin (nombre de questions, erreurs) et les critères communs du calcul.
+- Le signalement des réglages particuliers compte les parcours de classe et d’élève (activité ajoutée ou retirée) et les groupes de GS ; il ne lit pas les réglages par son (`paths.bySound`), par palier (`calcPaths.byStep`) ni les copies de réglages appliquées par l’administration à une classe.
+- « J’ajoute des dizaines entières » et « J’ajoute des unités sans changer de dizaine » sont une seule étape du moteur (a8, qui mélange les deux).
+
+**Essai** : `python3 tools/build_test_pages.py && node tools/test_catalogue_index.js` (6 contrôles : phrases et commandes, 57 aperçus ouverts et jouables sans écriture, présélection, roue, réglages particuliers, téléphone 375 × 667).

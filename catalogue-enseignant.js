@@ -710,7 +710,7 @@
     if (!c.ready) return { off: "Vos réglages ne sont pas chargés : rechargez la page avant de modifier." };
     return { ok: true };
   }
-  function editDialog(a, step) {
+  function editDialog(a, step, extra) {
     var e = EDIT[a.id], c = ctx(); if (!e || !c) return;
     var fields = c.actFields(a.id).fields, prev = {};
     fields.forEach(function (f) { prev[f.k] = f.value; });
@@ -776,6 +776,7 @@
       e.notes.forEach(function (t) { help.append(el("p", "cat-note", t)); });
       if (e.model && c.role === "admin") { var an = el("p", "cat-note", "Compte administrateur : ces valeurs servent aussi de modèle aux nouveaux comptes, comme dans « Critères de réussite »."); an.dataset.catEditModel = ""; help.append(an); }
       d.append(help);
+      if (extra) { var xn = el("p", "cat-note" + (/^⚠️/.test(extra) ? " cat-ix-spec" : ""), extra); xn.dataset.catIxSpec = /^⚠️/.test(extra) ? "1" : "0"; d.append(xn); }
       d.append(box, row, msg);
       sync();
     });
@@ -849,6 +850,271 @@
     root.append(d, foot());
   }
 
+  /* ---------- index : aperçu (« ▶ Essayer ») et réglages généraux (⚙) de chaque activité (22/12/2026, demandé par Gabriel) ----------
+     L’index montre, pour chaque activité : une phrase (registre, R.desc), « ▶ Essayer » (le vrai exercice en aperçu sans compte élève : mêmes
+     charges utiles que les boutons « Visualiser / Essayer » qui existent déjà dans les éditeurs, rien n’est écrit) et ⚙ (réglages GÉNÉRAUX de
+     l’enseignant : champs réels de la roue crantée du CP, sinon l’éditeur qui existe déjà). Un réglage particulier (parcours d’une classe ou d’un
+     élève, liste d’un groupe de GS) garde la priorité : la ligne et la fenêtre le signalent (ixSpecifics). Pas de bouton inactif : une activité
+     sans aperçu ou sans réglage le dit en clair. */
+  var ixVocabAsked = false;
+  function ixCopy(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+  function ixFr(type, sound, more) {   /* charge utile d’un aperçu de français : copie des réglages du compte, jamais de jeton élève */
+    var p = ctx().preview(type, sound || "");
+    p.settings.infer = ixCopy(window.pedaInfer); p.settings.xact = ixCopy(window.pedaXact); p.settings.ductus = ixCopy(window.pedaDuctus);
+    if (more) Object.keys(more).forEach(function (k) { p[k] = more[k]; });
+    return { payload: p };
+  }
+  function ixGs(p) { var cfg = gsCfg(); p.payload.settings.gs = { lecture: ixCopy(cfg || (window.pedaGsCfg && window.pedaGsCfg.lecture) || {}) }; return p; }
+  var IX_NOCALC = "L’aperçu des activités de maths s’ouvre pour les comptes qui ont le Zoo de Calcul.";
+  var IX_NOTRY = {
+    "lec.revision": "Pas d’aperçu : l’activité rejoue une série déjà validée par un élève, il n’y en a pas dans un essai.",
+    "gs.positionnement": "Pas encore d’aperçu : le défi se joue une seule fois, avec la progression d’un élève.",
+    "gs.comptine": "Pas encore d’aperçu : la comptine s’ouvre depuis l’accueil d’un élève de GS."
+  };
+  /* intitulé de l’index → étape réelle présélectionnée dans « Essayer » (étapes de CalcEngine ; tables : lettre de l’étape, table de 2 par défaut) */
+  var IX_PRE = { "J’additionne jusqu’à 10 sans dessin": "a3", "Je complète à 10": "a4", "Je franchis la dizaine": "a7", "J’ajoute des dizaines entières": "a8", "J’ajoute des unités sans changer de dizaine": "a8", "Je trouve l’écart": "s5" };
+  var IX_MULT = { "Produits de ×1 à ×6 dans l’ordre": "a", "Produits de ×7 à ×12 dans l’ordre": "b", "Produits dans le désordre": "c", "Trouver un facteur": "d", "Trouver les deux facteurs": "e", "Bilan des tables travaillées": "r" };
+  /* Plan d’essai d’une entrée de l’index : null (rien à montrer : activité à venir ou en veille), { off: raison } ou
+     { picks: [{ label, list(valeurs déjà choisies) → [{ v, label }] }], note, run(valeurs) → { payload, path } | { custom } | promesse }. */
+  function ixTryPlan(e) {
+    var a = e.id && R.ACTIVITIES[e.id], c = ctx(), id = e.id;
+    if (!a || a.status) return null;
+    if (IX_NOTRY[id]) return { off: IX_NOTRY[id] };
+    if (!c || typeof c.preview !== "function" || typeof window.ZooExercisePreview !== "function") return { off: "L’aperçu n’est pas disponible sur cette page." };
+    if (!hasModal()) return { off: OLD_DIALOG_NOTE };
+    var X = window.ZooExo, stages = typeof c.readingStages === "function" ? c.readingStages() : (c.sounds || []).map(function (x) { return { id: x.id, label: x.label, read: true, compr: true, phono: true }; });
+    stages = stages.filter(function (x) { return x.id !== "h" && x.id !== "sz"; });
+    function sons(test) { return { label: "Son", list: function () { var l = stages.filter(test || function () { return true; }); return (l.length ? l : stages).map(function (x) { return { v: x.id, label: x.label }; }); } }; }
+    function lecture(type, test, more) { return stages.length ? { picks: [sons(test)], run: function (v) { return ixFr(type, v[0], more); } } : { off: "Aucun son dans votre progression." }; }
+    switch (id) {
+      case "lec.phono": return lecture("phono", function (x) { return x.phono; });
+      case "lec.listen": return lecture("exoecoute");
+      case "lec.write": return lecture("dictee");
+      case "lec.read":
+        var KN = { s: "Syllabes", m: "Mots", t: "Texte" }, hasR = typeof c.hasReading === "function" ? c.hasReading : function () { return true; };
+        return { note: "Lecture d’une minute, comme à l’entraînement. Le micro n’est pas utilisé.", picks: [sons(function (x) { return x.read; }),
+          { label: "Niveau", list: function (v) { return ["s", "m", "t"].filter(function (k) { return hasR(v[0], k); }).map(function (k) { return { v: k, label: KN[k] }; }); } }],
+          run: function (v) { return ixFr("exo", v[0], { kind: v[1] }); } };
+      case "lec.compr":
+        if (typeof c.comprData !== "function") return { off: "L’aperçu n’est pas disponible sur cette page." };
+        return { picks: [sons(function (x) { return x.compr; })], run: function (v) { return c.comprData().then(function (d) { return ixFr("comprehension", v[0], { comprehension: d }); }); } };
+      case "lec.vocab":
+        var cat = (window.ZooVocabulary && window.ZooVocabulary.catalog || []).filter(function (b) { return b && b.words && b.words.length >= 6; });
+        if (!cat.length) return { off: "Pas d’aperçu pour l’instant : aucun imagier n’est chargé." };
+        return { picks: [{ label: "Imagier", list: function () { return cat.map(function (b) { return { v: String(b.id), label: b.title + " · " + b.words.length + " mots" }; }); } }],
+          run: function (v) { var b = cat.filter(function (x) { return String(x.id) === v[0]; })[0]; return ixFr("decroches", b.id, { book: ixCopy(b) }); } };
+      case "lec.infer": case "lec.indices":
+        var I = window.ZooInfer, th = I && I.THEMES.filter(function (t) { return id === "lec.infer" || t.id === "phrase"; });
+        if (!th || !th.length) return { off: "L’aperçu n’est pas disponible sur cette page." };
+        return { picks: [{ label: "Thème", list: function () { return th.map(function (t) { return { v: t.id, label: t.label }; }); } }],
+          run: function (v) { var t = th.filter(function (x) { return x.id === v[0]; })[0]; return ixFr("infer", "", { id: I.ITEMS[t.from].id }); } };
+      case "lec.decomp":
+        var order = stages.map(function (x) { return x.id; });
+        return lecture("decomp", function (x) { try { return X.decompFor(x.id, order, window.pedaDecomp).length > 0; } catch (err) { return true; } });
+      case "lec.debut": case "lec.fin":
+        var k = id.slice(4), lv = X && X.XACTS && X.XACTS[k] && X.XACTS[k].levels;
+        if (!lv) return { off: "L’aperçu n’est pas disponible sur cette page." };
+        return { picks: [{ label: "Niveau", list: function () { return lv.map(function (l, i) { return { v: String(i), label: l.name }; }); } }], run: function (v) { return ixFr(k, "", { level: Number(v[0]) }); } };
+      case "lec.ductus":
+        var U = window.ZooDuctus, ls = U && U.letters ? U.letters() : [];
+        if (!ls.length) return { off: "L’aperçu n’est pas disponible sur cette page." };
+        return { picks: [{ label: "Lettre", list: function () { return ls.map(function (ch) { return { v: ch, label: ch }; }); } }], run: function (v) { return ixFr("ductus", "", { letters: [v[0]] }); } };
+      case "lec.graphies":
+        var prs = X && X.tilePairs ? X.tilePairs() : [];
+        if (!prs.length) return { off: "L’aperçu n’est pas disponible sur cette page." };
+        return { note: "Partie de Tuiles des sons sur deux écritures : ni partie de jeu dépensée, ni record.", picks: [{ label: "Écritures", list: function () { return prs.map(function (p) { return { v: p.pair.join("|"), label: p.name }; }); } }],
+          run: function (v) { return ixFr("tiles", v[0]); } };
+      case "lec.motifs":
+        var gm = R.module("graphisme"), gsteps = [];
+        if (gm) gm.branches.forEach(function (b) { b.steps.forEach(function (s) { if (!s.status && graphButton(s)) gsteps.push(s); }); });
+        if (!gsteps.length) return { off: "L’aperçu n’est pas disponible sur cette page." };
+        return { picks: [{ label: "Motif", list: function () { return gsteps.map(function (s, i) { return { v: String(i), label: s.name }; }); } }],
+          run: function (v) { return { custom: function () { graphButton(gsteps[Number(v[0])]).click(); } }; } };
+      case "gs.syllabes": case "gs.trouve":
+        return { note: "Niveau de démonstration : le premier de l’activité, pas celui d’un élève.", run: function () { return ixGs(ixFr("gsetape", "", { etape: { act: id === "gs.syllabes" ? "syll" : "trouve" } })); } };
+      case "gs.trois":
+        var G = window.ZooGSData, cfg = gsCfg(), grp = cfg && cfg.groups && cfg.groups[0], comps = cfg ? R.COMP.filter(function (kk) { return cfg[kk] && cfg[kk].on; }) : [];
+        if (!G || !grp || G.evalWritings(comps).length < 2) return { off: "Pas d’aperçu : l’évaluation demande au moins deux écritures actives dans vos réglages de GS." };
+        return { note: "Lettres du premier groupe : " + grp.split("").join(" ") + ".", run: function () { return ixGs(ixFr("gsetape", "", { etape: { act: "trois", letters: grp.split(""), comps: comps } })); } };
+    }
+    var gref = a.refs.gs && a.refs.gs[0], cref = a.refs.calcul && a.refs.calcul[0];
+    if (gref && /^comp:/.test(gref)) {
+      if (!window.ZooGSData) return { off: "L’aperçu n’est pas disponible sur cette page." };
+      return { note: "Niveau de démonstration : la première série de l’activité, pas celle d’un élève.", run: function () { return ixGs(ixFr("gs", gref.slice(5))); } };
+    }
+    /* maths : même page d’aperçu que les éditeurs du Calcul (labo-calcul.html?apercu=1), avec les réglages du compte relus en lecture seule */
+    var E = window.CalcEngine, T = window.CalcTeacher;
+    if (cref || (gref && /^ccomp:/.test(gref))) {
+      if (!E || !hasCalc()) return { off: IX_NOCALC };
+      var calcSet = function () { return Promise.resolve(T.moduleSettings ? T.moduleSettings() : {}).then(function (s) { return s || {}; }, function () { return { questions: 10, pass: 80, voice: true }; }); };
+      var calcRun = function (act, sid, more) { return calcSet().then(function (s) {
+        var p = { act: act, id: sid, settings: ixCopy(s), items: ixCopy((window.pedaCalcItems || {})[act + ":" + sid]), xact: ixCopy(window.pedaXact) };
+        if (more) Object.keys(more).forEach(function (kk) { p[kk] = more[kk]; });
+        return { path: "labo-calcul.html", payload: p };
+      }); };
+      var steps = function (list) { return { label: "Étape", list: function () { return list.map(function (x) { return { v: x.id, label: x.label }; }); } }; };
+      if (!cref) return { note: "Niveau de démonstration : la première série de l’activité.", run: function () { return Promise.resolve({ path: "labo-calcul.html", payload: { act: "gs", id: gref.slice(6), settings: { gs: { calcul: ixCopy((window.pedaGsCfg && window.pedaGsCfg.calcul) || {}) } } } }); } };
+      if (cref.indexOf("echecs:") === 0) {
+        var ce = cref.slice(7);
+        if (!E.XLEVELS.echecs.some(function (x) { return x.id === ce; })) return { off: "Pas encore d’aperçu pour cette étape des échecs." };
+        return { run: function () { return calcRun("echecs", ce); } };
+      }
+      if (E.MULT && cref === E.MULT.act) {
+        var ce1 = window.pedaCe1Cfg && window.pedaCe1Cfg.calcul, mcfg = ce1 && ce1.mult && typeof ce1.mult === "object" ? ce1.mult : null;
+        var part = IX_MULT[e.title];
+        return { picks: [{ label: "Table", pre: function () { return part ? "2" : "1"; }, list: function () { return E.MULT.order.filter(function (n) { return !part || n !== 1; }).map(function (n) { return { v: String(n), label: "Table de " + n }; }); } },
+          { label: "Étape", pre: function (v) { return part ? "x" + v[0] + part : ""; }, list: function (v) { return E.multStepsOf(Number(v[0])).map(function (s) { var li = E.levelInfo(E.MULT.act, s); return { v: s, label: li ? li.label : s }; }); } }],
+          run: function (v) { return calcRun(E.MULT.act, v[1], { mult: ixCopy(mcfg) }); } };
+      }
+      var list = E.LEVELS[cref] || E.XLEVELS[cref];
+      if (!list || !list.length) return { off: "Pas encore d’aperçu pour cette activité." };
+      var st = steps(list); st.pre = function () { return IX_PRE[e.title] || ""; };
+      return { picks: [st], run: function (v) { return calcRun(cref, v[0]); } };
+    }
+    return { off: "Pas encore d’aperçu pour cette activité." };
+  }
+  function ixLaunch(r) { if (r && r.custom) r.custom(); else if (r && r.payload) window.ZooExercisePreview(r.path || "zoo-connecte.html", r.payload); }
+  function ixTry(e, plan, button) {
+    function fail(msgEl) { return function (err) { msgEl.textContent = "⚠️ L’aperçu n’a pas pu s’ouvrir" + (err && err.message ? " : " + err.message : "") + ". Réessayez."; msgEl.className = "cat-msg err"; }; }
+    if (!plan.picks || !plan.picks.length) {   /* rien à choisir : l’aperçu s’ouvre tout de suite */
+      if (button.disabled) return; button.disabled = true;
+      var m0 = button.parentNode.querySelector("[data-cat-ix-msg]") || el("small", "cat-msg"); m0.dataset.catIxMsg = ""; m0.textContent = ""; button.after(m0);
+      Promise.resolve().then(function () { return plan.run([]); }).then(function (r) { button.disabled = false; ixLaunch(r); }, function (err) { button.disabled = false; fail(m0)(err); });
+      return;
+    }
+    modal("Essayer « " + e.title + " » comme un élève", function (d, close) {
+      var sels = [], msg = el("p", "cat-msg"); msg.setAttribute("role", "status");
+      function vals() { return sels.map(function (s) { return s.value; }); }
+      function fillFrom(i, force) {
+        for (var j = i; j < sels.length; j++) {
+          var s = sels[j], old = s.value, opts = plan.picks[j].list(vals().slice(0, j));
+          showContent(s); opts.forEach(function (o) { var n = el("option", "", o.label); n.value = o.v; s.append(n); });
+          var want = plan.picks[j].pre && (!s.dataset.set || force) ? plan.picks[j].pre(vals().slice(0, j)) : ""; s.dataset.set = "1";
+          if (want && opts.some(function (o) { return o.v === want; })) s.value = want;
+          else if (opts.some(function (o) { return o.v === old; })) s.value = old;
+        }
+        go.disabled = sels.some(function (s) { return !s.options.length; });
+      }
+      var go = btn("▶ Ouvrir l’aperçu", "cat-primary", function () {
+        if (go.disabled) return; go.disabled = true; msg.textContent = "Préparation de l’aperçu…"; msg.className = "cat-msg";
+        Promise.resolve().then(function () { return plan.run(vals()); }).then(function (r) { close(); ixLaunch(r); }, function (err) { go.disabled = false; fail(msg)(err); });
+      });
+      go.dataset.catIxGo = e.id;
+      d.append(el("p", "cat-note", "Aperçu sur cet appareil, avec vos réglages actuels. Aucun résultat n’est enregistré, aucun élève n’est concerné." + (plan.note ? " " + plan.note : "")));
+      plan.picks.forEach(function (p, i) {
+        var s = el("select"), lab = el("label", "cat-field"); s.setAttribute("aria-label", p.label); s.dataset.catIxPick = String(i);
+        s.addEventListener("change", function () { fillFrom(i + 1, true); });
+        lab.append(el("span", "", p.label), s); sels.push(s); d.append(lab);
+      });
+      var row = el("div", "cat-dactions"); row.append(btn("Annuler", "cat-chip", close), go);
+      d.append(row, msg); fillFrom(0);
+    });
+  }
+  /* Réglages particuliers qui passent devant les réglages généraux : parcours d’une classe ou d’un élève où l’activité est ajoutée ou retirée
+     (ponts pathUse / calcPathUse, lecture seule), groupes de lettres de GS qui ont leur propre liste avec cette activité. [] = aucun connu. */
+  function ixSpecifics(e) {
+    var a = e.id && R.ACTIVITIES[e.id], c = ctx(), out = [];
+    if (!a || a.status || !c) return out;
+    function nb(n, one, many) { return n + " " + (n > 1 ? many : one); }
+    function say(u) {
+      if (!u) return;
+      var add = [], drop = [];
+      if (u.cAdd) add.push(nb(u.cAdd, "classe", "classes")); if (u.sAdd) add.push(nb(u.sAdd, "élève", "élèves"));
+      if (u.cDrop) drop.push(nb(u.cDrop, "classe", "classes")); if (u.sDrop) drop.push(nb(u.sDrop, "élève", "élèves"));
+      if (add.length) out.push("ajoutée au parcours de " + add.join(" et de "));
+      if (drop.length) out.push("retirée du parcours de " + drop.join(" et de "));
+    }
+    try {
+      var lk = a.refs.lecture && a.refs.lecture[0], ck = a.refs.calcul && a.refs.calcul[0], gk = a.refs.gs && a.refs.gs[0];
+      if (lk && typeof c.pathUse === "function") say(c.pathUse(lk));
+      if (ck && typeof c.calcPathUse === "function") say(c.calcPathUse(ck.split(":")[0]));
+      var cfg = gk && !/^ccomp:/.test(gk) && gsCfg(), key = gk && gk.replace(/^comp:/, ""), n = 0;
+      if (cfg && cfg.etapes && cfg.etapes.steps) Object.keys(cfg.etapes.steps).forEach(function (s) { var pl = cfg.etapes.steps[s]; if (pl && Array.isArray(pl.items) && pl.items.some(function (it) { return it && it.act === key; })) n++; });
+      if (n) out.push("réglée à part dans " + nb(n, "groupe de lettres de GS", "groupes de lettres de GS"));
+    } catch (err) {}
+    return out;
+  }
+  /* ⚙ de l’index : { edit: true } = champs réels (roue du CP), { links: [{ label, go }], text } = éditeur existant, { none: texte } = rien à régler, null = pas de roue */
+  function ixSub(label, sub) { return { label: label, go: function () { var b = document.querySelector('#contenuTabs [data-sub-btn="' + sub + '"]') || document.querySelector('#pedaLegacy [data-sub-btn="' + sub + '"]') || document.querySelector('[data-sub-btn="' + sub + '"]'); if (b) b.click(); } }; }
+  function ixTile(label, k) { return { label: label, home: true, go: function () { var b = document.querySelector('#pedaModules [data-module="' + k + '"]'); if (b) b.click(); } }; }
+  function ixGearPlan(e) {
+    var a = e.id && R.ACTIVITIES[e.id], c = ctx(), id = e.id;
+    if (!a || a.status || !c) return null;
+    if (EDIT[id]) { var es = editState(a, ""); return es ? (es.ok ? { edit: true } : { off: es.off }) : null; }
+    var GSLIST = "Le nombre de mots, le seuil et la place de cette activité se règlent dans la liste de chaque groupe de lettres.";
+    var FR = {
+      "lec.phono": { none: "Rien à régler : le Zoo choisit les images de chaque son (8 questions, une erreur permise)." },
+      "lec.compr": { links: [ixSub("Mots et images de l’activité", "comprehension")] },
+      "lec.vocab": { links: [ixSub("Imagiers", "decroches"), ixTile("Progression du vocabulaire", "vocab")] },
+      "lec.infer": { links: [ixSub("Histoires, questions et réponses", "infer")] },
+      "lec.indices": { links: [ixSub("Phrases du thème « Comprendre la phrase »", "infer")] },
+      "lec.decomp": { links: [ixSub("Mots à décomposer, son par son", "son")] },
+      "lec.debut": { links: [ixSub("Nombre de questions et erreurs permises", "xact")] },
+      "lec.fin": { links: [ixSub("Nombre de questions et erreurs permises", "xact")] },
+      "lec.ductus": { links: [ixSub("Lettres à tracer", "ductus")] },
+      "lec.graphies": { links: [ixSub("Tuiles des sons", "tiles")] },
+      "lec.motifs": { none: "Rien à régler : les motifs sont fixes. L’activité se donne à un élève dans Pilotage › « Insérer un exercice »." },
+      "lec.revision": { links: [ixSub("Réglages communs des lettres de GS", "gslettres")] },
+      "gs.positionnement": { links: [ixSub("Réglages communs des lettres de GS", "gslettres")] },
+      "gs.comptine": { links: [ixSub("Réglages communs des lettres de GS", "gslettres")] },
+      "gs.syllabes": { text: GSLIST, links: [{ label: "Ouvrir « Je découvre les lettres · GS »", go: function () { open("lettres"); } }] },
+      "gs.trouve": { text: GSLIST, links: [{ label: "Ouvrir « Je découvre les lettres · GS »", go: function () { open("lettres"); } }] },
+      "gs.trois": { text: "L’évaluation est une ligne de chaque groupe de lettres : elle se règle dans la liste du groupe.", links: [{ label: "Ouvrir « Je découvre les lettres · GS »", go: function () { open("lettres"); } }] }
+    };
+    if (FR[id]) return FR[id];
+    var gref = a.refs.gs && a.refs.gs[0], cref = a.refs.calcul && a.refs.calcul[0], E = window.CalcEngine, T = window.CalcTeacher;
+    if (gref && /^comp:/.test(gref)) return { text: "Réglages communs à tous les groupes de lettres. La liste d’un groupe réglé dans « Je découvre les lettres · GS » garde la priorité.", links: [ixSub("Réglages communs des lettres de GS", "gslettres")] };
+    if (!cref && !(gref && /^ccomp:/.test(gref))) return null;
+    if (!E || !T || !hasCalc() || !T.moduleOpen) return { off: "Les réglages de maths s’affichent pour les comptes qui ont le Zoo de Calcul." };
+    function mo(label, view, act, sid) { return { label: label, go: function () { T.moduleOpen(view, act, sid); } }; }
+    if (!cref) return { links: [mo("Progression de GS en maths", "prog-gs")] };
+    if (cref.indexOf("echecs:") === 0) return { links: [ixTile("Régler « J’apprends les échecs »", "echecs")] };
+    if (E.MULT && cref === E.MULT.act) return { links: [ixTile("Régler « Apprendre les tables de multiplication »", "mult")] };
+    if (E.CAHIER_ACTS && E.CAHIER_ACTS[cref]) return { none: "Rien à régler : les nombres suivent l’étape choisie. L’activité s’ajoute par le « + » du parcours de maths." };
+    if (cref === "resous" || cref === "compare" || cref === "place") return { links: [ixTile("Régler « Apprendre à résoudre des problèmes »", "resous"), mo("Contenu des exercices de maths", "contenu")] };
+    var first = (E.LEVELS[cref] || [])[0];
+    if (!first) return null;
+    return { text: "Le nombre de questions et le seuil de réussite sont communs aux activités de calcul.", links: [mo("Critères de réussite communs", "crit", cref, first.id), mo("Contenu des exercices", "contenu", cref, first.id)] };
+  }
+  function ixScopeText(spec) {
+    return spec.length ? "⚠️ Réglages particuliers : cette activité est " + spec.join(" ; ") + ". Ces réglages particuliers gardent la priorité et ne sont pas modifiés d’ici."
+      : "Aucun réglage particulier connu : vos classes suivent ces réglages généraux.";
+  }
+  function ixGear(e, plan) {
+    var a = R.ACTIVITIES[e.id], spec = ixSpecifics(e);
+    if (plan.edit) { editDialog({ id: e.id, title: e.title }, null, ixScopeText(spec)); return; }
+    modal("Réglages généraux de « " + e.title + " »", function (d, close) {
+      d.dataset.catIxGear = e.id;
+      d.append(el("p", "cat-note cat-scope", "Ce sont vos réglages généraux : ils valent pour toutes vos classes, avant tout réglage particulier du parcours d’une classe ou d’un élève."));
+      var sp = el("p", "cat-note" + (spec.length ? " cat-ix-spec" : ""), ixScopeText(spec)); sp.dataset.catIxSpec = String(spec.length); d.append(sp);
+      if (plan.text || plan.none) d.append(el("p", "cat-note", plan.text || plan.none));
+      var row = el("div", "cat-dactions"); row.append(btn(plan.links ? "Annuler" : "Fermer", "cat-chip", close));
+      (plan.links || []).forEach(function (l, i) {
+        var b = btn(l.label + " ›", i ? "cat-chip" : "cat-primary", function () { close(); if (l.home) { reset(); draw(); } l.go(); }   /* l’index reste la page du Catalogue : « ← » y ramène */); b.dataset.catIxOpen = String(i); row.append(b);
+      });
+      d.append(row); void a;
+    });
+  }
+  /* commandes d’une ligne de l’index (phrase, « ▶ Essayer », ⚙, réglages particuliers) */
+  function ixCommands(e, row) {
+    var a = e.id && R.ACTIVITIES[e.id], text = R.desc ? R.desc(e.id, e.title) : "";
+    if (text && !(a && a.status === "future")) { var p = el("p", "cat-ix-desc", text); p.dataset.catIxDesc = ""; row.append(p); }
+    if (!a || a.status) return;
+    var cmds = el("div", "cat-ix-cmds"), tp, gp;
+    try { tp = ixTryPlan(e); } catch (err) { tp = null; }
+    try { gp = ixGearPlan(e); } catch (err2) { gp = null; }
+    if (tp && !tp.off) { var tb = btn("▶ Essayer", "cat-chip cat-cmd", function () { ixTry(e, tp, tb); }); tb.dataset.catIxTry = e.id; tb.setAttribute("aria-label", "Essayer « " + e.title + " » comme un élève, sans rien enregistrer"); cmds.append(tb); }
+    if (gp && !gp.off) {
+      var gb = btn("⚙", "cat-chip cat-cmd cat-gear", function () { ixGear(e, gp); }); gb.dataset.catIxGear = e.id;
+      gb.setAttribute("aria-label", "Réglages généraux de « " + e.title + " »"); gb.title = "Réglages généraux de « " + e.title + " »"; cmds.append(gb);
+    }
+    if (cmds.children.length) row.append(cmds);
+    var why = [tp && tp.off, gp && gp.off].filter(function (x, i, l) { return x && l.indexOf(x) === i; });
+    why.forEach(function (t) { var s = el("small", "cat-note cat-off", t); s.dataset.catIxOff = ""; row.append(s); });
+    var spec = ixSpecifics(e);
+    if (spec.length) { var sn = el("small", "cat-note cat-ix-spec", "⚠️ Réglages particuliers : " + spec.join(" ; ") + "."); sn.dataset.catIxSpec = String(spec.length); row.append(sn); }
+  }
+
   /* ---------- index ---------- */
   function drawIndex(root) {
     var entries = R.index(), count = entries.length;
@@ -885,7 +1151,7 @@
       else if (e.id && R.ACTIVITIES[e.id] && R.ACTIVITIES[e.id].status === "future") where.append(tag("future"));
       else where.append(el("span", "cat-note muted", "Activité complémentaire · non prévue par défaut"));
       e.places.forEach(function (pl) { var c = btn(pl.moduleTitle, "cat-chip", function () { open(pl.module, pl.b, pl.s); }); c.dataset.catGo = pl.module; where.append(c); });
-      row.append(where); return row;
+      row.append(where); ixCommands(e, row); return row;
     }
     function fill() {
       showContent(list);
@@ -920,7 +1186,10 @@
       if (!shown.length) list.append(el("p", "", "Aucune activité trouvée."));
     }
     p.addEventListener("input", function () { search = p.value; fill(); });
-    fill(); root.append(filters, domainTabs, p, list, foot());
+    fill();
+    /* imagiers pas encore chargés : lecture du catalogue (même appel que l’écran des imagiers), puis « ▶ Essayer » de « J’apprends des mots » apparaît */
+    var vc = ctx(), vcat = window.ZooVocabulary && window.ZooVocabulary.catalog;
+    if (vc && typeof vc.vocabLoad === "function" && vcat && !vcat.length && !ixVocabAsked) { ixVocabAsked = true; Promise.resolve().then(vc.vocabLoad).then(function () { if (list.isConnected && window.ZooVocabulary.catalog.length) fill(); }, function () {}); } root.append(filters, domainTabs, p, list, foot());
   }
 
   function settingsBox(title) {

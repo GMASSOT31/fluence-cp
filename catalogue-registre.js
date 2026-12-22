@@ -397,11 +397,81 @@
       return o; }), outside: OUTSIDE };
   }
 
+  /* Index des activités : une phrase qui dit ce que fait l’élève (par identité ; quelques intitulés d’une même activité ont leur phrase propre).
+     Texte d’affichage seulement, vouvoiement implicite, sans jargon. Une activité « À venir » n’a pas de phrase : elle n’existe pas encore. */
+  var DESC = {
+    "lec.phono": "L’élève entend un son, puis touche l’image du mot où il entend ce son.",
+    "lec.listen": "L’élève entend un son, une syllabe ou un mot et touche la ou les bonnes écritures parmi plusieurs propositions.",
+    "lec.write": "L’élève entend un son, une syllabe ou un mot et l’écrit avec les lettres à toucher du Zoo.",
+    "lec.read": "L’élève lit à voix haute des syllabes, des mots ou un texte, pendant une minute au plus.",
+    "lec.compr": "Sans la voix, l’élève lit des mots qu’il sait déchiffrer et associe chacun à son image.",
+    "lec.vocab": "L’élève découvre les mots d’un imagier (image et mot dit), puis retrouve l’image du mot entendu.",
+    "lec.decomp": "L’élève entend un mot, compte ses syllabes, puis les sons de chaque syllabe, et choisit une lettre pour chaque son.",
+    "lec.infer": "L’élève écoute une courte histoire et une question, puis choisit la bonne réponse parmi trois réponses illustrées.",
+    "lec.indices": "L’élève écoute une phrase et touche l’image qui lui correspond. Ce sont les phrases du thème « Comprendre la phrase » de « J’infère ».",
+    "lec.debut": "L’élève entend un mot, puis touche, parmi quatre images, celle dont le mot commence par le même son. Au dernier niveau, il touche la lettre du début.",
+    "lec.fin": "L’élève entend un mot, puis touche, parmi quatre images, celle dont le mot finit par le même son.",
+    "lec.ductus": "L’élève regarde le geste de la lettre en cursive, puis la trace avec le doigt sur des lignes de cahier.",
+    "lec.graphies": "Des tuiles descendent : l’élève touche celles qui portent la bonne écriture et évite celles qui lui ressemblent (b et d, é et è…).",
+    "lec.revision": "L’élève rejoue une série de lettres qu’il a déjà validée, pour ne pas l’oublier.",
+    "lec.motifs": "L’élève trace avec le doigt des lignes, des ponts, des boucles… pour préparer l’écriture des lettres.",
+    "gs.positionnement": "« Le défi des lettres » : l’élève entend le nom de chaque capitale et la touche parmi quatre (une question par lettre). Les lettres reconnues sont retirées de ses séries de capitales.",
+    "gs.comptine": "L’élève écoute et suit l’alphabet dans l’ordre, comme une comptine.",
+    "gs.comp.cap": "L’élève entend le nom d’une lettre et touche la bonne capitale.",
+    "gs.comp.capscript": "L’élève voit une lettre en capitale ou en minuscule et touche la même lettre dans l’autre écriture.",
+    "gs.comp.script": "L’élève entend le nom d’une lettre et touche la bonne minuscule.",
+    "gs.comp.scriptcurs": "L’élève voit une lettre en minuscule ou en cursive et touche la même lettre dans l’autre écriture.",
+    "gs.comp.curs": "L’élève entend le nom d’une lettre et touche la bonne lettre cursive.",
+    "gs.comp.ordre": "L’élève remet des lettres dans l’ordre de l’alphabet.",
+    "gs.trois": "Évaluation : pour chaque lettre du groupe, l’élève retrouve ses écritures (capitale, minuscule, cursive). Tout doit être juste.",
+    "gs.syllabes": "L’élève entend un mot et indique combien il a de syllabes.",
+    "gs.trouve": "L’élève entend un son puis un mot ; il touche la case de la syllabe où il entend ce son.",
+    "cal.nombres": "L’élève entend un nombre et touche son écriture en chiffres parmi plusieurs nombres.",
+    "gs.ccomp.ordre": "L’élève range des nombres du plus petit au plus grand.",
+    "gs.ccomp.denombre": "L’élève compte des animaux et touche le nombre qui convient.",
+    "gs.collections": "L’élève regarde deux enclos d’animaux et touche celui qui en a le plus, le moins ou autant que le modèle.",
+    "gs.ccomp.collec": "L’élève met dans l’enclos le nombre d’animaux demandé, puis valide.",
+    "cal.compare": "Deux nombres s’affichent : l’élève touche le plus grand, le plus vite possible, pendant une minute.",
+    "cal.cubes": "L’élève voit des barres de dix et des cubes, et écrit le nombre représenté.",
+    "cal.voisin": "L’élève écrit le nombre qui vient juste avant ou juste après un nombre donné.",
+    "cal.dizaines": "Parmi six écritures, l’élève touche les deux qui décomposent bien le nombre (par exemple 40 + 5 pour 45).",
+    "cal.place": "Une flèche montre un endroit sur une ligne graduée : l’élève touche, parmi six nombres, celui qui va à cette place.",
+    "cal.addition": "L’élève calcule des additions et touche le résultat parmi quatre nombres. Les premières étapes montrent les animaux à compter ; « Je m’aide » montre les mains ou la file des nombres.",
+    "cal.soustraction": "L’élève calcule des soustractions et touche le résultat parmi quatre nombres. Les premières étapes montrent les animaux retirés ; « Je m’aide » montre la file des nombres.",
+    "cal.resous": "L’élève écoute un petit problème, lu deux fois, et touche le bon nombre parmi six. Il peut s’aider de jetons.",
+    "cal.mult": "L’élève retrouve les résultats d’une table de multiplication en touchant la bonne réponse ; chaque calcul bien su dévoile une case du puzzle de Pythagore.",
+    "cal.mult-bilan": "Trois jours après la fin d’une table, l’élève répond à huit calculs mélangés de cette table et des précédentes (« Je révise »). Cette révision ne bloque jamais la suite.",
+    "ech.repere": "L’élève cherche le lionceau caché : il touche la case demandée (C3, par exemple) grâce à la lettre de la colonne et au chiffre de la ligne.",
+    "ech.pion": "L’élève apprend comment avance le pion, puis le fait avancer ou prendre une pièce.",
+    "ech.defi-pion": "L’élève relève de petits défis avec ses pions : avancer, choisir le pion qui n’est pas bloqué, prendre en diagonale, puis atteindre le bout de l’échiquier.",
+    "ech.place": "L’élève voit une pièce blanche et touche une de ses cases de départ sur l’échiquier.",
+    "ech.tour": "L’élève apprend comment se déplace la tour, puis la fait aller jusqu’au drapeau ou prendre une pièce.",
+    "ech.fou": "L’élève apprend comment se déplace le fou, puis le fait aller jusqu’au drapeau ou prendre une pièce.",
+    "ech.roi": "L’élève apprend comment se déplace le roi, puis le fait aller jusqu’au drapeau ou prendre une pièce.",
+    "ech.dame": "L’élève apprend comment se déplace la dame, puis la fait aller jusqu’au drapeau ou prendre une pièce.",
+    "ech.cavalier": "L’élève apprend comment saute le cavalier, puis le fait aller jusqu’au drapeau ou prendre une pièce."
+  };
+  var DESC_TITLE = {
+    "J’additionne jusqu’à 10 sans dessin": "L’élève calcule de tête des additions jusqu’à 10, sans animaux dessinés, et touche le résultat. « Je m’aide » reste disponible.",
+    "Je complète à 10": "L’élève touche le nombre qu’il faut ajouter pour arriver à 10 (7 + … = 10).",
+    "Je franchis la dizaine": "L’élève calcule des additions qui dépassent 10 (8 + 5, 9 + 7…) et touche le résultat.",
+    "J’ajoute des dizaines entières": "L’élève additionne deux dizaines entières (20 + 30…) et touche le résultat.",
+    "J’ajoute des unités sans changer de dizaine": "L’élève ajoute quelques unités à un nombre, sans passer à la dizaine suivante (34 + 5…), et touche le résultat.",
+    "Je trouve l’écart": "L’élève cherche l’écart entre deux nombres (deux rangées d’animaux à comparer) et touche le résultat.",
+    "Multiplier par 1": "L’élève découvre ce que veut dire « fois 1 » et touche le résultat parmi quatre nombres.",
+    "Produits de ×1 à ×6 dans l’ordre": "L’élève touche les résultats d’une table, de ×1 à ×6, dans l’ordre.",
+    "Produits de ×7 à ×12 dans l’ordre": "L’élève touche les résultats d’une table, de ×7 à ×12, dans l’ordre.",
+    "Produits dans le désordre": "L’élève touche les résultats d’une table, donnés dans le désordre.",
+    "Trouver un facteur": "L’élève touche le nombre qui manque dans une multiplication (3 × … = 12).",
+    "Trouver les deux facteurs": "L’élève touche les deux nombres dont le produit est donné ; l’un des deux est celui de la table."
+  };
+  function desc(id, title) { return (title && DESC_TITLE[title]) || (id && DESC[id]) || ""; }
+
   root.ZooCatalogueRegistre = {
     SPACES: SPACES, GROUPS: GROUPS, ACTIVITIES: ACTIVITIES, BY_TITLE: BY_TITLE, MODULES: MODEL, OUTSIDE: OUTSIDE,
     /* COMP (lettres de la GS) et CCOMP (maths de la GS) : deux listes à clés qui se recoupent (« ordre », « compare »), jamais fusionnées */
     COMP: ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"], CCOMP: ["chiffres", "ordre", "denombre", "compare", "collec"],
-    module: findModule, index: index, asReference: asReference, slug: slug, DOMAINS: DOMAINS, DOMAIN_ORDER: DOMAIN_ORDER, domain: domain, gsDomain: gsDomain, gsId: gsId, gsTitle: gsTitle, lecId: lecId, lecTitle: lecTitle
+    module: findModule, index: index, asReference: asReference, slug: slug, DOMAINS: DOMAINS, DOMAIN_ORDER: DOMAIN_ORDER, domain: domain, gsDomain: gsDomain, gsId: gsId, gsTitle: gsTitle, lecId: lecId, lecTitle: lecTitle, DESC: DESC, desc: desc
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.ZooCatalogueRegistre;
 })(typeof window !== "undefined" ? window : globalThis);
