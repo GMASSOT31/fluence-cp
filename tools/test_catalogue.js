@@ -181,6 +181,8 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).locator(".cat-tabs button").count(), 5);
     A.equal(await cat(p).locator(".cat-tabs [aria-pressed=true]").innerText(), "À partir de la GS");
     A.equal(await cat(p).locator(".cat-step").count(), 3);
+    A.equal(await cat(p).locator(".cat-act").count(), 0);
+    await cat(p).locator(".cat-step").first().click();
     A.equal(await cat(p).locator(".cat-act").count(), 7);
     A.equal(await cat(p).locator(".cat-act[data-status=future]").count(), 1);
     A(await p.locator("#pedaModules").isHidden(), "une fiche ouverte cache l’accueil existant (il revient avec « Retour »)");
@@ -342,6 +344,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.match(await p.locator('#calcSettings [aria-selected="true"].cvd-item').innerText(), /pion/i);
     await returnFromCalc();
     await cat(p).locator("[data-cat-module=tables]").click();
+    await cat(p).locator(".cat-step").first().click();
     await cat(p).locator("[data-cat-math-step]").click();
     await p.locator("#calcSettings[data-cv=contenu]").waitFor();
     A.equal(await p.locator('#calcSettings [data-table="1"]').getAttribute("aria-selected"), "true");

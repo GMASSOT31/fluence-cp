@@ -820,7 +820,7 @@
 
   /* ---------- accueil ---------- */
   function tile(m) {
-    var b = btn("", "cat-tile", function () { open(m.id, 0, 0); }), badge = el("span", "cat-badge", ICONS[m.icon] || "•"), label = el("span");
+    var b = btn("", "cat-tile", function () { open(m.id); }), badge = el("span", "cat-badge", ICONS[m.icon] || "•"), label = el("span");
     badge.setAttribute("aria-hidden", "true");
     b.dataset.catModule = m.id; b.dataset.catGroup = m.group;
     label.append(el("strong", "", m.title), el("small", "", m.desc));
