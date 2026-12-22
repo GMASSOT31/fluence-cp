@@ -24,16 +24,23 @@
 
   /* Étapes communes aux deux parcours */
   async function openReading() {
-    go("lecture");
-    await wait(function () { return visible($(".lire-eval")); });
-    click(".lire-eval");
-    var card = await wait(function () { var c = document.querySelectorAll("#lire-menu .zoo-card"); return c.length ? c[0] : null; });
-    if (card) card.click();
-    var open = await wait(function () { var b = $("#btn-open"); return visible(b) ? b : null; });
-    if (open) open.click();
-    var start = await wait(function () { var b = $("#btn-start"); return visible(b) ? b : null; });
-    if (start && app() && app().phase() !== "running") start.click();
+    if (app()) app().openCompr();
+    await wait(function () { return visible($("#compr-body .cp-word")); });
   }
+  async function finishReading() {
+    if (!app()) return;
+    await wait(function () {
+      if (visible($("#compr-body h2"))) return true;
+      if (visible($("#compr-body .cp-word"))) app().finishCompr();
+      return false;
+    }, 6500);
+  }
+  var EXERCISE = { page: "zoo", target: "#compr-body .cp-words", dock: "top", title: "Associez les mots aux images",
+    text: "Touchez un mot, lisez-le, puis touchez son image. Aucun micro ni son n’est nécessaire. Essayez librement ou regardez le résultat.",
+    primary: "Voir le résultat", run: finishReading };
+  var RESULT = { page: "zoo", target: "#compr-body .listen-card", title: "L'exercice réussi",
+    text: "L'élève reçoit un retour immédiat et peut gagner des pièces. L'enseignant retrouve sa réussite dans le Pilotage.",
+    primary: "Découvrir les jeux", run: function () { go("jeux"); } };
   var WELCOME = { page: "zoo", center: true, welcome: true, title: "Bienvenue dans la démo 👋",
     text: "Vous êtes Léo, élève de CP dans la classe « CP des Tigres ». Rien n'est enregistré." };
   var THE_END = { page: "teacher", center: true, title: "C'est tout ! 🎉",
@@ -63,30 +70,12 @@
   var SHORT = [
     WELCOME,
     { page: "zoo", stage: 1, enter: function () { go("home"); }, target: ".home-hero", title: "La prochaine activité",
-      text: "Chaque jour, l'élève voit sa mission : un son, quatre étapes (entendre, écouter, écrire, lire) et un seul gros bouton, avec 🔊 pour entendre la consigne. Avec vous, il passe l'évaluation de lecture pour la faire certifier.",
-      primary: "Passer l'évaluation", run: openReading },
-    { page: "zoo", stage: 2, target: "#session", title: "Une lecture d'une minute",
-      text: "L'élève lit à voix haute les mots du son « f » ; vous touchez ceux où il bute. Le score : les mots lus correctement par minute.",
-      primary: "Montre-moi",
-      run: async function () {
-        if (app()) app().fakeRead();
-        await wait(function () { return visible($("#result")); });
-        await sleep(900);
-        click("#btn-save");
-        await wait(function () { return $(".evo-acts:not([hidden])"); }, 6000);
-      } },
-    { page: "zoo", stage: 3, target: ".evo-card", dock: "top", glass: true, title: "L'animal et la récompense",
-      text: "Étape certifiée 🏅 : l'animal du son évolue, puis la roue offre des pièces ou des parties de jeu.",
-      primary: "Lancer la roue",
-      run: async function () {
-        click(".evo-acts button");
-        var b = await wait(function () { var x = $("#btn-spin"); return visible(x) && !x.disabled ? x : null; });
-        if (b) b.click();
-        await wait(function () { return visible($("#btn-wheel-done")); }, 10000);
-        await sleep(1200);
-      } },
-    { page: "zoo", stage: 3, target: "#v-roue .wheel-card", title: "Pièces et parties de jeu",
-      text: "Les pièces s'échangent à la boutique contre vos récompenses ; les parties se jouent dans la salle d'arcade, après la lecture.",
+      text: "Chaque jour, l'élève voit sa mission et un gros bouton pour commencer. Essayez un exercice de lecture en autonomie.",
+      primary: "Essayer la lecture", run: openReading },
+    Object.assign({ stage: 2 }, EXERCISE),
+    Object.assign({ stage: 3 }, RESULT),
+    { page: "zoo", stage: 3, enter: function () { go("jeux"); }, target: ".gallery-grid", title: "La salle de jeux",
+      text: "Les pièces servent à débloquer des jeux et les parties permettent de jouer. Vous pouvez les essayer dans cette classe fictive.",
       primary: "Voir l'espace enseignant", run: toTeacher },
     { page: "teacher", stage: 4, enter: openLeoDetails, target: leoGrid, title: "Le suivi enseignant",
       text: LEO_TEXT },
@@ -100,53 +89,17 @@
     WELCOME,
     { page: "zoo", enter: function () { go("home"); }, target: ".home-hero", title: "Une seule chose à faire",
       text: "Chaque jour, l'élève voit sa prochaine action. Le bouton 🔊 lit la consigne à voix haute, pour ceux qui ne lisent pas encore." },
-    { page: "zoo", enter: function () { go("lecture"); }, target: ".lire-choice", title: "Lire : s'entraîner ou faire valider",
-      text: "Seul, l'élève s'entraîne autant qu'il veut. Avec vous, il fait valider (certifier 🏅) un son. Essayons « Valider un son ».",
-      primary: "Valider un son",
-      run: async function () {
-        click(".lire-eval");
-        var card = await wait(function () { var c = document.querySelectorAll("#lire-menu .zoo-card"); return c.length ? c[0] : null; });
-        if (card) card.click();
-        var open = await wait(function () { var b = $("#btn-open"); return visible(b) ? b : null; });
-        if (open) open.click();
-        await wait(function () { return visible($("#btn-start")); });
-      } },
-    { page: "zoo", enter: function () { var b = $("#btn-start"); if (visible(b) && app() && app().phase() !== "running") b.click(); }, target: "#session", title: "La lecture d'une minute",
-      text: "L'élève lit à voix haute pendant 1 minute. Vous touchez les mots où il bute. Le score : les mots lus correctement par minute.",
-      primary: "Montre-moi",
-      run: async function () { if (app()) app().fakeRead(); await wait(function () { return visible($("#result")); }); } },
-    { page: "zoo", target: "#result", title: "Le résultat",
-      text: "Objectif atteint : l'étape est certifiée 🏅. Les objectifs (syllabes, mots, texte) se règlent dans votre espace.",
-      primary: "Enregistrer",
-      run: async function () { click("#btn-save"); await wait(function () { return $(".evo-acts:not([hidden])"); }, 6000); } },
-    { page: "zoo", target: ".evo-card", dock: "top", glass: true, title: "L'animal évolue",
-      text: "Chaque son est un animal : l'œuf éclot, puis l'animal grandit à chaque étape certifiée. Les élèves ont envie de retrouver leur zoo.",
-      primary: "Lancer la roue",
-      run: async function () { click(".evo-acts button"); await wait(function () { return visible($("#btn-spin")); }); } },
-    { page: "zoo", target: "#v-roue .wheel-card", title: "La roue des récompenses",
-      text: "Elle offre des pièces d'or ou des parties de jeu. À la boutique, les pièces s'échangent contre les récompenses que vous choisissez.",
-      primary: "Faire tourner",
-      run: async function () { var b = $("#btn-spin"); if (visible(b) && !b.disabled) b.click(); await wait(function () { return visible($("#btn-wheel-done")); }, 10000); await sleep(1200); } },
+    { page: "zoo", target: ".home-hero", title: "Lire en autonomie",
+      text: "Essayons une activité de lecture où l'élève associe des mots écrits à leurs images, et reçoit aussitôt sa réponse.",
+      primary: "Essayer la lecture", run: openReading },
+    EXERCISE,
+    RESULT,
     { page: "zoo", enter: function () { go("jeux"); }, target: ".gallery-grid", title: "La salle de jeux",
-      text: "Neuf jeux à découvrir en images. L’élève débloque chaque jeu une fois avec ses pièces, puis utilise une partie pour jouer." },
-    { page: "zoo", enter: function () { go("audition"); }, target: "#audition-body .zoo-card", title: "J'écoute",
-      text: "Le deuxième exercice : l'élève entend le son, la syllabe ou le mot, et doit retrouver son écriture. Essayez-le !",
-      primary: "Essayer l'écoute",
-      run: async function () {
-        var card = $("#audition-body .zoo-card"); if (card) card.click();
-        await wait(function () { return visible($(".listen-choice")); }, 5000);
-      } },
-    { page: "zoo", target: "#audition-body .listen-choices", dock: "top", title: "Écoutez, puis touchez",
-      text: "Le Zoo dit un son (🔊 pour réécouter) : touchez la bonne réponse. Chaque son réussi fait éclore une carte et donne un tour de roue.",
-      primary: "Suivant",
-      run: async function () {
-        var stopB = Array.prototype.filter.call(document.querySelectorAll("#audition-body button"), function (b) { return /Arrêter/.test(b.textContent); })[0];
-        if (stopB) stopB.click();
-        document.body.classList.remove("listen-focus");
-        await sleep(300);
-      } },
+      text: "Des jeux à découvrir en images. L’élève débloque chaque jeu une fois avec ses pièces, puis utilise une partie pour jouer." },
+    { page: "zoo", enter: function () { go("boutique"); }, title: "La boutique",
+      text: "Les pièces d’or s’échangent contre les récompenses que vous choisissez dans votre espace enseignant." },
     { page: "zoo", enter: function () { go("home"); }, center: true, title: "À vous, côté enseignant",
-      text: "Voyons maintenant votre espace : la progression de Léo, que vous venez de certifier, y est déjà.",
+      text: "Voyons maintenant votre espace : la progression de Léo et son exercice réussi y sont déjà.",
       primary: "Ouvrir l'espace enseignant",
       run: function () { T.step++; save(); location.href = "enseignants.html?demo=1"; return new Promise(function () {}); } },
     { page: "teacher", enter: openLeoDetails, target: leoGrid, title: "Le suivi de la classe",
@@ -255,7 +208,7 @@
     if (s.welcome) {
       /* Bienvenue : choisir le parcours */
       acts.appendChild(button("tb-skip", "Explorer seul", stop));
-      acts.appendChild(button("tb-alt", "Visite complète (14 étapes)", function () { T.mode = "full"; T.step = 1; save(); show(); }));
+      acts.appendChild(button("tb-alt", "Visite complète", function () { T.mode = "full"; T.step = 1; save(); show(); }));
       var quick = button("tb-main", "L'essentiel en 2 minutes", function () { T.mode = "short"; T.step = 1; save(); show(); });
       acts.appendChild(quick);
       bubble.appendChild(st); bubble.appendChild(h); bubble.appendChild(p); bubble.appendChild(acts);

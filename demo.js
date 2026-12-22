@@ -27,7 +27,7 @@
       { id: "s-lina", nickname: "Lina", avatar: "👧🏽" }
     ];
     var P = {
-      "s-leo": { coins: 12, credits: 4, avatar: "👦🏽",
+      "s-leo": { coins: 12, credits: 4, avatar: "👦🏽", arcadeUnlocked: ["flap", "memory", "safari"],
         results: [res("s-leo", "voy", "s", 15, 42), res("s-leo", "voy", "s", 19, 36), res("s-leo", "voy", "s", 23, 30), res("s-leo", "voy", "s", 27, 9), res("s-leo", "l", "s", 31, 7), res("s-leo", "l", "m", 24, 5), res("s-leo", "l", "t", 19, 3), res("s-leo", "f", "s", 33, 2)],
         hi: { memory: hi(16, 4), simon: hi(6, 3), stack: hi(9, 2) },
         listen: { passes: { voy: 3 }, done: { voy: true }, tries: 4 } },
@@ -60,7 +60,8 @@
       classes: [{ id: C, name: "CP des Tigres", access_code: "DEMO", teacher_id: T, school_year: null, ghosted_at: null }],
       students: kids.map(function (k) { return { id: k.id, nickname: k.nickname, class_id: C, teacher_id: T, pin_hash: "demo", ghosted_at: null }; }),
       progress: progress,
-      settings: { reward: true, sfx: true, music: true, evalCode: false, allowRec: false, maxPlays: 6, lock: true },
+      settings: { reward: true, sfx: true, music: true, evalCode: false, allowRec: false, maxPlays: 6, lock: true,
+        assign: { "s-leo": [{ type: "compr", sons: ["ou"], ts: NOW }] } },
       n: 0
     };
   }
@@ -341,6 +342,6 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bar); else bar();
   /* Visite guidée (bulles pas à pas) */
-  var tour = document.createElement("script"); tour.src = "demo-tour.js?v=21"; tour.defer = true;
+  var tour = document.createElement("script"); tour.src = "demo-tour.js?v=22"; tour.defer = true;
   (document.head || document.documentElement).appendChild(tour);
 })();
