@@ -27,6 +27,11 @@
       ".gc-tag{display:inline-block;background:#9a3d00;color:#fff;font-weight:700;font-size:.95rem;border-radius:999px;padding:3px 12px;margin:0 0 6px}" +
       ".gs-let.sel{border-width:6px;border-color:#1d4ed8;background:#e8effe}.gs-let{position:relative}.gs-let .gc-tick{position:absolute;top:2px;right:6px;font-family:Figtree,sans-serif;font-size:1.3rem;line-height:1.2;color:#1d4ed8}" +
       ".gs-let.good .gc-tick{color:#1d6b45}.gs-let.bad .gc-tick,.gs-let.miss .gc-tick{color:#c62f4a}.gs-let.miss{border-style:dashed;border-width:5px;border-color:#c62f4a}.gs-let.bad:after{content:''}" +
+      /* Les trois polices ont des proportions différentes. Garder la hauteur prévue
+         pour la cursive sur TOUTES les cases de cette grille, sans indice visuel. */
+      '[data-gc="trois"] .gs-grid.many .gs-let{height:122px;box-sizing:border-box}' +
+      '@media(max-width:600px){[data-gc="trois"] .gs-grid.many .gs-let{height:108px}}' +
+      '@media(max-width:359px){[data-gc="trois"] .gs-grid.many .gs-let{height:88px}}' +
       ".gc-done{display:flex;justify-content:center;margin-top:8px}" +
       "@media (max-width:600px){.gc-num{width:68px;height:104px;margin:4px;border-radius:16px}.gc-num b{font-size:2.3rem}.gc-num i{font-size:.8rem;letter-spacing:1px}.gc-box{width:72px;height:84px;margin:4px;border-radius:16px}.gc-box small{font-size:.8rem;bottom:3px}.gc-box .gc-mark{font-size:1.9rem}}";
     document.head.appendChild(s);
