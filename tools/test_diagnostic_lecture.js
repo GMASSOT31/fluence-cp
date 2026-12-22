@@ -372,8 +372,8 @@ function progAt(k, extra) {
       await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "ok", null, { timeout: 15000 });
       const d2 = await decOf(p);
       assert.ok(d2.status, "état annoncé (role=status, aria-live)"); assert.match(d2.text, /Étape enregistrée ✓/);
-      assert.match(d2.text, /Exercice « Je lis » sur le son « f » ajouté en tête de sa mission/); assert.match(d2.text, /Confirmée le \d+\/\d+\/\d{4}/);
-      assert.ok(d2.text.indexOf("Étape enregistrée ✓") < d2.text.indexOf("Exercice « Je lis »") && d2.text.indexOf("Exercice « Je lis »") < d2.text.indexOf("Confirmée le"), "état, puis effet, puis date");
+      assert.match(d2.text, /Exercice « Je décode » sur le son « f » ajouté en tête de sa mission/); assert.match(d2.text, /Confirmée le \d+\/\d+\/\d{4}/);
+      assert.ok(d2.text.indexOf("Étape enregistrée ✓") < d2.text.indexOf("Exercice « Je décode »") && d2.text.indexOf("Exercice « Je décode »") < d2.text.indexOf("Confirmée le"), "état, puis effet, puis date");
       const s = await settingsOf(p); assert.equal(readAsg(s).length, 1, "serveur : un seul exercice"); assert.equal(s.diag.p0.decod.dec.how, "exo");
       /* même choix redonné après « Modifier » : rien de plus */
       await p.locator(".dg-edit").click(); assert.match((await decOf(p)).text, /Étape enregistrée ✓/, "la décision actuelle reste affichée pendant la modification");
@@ -383,7 +383,7 @@ function progAt(k, extra) {
       assert.equal(await p.evaluate(() => [].concat((window.pedaAssign || {}).p0 || []).filter(a => a.type === "read").length), 1);
       /* fermer, rouvrir : l’état enregistré revient tel quel */
       await p.locator(".dg-close").click(); await p.locator(".pb-diagsee").click(); await p.locator(".dg-see").click();
-      const d3 = await decOf(p); assert.match(d3.text, /Étape enregistrée ✓/); assert.match(d3.text, /Exercice « Je lis » sur le son « f »/);
+      const d3 = await decOf(p); assert.match(d3.text, /Étape enregistrée ✓/); assert.match(d3.text, /Exercice « Je décode » sur le son « f »/);
       assert.deepEqual(p.errs, []); await p.context().close();
     });
     await cas("T9", "échec de la sauvegarde : « Pas encore enregistré » + « Réessayer » ; le réessai n’ajoute rien ; succès seulement quand le serveur l’a", async () => {
@@ -423,7 +423,7 @@ function progAt(k, extra) {
       await p.locator(".dg-edit").click(); await p.locator(".dg-other").selectOption("l"); await p.locator(".dg-confirm").click();
       await saved(p, () => window.__auth.zooSettings.settings.diag.p0.decod.dec.son === "l");
       await p.waitForFunction(() => document.querySelector(".dg-decide").getAttribute("data-save") === "ok");
-      assert.match((await decOf(p)).text, /Exercice « Je lis » sur le son « l » ajouté/);
+      assert.match((await decOf(p)).text, /Exercice « Je décode » sur le son « l » ajouté/);
       const s = await settingsOf(p); assert.equal(readAsg(s).length, 1); assert.ok(!s.start || !s.start.p0);
       /* ce que voit l’élève : l’exercice de son maître(sse), ses 18 sons gardés */
       const e = await eleve(progAt(18), forPupil(s, "p0")); assert.equal((await msOf(e)).kind, "remed"); await e.close();
