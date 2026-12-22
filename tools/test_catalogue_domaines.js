@@ -42,9 +42,8 @@ for (const [k,v] of Object.entries(expectedGs)) A.equal(R.gsDomain(k),v,k);
       await cat.getByRole("button",{name:"← Retour"}).click();
       await cat.locator("[data-cat-module=lettres]").click();
       await cat.locator(".cat-step").filter({hasText:"Groupe 1"}).first().click();
-      A.equal(await cat.locator(".cat-step-detail .cat-act [data-cat-icon=lettres]").count(),5);
-      const advanced=cat.locator("details:has([data-cat-etape])");
-      await advanced.locator("summary").click();
+      A.equal(await cat.locator(".cat-step-detail .cat-act").count(),0);   /* une seule liste : la vraie */
+      const advanced=cat.locator(".cat-step-detail [data-cat-etape]");
       const keys=await advanced.locator("[data-cat-etape-row]").evaluateAll(ns=>ns.map(n=>[n.dataset.catEtapeRow,n.querySelector("[data-cat-icon]").dataset.catIcon]));
       A(keys.length>=5); for(const [k,v] of keys) A.equal(v,expectedGs[k]);
       A.equal(await advanced.locator("[data-cat-etape-row] [data-cat-icon=phonologie] svg path").first().getAttribute("d"),svg);

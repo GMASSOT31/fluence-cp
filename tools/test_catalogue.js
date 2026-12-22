@@ -186,8 +186,8 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).locator(".cat-act").count(), 7);
     A.equal(await cat(p).locator(".cat-act[data-status=future]").count(), 1);
     A(await p.locator("#pedaModules").isHidden(), "une fiche ouverte cache l’accueil existant (il revient avec « Retour »)");
-    A.deepEqual(await cat(p).locator("[data-cat-future]").evaluateAll(l => l.map(x => x.dataset.catFuture)), ["ordre", "Essayer", "Attribuer", "Modifier"], "Modifier l’ordre, Essayer, Attribuer, Modifier : indiqués mais inertes");
-    A(await cat(p).locator("[data-cat-future]").evaluateAll(l => l.every(x => x.disabled)));
+    A.equal(await cat(p).locator("[data-cat-future]").count(), 0, "plus de bouton inactif (Modifier l’ordre, Essayer, Attribuer, Modifier) : rien ne donne l’illusion d’attribuer");
+    A.equal(await cat(p).locator(".cat-step-detail [data-cat-nature]").count(), 1, "la nature de la liste est annoncée (description, pas un parcours)");
     await shot(p, "fiche-numeration-1280");
     await cat(p).locator(".cat-tabs button").nth(4).click();   /* Droite graduée : En veille */
     A.equal(await cat(p).locator(".cat-step[data-status=paused]").count(), 4);

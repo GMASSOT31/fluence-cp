@@ -140,3 +140,45 @@ Jusqu’à 720 px de large, dans la fiche de chaque module :
 - « Étapes retirées (N) » est repliée.
 
 Code : `fold(clé, titre, classe)` (`<details data-cat-fold>`), `folds` (blocs dépliés, gardés tant qu’on reste dans la fiche), `orderMode`, `[data-cat-order-btn]`, `.cat-work[data-cat-order]` ; styles en fin de `catalogue-enseignant.css`. Sur ordinateur rien ne change (blocs ouverts, titres repliables masqués, bouton masqué). Aucune donnée ni réglage touché. Essais : parties « téléphone » de `tools/test_catalogue_cp.js` et `tools/test_etapes_catalogue.js`.
+
+## Une seule liste par étape (22/12/2026, demandé par Gabriel) — **PR à valider, rien de publié, aucune migration**
+
+**Constat.** Dans « Je découvre les lettres · GS », un groupe ouvrait deux listes : cinq activités décrites par le registre (nouveaux intitulés), puis, dans un menu « Réglages du parcours GS actuel », la vraie liste modifiable (anciens intitulés). L’enseignant ne savait pas laquelle l’élève jouait.
+
+**Ce qui change.**
+- **Une seule liste** : pour une étape qui a un moteur de réglage (aujourd’hui les groupes de lettres de GS, `etapeBlock`), le Catalogue affiche directement la liste réelle, dans l’ordre joué, avec ↑ ↓, interrupteur, roue crantée, « + Ajouter une activité », « ▶ Essayer » et les révisions. La liste descriptive et le menu déroulant sont supprimés ; aucun réglage n’est retiré.
+- **Un identifiant = un intitulé** : `ZooCatalogueRegistre.gsId(clé)` / `gsTitle(clé)` relient les clés du moteur GS (`cap`, `phonogs`, `trouve`, `trois`, `read`…) à l’identité stable et au titre du registre. Le Catalogue (lignes, roue, banque du « + ») et Pilotage › fiche GS › « Son parcours » (nœuds, « + », aperçu, placement, « À poursuivre ») affichent ces titres. Clés internes, logique, banques et acquis inchangés.
+- **Pilotage = Catalogue = élève** : « Son parcours » applique la règle du Zoo de l’élève (`gsxShown` de pedagogie.js = `ZooGSData.etapeList` quand ni la classe ni l’élève n’ont de parcours personnalisé). La liste d’un groupe réglé dans le Catalogue y apparaît telle qu’elle est jouée ; ses activités sont marquées « Catalogue · liste de ce groupe », sans commandes (elles se règlent dans le Catalogue). Un élève au parcours personnalisé garde le sien, et l’écran le dit.
+- **Nature de chaque fiche** (`nature()`, bandeau `.cat-nature`) : « Parcours réglable ici », « Description · pas un parcours », « À venir » ou « En veille ». Les boutons inactifs (« Essayer », « Attribuer », « Modifier », « Modifier l’ordre · bientôt ») sont retirés.
+- **CP** : l’ordre des sons, les roues crantées et le modèle Lecture CP (Je décode, Je lis et je comprends) sont gardés. En bas de la fiche d’un son, « Ce que font vos classes pour ce son » (pont `cpLoops`, lecture seule) montre la boucle réellement jouée par chaque classe (une classe ancienne garde la boucle à cinq activités) et le nombre d’élèves au parcours personnel.
+
+**Les fiches de français.**
+
+| Fiche | Nature | Où se règle le parcours joué |
+|---|---|---|
+| Je découvre les lettres · GS (groupes) | parcours réel, réglable ici | ici ; exceptions par élève dans le Pilotage |
+| … › « Évaluer les trois écritures » | description (l’évaluation est une ligne de chaque groupe) | liste du groupe |
+| J’apprends à lire · CP | ordre des sons et roues réels ; activités = modèle Lecture CP | boucle : Pilotage › Pilotage du parcours FRANÇAIS |
+| Je joue avec les sons · GS | description (niveaux propres, ordre fixe) | liste de chaque groupe de lettres |
+| Je joue avec les sons · CP (J’entends, début / fin) | description | boucle d’un son (Pilotage) |
+| Je comprends (mots, inférences) | description | Progressions › vocabulaire ; boucle (Pilotage) |
+| Je comprends › phrases | description, **pas de moteur propre** (thème de « J’infère ») | — |
+| J’écris les lettres | description (banque de lettres) | boucle, groupe GS ou exercice donné |
+| Graphisme | description (activité hors parcours) | Pilotage › Insérer un exercice |
+| J’encode | description (deux activités de la boucle) | boucle d’un son (Pilotage) |
+| Rubriques « À venir » / « En veille » | à venir | — |
+
+Les fiches de maths sont annoncées « fiche descriptive » (le parcours se règle dans Pilotage › parcours MATH).
+
+**Arbitrages.**
+- Les libellés de l’écran **élève** (boutons de « Ma mission », `ZooGSCarte.INFO`) ne changent pas : ils sont courts et lus aux enfants. « Simuler » montre donc les noms de l’élève.
+- L’entrée « Évaluer les trois écritures de chaque groupe » reste (lien de l’Index), annoncée comme une description.
+- Les activités venues du Catalogue ne sont pas modifiables depuis la fiche d’un élève : y toucher créerait un parcours personnel qui sortirait l’élève du modèle général sans le dire.
+
+**Limites et moteur restant à faire.**
+- Chromium seulement ; pas vérifié sur un vrai Safari / iPad.
+- Seuls les groupes de lettres GS ont une liste réglable dans le Catalogue. Pour raccorder une autre fiche : écrire son adaptateur pour `etapes.js` / `etapes-editeur.js` (comme `gsEtapeAdapter`) et faire lire la liste par le moteur élève. Candidats : boucle d’un son au CP (aujourd’hui `settings.paths`, réglée dans le Pilotage), « Comprendre des phrases » (demande d’abord une progression par type dans la banque).
+- Écran « Parcours des élèves » du CP (`PATH_NAMES` d’enseignants.html) : anciens noms courts (J’écoute, J’écris…), pas encore alignés sur le registre.
+- Un élève auquel on insère une activité dans « Son parcours » suit ensuite son parcours personnel : les listes du Catalogue ne s’appliquent plus à lui (règle existante, maintenant écrite à l’écran).
+
+**Essai** : `node tools/test_catalogue_liste_unique.js` (6 parties : registre ; GS groupe 1 sans réglage puis réglé — une activité désactivée, une ajoutée, une révision, deux roues — comparé dans le Catalogue, le Pilotage et la mission jouée ; élève personnalisé ; consultation 375 × 667 et ordinateur sans écriture ; 8 fiches et CP). Essais existants mis à jour pour les nouveaux intitulés. Déjà en échec sur `main` et sans rapport : `test_gs_recette.js` (T03, T13).

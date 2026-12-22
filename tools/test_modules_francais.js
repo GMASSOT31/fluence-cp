@@ -49,9 +49,10 @@ const port = 8882, url = "http://127.0.0.1:" + port + "/";
       A.deepEqual(await titles(), ["Je décode"]);
       await back();
       await open("lettres"); await steps.nth(2).click();
-      A.equal((await titles()).length, 5);
-      A((await titles()).every(t => !/ordre|syllabe|trace/.test(t)));
-      A.equal(await cat.locator("details:has([data-cat-etape])").getAttribute("open"), null);
+      /* une seule liste : la vraie liste du groupe, avec les titres du registre, sans menu déroulant */
+      A.equal((await titles()).length, 0);
+      A.equal(await cat.locator("details:has([data-cat-etape])").count(), 0);
+      A((await cat.locator(".cat-step-detail [data-cat-etape] [data-cat-etape-row]").count()) >= 6);
       await back();
       await open("sons"); await cat.locator(".cat-tabs button").nth(1).click();
       A.equal(await steps.count(), 23);

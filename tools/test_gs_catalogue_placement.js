@@ -178,7 +178,7 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
     await t.locator('.gsx-radio input[name^="gsxr"][value="1"]').check();
     await t.locator(".gsx-qtyed select").selectOption("2");
     const pv = await t.locator(".gsx-pv").innerText();
-    assert.match(pv, /J’entends \(nouveau\) · son 1 sur \d+/); assert.match(pv, /2 exercices à ce tour/);
+    assert.match(pv, /J’entends un son dans un mot \(sons du CP\) \(nouveau\) · son 1 sur \d+/); assert.match(pv, /2 exercices à ce tour/);
     assert.deepEqual(await settings(t), before, "rien n’est enregistré avant « Enregistrer »");
     await shot(t, "1-catalogue-quantite", ".pb-c1main");
     await t.getByRole("button", { name: /Enregistrer pour Alya/ }).click();

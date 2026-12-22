@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path"), fs = require("node:fs");
 const { spawn } = require("node:child_process");
 const D = require("../gs-data").ZooGSData, K = require("../gs-carte").ZooGSCarte;
+const REG = require("../catalogue-registre.js"), LET = ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"].map(REG.gsTitle);   /* intitulés du registre du Catalogue, les mêmes dans « Son parcours » */
 const port = 8797, url = "http://127.0.0.1:" + port + "/", SHOTS = process.env.CAPTURES || null;
 let n = 0;
 function ok(name) { n++; console.log("OK  " + name); }
@@ -137,7 +138,7 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
     assert.equal(await t.locator(".gsx .pb-cpath .pb-cs").count(), K.groupsOf(items("Alya")).length, "une pastille par étape");
     assert.equal(await t.locator(".gsx .pb-cpath .pb-cs.cur").count(), 1, "étape actuelle mise en évidence");
     assert.match(await t.locator(".gsx .pb-c1sel").innerText(), /Étape 1 : lettres du prénom A L Y · en cours/);
-    assert.deepEqual(await loopText(t), ["Capitales", "Capitale ↔ script", "Script", "Script ↔ cursive", "Cursive", "Ordre alphabétique"]);
+    assert.deepEqual(await loopText(t), LET);
     assert.match(await t.locator(".gsx-back").innerText(), /Retour au départ/);
     assert.match(await t.locator(".gsx-exit").innerText(), /Sortie ➜ étape 2/);
     assert.match(await t.locator(".gsx-cond").innerText(), /2 séries réussies d’affilée à 80 %/);
@@ -152,7 +153,7 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
     await t.locator('.gsx-add[data-pos="2"]').focus();
     await t.keyboard.press("Enter");
     await t.locator(".gsx-ed").waitFor();
-    assert.match(await t.locator(".gsx-ed h5").first().innerText(), /entre « Capitale ↔ script » et « Script »/);
+    assert.match(await t.locator(".gsx-ed h5").first().innerText(), /entre « J’associe lettres capitales et lettres minuscules » et « Je connais le nom des lettres minuscules »/);
     assert.equal(await t.evaluate(() => document.activeElement.getAttribute("data-act")), "debut", "le clavier arrive dans l’éditeur");
     await t.keyboard.press("Enter");
     await t.locator(".gsx-pv").waitFor();
@@ -161,7 +162,7 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
     assert.match(pv, /Ce que cet élève verra ensuite/);
     assert.match(pv, /J’entends le début \(nouveau\) · palier 1 sur 4/);
     assert.match(pv, /Série réussie : palier 1 gagné/); assert.match(pv, /Série pas réussie : le palier 1 reviendra/);
-    assert.ok(pv.indexOf("Capitales et minuscules") < pv.indexOf("(nouveau)") && pv.indexOf("(nouveau)") < pv.indexOf("Les lettres minuscules (script)"), "aperçu : à l’endroit choisi");
+    assert.ok(pv.indexOf(LET[1]) < pv.indexOf("(nouveau)") && pv.indexOf("(nouveau)") < pv.indexOf(LET[2]), "aperçu : à l’endroit choisi");
     assert.deepEqual(await settings(t), before, "rien n’est enregistré avant « Enregistrer »");
     ok("insertion au clavier : + sur la flèche, activité, « Cette étape seulement » par défaut, aperçu avec branches avant enregistrement");
     await shot(t, "2-insertion-apercu-ordinateur", ".pb-c1main");
@@ -174,7 +175,7 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
     assert.deepEqual(after.assign, before.assign, "exercices donnés ponctuels inchangés");
     assert.deepEqual(after.tracks, before.tracks);
     assert.deepEqual(after.paths.gs.students || {}, (before.paths && before.paths.gs && before.paths.gs.students) || {}, "parcours des autres élèves inchangés");
-    assert.deepEqual(await loopText(t), ["Capitales", "Capitale ↔ script", "+J’entends le début", "Script", "Script ↔ cursive", "Cursive", "Ordre alphabétique"]);
+    assert.deepEqual(await loopText(t), [LET[0], LET[1], "+J’entends le début"].concat(LET.slice(2)));
     assert.match(await t.locator(".gsx-auto[data-auto=debut]").innerText(), /0 sur 4 paliers/);
     ok("enregistrement : insertion exacte, pour Alya seulement ; exercices donnés et autres élèves inchangés");
     /* rechargement : l’insertion est relue ; Karim n’a rien */
@@ -182,7 +183,7 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
     await t.locator(".teacher-nav [data-tab=pedagogie]").evaluate(el => el.click());
     await t.locator(".pb-kid").first().waitFor();
     await kid(t, "Alya");
-    assert.deepEqual(await loopText(t), ["Capitales", "Capitale ↔ script", "+J’entends le début", "Script", "Script ↔ cursive", "Cursive", "Ordre alphabétique"]);
+    assert.deepEqual(await loopText(t), [LET[0], LET[1], "+J’entends le début"].concat(LET.slice(2)));
     await kid(t, "Karim");
     await t.locator(".gsx").waitFor();
     assert.equal(await t.locator(".gsx-node.ins").count(), 0, "Karim : aucune insertion");
@@ -193,9 +194,9 @@ function gsProgress(name, keep, extra) { return Object.assign({ diagnostic: { do
     await t.locator(".gsx-act[data-act=ductus]").click();
     assert.match(await t.locator(".gsx-ed").innerText(), /Les lettres de l’étape[\s\S]*Le parcours complet des lettres/);
     assert.match(await t.locator(".gsx-ed").innerText(), /Sur toutes les étapes avec une lettre/);
-    assert.match(await t.locator(".gsx-pv").innerText(), /Je trace la lettre \(nouveau\) · lettres a, l, y en écriture attachée/);
+    assert.match(await t.locator(".gsx-pv").innerText(), /Je trace la ou les lettres \(nouveau\) · lettres a, l, y en écriture attachée/);
     await t.locator('.gsx-radio input[value="complet"]').check();
-    assert.match(await t.locator(".gsx-pv").innerText(), /Je trace la lettre \(nouveau\) · lettre 1 sur 28 : lettre a/);
+    assert.match(await t.locator(".gsx-pv").innerText(), /Je trace la ou les lettres \(nouveau\) · lettre 1 sur 28 : lettre a/);
     await t.locator('.gsx-radio input[value="1"]').check();
     await shot(t, "3-ductus-deux-cheminements", ".gsx-ed");
     await t.getByRole("button", { name: "Annuler" }).click();
