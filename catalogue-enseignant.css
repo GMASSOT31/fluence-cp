@@ -439,3 +439,34 @@ dialog.et-dialog[open] { display: flex; flex-direction: column; }
 #pedaCatalogue .cat-act .cat-gear { min-width: 44px; min-height: 40px; font-size: 1.15rem; line-height: 1; }
 dialog.cat-dialog .cat-scope { padding: 8px 10px; border: 1px solid #C9A45C; border-radius: 10px; font-weight: 700; }
 dialog.cat-dialog .cat-fields .cat-field span { font-size: .95rem; line-height: 1.35; }
+
+/* ---------- Téléphone : Catalogue compact (22/12/2026) ----------
+   Notes du module et « Légende » repliées, « Étapes retirées » repliées, une ligne par étape ; ↑ ↓ ✕ seulement après « Modifier l’ordre ».
+   Sur ordinateur rien ne change : les blocs sont ouverts et leur titre repliable n’est pas affiché. */
+#pedaCatalogue .cat-fold > summary { cursor: pointer; list-style: none; }
+#pedaCatalogue .cat-fold > summary::-webkit-details-marker { display: none; }
+#pedaCatalogue .cat-fold > summary::after { content: "▾"; margin-left: 8px; color: #edcf96; }
+#pedaCatalogue .cat-fold[open] > summary::after { content: "▴"; }
+#pedaCatalogue .cat-fold.cat-gs-retired > summary { margin: 0 0 4px; font-size: .98rem; font-weight: 700; }
+#pedaCatalogue .cat-count { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#pedaCatalogue .cat-order-btn { display: none; }
+@media (min-width: 721px) {
+  #pedaCatalogue .cat-fold-plain[open] > summary { display: none; }
+  #pedaCatalogue .cat-fold.cat-gs-retired > summary::after { content: none; }
+}
+@media (max-width: 720px) {
+  #pedaCatalogue .cat-wide-only { display: none; }
+  #pedaCatalogue .cat-fold-plain { margin: 0 0 6px; }
+  #pedaCatalogue .cat-fold-plain > summary { display: flex; align-items: center; min-height: 40px; color: #d9cdb8; font-size: .95rem; }
+  #pedaCatalogue .cat-fold-plain .cat-note { margin: 2px 0 8px; }
+  #pedaCatalogue .cat-fold.cat-gs-retired > summary { display: flex; align-items: center; min-height: 40px; margin: 0; }
+  #pedaCatalogue .cat-count { margin: 2px 0 8px; }
+  #pedaCatalogue .cat-count .cat-note { margin: 0; }
+  #pedaCatalogue .cat-order-btn { display: inline-flex; align-items: center; min-height: 40px; }
+  #pedaCatalogue .cat-work[data-cat-order="0"] .cat-step-tools { display: none; }
+  #pedaCatalogue .cat-step-line { flex-wrap: nowrap; margin-bottom: 5px; }
+  #pedaCatalogue .cat-step-line .cat-step { flex: 1 1 auto; }
+  #pedaCatalogue .cat-step-tools { flex: none; }
+  #pedaCatalogue .cat-step-tool { flex: none; min-width: 44px; }
+  #pedaCatalogue .cat-work[data-cat-order="1"] .cat-step-line .cat-step-arrow { display: none; }
+}

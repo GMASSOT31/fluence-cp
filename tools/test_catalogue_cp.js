@@ -249,10 +249,20 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
     const m = await teacher("?teacher=1&role=teacher&pedago=1&retirevoy2=1", 375, 667);
     await m.cp();
     A.ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "pas de défilement horizontal");
+    /* téléphone compact : note du module, légende et étapes retirées repliées (toujours disponibles), nombre d’entrées visible, ↑ ↓ ✕ seulement après « Modifier l’ordre » */
+    A.deepEqual(await m.evaluate(() => [...document.querySelectorAll("#pedaCatalogue [data-cat-fold]")].map(d => d.dataset.catFold + ":" + d.open + ":" + d.querySelector("summary").textContent)), ["note:false:Choisis une étape pour voir ses activités.", "legende:false:Légende", "retirees:false:Étapes retirées (1)"]);
+    A.ok(await m.locator("#pedaCatalogue .cat-count").getByText("47 entrées").isVisible(), "nombre d’entrées visible");
+    A.equal(await m.locator("[data-cat-cp-tool]").first().isVisible(), false, "↑ ↓ ✕ rangés tant qu’on ne modifie pas l’ordre");
+    A.ok(await m.evaluate(() => [...document.querySelectorAll("#pedaCatalogue .cat-step-line")].slice(0, 6).every(x => x.getBoundingClientRect().height <= 50)), "une ligne fine par étape");
+    await m.locator('[data-cat-fold="legende"] > summary').click(); A.ok(await m.getByText("Votre progression des sons, dans l’ordre proposé aux élèves.", {exact: false}).isVisible(), "légende dépliée à la demande");
+    await m.locator('[data-cat-fold="note"] > summary').click(); A.ok(await m.locator('[data-cat-fold="note"] .cat-notebox').isVisible());
+    await m.locator("[data-cat-order-btn]").click(); A.equal(await m.locator("[data-cat-order-btn]").innerText(), "✓ Terminé");
+    A.equal(await m.locator('[data-cat-fold="legende"]').evaluate(d => d.open), true, "un bloc déplié le reste quand la liste est redessinée");
     A.ok(await m.evaluate(() => [...document.querySelectorAll('[data-cat-cp-tool]')].slice(0, 60).every(x => { const r = x.getBoundingClientRect(); return r.width >= 40 && r.height >= 40 && r.right <= window.innerWidth + 1; })), "boutons ↑ ↓ ✕ assez grands et dans l’écran");
     msg = await m.tool("up", "ou"); A.ok(/^✓ Son monté/.test(msg), msg);
     msg = await m.tool("retire", "er"); A.ok(/retiré/.test(msg), msg);
     A.deepEqual((await m.retired()).sort(), ["er", "voy2"]);
+    await m.locator('[data-cat-fold="retirees"] > summary').click();
     await m.locator('[data-cat-cp-restore="er"]').scrollIntoViewIfNeeded(); await shot(m, "cp-liste-telephone");
     msg = await m.restore("er"); A.ok(/remis/.test(msg), msg);
     await m.locator('[data-cat-step$=".ou"]').click();
