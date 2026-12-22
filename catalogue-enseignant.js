@@ -81,6 +81,16 @@
     return hit;
   }
   var dialogBusy = false, cpAdvanced = false;
+  /* téléphone (≤ 720 px) : explications repliées, ↑ ↓ ✕ seulement en mode « Modifier l’ordre » ; sur ordinateur tout reste affiché (CSS) */
+  var folds = {}, orderMode = false;
+  function wide() { return !window.matchMedia || !window.matchMedia("(max-width: 720px)").matches; }
+  function fold(key, title, cls) {
+    var d = document.createElement("details"), sm = document.createElement("summary");
+    d.className = "cat-fold" + (cls ? " " + cls : ""); d.dataset.catFold = key; sm.textContent = title; d.append(sm);
+    d.open = wide() || !!folds[key];
+    d.addEventListener("toggle", function () { if (d.isConnected && !wide()) folds[key] = d.open; });
+    return d;
+  }
   function modal(titleTxt, build) {
     if (dialogBusy || !hasModal()) return null;
     dialogBusy = true;
@@ -277,8 +287,8 @@
     }
     if (rest.length === 1) left.append(el("p", "cat-note", "Lettre sans groupe : " + rest[0] + ". Elle est vue avec le dernier groupe."));
     if (cfg.retired.length) {
-      var box = el("section", "cat-gs-retired"); box.dataset.catGsRetired = String(cfg.retired.length);
-      box.append(el("h4", "", "Étapes retirées"), el("p", "cat-note", "Elles ne sont plus proposées aux élèves. Rien n’est supprimé : lettres, réglages et résultats sont gardés."));
+      var box = fold("retirees", "Étapes retirées (" + cfg.retired.length + ")", "cat-gs-retired"); box.dataset.catGsRetired = String(cfg.retired.length);
+      box.append(el("p", "cat-note", "Elles ne sont plus proposées aux élèves. Rien n’est supprimé : lettres, réglages et résultats sont gardés."));
       cfg.retired.forEach(function (g) {
         var row = el("div", "cat-gs-retired-row"), b = btn("↩ Remettre", "cat-chip", off ? null : function () {
           gsApply(G.groupRestore(gsCfg(), g), "✓ Groupe remis à la fin du parcours, avec ses lettres et ses réglages. Montez-le avec ↑ si besoin.", '[data-cat-gs-tool="up"][data-cat-gs-key="' + g + '"]');
@@ -666,8 +676,8 @@
     msg.setAttribute("role", "status"); msg.dataset.catCpMsg = ""; if (/^⚠️/.test(cpFlash)) msg.classList.add("err");
     left.append(msg);
     if (gone.length) {
-      var box = el("section", "cat-gs-retired"); box.dataset.catCpRetired = String(gone.length);
-      box.append(el("h4", "", "Étapes retirées"), el("p", "cat-note", "Elles ne sont plus proposées aux élèves. Rien n’est supprimé : le son, ses exercices et les résultats sont gardés. Remis, un son retrouve sa place dans l’ordre."));
+      var box = fold("retirees", "Étapes retirées (" + gone.length + ")", "cat-gs-retired"); box.dataset.catCpRetired = String(gone.length);
+      box.append(el("p", "cat-note", "Elles ne sont plus proposées aux élèves. Rien n’est supprimé : le son, ses exercices et les résultats sont gardés. Remis, un son retrouve sa place dans l’ordre."));
       gone.forEach(function (x) {
         var row = el("div", "cat-gs-retired-row"), b = btn("↩ Remettre", "cat-chip", off || cpBusy ? null : function () {
           cpDo(function () { return c.cpRetire(x.id, false); }, "✓ Son « " + x.label + " » remis dans le parcours, à sa place. Un élève déjà plus loin ne le rattrape pas automatiquement.", '[data-cat-step$=".' + x.id + '"]');
@@ -789,7 +799,7 @@
   /* ---------- navigation interne (aucune écriture : rien n’est gardé, ni local ni serveur) ---------- */
   function go(next, save) {
     if (save !== false) trail.push({ page: state.page, m: state.m, b: state.b, s: state.s, picked: state.picked });
-    state = next; cpAdvanced = false; gsAdvanced = false; draw(true);
+    state = next; cpAdvanced = false; gsAdvanced = false; folds = {}; orderMode = false; draw(true);
   }
   function back() { var p = trail.pop() || { page: "home", m: "", b: 0, s: 0 }; state = p; draw(true); }
   function reset() { state = { page: "home", m: "", b: 0, s: 0 }; trail = []; search = ""; indexGroup = ""; indexDomain = ""; cpFlash = ""; cpAsked = false; }
@@ -1066,16 +1076,26 @@
     var stepsHead = el("div", "cat-steps-head");
     stepsHead.append(el("h3", "", b.kind || b.name));
     left.append(stepsHead);
-    if (steps.length > 1) left.append(el("p", "cat-note cat-step-hint", "Choisis une étape pour voir ses activités."));
+    var HINT = "Choisis une étape pour voir ses activités.";
+    if (steps.length > 1) left.append(el("p", "cat-note cat-step-hint" + (b.note ? " cat-wide-only" : ""), HINT));
     right.id = "catStepActivities";
     right.setAttribute("aria-labelledby", "catStepHeading");
-    if (b.note) left.append(el("p", "cat-note cat-notebox", b.note));
-    if (dyn) left.append(el("p", "cat-note", "Vos groupes de lettres, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer."));
-    else if (dynCp) left.append(el("p", "cat-note", "Votre progression des sons, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer. 🔒 : un élève a déjà commencé ce son, sa place est protégée." + (ctx().role === "admin" ? " Compte administrateur : votre ordre des sons sert aussi de modèle aux nouveaux comptes, comme dans « Progressions »." : "")));
+    if (b.note) { var fn = fold("note", steps.length > 1 ? HINT : "À propos de ce module", "cat-fold-plain"); fn.append(el("p", "cat-note cat-notebox", b.note)); left.append(fn); }
+    var legend = fold("legende", "Légende", "cat-fold-plain");
+    if (dyn) legend.append(el("p", "cat-note", "Vos groupes de lettres, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer."));
+    else if (dynCp) legend.append(el("p", "cat-note", "Votre progression des sons, dans l’ordre proposé aux élèves. ↑ ↓ : changer l’ordre. ✕ : retirer du parcours, sans rien supprimer. 🔒 : un élève a déjà commencé ce son, sa place est protégée." + (ctx().role === "admin" ? " Compte administrateur : votre ordre des sons sert aussi de modèle aux nouveaux comptes, comme dans « Progressions »." : "")));
     else if (m.group !== "Français" && steps.length > 1 && !m.status && ["En veille", "À venir", "Liaisons à développer"].indexOf(b.kind) < 0) {
       var o = btn("Modifier l’ordre · bientôt", "cat-chip", null); o.disabled = true; o.setAttribute("aria-disabled", "true"); o.dataset.catFuture = "ordre"; left.append(o);
     }
-    left.append(el("p", "cat-note", steps.length + " " + (steps.length === 1 ? "entrée" : "entrées")), scroll);
+    if (dyn || dynCp) left.append(legend);
+    var count = el("div", "cat-count");
+    count.append(el("p", "cat-note", steps.length + " " + (steps.length === 1 ? "entrée" : "entrées")));
+    if (dyn || dynCp) {   /* téléphone : une ligne par étape ; ↑ ↓ ✕ n’apparaissent que le temps de ranger */
+      var ob = btn(orderMode ? "✓ Terminé" : "✏️ Modifier l’ordre", "cat-chip cat-order-btn", function () { orderMode = !orderMode; draw(); var x = host.querySelector("[data-cat-order-btn]"); if (x) x.focus({ preventScroll: true }); });
+      ob.dataset.catOrderBtn = ""; ob.setAttribute("aria-pressed", String(orderMode)); count.append(ob);
+      work.dataset.catOrder = orderMode ? "1" : "0";
+    }
+    left.append(count, scroll);
     var active = null;
     steps.forEach(function (v, pos) {
       var it = btn("", "cat-step", function () {

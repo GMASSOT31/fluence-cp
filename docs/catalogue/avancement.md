@@ -129,3 +129,14 @@ Essai : `node tools/test_catalogue_cp.js` (6 : liste réelle, ordre et places pr
 
 Limites : Chromium seulement, pas de vraie tablette. Une classe à laquelle l’administration a appliqué une copie de réglages garde la sienne. Les sons déjà commencés par un élève ne peuvent pas être déplacés (protection existante, voulue). Pas de création de son depuis le Catalogue (toujours dans « Progressions »). Le verrou « Débloquer progressivement les sons » n’est pas dans la roue (case à cocher de « Critères de réussite »).
 
+
+## Téléphone : Catalogue compact (22/12/2026, demandé par Gabriel)
+
+Jusqu’à 720 px de large, dans la fiche de chaque module :
+
+- la note du module (`b.note`) est repliée sous « Choisis une étape pour voir ses activités. » (ou « À propos de ce module » s’il n’y a qu’une étape) ;
+- l’explication des boutons ↑ ↓ ✕ 🔒 est repliée sous « Légende » (titre choisi par Gabriel) ;
+- le nombre d’entrées reste visible ; à côté, « ✏️ Modifier l’ordre » fait apparaître ↑ ↓ ✕ sur chaque ligne (« ✓ Terminé » les range) : une ligne fine par étape le reste du temps (choix de Gabriel) ;
+- « Étapes retirées (N) » est repliée.
+
+Code : `fold(clé, titre, classe)` (`<details data-cat-fold>`), `folds` (blocs dépliés, gardés tant qu’on reste dans la fiche), `orderMode`, `[data-cat-order-btn]`, `.cat-work[data-cat-order]` ; styles en fin de `catalogue-enseignant.css`. Sur ordinateur rien ne change (blocs ouverts, titres repliables masqués, bouton masqué). Aucune donnée ni réglage touché. Essais : parties « téléphone » de `tools/test_catalogue_cp.js` et `tools/test_etapes_catalogue.js`.

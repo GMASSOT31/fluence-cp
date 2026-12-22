@@ -444,6 +444,9 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     p = await teacher(375, 667, START);
     await p.gsTab();
     A.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 375), "pas de défilement horizontal");
+    A.equal(await p.locator("[data-cat-gs-tool]").first().isVisible(), false, "téléphone : ↑ ↓ ✕ rangés avant « Modifier l’ordre »");
+    A.equal(await p.locator('[data-cat-fold="legende"]').evaluate(d => d.open), false, "téléphone : légende repliée");
+    await p.locator("[data-cat-order-btn]").click();
     const tb = await p.locator('[data-cat-gs-tool="down"][data-cat-gs-key="EUMTFB"]').boundingBox(); A.ok(tb.width >= 44 && tb.height >= 44, "boutons d’au moins 44 px");
     await p.tool("EUMTFB", "down");
     A.equal(await p.locator("dialog[open]").count(), 0, "↓ n’ouvre pas le volet de l’étape");
