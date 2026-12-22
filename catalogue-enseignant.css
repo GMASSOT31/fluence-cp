@@ -495,3 +495,18 @@ dialog.cat-dialog .cat-fold[open] > summary::after { content: "▴"; }
   dialog.cat-dialog .cat-fold .cat-scope { border: 0; padding: 0; }
   dialog.cat-dialog .cat-fold .cat-note:last-child { margin-bottom: 10px; }
 }
+
+/* Fenêtre de réglage d’une activité de GS, téléphone compact (22/12/2026) : nom du groupe seul, explications sous « À savoir »,
+   résumé « pas de révision » masqué (la case décochée le dit), boutons sur une ligne. Ordinateur inchangé. */
+@media (max-width: 720px) {
+  .et-dialog .et-more { display: none; }
+  .et-dialog .et-revsum[data-on="0"] { display: none; }
+  dialog.cat-dialog.et-dialog .cat-fold.et-tip { border: 0; padding: 0; margin: 4px 0 6px; }
+  dialog.cat-dialog.et-dialog .cat-fold.et-tip > summary { min-height: 36px; font-weight: 600; font-size: .88rem; color: #d9cdb8; }
+  dialog.cat-dialog.et-dialog .cat-fold.et-tip .cat-note { margin: 0 0 8px; }
+  .et-dialog .et-sec { margin: 0 0 12px; }
+  .et-dialog .et-min { margin-top: 8px; padding: 8px 10px; }
+  .et-dialog .et-foot .cat-dactions { flex-wrap: wrap; justify-content: stretch; gap: 6px 10px; }
+  .et-dialog .et-foot .cat-dactions > button.et-link { flex: 1 1 100%; min-height: 30px; padding: 2px 0; font-size: .85rem; text-align: left; }
+  .et-dialog .et-foot .cat-dactions > button:not(.et-link) { flex: 1 1 0; min-height: 44px; }
+}

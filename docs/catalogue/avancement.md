@@ -201,3 +201,7 @@ Avant, le Catalogue disait « J’associe ce que j’entends à son écriture »
 - Les guides publics et la page d’accueil parlent encore de « J’écoute », « Je lis » : ce sont les mots de l’élève.
 
 **Essai** : `node tools/test_catalogue_liste_unique.js` (7 parties : registre ; GS groupe 1 sans réglage puis réglé — une activité désactivée, une ajoutée, une révision, deux roues — comparé dans le Catalogue, le Pilotage et la mission jouée ; élève personnalisé ; consultation 375 × 667 et ordinateur sans écriture ; 8 fiches et CP ; CP : Catalogue = Parcours des élèves = fiche, menus d’insertion, éditeur d’étape, libellés élève inchangés). Essais existants mis à jour pour les nouveaux intitulés. Déjà en échec sur `main` et sans rapport : `test_gs_recette.js` (T03, T13).
+
+### Fenêtre de réglage d’une activité de GS (22/12/2026, demandé par Gabriel)
+
+Sur téléphone, la fenêtre de la roue crantée d’un groupe de lettres (`etapes-editeur.js`) est compacte : l’en-tête ne garde que le nom du groupe (la suite de la phrase est dans `.et-more`), « N paliers » sans sa phrase d’explication, explications sous « ℹ️ À savoir » (`tip()`, `data-et-tip`), résumé « Pas de révision programmée » masqué quand la case est décochée, « Annuler » et « Enregistrer » sur une ligne. Contenu à faire défiler : 913 px → 739 px à 375 × 667. Ordinateur inchangé, aucun réglage touché.
