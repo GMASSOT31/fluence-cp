@@ -534,10 +534,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .tiles-model { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 8px; padding: 6px 10px; border-radius: 14px; background: #1b2150; color: #fff; font-weight: 800; font-size: 1.1rem; }
   .tiles-model b { min-width: 3ch; padding: 2px 14px; border-radius: 12px; background: #fde047; color: #1b2150; font-family: Fredoka, Figtree, sans-serif; font-size: 2.2rem; line-height: 1.2; text-align: center; }
   .flap-btn { display: block; width: 100%; min-height: 64px; margin-top: 6px; font-size: 1.5rem; touch-action: none; }
-  .safari-controls { display: flex; justify-content: space-between; gap: 12px; margin: 12px 0; touch-action: none; user-select: none; }
+  .safari-controls { display: flex; justify-content: space-between; gap: 12px; margin: 12px 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .safari-heard { margin-top: 12px; }
   .safari-heard button { min-height: 44px; margin: 3px; }
-  .safari-control { min-width: 60px; min-height: 56px; font-size: 1.2rem; touch-action: none; }
+  .safari-control { min-width: 60px; min-height: 56px; font-size: 1.2rem; touch-action: none; -webkit-touch-callout: none; }
   @media (max-width: 600px) { .safari-controls { gap: 6px; } .safari-control { min-width: 54px; } }
 
   /* Grand bouton d'accès à l'arcade dans le panneau droit */
@@ -1894,7 +1894,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 </main>
 <div class="toast" id="toast" role="status"></div>
 
-<script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){if(/[?&]apercu=1(&|$)/.test(location.search))return;var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;/* Connexion élève : le jeton arrive aussi dans l’adresse (#zt=…) pour les appareils qui ne gardent pas sessionStorage d’une page à l’autre (application ajoutée à l’écran d’accueil) ; on le range puis on l’efface de l’adresse */var hm=location.hash.match(/[#&]zt=([0-9a-f]{64})/);if(hm&&!d){window.ZOO_HASH_TOKEN=hm[1];try{sessionStorage.setItem("zoo_student_token",hm[1])}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=29"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script><script src="vendor/supabase-lite.js?v=1"><\/script>');})();</script>
+<script>/* Démo sans compte (?demo) : faux serveur dans le navigateur ; sinon la vraie bibliothèque Supabase */(function(){if(/[?&]apercu=1(&|$)/.test(location.search))return;var d=/[?&]demo(=|&|$)/.test(location.search);window.ZOO_DEMO=d;/* Connexion élève : le jeton arrive aussi dans l’adresse (#zt=…) pour les appareils qui ne gardent pas sessionStorage d’une page à l’autre (application ajoutée à l’écran d’accueil) ; on le range puis on l’efface de l’adresse */var hm=location.hash.match(/[#&]zt=([0-9a-f]{64})/);if(hm&&!d){window.ZOO_HASH_TOKEN=hm[1];try{sessionStorage.setItem("zoo_student_token",hm[1])}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}if(!d){try{if(sessionStorage.getItem("zoo_student_token")==="demo"){sessionStorage.removeItem("zoo_student_token");sessionStorage.removeItem("zoo_student_name");}}catch(e){}}document.write(d?'<script src="demo.js?v=31"><\/script>':'<script src="vendor/supabase.js?v=2.118.0"><\/script><script src="vendor/supabase-lite.js?v=1"><\/script>');})();</script>
 <script src="profils.js?v=2"></script>
 <script>/* Filet de sécurité : si on ouvre la démo sur un appareil qui a déjà servi à un élève (profil « Qui es-tu ? » mémorisé), un écran demande d'abord « Tu es élève ? » (un élève en autonomie arrivait ici par erreur et croyait être dans sa classe). Enseignants et visiteurs : un seul bouton pour continuer. */
 (function(){
@@ -5756,7 +5756,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     card.appendChild(wg); card.appendChild(pg);
     body.appendChild(card);
     if (window.innerWidth <= 880) card.scrollIntoView({ block: "start" });
-    if (!R.said && data.sfx) { R.said = true; CP.timers.push(setTimeout(function () { if (CP.run === R) listenSpeak(COMPR_SAY); }, 300)); }
+    if (!R.said && data.sfx && !window.ZOO_DEMO) { R.said = true; CP.timers.push(setTimeout(function () { if (CP.run === R) listenSpeak(COMPR_SAY); }, 300)); }
   }
   function comprPickWord(Q, p, w, msg) {
     var R = CP.run;
@@ -7793,7 +7793,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (HOME) room.appendChild(el("p", "gallery-hint", lim ? "Reviens demain pour jouer." : "Ici, tu joues pour le plaisir. Tes pièces et tes records t’attendent en classe."));
     else if (lim || !cr) room.appendChild(el("p", "gallery-hint", lim ? "Reviens demain pour jouer." : "Gagne une partie dans ta mission ou va à la boutique."));
     var floor = el("div", "gallery-grid");
-    ["safari", "tiles", "tiles_e", "memory", "snake", "flap", "order", "simon", "stack"].forEach(function (id) {
+    ["flap", "memory", "safari", "tiles", "tiles_e", "snake", "order", "simon", "stack"].forEach(function (id) {
       floor.appendChild(arcadeCard(gameInfo(id), sid, cr, lim));
     });
     room.appendChild(floor);
@@ -8316,13 +8316,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var right = el("button", "secondary safari-control", "▶");
     [left, jump, right].forEach(function (b) { b.type = "button"; controls.appendChild(b); });
     wrap.appendChild(controls);
-    wrap.appendChild(el("p", "muted", "Clavier : ← → pour avancer, espace ou ↑ pour sauter. Sur tablette : utilise les boutons."));
+    wrap.appendChild(el("p", "muted", "Clavier : ← → pour avancer, espace ou ↑ pour sauter. Sur téléphone ou tablette : maintiens les flèches pour avancer."));
     area.appendChild(wrap);
     var ctx = canvas.getContext("2d");
     if (!ctx) { $("game-msg").textContent = "Ce navigateur ne peut pas lancer le Safari."; return; }
     var world = 2450, floorY = 272, goal = 10, got = 0, duration = 30, start = performance.now();
     var player = { x: 38, y: 224, w: 36, h: 44, vx: 0, vy: 0, ground: false };
-    var keys = { left: false, right: false, jump: false }, prevJump = false, camera = 0, ended = false, raf = null;
+    var keys = { left: false, right: false, jump: false }, held = { left: false, right: false, jump: false }, prevJump = false, camera = 0, ended = false, raf = null;
     var platforms = [{ x: 0, y: floorY, w: world, h: 48 }];
     [245,460,680,900,1120,1350,1570,1790,2010,2230].forEach(function (x,i) {
       platforms.push({ x: x, y: 204 - (i % 3) * 17, w: 112, h: 17 });
@@ -8350,30 +8350,75 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     window.addEventListener("keydown",keydown);
     window.addEventListener("keyup",keyup);
+    var clearHolds = [];
     function bindHold(button, prop) {
-      function down(e) { e.preventDefault(); keys[prop]=true; }
-      function up(e) { e.preventDefault(); keys[prop]=false; }
-      if (!window.PointerEvent) {
-        button.addEventListener("touchstart", down, { passive: false });
-        button.addEventListener("touchend", up, { passive: false });
-        button.addEventListener("touchcancel", up, { passive: false });
+      var touches = {}, pointer = null;
+      var touchSupported = "ontouchstart" in window;
+      function update() { held[prop] = pointer !== null || Object.keys(touches).length > 0; }
+      function clear() { touches = {}; pointer = null; update(); }
+      clearHolds.push(clear);
+      /* iOS : écouter les vrais touchers, même quand PointerEvent existe. Le
+         navigateur peut interrompre ou perdre son flux pointer pendant un geste.
+         Un doigt sur la flèche et un autre sur SAUT doivent rester indépendants. */
+      function touchDown(e) {
+        e.preventDefault();
+        for (var i = 0; i < e.changedTouches.length; i++) touches[e.changedTouches[i].identifier] = true;
+        update();
+      }
+      function touchUp(e) {
+        e.preventDefault();
+        for (var i = 0; i < e.changedTouches.length; i++) delete touches[e.changedTouches[i].identifier];
+        update();
+      }
+      button.addEventListener("touchstart", touchDown, { passive: false });
+      button.addEventListener("touchend", touchUp, { passive: false });
+      button.addEventListener("touchcancel", touchUp, { passive: false });
+      button.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      function down(e) {
+        if (e.pointerType === "touch" && touchSupported) return; // déjà géré par touchstart
+        if (typeof e.button === "number" && e.button !== 0) return;
+        e.preventDefault();
+        pointer = typeof e.pointerId === "number" ? e.pointerId : "mouse";
+        if (button.setPointerCapture && typeof e.pointerId === "number") {
+          try { button.setPointerCapture(e.pointerId); } catch (ignore) {}
+        }
+        update();
+      }
+      function up(e) {
+        if (pointer === null || (typeof e.pointerId === "number" && pointer !== e.pointerId)) return;
+        pointer = null;
+        update();
+      }
+      if (window.PointerEvent) {
+        button.addEventListener("pointerdown", down);
+        button.addEventListener("pointerup", up);
+        button.addEventListener("pointercancel", up);
+        button.addEventListener("lostpointercapture", up);
+        button.addEventListener("pointerleave", function (e) {
+          if (!button.hasPointerCapture || !button.hasPointerCapture(e.pointerId)) up(e);
+        });
+      } else {
         button.addEventListener("mousedown", down);
         button.addEventListener("mouseup", up);
         button.addEventListener("mouseleave", up);
-        return;
       }
-      button.addEventListener("pointerdown",down);
-      button.addEventListener("pointerup",up);
-      button.addEventListener("pointercancel",up);
-      button.addEventListener("pointerleave",up);
-      button.addEventListener("lostpointercapture",up);
     }
+    function clearInput() {
+      keys.left = keys.right = keys.jump = false;
+      clearHolds.forEach(function (clear) { clear(); });
+    }
+    function onVisibility() { if (document.hidden) clearInput(); }
+    window.addEventListener("blur", clearInput);
+    document.addEventListener("visibilitychange", onVisibility);
     bindHold(left,"left"); bindHold(right,"right"); bindHold(jump,"jump");
     G.safariCleanup = function () {
       ended=true; if (raf!==null) cancelAnimationFrame(raf);
       if (voiceActive) listenStopVoice();
       window.removeEventListener("keydown",keydown);
       window.removeEventListener("keyup",keyup);
+      window.removeEventListener("blur", clearInput);
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearInput();
     };
     function rectHit(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
     function nowElapsed() { return performance.now() - start; }
@@ -8445,9 +8490,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (ended) return;
       var dt=Math.min((now-last)/16.6667,2);last=now;
       var leftSec=Math.max(0,Math.ceil(duration-(now-start)/1000));
-      player.vx=(Number(keys.right)-Number(keys.left))*4.2;
-      if (keys.jump && !prevJump && player.ground) { player.vy=-11.5; player.ground=false; }
-      prevJump=keys.jump;
+      player.vx=(Number(keys.right || held.right)-Number(keys.left || held.left))*4.2;
+      var jumping = keys.jump || held.jump;
+      if (jumping && !prevJump && player.ground) { player.vy=-11.5; player.ground=false; }
+      prevJump=jumping;
       var oldBottom=player.y+player.h;
       player.x=Math.max(0,Math.min(world-player.w,player.x+player.vx*dt));
       player.vy=Math.min(13,player.vy+.55*dt);
@@ -10725,14 +10771,21 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Démo sans compte : quelques commandes pour la visite guidée (demo-tour.js), seulement avec ?demo */
   if (window.ZOO_DEMO) window.zooDemoApp = {
     goTo: function (v) { goTo(v); },
-    phase: function () { return S.phase; },
-    /* « Montre-moi » : une lecture d’environ 50 secondes, avec une erreur, terminée tout de suite */
-    fakeRead: function () {
-      if (S.phase !== "running") $("btn-start").click();
-      S.startTs = Date.now() - 50000;
-      if (S.words.length > 3) S.errs[2] = true;
-      paintWords();
-      $("btn-finished").click();
+    /* La visite emprunte le véritable exercice de compréhension, sans mot de passe ni micro. */
+    openCompr: function () {
+      var sound = comprHas("ou") && soundById("ou") ? "ou" : comprOrder().find(comprHas);
+      if (!sound) return;
+      setPath("read"); CP.pick = sound; goTo("compr");
+    },
+    /* « Montrez-moi » termine seulement les paires encore visibles, par les réponses du vrai exercice. */
+    finishCompr: function () {
+      var r = CP.run;
+      if (!r || !r.q) return;
+      r.q.words.forEach(function (w, i) {
+        if (w.disabled) return;
+        var b = r.q.pics.find(function (p) { return p._pair === r.q.pairs[i]; });
+        if (b) { w.click(); b.click(); }
+      });
     }
   };
   function bootExercisePreview(preview) {
