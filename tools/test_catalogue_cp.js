@@ -270,7 +270,15 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
     A.equal(await sheet.locator("[data-cat-edit]").count(), 3, "feuille de l’étape : roues crantées");
     await sheet.locator('[data-cat-edit="lec.listen"]').click();
     const md = m.locator("dialog.cat-dialog"); await md.waitFor();
-    A.ok(/Portée : tous les sons/.test(await md.innerText()));
+    /* téléphone : explications repliées sous « À savoir », l’essentiel reste dans le titre, les champs sont visibles tout de suite */
+    const help = md.locator("[data-cat-edit-help]");
+    A.equal(await help.evaluate(d => d.open), false, "explications repliées");
+    A.ok(/À savoir · vaut pour tous les sons/.test(await help.locator("summary").innerText()));
+    A.equal(await md.locator("[data-cat-edit-scope]").isVisible(), false);
+    A.ok(await md.locator("input").first().isVisible(), "champs visibles sans dérouler les explications");
+    await help.locator("summary").click();
+    A.ok(/Portée : tous les sons/.test(await md.innerText()), "explications dépliées à la demande");
+    await shot(m, "cp-reglages-telephone");
     A.ok(await md.evaluate(d => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1 && d.scrollWidth <= d.clientWidth + 1; }), "fenêtre de réglage dans l’écran");
     await shot(m, "cp-roue-telephone");
     await md.locator("[data-cat-edit-cancel]").click();

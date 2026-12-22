@@ -770,9 +770,12 @@
       }
       var scope = el("p", "cat-note cat-scope", "Portée : tous les sons de votre progression. Ces réglages ne sont pas propres à l’étape" + (step && step.name ? " « " + step.name + " »" : "") + " : les changer ici les change pour chaque son.");
       scope.dataset.catEditScope = "all";
-      d.append(scope);
-      e.notes.forEach(function (t) { d.append(el("p", "cat-note", t)); });
-      if (e.model && c.role === "admin") { var an = el("p", "cat-note", "Compte administrateur : ces valeurs servent aussi de modèle aux nouveaux comptes, comme dans « Critères de réussite »."); an.dataset.catEditModel = ""; d.append(an); }
+      /* téléphone : les explications sont repliées ; le titre du bloc garde l’essentiel (ces réglages valent pour tous les sons) */
+      var help = fold("aide-reglages", "ℹ️ À savoir · vaut pour tous les sons", "cat-fold-help"); help.dataset.catEditHelp = "";
+      help.append(scope);
+      e.notes.forEach(function (t) { help.append(el("p", "cat-note", t)); });
+      if (e.model && c.role === "admin") { var an = el("p", "cat-note", "Compte administrateur : ces valeurs servent aussi de modèle aux nouveaux comptes, comme dans « Critères de réussite »."); an.dataset.catEditModel = ""; help.append(an); }
+      d.append(help);
       d.append(box, row, msg);
       sync();
     });

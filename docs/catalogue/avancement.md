@@ -141,6 +141,10 @@ Jusqu’à 720 px de large, dans la fiche de chaque module :
 
 Code : `fold(clé, titre, classe)` (`<details data-cat-fold>`), `folds` (blocs dépliés, gardés tant qu’on reste dans la fiche), `orderMode`, `[data-cat-order-btn]`, `.cat-work[data-cat-order]` ; styles en fin de `catalogue-enseignant.css`. Sur ordinateur rien ne change (blocs ouverts, titres repliables masqués, bouton masqué). Aucune donnée ni réglage touché. Essais : parties « téléphone » de `tools/test_catalogue_cp.js` et `tools/test_etapes_catalogue.js`.
 
+### Fenêtre de réglages d’une activité (22/12/2026, demandé par Gabriel)
+
+Sur téléphone, dans « Réglages de « … » » (roue crantée ⚙ de J’écoute, J’encode, Je décode, pour tous les sons), la portée, les notes et la mention du compte administrateur sont repliées sous « ℹ️ À savoir · vaut pour tous les sons » (`fold("aide-reglages")`, `data-cat-edit-help`). Le titre garde l’essentiel : ces réglages s’appliquent à tous les sons. Ordinateur inchangé. L’éditeur des groupes de GS (`etapes-editeur.js`) n’est pas concerné : ses explications sont placées à côté de chaque réglage.
+
 ## Une seule liste par étape (22/12/2026, demandé par Gabriel) — **PR à valider, rien de publié, aucune migration**
 
 **Constat.** Dans « Je découvre les lettres · GS », un groupe ouvrait deux listes : cinq activités décrites par le registre (nouveaux intitulés), puis, dans un menu « Réglages du parcours GS actuel », la vraie liste modifiable (anciens intitulés). L’enseignant ne savait pas laquelle l’élève jouait.

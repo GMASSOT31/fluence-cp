@@ -482,3 +482,16 @@ dialog.cat-dialog .cat-fields .cat-field span { font-size: .95rem; line-height: 
   #pedaCatalogue .cat-step-tool { flex: none; min-width: 44px; }
   #pedaCatalogue .cat-work[data-cat-order="1"] .cat-step-line .cat-step-arrow { display: none; }
 }
+
+/* Fenêtre de réglages d’une activité : explications repliées sur téléphone sous « À savoir » (ordinateur : affichées comme avant) */
+dialog.cat-dialog .cat-fold > summary { cursor: pointer; list-style: none; }
+dialog.cat-dialog .cat-fold > summary::-webkit-details-marker { display: none; }
+dialog.cat-dialog .cat-fold > summary::after { content: "▾"; margin-left: 8px; color: #edcf96; }
+dialog.cat-dialog .cat-fold[open] > summary::after { content: "▴"; }
+@media (min-width: 721px) { dialog.cat-dialog .cat-fold[open] > summary { display: none; } }
+@media (max-width: 720px) {
+  dialog.cat-dialog .cat-fold { margin: 0 0 12px; border: 1px solid #C9A45C; border-radius: 10px; padding: 0 10px; }
+  dialog.cat-dialog .cat-fold > summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; font-size: .92rem; }
+  dialog.cat-dialog .cat-fold .cat-scope { border: 0; padding: 0; }
+  dialog.cat-dialog .cat-fold .cat-note:last-child { margin-bottom: 10px; }
+}
