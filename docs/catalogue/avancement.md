@@ -206,7 +206,7 @@ Avant, le Catalogue disait « J’associe ce que j’entends à son écriture »
 
 Sur téléphone, la fenêtre de la roue crantée d’un groupe de lettres (`etapes-editeur.js`) est compacte : l’en-tête ne garde que le nom du groupe (la suite de la phrase est dans `.et-more`), « N paliers » sans sa phrase d’explication, explications sous « ℹ️ À savoir » (`tip()`, `data-et-tip`), résumé « Pas de révision programmée » masqué quand la case est décochée, « Annuler » et « Enregistrer » sur une ligne. Contenu à faire défiler : 913 px → 739 px à 375 × 667. Ordinateur inchangé, aucun réglage touché.
 
-## Index des activités : aperçu et réglages généraux (22/12/2026, demandé par Gabriel) — **PR en brouillon à valider, rien de publié, aucune migration**
+## Index des activités : aperçu et réglages généraux (22/12/2026, demandé par Gabriel) — **PR #619 publiée le 22/12/2026 avec l’accord de Gabriel, aucune migration**
 
 Demande : dans l’index, voir pour chaque activité non seulement son intitulé et sa catégorie, mais aussi un aperçu, et une roue crantée pour ses réglages **généraux** (ceux de l’enseignant, avant tout réglage particulier d’un parcours). Choix de Gabriel : description **et** « ▶ Essayer » ; toutes les activités ; signaler quand un réglage particulier existe.
 
