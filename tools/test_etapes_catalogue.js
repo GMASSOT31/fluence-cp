@@ -451,6 +451,16 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     await p.tool("EUMTFB", "down");
     A.equal(await p.locator("dialog[open]").count(), 0, "↓ n’ouvre pas le volet de l’étape");
     await p.pick("Groupe 2");
+    /* téléphone : fenêtre de réglage compacte (nom du groupe seul, explications sous « À savoir », pas de résumé « pas de révision ») */
+    await p.gear(0);
+    const ed = p.locator("dialog.et-dialog[open]");
+    A.equal((await ed.locator("[data-et-scope]").innerText()).trim(), "Groupe 2 · E U M T F B", "en-tête : le nom du groupe seulement");
+    A.equal(await ed.locator("[data-et-revsum]").isVisible(), false, "pas de résumé quand aucune révision n’est programmée");
+    const tip = ed.locator("[data-et-tip]").first();
+    A.equal(await tip.evaluate(d => d.open), false, "explication repliée");
+    await tip.locator("summary").click(); A.ok(await tip.locator(".cat-note").isVisible(), "explication dépliée à la demande");
+    A.ok(await ed.evaluate(d => { const a = d.querySelector("[data-et-cancel2]").getBoundingClientRect(), b = d.querySelector("[data-et-save]").getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && a.height >= 44 && b.height >= 44 && b.right <= window.innerWidth; }), "Annuler et Enregistrer sur une ligne, assez grands");
+    await p.cancel();
     A.equal(await p.box().getAttribute("data-cat-etape"), "EUMTFB");
     A.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 375), "la liste tient en largeur");
     for (const k of ["up", "down", "gear"]) { const q = await p.row(1).locator('[data-cat-etape-tool="' + k + '"]').boundingBox(); A.ok(q.width >= 44 && q.height >= 44, k + " : 44 px"); }

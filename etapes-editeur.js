@@ -99,11 +99,23 @@
     return r.musts.length ? "À faire dans ce groupe, puis à revoir " + when(r.rev.after) : "Seulement en révision : " + (r.rev.after === 1 ? "à la séance qui suit ce groupe" : r.rev.after + " séances après ce groupe");
   }
 
+  /* Téléphone (≤ 720 px) : une explication est repliée sous « ℹ️ À savoir » ; sur ordinateur elle reste affichée telle quelle (CSS). */
+  function wide() { return !window.matchMedia || !window.matchMedia("(max-width: 720px)").matches; }
+  function tip(text) {
+    var d = document.createElement("details"), sm = document.createElement("summary");
+    d.className = "cat-fold et-tip"; d.dataset.etTip = ""; sm.textContent = "ℹ️ À savoir"; d.open = wide();
+    d.append(sm, el("p", "cat-note", text));
+    return d;
+  }
   function shell(title, kicker, scopeText) {
     var d = el("dialog", "cat-dialog et-dialog"), head = el("header", "et-head"), body = el("div", "et-body"), foot = el("footer", "et-foot"), hx = el("div");
     d.setAttribute("aria-label", title);
     hx.append(el("div", "cat-kicker", kicker), el("h3", "", title));
-    if (scopeText) { var sc = el("p", "et-scope", scopeText); sc.dataset.etScope = ""; hx.append(sc); }
+    if (scopeText) {   /* téléphone : seul le nom du groupe reste, la phrase qui suit « — » est masquée (CSS) */
+      var sc = el("p", "et-scope"), cut = scopeText.indexOf(" — "); sc.dataset.etScope = "";
+      if (cut < 0) sc.textContent = scopeText; else sc.append(el("span", "", scopeText.slice(0, cut)), el("span", "et-more", scopeText.slice(cut)));
+      hx.append(sc);
+    }
     head.append(hx);
     d.append(head, body, foot);
     return { d: d, head: head, body: body, foot: foot };
@@ -166,7 +178,7 @@
     function paintMain() {
       main.textContent = ""; main.hidden = false;
       main.append(el("h4", "", "Dans ce groupe"));
-      if (!r.musts.length) { main.append(el("p", "cat-note", "Cette activité n’est pas faite dans le groupe : elle revient seulement en révision (voir ci-dessous)."), minBox); return; }
+      if (!r.musts.length) { main.append(tip("Cette activité n’est pas faite dans le groupe : elle revient seulement en révision (voir ci-dessous)."), minBox); return; }
       var it = r.musts[0], grid = el("div", "et-grid4");
       if (B) {
         var bt = el("div", "et-bank-text"); bt.dataset.etBank = r.act;
@@ -182,7 +194,7 @@
         } else if (B.max > 1) main.append(stepper("Exercices à ce passage", Math.min(it.need, B.max), 1, B.max, function (v) { it.need = v; touch(); sync(); }, "need"));
         var bx = A.advanced ? A.advanced(it, function () { touch(); sync(); }) : null;
         if (bx) main.append(bx);
-        main.append(minBox, el("p", "cat-note", "Cette activité garde sa propre progression : l’élève y reprend où il en est. Terminée ou indisponible, elle est sautée : elle ne retarde jamais " + (A.next || "la suite") + "."));
+        main.append(minBox, tip("Cette activité garde sa propre progression : l’élève y reprend où il en est. Terminée ou indisponible, elle est sautée : elle ne retarde jamais " + (A.next || "la suite") + "."));
         return;
       }
       var R = A.level.range(r.act), lv = el("div", "et-field"), chips = el("div", "et-chips"), k;
@@ -206,7 +218,9 @@
         return b;
       }
       for (k = R.lo; k <= R.hi; k++) chips.append(chip(k));
-      lv.append(el("span", "", R.label), chips, el("small", "", r.musts.length > 1 ? r.musts.length + " paliers, l’un après l’autre : chaque nombre coché est un palier à réussir" : "1 palier (cochez un autre nombre pour ajouter un palier)"));
+      var hint = el("small"), many = r.musts.length > 1;
+      hint.append(el("span", "", many ? r.musts.length + " paliers" : "1 palier"), el("span", "et-more", many ? ", l’un après l’autre : chaque nombre coché est un palier à réussir" : " (cochez un autre nombre pour ajouter un palier)"));
+      lv.append(el("span", "", R.label), chips, hint);
       function each(fn) { r.musts.forEach(fn); touch(); refresh(); }
       function refresh() { var eq = main.querySelector('[data-et="eq"]'); if (eq) eq.textContent = "soit " + good(it.q, it.seuil) + " sur " + it.q; sync(); }
       grid.append(lv,
@@ -237,7 +251,7 @@
         var again = d.querySelector('[data-et="rev"]'); if (again) again.focus();
       });
       revSec.append(el("h4", "", "Révision"), lab, revSum);
-      if (!r.rev) { revSec.append(el("p", "cat-note", "Cochez pour que l’activité revienne toute seule quelques séances après ce groupe, sans l’ajouter une deuxième fois. Une révision ne bloque jamais la suite.")); return; }
+      if (!r.rev) { revSec.append(tip("Cochez pour que l’activité revienne toute seule quelques séances après ce groupe, sans l’ajouter une deuxième fois. Une révision ne bloque jamais la suite.")); return; }
       var v = r.rev, more = el("details", "et-adv"), inner = el("div", "et-adv-in");
       more.dataset.etRevmore = ""; more.open = !!o.revOpen || !r.musts.length;
       more.append(el("summary", "", "Délai, rythme et « Seulement en révision »"));
@@ -261,7 +275,7 @@
           stepper("Questions par série", v.q, 4, 20, function (n) { v.q = n; ch(); }, "revq"),
           seuilField(v, function (n) { v.seuil = n; ch(); }),
           stepper("Séries réussies", v.need, 1, 4, function (n) { v.need = n; ch(); }, "revneed"));
-        inner.append(el("p", "cat-note", "La révision reprend les lettres de ce groupe, dans cette écriture. Une série à la fois ; elle est acquise après le nombre de séries réussies ci-dessous."), g);
+        inner.append(tip("La révision reprend les lettres de ce groupe, dans cette écriture. Une série à la fois ; elle est acquise après le nombre de séries réussies ci-dessous."), g);
         var rx = A.advanced ? A.advanced(v, ch) : null; if (rx) inner.append(rx);
         inner.append(warn([v]));
       }
@@ -328,7 +342,7 @@
       A.missing.forEach(function (x) { var li = el("li"); li.append(el("b", "", x.name + " : "), document.createTextNode(x.why + ".")); mu.append(li); });
       ms.append(mu); S.body.append(ms);
     }
-    S.foot.append(el("p", "cat-note", "L’activité est ajoutée à la fin de la liste de ce groupe, avec ses réglages de départ. Déplacez-la avec ↑ ↓, réglez-la avec la roue crantée."));
+    S.foot.append(tip("L’activité est ajoutée à la fin de la liste de ce groupe, avec ses réglages de départ. Déplacez-la avec ↑ ↓, réglez-la avec la roue crantée."));
     document.body.append(d);
     d.showModal();
     return true;
