@@ -1126,7 +1126,10 @@
     var why = [tp && tp.off, gp && gp.off].filter(function (x, i, l) { return x && l.indexOf(x) === i; });
     why.forEach(function (t) { var s = el("small", "cat-note cat-off", t); s.dataset.catIxOff = ""; row.append(s); });
     var spec = ixSpecifics(e);
-    if (spec.length) { var sn = el("small", "cat-note cat-ix-spec", "⚠️ Réglages particuliers : " + spec.join(" ; ") + "."); sn.dataset.catIxSpec = String(spec.length); row.append(sn); }
+    if (spec.length) { var sn = el("small", "cat-note cat-ix-spec", "⚠️ Réglages particuliers : " + spec.join(" ; ") + "."); sn.dataset.catIxSpec = String(spec.length); fold.append(sn);   /* rangé derrière ❓ ; un petit ⚠️ sur la roue le signale */
+      var g2 = cmds.querySelector("[data-cat-ix-gear]") || cmds.querySelector("[data-cat-ix-help]");
+      if (g2) { g2.classList.add("cat-ix-warn"); g2.dataset.catIxWarn = String(spec.length); g2.title += " · ⚠️ réglages particuliers (voir ❓)"; g2.setAttribute("aria-label", g2.getAttribute("aria-label") + " (réglages particuliers dans certains parcours)"); }
+    }
   }
 
   /* ---------- index ---------- */
