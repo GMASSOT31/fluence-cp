@@ -425,6 +425,7 @@
     "gs.comp.scriptcurs": "L’élève voit une lettre en minuscule ou en cursive et touche la même lettre dans l’autre écriture.",
     "gs.comp.curs": "L’élève entend le nom d’une lettre et touche la bonne lettre cursive.",
     "gs.comp.ordre": "L’élève remet des lettres dans l’ordre de l’alphabet.",
+    "gs.doigts": "Bientôt : l’élève voit un nombre de 1 à 10 montré avec les doigts et le reconnaît d’un coup d’œil, sans compter un à un.",
     "gs.trois": "Évaluation : pour chaque lettre du groupe, l’élève retrouve ses écritures (capitale, minuscule, cursive). Tout doit être juste.",
     "gs.syllabes": "L’élève entend un mot et indique combien il a de syllabes.",
     "gs.trouve": "L’élève entend un son puis un mot ; il touche la case de la syllabe où il entend ce son.",

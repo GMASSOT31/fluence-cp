@@ -984,7 +984,7 @@
     function fail(msgEl) { return function (err) { msgEl.textContent = "⚠️ L’aperçu n’a pas pu s’ouvrir" + (err && err.message ? " : " + err.message : "") + ". Réessayez."; msgEl.className = "cat-msg err"; }; }
     if (!plan.picks || !plan.picks.length) {   /* rien à choisir : l’aperçu s’ouvre tout de suite */
       if (button.disabled) return; button.disabled = true;
-      var m0 = button.parentNode.querySelector("[data-cat-ix-msg]") || el("small", "cat-msg"); m0.dataset.catIxMsg = ""; m0.textContent = ""; button.after(m0);
+      var r0 = button.closest(".cat-row") || button.parentNode, m0 = r0.querySelector("[data-cat-ix-msg]") || el("small", "cat-msg"); m0.dataset.catIxMsg = ""; m0.textContent = ""; r0.append(m0);
       Promise.resolve().then(function () { return plan.run([]); }).then(function (r) { button.disabled = false; ixLaunch(r); }, function (err) { button.disabled = false; fail(m0)(err); });
       return;
     }
@@ -1102,19 +1102,20 @@
     });
   }
   /* commandes d’une ligne de l’index (phrase, « ▶ Essayer », ⚙, réglages particuliers) */
-  function ixCommands(e, row) {
+  function ixCommands(e, row, head) {   /* ▶ et ⚙ sur la ligne du titre, la phrase dessous */
     var a = e.id && R.ACTIVITIES[e.id], text = R.desc ? R.desc(e.id, e.title) : "";
-    if (text && !(a && a.status === "future")) { var p = el("p", "cat-ix-desc", text); p.dataset.catIxDesc = ""; row.append(p); }
+    if (a && a.status) head.append(tag(a.status));
+    if (text) { var p = el("p", "cat-ix-desc", text); p.dataset.catIxDesc = ""; row.append(p); }
     if (!a || a.status) return;
     var cmds = el("div", "cat-ix-cmds"), tp, gp;
     try { tp = ixTryPlan(e); } catch (err) { tp = null; }
     try { gp = ixGearPlan(e); } catch (err2) { gp = null; }
-    if (tp && !tp.off) { var tb = btn("▶ Essayer", "cat-chip cat-cmd", function () { ixTry(e, tp, tb); }); tb.dataset.catIxTry = e.id; tb.setAttribute("aria-label", "Essayer « " + e.title + " » comme un élève, sans rien enregistrer"); cmds.append(tb); }
+    if (tp && !tp.off) { var tb = btn("▶", "cat-chip cat-cmd cat-ix-play", function () { ixTry(e, tp, tb); }); tb.dataset.catIxTry = e.id; tb.setAttribute("aria-label", "Essayer « " + e.title + " » comme un élève, sans rien enregistrer"); tb.title = "Essayer comme un élève, sans rien enregistrer"; cmds.append(tb); }
     if (gp && !gp.off) {
       var gb = btn("⚙", "cat-chip cat-cmd cat-gear", function () { ixGear(e, gp); }); gb.dataset.catIxGear = e.id;
       gb.setAttribute("aria-label", "Réglages généraux de « " + e.title + " »"); gb.title = "Réglages généraux de « " + e.title + " »"; cmds.append(gb);
     }
-    if (cmds.children.length) row.append(cmds);
+    if (cmds.children.length) head.append(cmds);
     var why = [tp && tp.off, gp && gp.off].filter(function (x, i, l) { return x && l.indexOf(x) === i; });
     why.forEach(function (t) { var s = el("small", "cat-note cat-off", t); s.dataset.catIxOff = ""; row.append(s); });
     var spec = ixSpecifics(e);
@@ -1154,10 +1155,10 @@
       row.dataset.catAct = e.id || "";
       title.append(domainIcon(R.domain(e.id), grouped), el("strong", "", e.title)); row.append(title);
       if (e.places.length) where.append(el("span", "cat-note muted", "Dans"));
-      else if (e.id && R.ACTIVITIES[e.id] && R.ACTIVITIES[e.id].status === "future") where.append(tag("future"));
+      else if (e.id && R.ACTIVITIES[e.id] && R.ACTIVITIES[e.id].status) where.hidden = true;
       else where.append(el("span", "cat-note muted", "Activité complémentaire · non prévue par défaut"));
       e.places.forEach(function (pl) { var c = btn(pl.moduleTitle, "cat-chip", function () { open(pl.module, pl.b, pl.s); }); c.dataset.catGo = pl.module; where.append(c); });
-      row.append(where); ixCommands(e, row); return row;
+      ixCommands(e, row, title); row.append(where); return row;
     }
     function fill() {
       showContent(list);
