@@ -209,6 +209,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await cat(p).getByLabel("Rechercher une activité").fill("decompose");
     A.deepEqual(await cat(p).locator(".cat-row strong").allInnerTexts(), ["Je décompose", "Je décompose un nombre"]);
     const rowNum = cat(p).locator(".cat-row").filter({hasText: "Je décompose un nombre"});
+    A.equal(await rowNum.locator(".cat-ix-fold").isVisible(), false, "explication et module repliés tant que ❓ n’est pas touché"); await rowNum.locator("[data-cat-ix-help]").click();
     A.equal(await rowNum.locator(".cat-locations .cat-note").innerText(), "Dans");
     A.deepEqual(await rowNum.locator(".cat-locations button").allInnerTexts(), ["Apprendre la numération"]);   /* les commandes de l’index (« ▶ Essayer », ⚙) sont à part : tools/test_catalogue_index.js */
     await rowNum.locator(".cat-locations button").click();
@@ -218,7 +219,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     await cat(p).getByRole("button", {name: "← Retour"}).click();
     A.equal(await cat(p).getByLabel("Rechercher une activité").inputValue(), "decompose");
     await cat(p).getByLabel("Rechercher une activité").fill("J’encode");
-    A.deepEqual(await cat(p).locator(".cat-row").filter({hasText: /^J’encode/}).locator(".cat-locations button").allInnerTexts(), ["Apprendre à encoder"]);
+    A.deepEqual(await cat(p).locator(".cat-row").filter({hasText: /^J’encode/}).locator(".cat-locations button").allTextContents(), ["Apprendre à encoder"]);
     await cat(p).getByLabel("Rechercher une activité").fill("zzz");
     A.match(await cat(p).innerText(), /Aucune activité trouvée/);
     ok("index : 77 activités ; recherche sans accents ; « Dans » + boutons vers la bonne fiche et la bonne étape ; retour garde la recherche");

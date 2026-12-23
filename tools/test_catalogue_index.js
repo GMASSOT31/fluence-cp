@@ -29,7 +29,7 @@ const shot = async (p, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive: t
       await p.evaluate(() => { const a = window.__auth; let v = a.zooSettings; a.__saves = 0; Object.defineProperty(a, "zooSettings", {configurable: true, get: () => v, set: x => { a.__saves++; v = x; }}); });
       p.saves = () => p.evaluate(() => window.__auth.__saves);
       p.index = async () => {
-        const seen = () => p.locator("#pedaCatalogue [data-cat-ix-desc]").first().isVisible().catch(() => false), home = p.locator("#pedaCatalogue button", {hasText: "Index des activités"});
+        const seen = () => p.locator("#pedaCatalogue [data-cat-ix-help]").first().isVisible().catch(() => false), home = p.locator("#pedaCatalogue button", {hasText: "Index des activités"});
         for (let k = 0; k < 4 && !(await seen()) && !(await home.isVisible()); k++) {   /* retour d’un éditeur (français ou maths) : « ← Pédagogie », sinon l’onglet Catalogue */
           const back = p.locator("#pedaHomeBtn, .cv-back button").locator("visible=true").first(), tab = p.locator('.teacher-nav [data-tab="reglages"]');
           if (await back.count()) await back.click(); else if (await tab.isVisible()) await tab.click();

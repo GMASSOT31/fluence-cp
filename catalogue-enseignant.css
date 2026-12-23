@@ -524,6 +524,10 @@ dialog.cat-dialog .cat-fold[open] > summary::after { content: "▴"; }
 #pedaCatalogue .cat-row .cat-row-name strong { flex: 1 1 auto; min-width: 0; }
 #pedaCatalogue .cat-row .cat-row-name .cat-tag { margin-left: 0; flex: none; }
 #pedaCatalogue .cat-row .cat-row-name .cat-ix-cmds { flex: none; flex-wrap: nowrap; margin: 0 0 0 auto; gap: 6px; }
-#pedaCatalogue .cat-row .cat-ix-play, #pedaCatalogue .cat-row .cat-row-name .cat-gear { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 1.1rem; line-height: 1; }
+#pedaCatalogue .cat-row .cat-ix-play, #pedaCatalogue .cat-row .cat-ix-help, #pedaCatalogue .cat-row .cat-row-name .cat-gear { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 1.1rem; line-height: 1; }
 #pedaCatalogue .cat-row .cat-locations { margin-top: 6px; gap: 4px 6px; font-size: .8rem; }
 #pedaCatalogue .cat-row .cat-locations .cat-chip { min-height: 0; padding: 2px 4px; border: 0; background: none; color: #b8b0a2; font-size: .8rem; font-weight: 500; text-decoration: underline; box-shadow: none; }
+#pedaCatalogue .cat-row .cat-ix-fold[hidden] { display: none; }
+#pedaCatalogue .cat-row .cat-ix-help[aria-expanded="true"] { background: #3a3b44; border-color: #c9a45c; }
+#pedaCatalogue .cat-row .cat-ix-warn { position: relative; border-color: #f0c674; }
+#pedaCatalogue .cat-row .cat-ix-warn::after { content: "⚠️"; position: absolute; top: -7px; right: -6px; font-size: .72rem; line-height: 1; }

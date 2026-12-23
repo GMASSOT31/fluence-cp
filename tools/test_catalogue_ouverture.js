@@ -30,6 +30,7 @@ const port=8893,url="http://127.0.0.1:"+port+"/";
    }
    await cat.getByRole("button",{name:"Index des activités"}).click();
    await cat.getByLabel("Rechercher une activité").fill("Je décompose un nombre");
+   await cat.locator(".cat-row [data-cat-ix-help]").first().click();
    await cat.locator(".cat-row [data-cat-go=nombres]").click();
    A.equal(await cat.locator(".cat-step[aria-expanded=true]").count(),1,"raccourci : l’étape ciblée est ouverte");
    A.match(await cat.locator(".cat-step-detail").innerText(),/Je décompose un nombre/);

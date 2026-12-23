@@ -1102,24 +1102,34 @@
     });
   }
   /* commandes d’une ligne de l’index (phrase, « ▶ Essayer », ⚙, réglages particuliers) */
-  function ixCommands(e, row, head) {   /* ▶ et ⚙ sur la ligne du titre, la phrase dessous */
+  var ixFoldN = 0;
+  function ixCommands(e, row, head, fold) {   /* ▶ et ⚙ sur la ligne du titre, la phrase dessous */
     var a = e.id && R.ACTIVITIES[e.id], text = R.desc ? R.desc(e.id, e.title) : "";
     if (a && a.status) head.append(tag(a.status));
-    if (text) { var p = el("p", "cat-ix-desc", text); p.dataset.catIxDesc = ""; row.append(p); }
-    if (!a || a.status) return;
     var cmds = el("div", "cat-ix-cmds"), tp, gp;
+    if (text) { var p = el("p", "cat-ix-desc", text); p.dataset.catIxDesc = ""; fold.prepend(p); }
+    if (fold.children.length) {   /* ❓ : l’explication et le module ne se déplient qu’à la demande */
+      fold.hidden = true; fold.id = "catIxFold-" + (ixFoldN += 1);
+      var hb = btn("❓", "cat-chip cat-cmd cat-ix-help", function () { fold.hidden = !fold.hidden; hb.setAttribute("aria-expanded", String(!fold.hidden)); });
+      hb.dataset.catIxHelp = e.id || ""; hb.setAttribute("aria-expanded", "false"); hb.setAttribute("aria-controls", fold.id);
+      hb.setAttribute("aria-label", "Explication de « " + e.title + " »"); hb.title = "Voir l’explication"; cmds.append(hb);
+    }
+    if (!a || a.status) { if (cmds.children.length) head.append(cmds); return; }
     try { tp = ixTryPlan(e); } catch (err) { tp = null; }
     try { gp = ixGearPlan(e); } catch (err2) { gp = null; }
-    if (tp && !tp.off) { var tb = btn("▶", "cat-chip cat-cmd cat-ix-play", function () { ixTry(e, tp, tb); }); tb.dataset.catIxTry = e.id; tb.setAttribute("aria-label", "Essayer « " + e.title + " » comme un élève, sans rien enregistrer"); tb.title = "Essayer comme un élève, sans rien enregistrer"; cmds.append(tb); }
+    if (tp && !tp.off) { var tb0 = cmds.firstChild; var tb = btn("▶", "cat-chip cat-cmd cat-ix-play", function () { ixTry(e, tp, tb); }); tb.dataset.catIxTry = e.id; tb.setAttribute("aria-label", "Essayer « " + e.title + " » comme un élève, sans rien enregistrer"); tb.title = "Essayer comme un élève, sans rien enregistrer"; cmds.insertBefore(tb, tb0); }
     if (gp && !gp.off) {
       var gb = btn("⚙", "cat-chip cat-cmd cat-gear", function () { ixGear(e, gp); }); gb.dataset.catIxGear = e.id;
-      gb.setAttribute("aria-label", "Réglages généraux de « " + e.title + " »"); gb.title = "Réglages généraux de « " + e.title + " »"; cmds.append(gb);
+      gb.setAttribute("aria-label", "Réglages généraux de « " + e.title + " »"); gb.title = "Réglages généraux de « " + e.title + " »"; cmds.insertBefore(gb, cmds.querySelector(".cat-ix-help"));
     }
     if (cmds.children.length) head.append(cmds);
     var why = [tp && tp.off, gp && gp.off].filter(function (x, i, l) { return x && l.indexOf(x) === i; });
     why.forEach(function (t) { var s = el("small", "cat-note cat-off", t); s.dataset.catIxOff = ""; row.append(s); });
     var spec = ixSpecifics(e);
-    if (spec.length) { var sn = el("small", "cat-note cat-ix-spec", "⚠️ Réglages particuliers : " + spec.join(" ; ") + "."); sn.dataset.catIxSpec = String(spec.length); row.append(sn); }
+    if (spec.length) { var sn = el("small", "cat-note cat-ix-spec", "⚠️ Réglages particuliers : " + spec.join(" ; ") + "."); sn.dataset.catIxSpec = String(spec.length); fold.append(sn);   /* rangé derrière ❓ ; un petit ⚠️ sur la roue le signale */
+      var g2 = cmds.querySelector("[data-cat-ix-gear]") || cmds.querySelector("[data-cat-ix-help]");
+      if (g2) { g2.classList.add("cat-ix-warn"); g2.dataset.catIxWarn = String(spec.length); g2.title += " · ⚠️ réglages particuliers (voir ❓)"; g2.setAttribute("aria-label", g2.getAttribute("aria-label") + " (réglages particuliers dans certains parcours)"); }
+    }
   }
 
   /* ---------- index ---------- */
@@ -1158,7 +1168,7 @@
       else if (e.id && R.ACTIVITIES[e.id] && R.ACTIVITIES[e.id].status) where.hidden = true;
       else where.append(el("span", "cat-note muted", "Activité complémentaire · non prévue par défaut"));
       e.places.forEach(function (pl) { var c = btn(pl.moduleTitle, "cat-chip", function () { open(pl.module, pl.b, pl.s); }); c.dataset.catGo = pl.module; where.append(c); });
-      ixCommands(e, row, title); row.append(where); return row;
+      var fold = el("div", "cat-ix-fold"); if (!where.hidden) fold.append(where); row.append(fold); ixCommands(e, row, title, fold); return row;
     }
     function fill() {
       showContent(list);
