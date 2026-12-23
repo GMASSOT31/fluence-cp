@@ -1930,7 +1930,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="gs-data.js?v=16"></script>
 <script src="gs-cahier.js?v=3"></script>
 <script src="gs-carte.js?v=6"></script>
-<script src="gs-lecture.js?v=23"></script>
+<script src="gs-lecture.js?v=24"></script>
 <script src="gs-cahier-ui.js?v=4"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -10850,6 +10850,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (window.ZooGS && window.ZooGSData && preview.etape && typeof preview.etape === "object") {
           var ge = preview.etape, gopt = ge.words ? { words: Number(ge.words), good: Number(ge.good) } : {}, gFirst = function (test) { var h = null; data.sounds.forEach(function (x) { if (!h && x && !x.retired && test(x.id)) h = x.id; }); return h; };
           data.tracks = {}; data.tracks[sid] = {lecture:"gs"}; data.gsCfg = cfg.gs && typeof cfg.gs === "object" ? cfg.gs : null;
+          if (ge.act === "defi" || ge.act === "comptine") { if (ZooGS.previewSpecial && ZooGS.previewSpecial(sid, ge.act)) return; break; }   /* index du Catalogue : défi des lettres, comptine */
           if (ge.id) { if (ZooGS.previewItem(sid, String(ge.key), String(ge.id), String(ge.prenom || ""))) return; break; }
           if ((ge.act === "syll" || ge.act === "trouve") && window.ZooGSCahierUI && window.ZooGSCahier) {
             previewMessage("Les mots se préparent…");

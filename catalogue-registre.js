@@ -72,6 +72,7 @@
   one("cal.dizaines", "Je décompose un nombre", { calcul: ["dizaines"] });
   one("cal.place", "Je place", { calcul: ["place"] }, "exercise", PAU);
   one("cal.chiffre", "Je trace le chiffre", {}, "exercise", FUT);
+  one("gs.doigts", "Je reconnais un nombre sur les doigts", {}, "exercise", FUT);   /* demandé par Gabriel le 22/12/2026 : à développer ; GS et début du CP */
   one("cal.surcompte", "Je surcompte", {}, "exercise", FUT);
   one("cal.addition", "J’additionne", { calcul: ["addition"] });
   /* variantes de l’addition : même activité du Zoo, autre type de calcul */
@@ -149,9 +150,10 @@
   var PHRASE_NOTE = "Écouter la phrase et choisir l’image correspondante. Les phrases inédites passent dans l’ordre de la banque, sans compétence à valider avant la suivante.";
   var SURC = act("Je surcompte", FUT, "Exemple : deux bonbons déjà comptés, puis dire trois, quatre en ajoutant les deux suivants.");
   var TRACE = act("Je trace le chiffre", FUT, "Travailler le geste graphique en maths.");
+  var DOIGTS = act("Je reconnais un nombre sur les doigts", FUT, "Reconnaître d’un coup d’œil, sans compter les doigts un à un, un nombre de 1 à 10 montré avec les mains, et l’associer à son écriture. Temps d’affichage court, sans chronomètre visible ni pression.");
   var NOMB_NOTE = "Les exercices compatibles suivent le palier du parcours. Aucun déplacement de l’élève depuis le Catalogue.";
-  function palier(name, withSurcompte) { return step(name, ["Je reconnais le nombre que j’entends", "Je compare des nombres"].concat(withSurcompte ? [SURC] : []), ""); }
-  function gsPalier(name) { return step(name, ["Je reconnais le nombre que j’entends", "Je range les nombres dans l’ordre", "Je compte les objets", "Je compare deux collections", "Je construis une collection", "Je compare des nombres", TRACE], ""); }
+  function palier(name, withSurcompte, i) { return step(name, ["Je reconnais le nombre que j’entends", "Je compare des nombres"].concat(withSurcompte ? [SURC] : [], withSurcompte && i < 2 ? [DOIGTS] : []), ""); }   /* doigts : deux premiers paliers du CP (jusqu’à 10) */
+  function gsPalier(name) { return step(name, ["Je reconnais le nombre que j’entends", "Je range les nombres dans l’ordre", "Je compte les objets", "Je compare deux collections", "Je construis une collection", "Je compare des nombres", TRACE, DOIGTS], ""); }
   function cahier(act1, rows, wording) { return rows.map(function (r) { return step(wording + ", de " + r, [act1], ""); }); }
   var CUBES = ["1 à 5", "1 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "60 à 69", "70 à 79", "80 à 89", "90 à 99"];
   var VOISIN = ["0 à 5", "0 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "60 à 69", "70 à 79", "80 à 89", "90 à 99"];
@@ -218,7 +220,7 @@
     { id: "nombres", title: "Apprendre la numération", icon: "numbers", desc: "Reconnaître, comparer, placer et décomposer les nombres.", group: "Mathématiques", branches: [
       { name: "À partir de la GS", kind: "Paliers de nombres", level: "gs", note: "Les exercices compatibles suivent le palier du parcours. Aucun déplacement de l’élève depuis le Catalogue.", steps: ["1 à 3", "1 à 5", "0 à 9"].map(gsPalier) },
       { name: "À partir du CP", kind: "Paliers de nombres", level: "cp", note: NOMB_NOTE, steps: ["Nombres de 0 à 5", "0 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "20 à 59", "13 ou 30 ? 14 ou 40 ?",
-        "60 à 69", "70 à 79", "80 à 89", "90 à 99", "Tous les nombres jusqu’à 99", "Jusqu’à 100"].map(function (n) { return palier(n, true); }) },
+        "60 à 69", "70 à 79", "80 à 89", "90 à 99", "Tous les nombres jusqu’à 99", "Jusqu’à 100"].map(function (n, i) { return palier(n, true, i); }) },
       { name: "À partir du CE1", kind: "Paliers de nombres", level: "ce1", note: NOMB_NOTE, steps: ["Tous les nombres jusqu’à 99", "Les centaines : 100, 200… 1 000", "100 à 199", "200 à 299", "300 à 399", "400 à 499", "500 à 599", "600 à 699", "700 à 799",
         "800 à 899", "900 à 999", "203 ou 230 ? 405 ou 450 ?", "Tous les nombres jusqu’à 1 000"].map(function (n) { return palier(n, false); }) },
       { name: "Cubes, voisin et décomposition", kind: "Paliers du parcours", note: "Ces formats suivent le palier du parcours quand un exercice est disponible. L’ancien cahier disparaît comme rubrique.",
@@ -308,7 +310,7 @@
   addDomain("oral", "lec.vocab lec.indices lec.infer");
   addDomain("ecrit", "lec.compr");
   addDomain("evaluation", "gs.positionnement");
-  addDomain("numeration", "cal.nombres gs.ccomp.ordre gs.ccomp.denombre gs.collections gs.ccomp.collec cal.compare cal.chiffre cal.cubes cal.voisin cal.dizaines cal.place");
+  addDomain("numeration", "cal.nombres gs.ccomp.ordre gs.ccomp.denombre gs.collections gs.ccomp.collec gs.doigts cal.compare cal.chiffre cal.cubes cal.voisin cal.dizaines cal.place");
   addDomain("calcul", "cal.surcompte cal.addition cal.trois-termes cal.soustraction cal.complements cal.doubles cal.moities cal.partition cal.quotition cal.mult cal.mult-bilan");
   addDomain("problemes", "cal.resous");
   GS_DOMAINS.phono = "phonologie"; /* variante CP insérée dans une étape GS */
