@@ -518,3 +518,12 @@ dialog.cat-dialog .cat-fold[open] > summary::after { content: "▴"; }
 #pedaCatalogue .cat-row .cat-off { display: block; color: #b8b0a2; margin-top: 6px; }
 #pedaCatalogue .cat-row .cat-msg { display: block; margin-top: 6px; }
 #pedaCatalogue .cat-row .cat-ix-spec, dialog.cat-dialog .cat-note.cat-ix-spec { display: block; margin-top: 6px; color: #f0c674; }
+
+/* index : une ligne par activité (titre, « À venir », ▶ et ⚙), la phrase dessous, le module en petit */
+#pedaCatalogue .cat-row .cat-row-name { flex-wrap: nowrap; }
+#pedaCatalogue .cat-row .cat-row-name strong { flex: 1 1 auto; min-width: 0; }
+#pedaCatalogue .cat-row .cat-row-name .cat-tag { margin-left: 0; flex: none; }
+#pedaCatalogue .cat-row .cat-row-name .cat-ix-cmds { flex: none; flex-wrap: nowrap; margin: 0 0 0 auto; gap: 6px; }
+#pedaCatalogue .cat-row .cat-ix-play, #pedaCatalogue .cat-row .cat-row-name .cat-gear { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 1.1rem; line-height: 1; }
+#pedaCatalogue .cat-row .cat-locations { margin-top: 6px; gap: 4px 6px; font-size: .8rem; }
+#pedaCatalogue .cat-row .cat-locations .cat-chip { min-height: 0; padding: 2px 4px; border: 0; background: none; color: #b8b0a2; font-size: .8rem; font-weight: 500; text-decoration: underline; box-shadow: none; }

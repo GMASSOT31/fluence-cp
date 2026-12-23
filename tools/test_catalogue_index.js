@@ -45,11 +45,13 @@ const shot = async (p, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive: t
     /* ---------- 1 : phrases et commandes ---------- */
     const p = await teacher(); await p.index();
     const rows = await p.evaluate(() => [...document.querySelectorAll("#pedaCatalogue .cat-row")].map(r => { const a = ZooCatalogueRegistre.ACTIVITIES[r.dataset.catAct] || {};
-      return {id: r.dataset.catAct, title: r.querySelector("strong").textContent, status: a.status || "", desc: !!r.querySelector("[data-cat-ix-desc]"), tr: !!r.querySelector("[data-cat-ix-try]"), gear: !!r.querySelector("[data-cat-ix-gear]"), off: !!r.querySelector("[data-cat-ix-off]"), dead: r.querySelectorAll("button:disabled").length}; }));
+      return {id: r.dataset.catAct, title: r.querySelector("strong").textContent, status: a.status || "", desc: !!r.querySelector("[data-cat-ix-desc]"), tag: !!r.querySelector(".cat-row-name [data-cat-status]"), inline: !!r.querySelector(".cat-row-name [data-cat-ix-try], .cat-row-name [data-cat-ix-gear]") || !r.querySelector("[data-cat-ix-try], [data-cat-ix-gear]"), tr: !!r.querySelector("[data-cat-ix-try]"), gear: !!r.querySelector("[data-cat-ix-gear]"), off: !!r.querySelector("[data-cat-ix-off]"), dead: r.querySelectorAll("button:disabled").length}; }));
     A.ok(rows.length >= 70, "index complet");
     rows.forEach(r => {
       A.strictEqual(r.dead, 0, "pas de bouton inactif : " + r.title);
-      if (r.status === "future") A.ok(!r.desc && !r.tr && !r.gear, "à venir sans commande : " + r.title);
+      if (r.status) A.ok(r.tag, "mention « À venir » ou « En veille » à côté du titre : " + r.title);
+      A.ok(r.inline, "▶ et ⚙ sur la ligne du titre : " + r.title);
+      if (r.status === "future") A.ok(!r.tr && !r.gear, "à venir sans commande : " + r.title);
       else A.ok(r.desc, "phrase : " + r.title);
       if (!r.status) A.ok(r.tr || r.off, "aperçu ou raison : " + r.title);
     });
