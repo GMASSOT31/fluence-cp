@@ -16,14 +16,19 @@ insert into public.lab_access(subject_kind, subject_id, scope, note, revoked_at)
 \i ../../supabase/migrations/20261231_maths_pour_tous.sql
 select pg_temp.expect((select count(*) from public.lab_access) = 4, 'une seule ligne ajoutée pour les comptes existants');
 select pg_temp.expect((select scope = 'self_and_students' and revoked_at is null from public.lab_access where subject_id = 'aaaaaaaa-0000-0000-0000-000000000004'), 'le compte sans accès le reçoit pour lui et ses élèves');
-select pg_temp.expect((select revoked_at is not null and note = 'retiré' from public.lab_access where subject_id = 'aaaaaaaa-0000-0000-0000-000000000002'), 'un accès retiré par l''admin reste retiré');
+select pg_temp.expect((select revoked_at is null and scope = 'self_and_students' and note = 'retiré' from public.lab_access where subject_id = 'aaaaaaaa-0000-0000-0000-000000000002'), 'un accès retiré avant ce jour est rétabli');
 select pg_temp.expect((select scope = 'self' and note = 'moi seul' from public.lab_access where subject_id = 'aaaaaaaa-0000-0000-0000-000000000003'), 'un accès « moi seul » n''est pas modifié');
 select pg_temp.expect((select note = 'accordé' from public.lab_access where subject_id = 'aaaaaaaa-0000-0000-0000-000000000001'), 'un accès déjà accordé n''est pas modifié');
 -- Nouveau compte
 insert into public.teachers(id) values ('aaaaaaaa-0000-0000-0000-000000000005');
 select pg_temp.expect((select count(*) = 1 from public.lab_access where subject_kind = 'teacher' and subject_id = 'aaaaaaaa-0000-0000-0000-000000000005' and scope = 'self_and_students' and revoked_at is null), 'un nouveau compte reçoit les maths à l''inscription');
--- Rejouer la migration ne change rien
+-- Un retrait fait après la migration est respecté par le déclencheur
+update public.lab_access set revoked_at = now() where subject_id = 'aaaaaaaa-0000-0000-0000-000000000005';
+insert into public.teachers(id) values ('aaaaaaaa-0000-0000-0000-000000000006');
+select pg_temp.expect((select revoked_at is not null from public.lab_access where subject_id = 'aaaaaaaa-0000-0000-0000-000000000005'), 'un retrait fait plus tard n''est pas défait par une nouvelle inscription');
+update public.lab_access set revoked_at = null where subject_id = 'aaaaaaaa-0000-0000-0000-000000000005';
+-- Rejouer la migration ne crée pas de doublon
 \i ../../supabase/migrations/20261231_maths_pour_tous.sql
-select pg_temp.expect((select count(*) from public.lab_access) = 5, 'migration rejouable sans doublon');
+select pg_temp.expect((select count(*) from public.lab_access) = 6, 'migration rejouable sans doublon');
 select pg_temp.expect((select count(*) from pg_trigger where tgname = 'zoo_maths_d_office') = 1, 'un seul déclencheur');
 select pg_temp.expect(not has_function_privilege('authenticated', 'public.zoo__maths_d_office()', 'execute'), 'la fonction n''est pas appelable par un compte');

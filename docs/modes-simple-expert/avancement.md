@@ -59,9 +59,10 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 3. Lecture seule de la base autorisée pour préparer la migration.
 4. « −1 » sur une étape déjà réussie : l’élève la rejoue, la réussite passée reste enregistrée.
 
-## Lot 1b : maths d’office (migration `20261231_maths_pour_tous.sql`, prête, NON appliquée)
+## Lot 1b : maths d’office (migration `20261231_maths_pour_tous.sql`, appliquée le 24/12/2026 avec l’accord de Gabriel)
 
-- Lu en base le 24/12/2026 (lecture seule) : 12 comptes enseignants ; 11 lignes d’accès actives, toutes « lui et ses élèves » ; 2 accès retirés par l’admin ; 1 compte sans ligne. Déclencheurs existants : `create_teacher_after_signup` (auth.users), `zoo_freeze_pedagogy_model` (teachers).
-- La migration ajoute un déclencheur `zoo_maths_d_office` (après création d’un compte enseignant : une ligne `lab_access` « teacher / self_and_students », `on conflict do nothing`) et donne l’accès aux comptes qui n’ont aucune ligne. Rien d’autre ne change ; un accès retiré par l’admin reste retiré.
-- Essai local : `sh tools/sql/run_maths_pour_tous.sh` (9 contrôles).
-- Après application : retirer du site le bouton « Essayer le Zoo de Calcul » (plus personne ne le verra, `requestable` devient faux pour tous sauf les 2 comptes retirés).
+- Avant (lu en base, lecture seule) : 12 comptes enseignants ; 11 lignes d’accès actives ; 2 accès retirés par l’admin ; 1 compte sans ligne.
+- La migration ajoute le déclencheur `zoo_maths_d_office` (à la création d’un compte enseignant : une ligne `lab_access` « teacher / self_and_students », `on conflict do nothing`), donne l’accès au compte sans ligne et rétablit les 2 accès retirés (choix de Gabriel). Un retrait fait plus tard par l’admin reste respecté (le déclencheur ne touche pas une ligne existante). Ne pas rejouer le fichier : sa dernière instruction rétablirait les retraits faits depuis.
+- Vérifié après application : 12 comptes sur 12 avec les maths, 0 accès retiré, déclencheur actif, fonction non appelable par un compte.
+- Essai local : `sh tools/sql/run_maths_pour_tous.sh` (10 contrôles).
+- Reste côté site : le bouton « Essayer le Zoo de Calcul » n’apparaît plus pour personne (`requestable` faux) ; le code de la demande peut être retiré plus tard.
