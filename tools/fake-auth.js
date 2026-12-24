@@ -18,6 +18,9 @@
     progress: { s1: { student_id: "s1", progress: { coins: 3, dictee: { passes: { voy: 1, l: 1 }, done: { voy: true, l: true }, tries: 4 }, hi: { memory: { best: 12 }, catch: { best: 9 }, simon: { best: 5 }, order: { best: 20 } }, results: [{ src: "eval", mclm: 285, ts: 5, k: "s", sound: "l" }, { src: "eval", mclm: 200, ts: 4, k: "s", sound: "l" }, { src: "train", ts: 3 }, { src: "train", ts: 2 }, { src: "train", ts: 1 }], reviews: [], vouchers: [{ id: "v1", label: "Image surprise", icon: "🖼️", done: false }, { id: "v2", label: "Crayon magique", icon: "✏️", done: false }] }, updated_at: "2026-10-20T10:00:00Z", pending_coins: 0, given_vouchers: [] } }, gifts: []
   };
   /* ?vide=1 : nouvel enseignant sans classe ni élève (Ma classe propose de créer sa classe) */
+  /* ?neuf=1 : compte créé aujourd’hui (mode Simple par défaut) ; ?places=N : nombre de places du compte */
+  if (/[?&]neuf=1/.test(location.search)) st.user.created_at = new Date().toISOString();
+  { var pm = /[?&]places=(\d+)/.exec(location.search); if (pm) st.teachers[0].student_limit = Number(pm[1]); }
   if (/[?&]vide=1/.test(location.search)) { st.classes = (st.classes || []).filter(function (c) { return c.teacher_id !== "t1"; }); st.students = st.students.filter(function (x) { return x.teacher_id !== "t1"; }); }
   /* ?deuxclasses=1 : une deuxième classe à soi (cpF, élève fictive Nina) pour vérifier qu’un réglage ne change pas de classe */
   if (/[?&]deuxclasses=1/.test(location.search)) { st.classes.push({ id: "c3", name: "cpF", access_code: "CPFTEST", teacher_id: "t1", school_year: null }); st.students.push({ id: "s9", nickname: "Nina", class_id: "c3", teacher_id: "t1", pin_hash: "x" }); }

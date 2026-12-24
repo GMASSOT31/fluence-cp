@@ -1,0 +1,53 @@
+# Modes Simple et Expert : avancement
+
+Cahier des charges : [cahier-des-charges.md](cahier-des-charges.md). Audit et plan : [plan.md](plan.md). Maquettes : `maquettes/`. Captures : `captures/`.
+
+## État au 24/12/2026
+
+| Lot | État |
+|---|---|
+| Audit et plan | fait |
+| 1 · Mode Simple et mise en route | **fait sur la branche `claude/tender-galileo-t344ul`, à valider, rien de publié, sans migration** |
+| 1b · Maths ouvertes d’office aux nouveaux comptes | à faire : migration, accord de Gabriel requis (lecture de la base refusée le 24/12, rien n’a été lu ni écrit) |
+| 2 · Positionnements et attribution automatique | à faire |
+| 3 · Pilotage (barres, %) et fiche | à faire |
+| 4 · Élève : portes Français / Maths, nom du produit | à faire |
+| 5 · Recette de bout en bout | à faire |
+
+## Lot 1 : ce qui existe
+
+- **Sélecteur Simple | Expert** dans le bandeau (`#modeSwitch`), visible à toutes les largeurs. L’Expert est l’interface actuelle, inchangée : elle est seulement cachée par `body.mode-simple`.
+- **Mode mémorisé** : dans les réglages du compte (`settings.ui.mode`) et sur le navigateur (`zoo_mode_<compte>`). Sans choix : Simple pour un compte créé à partir de `SINCE` (mode-simple.js), Expert pour les autres et pour l’admin. **`SINCE` est à régler au jour de la publication.** Jamais de sélecteur dans la démo.
+- **Écran Simple** (`#simpleSpace`, `mode-simple.js` `ZooSimple`, `mode-simple.css`) : « Pilotage », une ligne par élève actif du compte, quatre colonnes Lettres / Lecture / Compter / Calcul (un trait de couleur = attribué, tiret = non attribué ; les barres et pourcentages arrivent au lot 3).
+- **« + Élève »** en trois gestes : prénoms (un ou une liste, virgules ou lignes) → niveau GS / CP / CE1 → apprentissages → « Lancer ». Aucune classe à créer : sans classe active, une classe « Mes élèves » est créée en silence ; avec plusieurs classes, un petit choix. Code secret 1234, comme aujourd’hui.
+- **Places** : inchangé. S’il en manque, le bouton « Activer gratuitement ma classe entière » envoie la demande existante (`teacher_request_seats`) ; la liste tapée est gardée.
+- **Toucher un élève** : changer son niveau et ses apprentissages. « Choisir pour eux » règle d’un coup tous les élèves sans apprentissage (comptes venus de l’Expert).
+- **Cartes QR** : bouton à gauche de « + Élève », cases à cocher (un élève, plusieurs ou tous), impression par `printLoginCards` (5e argument `only` ; sans classe, chaque carte porte le code de la classe de son élève).
+
+## Données
+
+- `settings.simple = {level:{élève:"gs"|"cp"|"ce1"}, goals:{élève:{lettres|lire|nombres|calcul: date}}}`.
+- `settings.ui = {mode:"simple"|"expert"}`.
+- L’attribution règle aussi `settings.tracks`, exactement comme « Niveau du parcours » de la fiche Expert : français = parcours des lettres si « Découvrir les lettres » est seul ou si l’élève est en GS, sinon parcours de lecture ; maths = niveau choisi. Un élève de CP n’a aucun réglage de niveau (parcours habituel).
+- Les quatre points de passage dans enseignants.html : chargement (`window.pedaSimple`, `window.pedaUi`), `collectSettings`, `adoptSettings`, pont `window.ZooSimpleCtx`.
+- Aucune migration. Rien n’est écrit pour un compte qui reste en Expert.
+
+## Limites connues du lot 1
+
+- **Maths** : les deux apprentissages de maths sont proposés seulement si le compte a déjà l’accès au calcul ; sinon ils sont grisés (« Maths pas encore ouvertes sur ce compte »). Le lot 1b lève cette limite.
+- **« Apprendre à calculer » n’est pas proposé en GS** : il n’existe pas de calcul en GS dans le Zoo.
+- **Deux apprentissages de français à la fois** : le parcours suit le niveau (GS = lettres, sinon lecture) en attendant le choix de l’élève (lot 4).
+- Pas encore de positionnement : l’élève commence au début du parcours attribué (lot 2).
+- Les fiches de connexion portent encore « Zoo de Lecture » (lot 4).
+- Vérifié sur Chromium seulement, pas sur un vrai téléphone ni une vraie tablette.
+
+## Essais
+
+- `python3 tools/build_test_pages.py && node tools/test_mode_simple.js` (9 vérifications : compte existant en Expert, passage en Simple sans changer de données, retour, attribution à un élève existant, nouveau compte sans classe, cartes, places, 390 px, démo).
+- Faux serveur : `enseignants-test.html?teacher=1&neuf=1` (compte créé aujourd’hui), `&vide=1` (sans classe), `&places=N`, `&role=teacher` (accès aux maths).
+- Non-régression passée le 24/12/2026 : `check_syntax.py`, `test_catalogue` (22), `test_classe_vide`, `test_cadeau_eleve`, `test_intro`, `test_niveau_parcours_fiche`, `test_catalogue_ouverture`, `test_modules_pedagogie`, `test_parcours_eleve_verrouille`.
+- Bandeau mesuré de 320 à 1280 px : rien ne dépasse, les onglets Pilotage et Catalogue ne sont pas recouverts.
+
+## Décisions attendues de Gabriel
+
+Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le test, maths pour les comptes déjà inscrits, sens de « −1 » sur une étape réussie, contenu du CE1.

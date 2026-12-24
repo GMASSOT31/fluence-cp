@@ -1,0 +1,117 @@
+/* Mode Simple de l’espace enseignant (docs/modes-simple-expert). L’Expert n’est pas modifié : il est caché par body.mode-simple. */
+#simpleSpace{display:none}
+body.teacher-mode.mode-simple #simpleSpace{display:block;max-width:760px;margin:0 auto;padding:18px 16px 60px;color:#1d2433}
+body.teacher-mode.mode-simple #space{display:none!important}
+
+/* Sélecteur Simple | Expert du bandeau */
+#modeSwitch{display:inline-flex;align-items:center;padding:3px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);flex:0 0 auto}
+#modeSwitch.hidden{display:none}
+.banner-user #modeSwitch button{background:transparent;color:#f2efe6;border:0;border-radius:999px;padding:7px 13px;font-weight:800;font-size:.86rem;cursor:pointer}
+.banner-user #modeSwitch button.on{background:#17804f;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+@media(max-width:560px){.banner-user #modeSwitch button{padding:6px 8px;font-size:.76rem}
+ body.teacher-mode .banner-user{gap:6px}
+ #modeSwitch{padding:2px}}
+/* téléphone : le sélecteur prend sa place dans le bandeau sans rien pousser dehors */
+@media(max-width:430px){.banner-user #modeSwitch button{padding:5px 6px;font-size:.72rem}
+ body.teacher-mode header .zoo-hero{padding-left:10px;padding-right:10px;gap:8px}
+ body.teacher-mode header .zoo-hero h1{font-size:1.02rem}
+ body.teacher-mode .banner-user{gap:5px}
+ body.teacher-mode .banner-user a,body.teacher-mode .banner-user>button{padding:6px 7px}}
+
+#simpleSpace .sm-top{min-height:1.2em;display:flex;justify-content:space-between;align-items:baseline}
+#simpleSpace .sm-top>*{margin-right:10px}
+#simpleSpace .sm-msg{margin:0 0 6px}
+#simpleSpace .sm-head{display:flex;align-items:flex-end;justify-content:space-between;margin:6px 0 16px}
+#simpleSpace .sm-head-txt{min-width:0;margin-right:12px}
+#simpleSpace .sm-kicker{margin:0;font-size:.74rem;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#17804f}
+#simpleSpace h2{margin:2px 0 4px;font-size:2rem;line-height:1.1;color:#1d2433;outline:0}
+#simpleSpace .sm-sub{margin:0;color:#5b6474;font-size:1rem}
+#simpleSpace .sm-actions{display:flex;align-items:center;flex:0 0 auto}
+#simpleSpace .sm-actions>*+*{margin-left:8px}
+#simpleSpace button{font:inherit;cursor:pointer}
+#simpleSpace .sm-qr{width:52px;height:52px;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;border:1.5px solid #cfe3d7;background:#fff;color:#17804f;padding:0}
+#simpleSpace .sm-add,#simpleSpace .sm-primary{background:#17804f;color:#fff;border:0;border-radius:16px;padding:14px 20px;font-weight:800;font-size:1.05rem}
+#simpleSpace .sm-primary{display:block;width:100%;margin-top:14px;padding:16px 20px;font-size:1.1rem}
+#simpleSpace .sm-primary:disabled{background:#b9c4bd;cursor:default}
+#simpleSpace .sm-secondary{display:block;width:100%;margin-top:10px;background:#fff;color:#17804f;border:1.5px solid #cfe3d7;border-radius:16px;padding:13px 18px;font-weight:800}
+#simpleSpace .sm-link{background:none;border:0;color:#17804f;font-weight:800;padding:6px 4px;text-decoration:underline}
+#simpleSpace .sm-back{background:none;border:0;color:#17804f;font-weight:800;font-size:1rem;padding:8px 0}
+#simpleSpace .sm-steps{margin:2px 0 0;color:#7a8394;font-size:.85rem;font-weight:700}
+#simpleSpace .sm-card{background:#fff;border:1px solid #dfe5ec;border-radius:20px;padding:18px;margin-bottom:14px}
+#simpleSpace .sm-welcome,#simpleSpace .sm-done{text-align:center;padding:28px 20px}
+#simpleSpace .sm-welcome-ico{font-size:3rem;margin:0}
+#simpleSpace .sm-welcome h3,#simpleSpace .sm-done h2{margin:6px 0;font-size:1.4rem}
+#simpleSpace .sm-note{display:flex;align-items:center;justify-content:space-between;background:#fff8e8;border-color:#f0dcae}
+#simpleSpace .sm-note p{margin:0 12px 0 0}
+#simpleSpace .sm-note .sm-secondary{width:auto;margin:0;flex:0 0 auto}
+#simpleSpace .sm-hint{color:#5b6474;margin:12px 4px}
+
+/* Tableau compact : une ligne par élève, quatre apprentissages */
+#simpleSpace .sm-tablewrap{padding:0;overflow:hidden}
+#simpleSpace .sm-table{width:100%;border-collapse:collapse;table-layout:fixed}
+#simpleSpace .sm-table thead th{background:#eef4ef;color:#4a5567;font-size:.85rem;font-weight:800;padding:12px 4px;text-align:center}
+#simpleSpace .sm-table thead th:first-child{text-align:left;padding-left:16px;width:34%}
+#simpleSpace .sm-table tbody tr{border-top:1px solid #e6ebf1;cursor:pointer}
+#simpleSpace .sm-table td{text-align:center;padding:10px 4px;vertical-align:middle}
+#simpleSpace .sm-table tbody th{padding:0;text-align:left;font-weight:inherit}
+#simpleSpace .sm-name{display:flex;align-items:center;width:100%;background:none;border:0;padding:12px 6px 12px 14px;text-align:left;color:inherit;min-width:0}
+#simpleSpace .sm-ava{flex:0 0 34px;width:34px;height:34px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:#fff;background:#6b8fd6;margin-right:9px}
+#simpleSpace .sm-ava[data-c="1"]{background:#e08a4f}#simpleSpace .sm-ava[data-c="2"]{background:#7c6bc9}#simpleSpace .sm-ava[data-c="3"]{background:#3fa07a}#simpleSpace .sm-ava[data-c="4"]{background:#c9628f}#simpleSpace .sm-ava[data-c="5"]{background:#4c9bb5}
+#simpleSpace .sm-nick{font-weight:800;font-size:1.02rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#simpleSpace .sm-lv{margin-left:7px;font-size:.72rem;font-weight:800;color:#5b6474;background:#eef1f5;border-radius:8px;padding:2px 6px;flex:0 0 auto}
+#simpleSpace .sm-none{color:#b3bbc7}
+#simpleSpace .sm-dot{display:inline-block;width:44px;max-width:80%;height:9px;border-radius:9px;background:#7ab68e}
+#simpleSpace .sm-dot.sm-g-lire{background:#9d8fd0}#simpleSpace .sm-dot.sm-g-nombres{background:#6aa9c9}#simpleSpace .sm-dot.sm-g-calcul{background:#e5ad55}
+
+/* Ajout guidé */
+#simpleSpace .sm-names{display:block;width:100%;box-sizing:border-box;min-height:150px;font:inherit;font-size:1.15rem;padding:14px;border:1.5px solid #cfd7e2;border-radius:14px;background:#fff;color:#1d2433}
+#simpleSpace .sm-class{display:block;margin-top:12px;font-weight:700}
+#simpleSpace .sm-class select{font:inherit;padding:8px;border-radius:10px;border:1px solid #cfd7e2;margin-left:6px}
+#simpleSpace .sm-seats{color:#5b6474;margin:10px 0 0}
+#simpleSpace .sm-err{margin:8px 0 0}
+#simpleSpace .sm-more.hidden{display:none}
+#simpleSpace .sm-levels{display:flex}
+#simpleSpace .sm-level{flex:1 1 0;min-width:0;background:#fff;border:2px solid #dfe5ec;border-radius:20px;padding:26px 6px;text-align:center;color:#1d2433}
+#simpleSpace .sm-level+.sm-level{margin-left:10px}
+#simpleSpace .sm-level strong{display:block;font-size:1.9rem}
+#simpleSpace .sm-level span{display:block;color:#5b6474;font-size:.85rem;margin-top:4px}
+#simpleSpace .sm-level.on{border-color:#17804f;background:#edf7f1}
+#simpleSpace .sm-dom h3{margin:14px 2px 8px;font-size:1.05rem;color:#4a5567}
+#simpleSpace .sm-goals{display:flex}
+#simpleSpace .sm-goal{position:relative;flex:1 1 0;min-width:0;background:#fff;border:2px solid #dfe5ec;border-radius:20px;padding:18px 10px 16px;text-align:center;color:#1d2433}
+#simpleSpace .sm-goal+.sm-goal{margin-left:10px}
+#simpleSpace .sm-goal-ico{display:block;font-size:2rem}
+#simpleSpace .sm-goal strong{display:block;margin-top:4px;font-size:1rem}
+#simpleSpace .sm-goal-why{display:block;margin-top:4px;font-size:.8rem;color:#7a8394}
+#simpleSpace .sm-goal:disabled{opacity:.55;cursor:default}
+#simpleSpace .sm-goal.on{border-color:#17804f;background:#edf7f1}
+#simpleSpace .sm-check{position:absolute;top:8px;right:10px;width:24px;height:24px;border-radius:50%;border:2px solid #cfd7e2;font-weight:900;line-height:20px;color:#fff;font-size:.9rem}
+#simpleSpace .sm-goal.on .sm-check{background:#17804f;border-color:#17804f}
+
+/* Cartes de connexion */
+#simpleSpace .sm-qr-tools{display:flex;justify-content:flex-end}
+#simpleSpace .sm-qr-list{display:flex;flex-wrap:wrap;margin:6px -4px 0}
+#simpleSpace .sm-qr-kid{display:flex;align-items:center;flex:1 1 150px;margin:4px;padding:12px;border:1.5px solid #dfe5ec;border-radius:14px;font-weight:700;cursor:pointer}
+#simpleSpace .sm-qr-kid input{width:22px;height:22px;margin:0 10px 0 0;accent-color:#17804f}
+#simpleSpace :focus-visible{outline:3px solid #1d2433;outline-offset:2px}
+@media(max-width:480px){
+ body.teacher-mode.mode-simple #simpleSpace{padding:12px 10px 50px}
+ #simpleSpace h2{font-size:1.6rem}
+ #simpleSpace .sm-table thead th{font-size:.72rem}
+ #simpleSpace .sm-table thead th:first-child{width:38%;padding-left:10px}
+ #simpleSpace .sm-name{padding-left:8px;flex-wrap:wrap}
+ #simpleSpace .sm-ava{flex-basis:28px;width:28px;height:28px;margin-right:6px}
+ #simpleSpace .sm-lv{margin:2px 0 0 34px}
+ #simpleSpace .sm-add{padding:13px 14px}
+}
+@media(max-width:375px){body.teacher-mode header .zoo-hero h1{font-size:.86rem}
+ .banner-user #modeSwitch button{padding:5px 5px;font-size:.68rem}}
+/* petite tablette : « Déconnexion » en icône seule, comme sur téléphone */
+@media(min-width:561px) and (max-width:700px){body.teacher-mode .banner-user #logout .bu-label{display:none}body.teacher-mode .banner-user #logout .bu-ico{display:inline}}
+/* ordinateur étroit : « Déconnexion » en icône seule (les onglets Pilotage et Catalogue sont posés sur le bandeau, l’adresse du compte reste) */
+@media(min-width:901px) and (max-width:1199px){body.teacher-mode .banner-user #logout .bu-label{display:none}body.teacher-mode .banner-user #logout .bu-ico{display:inline}}
+/* tablette : « Espace élève » en icône seule, pour laisser la place au sélecteur */
+@media(min-width:561px) and (max-width:900px){body.teacher-mode #bannerUser #toStudent .bu-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media(min-width:561px) and (max-width:700px){body.teacher-mode header .zoo-hero .brand .sub{display:none}body.teacher-mode header .zoo-hero h1{font-size:1.25rem;white-space:nowrap}}
+@media(max-width:340px){body.teacher-mode #bannerUser #toStudent{display:none}}
+@media(min-width:1001px) and (max-width:1040px){body.teacher-mode #bannerUser #toStudent .bu-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
