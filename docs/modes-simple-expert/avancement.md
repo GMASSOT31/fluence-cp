@@ -103,4 +103,30 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 
 **Essais.** `node tools/test_placement_moteur.js` ; `node tools/test_positionnement_maths.js` (13 : sans attribution, élève déjà commencé, pause, rechargement, départ exact, aucune étape validée ni série envoyée, autre appareil, « je ne sais pas » partout, départ de l’enseignant, CE1, 375 px). Faux serveur : `labo-calcul-test.html?simple=nombres_calcul`, `&departn=d20`, `&departc=addition_a3`. Essais existants relancés et verts : cahier de maths, multiplication (moteur), progressions, Mode Maison du calcul, exercice donné, lionceau, sessions.
 
-**Reste du lot 2.** Français : appliquer seul le résultat du positionnement de décodage CP quand il est fiable, départ des lettres en GS ; maths : GS et tables.
+**Reste du lot 2 (maths).** GS et tables du CE1.
+
+## Lot 2, français : le test de lecture CP proposé seul (24/12/2026, sur la branche, sans migration)
+
+**Principe.** On ne refait pas un test : on réutilise « 🔎 Je montre ce que je sais lire » (positionnement autonome de décodage, #580), inchangé pour l’élève (deux exemples, lecture silencieuse, « Je ne sais pas », reprise après fermeture). Deux nouveautés seulement :
+1. **Il se propose seul** en tête de « Ma mission » quand « Apprendre à lire » est attribué (`settings.simple.goals[élève].lire`), pour un élève de CP qui n’a encore travaillé aucun son, sans départ déjà posé (`placeAuto` de zoo-connecte.html). Une attribution faite par l’enseignant en mode Expert reste prioritaire et garde son fonctionnement (rien d’automatique).
+2. **Son résultat est appliqué tout de suite** (`placeApply`) : `progress.place.lire.res = { id: son de départ, i, n, sure, top, why, d: doutes, q, ts }` ; les sons d’avant ne sont plus proposés (même règle que le départ confirmé après un diagnostic, `phonemeSkipped`) : **rien n’est validé ni effacé**. Écran de fin : « Ton chemin est prêt. »
+
+**Fiable ou non.** `sure: true` si le test a assez de réponses et aucun doute autre que « réussi de justesse », « fin de la progression », « au-delà de la banque ». Sinon (`idk`, `few`, `open`, `cap`, `odd`, `wide`) : départ prudent quand même (la proposition du test, ou le premier son si les réponses ne suffisent pas) et `sure: false` pour prévenir l’enseignant (affichage : lot 3).
+
+**Priorités du départ en lecture** : 1) départ confirmé après un diagnostic (`settings.start`, Expert) ; 2) « −1 / +1 » (`settings.simple.start[élève].lire = { id, ts }`) s’il est plus récent que le test ; 3) le test (`progress.place.lire`).
+
+**Ce que garde le Zoo de Lecture.** `progress.place` est maintenant relu et renvoyé à chaque sauvegarde (avant, la clé aurait été perdue à la première sauvegarde du Zoo de Lecture, et avec elle les départs en maths).
+
+**Lettres en GS.** Rien à ajouter : « Le défi des lettres » joue déjà ce rôle au début du parcours GS (lettres reconnues retirées des séries, vérification ensuite).
+
+**Limites connues.**
+- Dans Ma classe (Expert), une passation faite apparaît toujours dans « Positionnement à examiner », même quand le départ a déjà été appliqué seul : l’enseignant peut confirmer, choisir une autre étape ou ignorer ; son choix passe avant. À rendre plus clair au lot 3.
+- La banque du test couvre les sons de la progression habituelle ; un ordre des sons très modifié donne plus souvent « à confirmer ».
+- Élève de GS en français : pas de test de lecture (il a le défi des lettres).
+- Chromium seulement ; non vérifié sur une vraie tablette.
+
+**Essais.** `node tools/test_positionnement_lecture_auto.js` (8 : sans attribution, test proposé seul, départ près de la frontière, rien validé, départ des nombres conservé, reconnexion, « je ne sais pas » partout, départ de l’enseignant, attribution Expert prioritaire). Relancés et verts : `test_positionnement.js` (23), `test_diagnostic_lecture.js`, `test_mode_maison.js`, `test_multiplication.js`, `test_tentatives_fiche.js`. `test_gs_recette.js` : 2 critères en échec (T03, écran enseignant du changement groupé), **déjà en échec sur `main`** avant ce chantier, sans rapport.
+
+## Suite : lot 3
+
+Tableau de pilotage (barres et pourcentages, teinte claire pour les étapes sautées par un test), signal « à confirmer » (`sure: false`) et « peut aller plus loin » (`top`), fiche Simple, « −1 / +1 » (écrit `settings.simple.start`, à ajouter au nettoyage de `mode-simple.js`), règles Expert → Simple décrites plus haut.

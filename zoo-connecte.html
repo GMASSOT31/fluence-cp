@@ -2411,6 +2411,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     gsCfg: null,   /* réglages GS de l’enseignant (settings.gs) */
     xact: {}, xactCfg: null,   /* « J’entends le début / la fin » : { debut:{lv, loop, tries}, fin:{…} } par élève ; réglages de l’enseignant */
     mult: {},   /* tables de multiplication du Zoo de Calcul (puzzle de Pythagore) : mémoire de l’élève, seulement transportée ici (jamais lue ni modifiée) */
+    place: {},   /* positionnements des modes Simple et Expert (progress.place) : « lire » écrit ici, « nombres » et « calcul » écrits par le Zoo de Calcul et gardés tels quels */
     posit: {}, positAsg: {},   /* positionnement autonome en décodage : passations par élève (progress.posit) ; attribution de l’enseignant (settings.posit) */
     infer: {}, inferCfg: { items: {} },   /* « J’infère » : { res, loop, tries } par élève ; textes modifiés par l’enseignant */
     ductus: {}, ductusCfg: { items: {} },   /* « Je trace la lettre » : { done, loop, tries, miss } par élève ; lettres choisies par l’enseignant pour un son */
@@ -2622,6 +2623,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       posit:data.posit[sid]&&data.posit[sid].runs.length?data.posit[sid]:undefined,
       xact:data.xact[sid]||undefined,
       mult:data.mult[sid]||undefined,
+      place:data.place[sid]||undefined,
       gs:data.gs[sid]||{},
       compr:data.compr[sid]||{},
       remed:data.remed[sid]||{},
@@ -2899,7 +2901,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     if (JSON.stringify(next) !== JSON.stringify(plan)) { data.phonemePlan[sid] = next; save(); }
     if (!soundById(data.sel.sound)) applySuggestion();
-    var st0 = window.ZooDiag ? ZooDiag.startClean(settings.start)[sid] : null, stSon = st0 ? st0.son : null;
+    var st0 = window.ZooDiag ? ZooDiag.startClean(settings.start)[sid] : null, stSon = st0 ? st0.son : placeSon(settings, sid);
     if ((startSon[sid] || null) !== stSon) { startSon[sid] = stSon; changed = true; }
     if (applyReadingLevel(settings, sid)) changed = true;
     if (applyPath(settings, sid)) changed = true;
@@ -3042,7 +3044,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function applyPath(settings, sid) {
     /* positionnement autonome attribué par l’enseignant (settings.posit) : relu avec le parcours, à la connexion et à chaque actualisation des réglages */
-    var po = ZooPosit.cfgClean(settings && settings.posit)[sid]; data.positAsg[sid] = po && po.asg ? po.asg : null;
+    var po = ZooPosit.cfgClean(settings && settings.posit)[sid]; data.positAsg[sid] = po && po.asg ? po.asg : placeAuto(settings, sid);
     var steps = ZooExo.pathFor(settings && settings.paths, sid, cloudClassId), plan = data.pathPlan[sid] || null;
     /* parcours réglé par l’enseignant (pour l’élève ou sa classe) sans « J’apprends des mots » : les anciens imagiers donnés à toute la classe ne sont plus proposés (11/12/2026) */
     var ps = settings && settings.paths, own = !!(ps && ((ps.students && ps.students[sid]) || (ps.classes && cloudClassId && ps.classes[cloudClassId])));
@@ -3087,6 +3089,35 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Étape de départ confirmée par l’enseignant après un diagnostic (settings.start, diagnostic-lecture.js) :
      les sons d’avant ne sont plus proposés dans « Ma mission ». Rien n’est validé ni effacé : ce qui était fait reste fait. */
   var startSon = {};
+  /* Modes Simple et Expert (lot 2) : départ en lecture trouvé par le test autonome (progress.place.lire.res.id) ou posé par « −1 / +1 »
+     (settings.simple.start[élève].lire = { id, ts }, qui gagne s’il est plus récent). Le départ confirmé après un diagnostic (settings.start) passe avant les deux. */
+  function simpleOf(settings, k, sid) { var o = settings && settings.simple && settings.simple[k] ? settings.simple[k][sid] : null; return o && typeof o === "object" ? o : {}; }
+  function placeRes(sid) { var r = data.place[sid] && data.place[sid].lire && data.place[sid].lire.res; return r && typeof r.id === "string" ? r : null; }
+  function placeSon(settings, sid) {
+    var m = simpleOf(settings, "start", sid).lire, r = placeRes(sid);
+    if (m && typeof m.id === "string" && soundById(m.id) && (!r || (Number(m.ts) || 0) >= (Number(r.ts) || 0))) return m.id;
+    return r && soundById(r.id) ? r.id : null;
+  }
+  /* Test autonome proposé seul : « Apprendre à lire » attribué, élève de CP qui n’a encore rien fait, aucun départ déjà posé, pas d’attribution de l’enseignant. */
+  function placeAuto(settings, sid) {
+    var ts = Number(simpleOf(settings, "goals", sid).lire) || 0;
+    if (!(ts > 0) || previewMode || placeRes(sid) || !data.sounds.length || !window.ZooDiag) return null;
+    if (ZooDiag.startClean(settings && settings.start)[sid] || simpleOf(settings, "start", sid).lire) return null;
+    if (window.ZooGS && ZooGS.track(sid, "lecture") === "gs") return null;
+    var run = ZooPosit.runOf(positMine(sid), ts);
+    if (!(run && !run.done) && Object.keys(ZooExo.workedSounds(cloudSnapshot())).length) return null;   /* il a déjà commencé : il continue où il en est */
+    return { ts: ts, son: data.sounds[0].id, pos: 0, auto: true };
+  }
+  /* Fin du test proposé seul : le départ est appliqué tout de suite. Rien n’est validé ni effacé (même règle que phonemeSkipped).
+     sure = false (trop peu de réponses, zone large, réponses étonnantes…) : départ prudent quand même, l’enseignant est prévenu (lot 3). */
+  function placeApply(sid, run) {
+    var order = positOrder(), res = ZooPosit.result(order, run.ans, { seed: run.ts, engaged: false }), calm = { just: 1, end: 1, beyond: 1 };
+    var rec = res.enough && res.rec && order.indexOf(res.rec) >= 0 ? res.rec : order[0];
+    if (!data.place[sid] || typeof data.place[sid] !== "object") data.place[sid] = {};
+    data.place[sid].lire = { res: { id: rec, i: order.indexOf(rec), n: order.length, sure: !!res.enough && res.doubts.every(function (d) { return calm[d]; }),
+      top: res.doubts.indexOf("beyond") >= 0 || res.doubts.indexOf("end") >= 0, why: res.enough ? "ok" : "court", d: res.doubts.slice(0, 8), q: res.n, ts: Date.now() } };
+    startSon[sid] = order.indexOf(rec) > 0 ? rec : null;
+  }
   function phonemeSkipped(sid, id) {
     var entry = (data.phonemePlan[sid] || {})[id];
     if (entry && entry[1]) return true;
@@ -6522,12 +6553,13 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   function positEnd() {
     var R = PO.run, sid = R.sid, body = $("posit-body");
-    if (!R.test) { R.run.done = true; R.run.end = Date.now(); var P = positMine(sid); if (!ZooPosit.runOf(P, R.run.ts)) { P.runs.push(R.run); while (P.runs.length > 3) P.runs.shift(); } saveNow(); renderPanels(); }
+    var auto = !R.test && data.positAsg[sid] && data.positAsg[sid].auto && data.positAsg[sid].ts === R.run.ts;
+    if (!R.test) { R.run.done = true; R.run.end = Date.now(); var P = positMine(sid); if (!ZooPosit.runOf(P, R.run.ts)) { P.runs.push(R.run); while (P.runs.length > 3) P.runs.shift(); } if (auto) { placeApply(sid, R.run); data.positAsg[sid] = null; } saveNow(); renderPanels(); }
     PO.timers.forEach(clearTimeout); PO.timers = []; PO.run = null;
     body.innerHTML = "";
     var card = el("div", "card listen-card dc-card po-card po-end");
     card.appendChild(el("h2", "", "Bravo, tu as fini ! 👏"));
-    card.appendChild(el("p", "instruction", R.test ? "Fin de l’aperçu : rien n’a été enregistré." : "Tu as bien travaillé tout seul. Ton maître ou ta maîtresse va regarder."));
+    card.appendChild(el("p", "instruction", R.test ? "Fin de l’aperçu : rien n’a été enregistré." : auto ? "Tu as bien travaillé tout seul. Ton chemin est prêt." : "Tu as bien travaillé tout seul. Ton maître ou ta maîtresse va regarder."));
     if (data.sfx) [523, 659, 784].forEach(function (f, k) { tone(f, k * 0.1, 0.26, "triangle", 0.15); });
     listenSpeak("Bravo, tu as fini ! Tu as bien travaillé tout seul.");
     var row = el("div", "row"), follow = R.test ? null : missionAct(sid, mission(sid));
@@ -10680,6 +10712,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.infer={};data.infer[st.student_id]=ZooInfer.progressClean(p.infer);data.inferCfg=ZooInfer.clean(teacherSettings.infer);
       data.posit={};data.posit[st.student_id]=ZooPosit.progClean(p.posit);
       data.xact={};data.xact[st.student_id]=ZooExo.xaProgClean(p.xact);data.xactCfg=ZooExo.xaCfgClean(teacherSettings.xact);
+      data.place={};if(p.place&&typeof p.place==="object"&&!Array.isArray(p.place))data.place[st.student_id]=p.place;
       data.mult={};if(p.mult&&typeof p.mult==="object"&&!Array.isArray(p.mult))data.mult[st.student_id]=p.mult;   /* écrite par le Zoo de Calcul : gardée telle quelle à chaque sauvegarde */
       data.gs={};if(window.ZooGS)data.gs[st.student_id]=ZooGS.clean(p.gs);
       data.tracks={};{var trk=teacherSettings.tracks&&typeof teacherSettings.tracks==="object"?teacherSettings.tracks[st.student_id]:null;if(trk&&typeof trk==="object")data.tracks[st.student_id]={lecture:trk.lecture==="gs"?"gs":"cp"};}
