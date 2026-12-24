@@ -242,7 +242,7 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 - Essais : `node tools/test_positionnement_tables.js` (7), `node tools/test_mode_simple_fiche.js` (12), `node tools/test_positionnement_maths.js` (13).
 
 
-## Fiabilisation du mode Simple : recette intégrale (24/12/2026, PR à valider, sans migration, rien de publié)
+## Fiabilisation du mode Simple : recette intégrale (24/12/2026, PR #627 à valider, sans migration, rien de publié)
 
 Mission : rejouer tout le mode Simple comme un enseignant qui ne connaît pas le Zoo, avec des comptes fictifs, reproduire les défauts, les corriger et les couvrir par des essais. Aucune donnée réelle, aucune écriture en production, aucun moteur réécrit.
 
