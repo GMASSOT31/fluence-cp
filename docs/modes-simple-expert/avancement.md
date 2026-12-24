@@ -159,6 +159,29 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 
 **Essais.** `node tools/test_mode_simple_fiche.js` (9), `node tools/test_mode_simple.js` (9, adapté : le prénom ouvre la fiche).
 
-## Suite : lot 4
+## Lot 4 : deux portes Français / Maths pour l’élève (24/12/2026, sur la branche, sans migration)
 
-Accueil de l’élève à deux portes Français / Maths, « Retour au Zoo », haut-parleur et lionceau, sauvegarde avant de changer de matière, nom « Zoo des savoirs ».
+**Ce que voit l’élève.** À son arrivée, la carte « Bonjour » du panneau central est remplacée par « Que veux-tu apprendre ? » et deux grandes portes **Français** et **Maths**. Le reste du Zoo ne change pas (bandeau, pièces, parties, cartes, progression, avatar, salle de jeux, boutique, thèmes). Le haut-parleur 🔊 garde sa place dans la carte et dit « Bonjour … ! Choisis Français ou Maths. » ; le lionceau s’y pose comme avant (même dessin animé `lionceau.js`, même film d’ouverture `intro-eleve.js`, qui cherchent tous deux le bouton 🔊 de la carte). Captures : `captures/lot4-portes-telephone.png`, `lot4-portes-tablette.png`, `lot4-porte-fermee.png`, `lot4-francais-retour.png`, `lot4-maths-retour.png`.
+
+**Règles.**
+- Les portes s’affichent dès que l’élève a accès aux maths (tous les comptes depuis la migration `20261231`) ou que l’enseignant a choisi ses apprentissages en mode Simple. Même écran que l’enseignant soit en Simple ou en Expert.
+- Porte ouverte = la matière a un apprentissage attribué (`settings.simple.goals` : lettres ou lire pour le français, nombres ou calcul pour les maths). **Sans choix en mode Simple (enseignant Expert), les deux portes sont ouvertes**, comme la bascule « Français | Maths » du bandeau, qui reste.
+- Porte fermée : grise, « Pas pour le moment », dite à voix haute au toucher ; aucun parcours ne se lance. Dans ce cas la bascule du bandeau est cachée, et la page des maths ouverte par une autre voie affiche « Les maths, ce n’est pas pour le moment » avec « Retour au Zoo ».
+- Français : la mission reprend là où elle en était (accueil CP ou GS habituel). Maths : passage à la page des maths, mission habituelle (ou le test « Je montre ce que je sais » du lot 2).
+- **« Retour au Zoo »** (bouton avec le hibou du Zoo, 52 px de haut) en haut de l’accueil du français et de l’accueil des maths : ramène aux deux portes. Le choix « Français » est gardé pendant la visite (`sessionStorage zoo_porte`, lié à la connexion) : « Ma mission », la fin d’un exercice ou un rechargement restent dans le français.
+- Rien n’est noté ni récompensé par les portes. Avant de partir en maths, la sauvegarde en cours est envoyée (`saveNow`) ; les séries de maths sont déjà enregistrées une par une par le serveur. Aller-retour vérifié : ni pièce, ni roue, ni résultat en plus.
+- Pas de portes en démo, en aperçu enseignant, dans la boutique et les jeux intégrés aux maths, ni pour un élève sans accès aux maths et sans apprentissage choisi (accueil habituel).
+
+**« Si plusieurs apprentissages sont attribués, proposer un choix court »** : non fait, par choix. En français, lettres (GS) et lecture (CP) sont deux niveaux du même parcours, jamais en même temps. En maths, compter et calculer sont déjà enchaînés par la mission (le calcul attend les nombres qu’il utilise) : laisser choisir ferait sauter cette règle. L’élève a donc une seule mission par matière. À revoir si Gabriel le souhaite.
+
+**Nom.** Titres des onglets élève : « Zoo des savoirs · Espace élève », « Zoo des savoirs · Maths », « Connexion élève · Zoo des savoirs » ; menu des maths « 🦉 Retour au Zoo » (avant « Retour à la lecture ») ; description de l’appli installée. Le bandeau disait déjà « Zoo des savoirs » (17/12/2026). Adresses, noms de fichiers et identifiants inchangés. Restent « Zoo de Lecture » : les pages publiques de présentation et guides (référencement, textes relus par Gabriel), les fiches de connexion imprimées « Zoo de Calcul », les commentaires du code.
+
+**Code.** zoo-connecte.html : `porteState`, `portesHome`, `porteBack`, `porteIn` / `porteSet`, `simpleGoals`, accès aux maths demandé au chargement (`lab_my_access`, 2 s au plus), styles `.zp-*`. labo-calcul.html : `home` → `homeIn`, `zooBack`, `zooBackRow`, `mathsClosed`, `closedHome`. Syntaxe ES2018, ni `gap` ni `clamp` (anciens iPad).
+
+**Limites.** Portes dessinées en CSS avec les pictogrammes 📖 et 🔢 (pas d’illustration définitive : la maquette est une référence de disposition) ; le film d’ouverture et le lionceau n’ont pas été revus image par image sur un vrai appareil ; Chromium seulement, non vérifié sur une vraie tablette ni sur un ancien iPad.
+
+**Essai.** `node tools/test_portes_eleve.js` (9).
+
+## Suite : lot 5
+
+Recette de bout en bout des critères du cahier des charges, captures, passation finale ; puis demander à Gabriel s’il veut une demande de fusion.

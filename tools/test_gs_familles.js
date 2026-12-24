@@ -255,6 +255,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       o = o || {};
       const p = await page(o.ctx || { viewport: { width: 375, height: 667 }, hasTouch: true }, pupilInit, { inserts, progress, place: o.place, calc: o.calc, flag: o.flag, old: o.old });
       await p.goto(url + "zoo-test.html?gs=1&sanscadeau=1" + (o.q || ""));
+      /* modes Simple et Expert, lot 4 : un élève qui a les maths passe d’abord par la porte « Français » */
+      await p.locator("#home-body .home-hero .go-next, #home-body .zp-door.zp-fr").first().waitFor();
+      if (await p.locator("#home-body .zp-door.zp-fr").count()) await p.locator("#home-body .zp-door.zp-fr").click();
       await p.locator("#home-body .home-hero .go-next").waitFor();
       p.__c0 = await p.evaluate(() => __t.getData().coins[__t.getSes().sid] || 0);
       return p;

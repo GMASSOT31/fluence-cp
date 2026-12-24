@@ -2,7 +2,7 @@
   "id": "/eleve.html",
   "name": "Zoo des savoirs",
   "short_name": "Zoo des savoirs",
-  "description": "Zoo de Lecture : l'espace des élèves (lecture, écoute, dictée).",
+  "description": "Zoo des savoirs : l'espace des élèves (français et maths).",
   "lang": "fr",
   "start_url": "/eleve.html",
   "scope": "/",

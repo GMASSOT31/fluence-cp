@@ -26,6 +26,9 @@ let checks = 0; function ok(l) { checks++; console.log("  ✓ " + l); }
       }, { progress: progress || null, settings });
       await q.goto(url + "/zoo-test.html?sanscadeau=1");
       await q.waitForFunction(() => window.__t && window.__t.ses && window.__t.ses.sid);
+      /* lot 4 : l’élève passe d’abord par la porte « Français » */
+      await q.waitForTimeout(600);
+      if (await q.locator(".zp-door.zp-fr:not(.zp-closed)").count()) { await q.locator(".zp-door.zp-fr").click(); await q.waitForTimeout(300); }
       return q;
     }
     const kindOf = q => q.evaluate(() => { const t = window.__t, ms = t.mission(t.ses.sid); return ms.kind + (ms.sound ? ":" + ms.sound.id : ""); });

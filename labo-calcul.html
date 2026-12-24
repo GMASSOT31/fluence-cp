@@ -12,7 +12,7 @@
 .place-dk{display:block;margin:14px auto 0;min-height:48px;padding:10px 18px;font-size:1.05rem}
 .place-card .choice.picked{outline:4px solid var(--go-bd,#7c5cff);outline-offset:2px}
 </style>
-<title>Zoo de Calcul · version de test</title>
+<title>Zoo des savoirs · Maths</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Figtree:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <!-- Même habillage que le Zoo de Lecture (copie générée par tools/extract_zoo_skin.py) ; les couleurs du calcul sont dans le bloc <style> ci-dessous -->
@@ -99,6 +99,10 @@
   .nline b { flex: 0 0 auto; } .nline b.arr { outline: 3px dashed var(--ink); outline-offset: -3px; }
   /* Sur téléphone, « Moi » donne accès aux révisions ; la bascule du bandeau ramène à la lecture. */
   @media (max-width: 600px) { #me-menu #me-lecture { display: none !important; } }
+  .zp-back-row { display: flex; margin: 0 0 10px; }
+  .zp-back { display: inline-flex; align-items: center; min-height: 52px; padding: 5px 16px 5px 6px; border-radius: 28px; font-size: 1.05rem; font-weight: 800; }
+  .zp-back img { width: 40px; height: 40px; border-radius: 50%; margin-right: 10px; }
+  .zp-closed-msg { flex: 1 1 auto; margin: 0; font-size: 1.3rem; font-weight: 800; align-self: center; }
   @media (min-width: 601px) and (max-width: 880px) { body.mode-student .bottom-nav .bn-me { display: flex; } body.mode-student .me-menu:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: fixed; right: 8px; bottom: calc(var(--bn-h, 76px) + 8px); z-index: 40; padding: 10px; background: var(--card); border: 2px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.35); } body.mode-student .me-menu button { min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 700 1rem inherit; text-align: left; cursor: pointer; } body.mode-student .me-menu button[hidden] { display: none; } }   /* tablettes : le menu « Moi » donne accès à Boutique, mes nombres, progression, déconnexion */
   /* ordinateur portable : toute la question (calcul, images, aide, réponses, message) tient dans la hauteur de la fenêtre, même avec l'aide complète */
   @media (min-width: 881px) {
@@ -383,7 +387,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     <button type="button" role="menuitem" data-go="cartes">🔢 Mes nombres reconnus</button>
     <button type="button" role="menuitem" data-go="reconnues">🧮 Mes calculs gagnés</button>
     <button type="button" role="menuitem" data-go="progres">📈 Ma progression</button>
-    <button type="button" role="menuitem" id="me-lecture">📖 Retour à la lecture</button>
+    <button type="button" role="menuitem" id="me-lecture">🦉 Retour au Zoo</button>
     <button type="button" role="menuitem" id="me-pin" hidden>🔑 Changer mon code secret</button>
     <button type="button" role="menuitem" id="me-logout">🚪 Me déconnecter</button>
   </div>
@@ -913,7 +917,34 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (step.suite) return "⭐ À poursuivre : les tables de multiplication";
     return step.pass && step.pass.of > 1 ? "Les tables : série " + step.pass.n + " sur " + step.pass.of : "";
   }
+  /* Deux portes Français / Maths (modes Simple et Expert, lot 4) : l’accueil des maths porte « Retour au Zoo », qui ramène aux deux portes
+     (page du français). Si l’enseignant a choisi des apprentissages en mode Simple et aucun de maths : « pas pour le moment », aucun parcours lancé.
+     Les séries de maths sont déjà enregistrées une par une par le serveur : rien n’est perdu ni compté deux fois en changeant de matière. */
+  function zooBack() { try { sessionStorage.removeItem("zoo_porte"); } catch (e) {} try { V.stop(); } catch (e2) {} location.href = "zoo-connecte.html"; }
+  function zooBackRow(box) {
+    if (previewMode || GSB || box.querySelector(".zp-back-row")) return;
+    var row = el("div", "zp-back-row"), b = el("button", "secondary zp-back", ""), im = document.createElement("img"); b.type = "button";
+    im.src = "img/icon-192.png"; im.alt = ""; im.width = 40; im.height = 40; b.appendChild(im); b.appendChild(document.createTextNode("Retour au Zoo"));
+    b.addEventListener("click", zooBack); row.appendChild(b); box.insertBefore(row, box.firstChild);
+  }
+  function mathsClosed() {
+    if (previewMode || GSB || S.out) return false;
+    var g = plSimple("goals");
+    return !!(g.lettres || g.lire) && !(g.nombres || g.calcul);
+  }
+  function closedHome(box) {
+    var card = el("div", "card home-hero"), text = "Les maths, ce n’est pas pour le moment. Touche Retour au Zoo.";
+    card.appendChild(el("h2", "", "Bonjour " + S.name + " !"));
+    var row = el("div", "home-act-row"), msg = el("p", "zp-closed-msg", "🔢 Les maths, ce n’est pas pour le moment."), audio = el("button", "secondary home-say", "🔊");
+    audio.type = "button"; audio.setAttribute("aria-label", "Écouter la consigne"); audio.addEventListener("click", function () { say(text); });
+    row.appendChild(msg); row.appendChild(audio); card.appendChild(row); box.appendChild(card);
+  }
   function home(box) {
+    if (mathsClosed()) { closedHome(box); zooBackRow(box); return; }
+    homeIn(box); zooBackRow(box);
+    setTimeout(function () { if (!$("view").hidden && box.querySelector(".home-hero")) zooBackRow(box); }, 0);
+  }
+  function homeIn(box) {
     var now = homeNow();
     if (gsbHome(box, now)) return;
     if (now.t === "out") { outHome(box); return; }
@@ -2363,7 +2394,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     settings: function () { return S.settings; }, sfx: function () { return true; }, out: function () { return !!S.out; }, outDone: function (key, ok, good, total, card) { outDone("gs", key, ok, good, total, card); }, wheels: function () { return S.noReward ? 0 : S.wheels; }, setWheels: function (n) { S.wheels = Math.max(0, Math.floor(Number(n) || 0)); } };
   if (GSC) GSC.init(gsCtx);
   $("btn-pin-left").addEventListener("click", openPinDialog); $("me-pin").addEventListener("click", openPinDialog);
-  function lecture() { location.href = "zoo-connecte.html"; }
+  function lecture() { zooBack(); }
+  /* la bascule « Français » du bandeau mène droit au français (sans repasser par les deux portes) */
+  try { document.querySelector("#labo-switch a").addEventListener("click", function () { try { sessionStorage.setItem("zoo_porte", String(token || "").slice(0, 12) + ":fr"); } catch (e) {} }); } catch (e) {}
   $("me-lecture").addEventListener("click", lecture);
 
   /* ===== Simulation pas à pas pour l’enseignant (fiche élève › une étape de maths › « Simuler » et aperçu de « Modifier ») =====
