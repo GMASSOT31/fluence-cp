@@ -174,7 +174,7 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 - Rien n’est noté ni récompensé par les portes. Avant de partir en maths, la sauvegarde en cours est envoyée (`saveNow`) ; les séries de maths sont déjà enregistrées une par une par le serveur. Aller-retour vérifié : ni pièce, ni roue, ni résultat en plus.
 - Pas de portes en démo, en aperçu enseignant, dans la boutique et les jeux intégrés aux maths, ni pour un élève sans accès aux maths et sans apprentissage choisi (accueil habituel).
 
-**« Si plusieurs apprentissages sont attribués, proposer un choix court »** : non fait, par choix. En français, lettres (GS) et lecture (CP) sont deux niveaux du même parcours, jamais en même temps. En maths, compter et calculer sont déjà enchaînés par la mission (le calcul attend les nombres qu’il utilise) : laisser choisir ferait sauter cette règle. L’élève a donc une seule mission par matière. À revoir si Gabriel le souhaite.
+**« Si plusieurs apprentissages sont attribués, proposer un choix court »** : non fait, par choix. En français, lettres (GS) et lecture (CP) sont deux niveaux du même parcours, jamais en même temps. En maths, compter et calculer sont déjà enchaînés par la mission (le calcul attend les nombres qu’il utilise) : laisser choisir ferait sauter cette règle. L’élève a donc une seule mission par matière. **Décision de Gabriel (24/12/2026) : une seule mission, pas de choix supplémentaire.**
 
 **Nom.** Titres des onglets élève : « Zoo des savoirs · Espace élève », « Zoo des savoirs · Maths », « Connexion élève · Zoo des savoirs » ; menu des maths « 🦉 Retour au Zoo » (avant « Retour à la lecture ») ; description de l’appli installée. Le bandeau disait déjà « Zoo des savoirs » (17/12/2026). Adresses, noms de fichiers et identifiants inchangés. Restent « Zoo de Lecture » : les pages publiques de présentation et guides (référencement, textes relus par Gabriel), les fiches de connexion imprimées « Zoo de Calcul », les commentaires du code.
 
@@ -208,7 +208,7 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 | Élève : Français ↔ Retour au Zoo ↔ Maths ↔ Retour, sans perte ni récompense en double | ✅ | `test_recette_simple_expert.js`, `test_portes_eleve.js` (9) |
 | Cartes, jeux, boutique, avatar, thème conservés | ✅ (panneaux inchangés ; jeux et boutique ouverts dans l’essai) | `test_recette_simple_expert.js` |
 | Haut-parleur « Choisis Français ou Maths », lionceau sans chevaucher les portes, téléphone et tablette | ✅ en Chromium | `test_portes_eleve.js`, `test_intro_eleve.js`, `test_lionceau.js` |
-| « Choix court » si plusieurs apprentissages dans une matière | ❌ écarté (voir lot 4), à décider | |
+| « Choix court » si plusieurs apprentissages dans une matière | écarté par décision de Gabriel (24/12/2026) : une seule mission par matière | |
 | 390 px, tablette portrait et paysage, ordinateur | ✅ | `test_recette_simple_expert.js` (390, 768, 1024, 1440), `test_portes_eleve.js` (320, 375, 1024) |
 | Effectif réaliste | ✅ 30 élèves, tableau affiché en moins d’une seconde | `test_recette_simple_expert.js` |
 | Anciens iPad (Safari 12) | ✅ syntaxe (contrôle acorn ES2018 de `test_gs_familles.js`) ; ❌ pas essayé sur un vrai appareil | |
