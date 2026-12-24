@@ -7,12 +7,14 @@ Cahier des charges : [cahier-des-charges.md](cahier-des-charges.md). Audit et pl
 | Lot | État |
 |---|---|
 | Audit et plan | fait |
-| 1 · Mode Simple et mise en route | **fait sur la branche `claude/tender-galileo-t344ul`, à valider, rien de publié, sans migration** |
-| 1b · Maths ouvertes d’office aux nouveaux comptes | à faire : migration, accord de Gabriel requis (lecture de la base refusée le 24/12, rien n’a été lu ni écrit) |
-| 2 · Positionnements et attribution automatique | à faire |
-| 3 · Pilotage (barres, %) et fiche | à faire |
-| 4 · Élève : portes Français / Maths, nom du produit | à faire |
-| 5 · Recette de bout en bout | à faire |
+| 1 · Mode Simple et mise en route | fait sur la branche `claude/tender-galileo-t344ul` |
+| 1b · Maths ouvertes d’office | fait ; migration `20261231` **appliquée** le 24/12/2026 avec l’accord de Gabriel (ne pas la rejouer) |
+| 2 · Positionnements et attribution automatique | fait sur la branche (nombres, calcul, lecture CP) |
+| 3 · Pilotage (barres, %) et fiche | fait sur la branche |
+| 4 · Élève : portes Français / Maths, nom du produit | fait sur la branche |
+| 5 · Recette de bout en bout | faite (voir la fin de cette page) |
+
+**Rien n’est publié** : tout est sur la branche, le site en ligne est inchangé, aucune demande de fusion ouverte. Seule la migration `20261231` (maths d’office) est en base. Avant publication : accord de Gabriel, régler `SINCE` dans mode-simple.js au jour de la mise en ligne, essai sur une vraie tablette.
 
 ## Lot 1 : ce qui existe
 
@@ -182,6 +184,44 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 
 **Essai.** `node tools/test_portes_eleve.js` (9).
 
-## Suite : lot 5
+## Lot 5 : recette (24/12/2026)
 
-Recette de bout en bout des critères du cahier des charges, captures, passation finale ; puis demander à Gabriel s’il veut une demande de fusion.
+Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les essais tournent sur les faux serveurs, sans compte réel.
+
+| Critère | État | Preuve |
+|---|---|---|
+| Nouvel enseignant : mode Simple, pseudonymes sans créer de classe, niveau, apprentissages | ✅ | `test_mode_simple.js` (9) |
+| Pas de demande séparée pour les maths | ✅ | migration `20261231` appliquée, `tools/sql/run_maths_pour_tous.sh` |
+| Tests de 3 à 4 minutes, départs distincts selon le profil (fragile, moyen, très avancé), cas incertain signalé | ✅ nombres, calcul, lecture CP | `test_placement_moteur.js` (4 552 profils simulés), `test_positionnement_maths.js` (13), `test_positionnement_lecture_auto.js` (8) |
+| Pause et reprise du test sans perte | ✅ | mêmes essais |
+| Jamais d’étape validée à tort, aucune réussite effacée | ✅ | mêmes essais, `test_mode_simple_fiche.js` |
+| Tests des lettres GS | ✅ existant | défi des 26 capitales, inchangé |
+| Tests des nombres en GS et des tables du CE1 | ❌ pas faits | l’élève commence au début, l’enseignant règle en Expert |
+| Tableau compact, fiche au toucher, quatre apprentissages au plus | ✅ | `test_mode_simple_fiche.js` (9), `test_recette_simple_expert.js` |
+| Ajout d’un apprentissage | ✅ | `test_mode_simple_fiche.js` |
+| « −1 / +1 » borné, exactement une étape | ✅ lecture CP, nombres et calcul CP / CE1 ; ❌ GS et tables (grisé, expliqué) | `test_mode_simple_fiche.js` |
+| « +1 pièce », « +1 partie » : exactement 1 par action | ✅ | `test_mode_simple_fiche.js` |
+| QR codes, un élève ou tous | ✅ | `test_mode_simple.js` |
+| Radar limité aux apprentissages attribués | ✅ | `test_mode_simple_fiche.js` |
+| Simple ↔ Expert : mêmes données, rien d’écrasé | ✅ (seul `ui.mode` change) | `test_mode_simple.js`, `test_recette_simple_expert.js` |
+| Comptes existants et rôles | ✅ enseignant existant, nouveau, sans classe, démo ; admin : même écran (non couvert par un essai dédié) | `test_mode_simple.js` |
+| Élève : Français ↔ Retour au Zoo ↔ Maths ↔ Retour, sans perte ni récompense en double | ✅ | `test_recette_simple_expert.js`, `test_portes_eleve.js` (9) |
+| Cartes, jeux, boutique, avatar, thème conservés | ✅ (panneaux inchangés ; jeux et boutique ouverts dans l’essai) | `test_recette_simple_expert.js` |
+| Haut-parleur « Choisis Français ou Maths », lionceau sans chevaucher les portes, téléphone et tablette | ✅ en Chromium | `test_portes_eleve.js`, `test_intro_eleve.js`, `test_lionceau.js` |
+| « Choix court » si plusieurs apprentissages dans une matière | ❌ écarté (voir lot 4), à décider | |
+| 390 px, tablette portrait et paysage, ordinateur | ✅ | `test_recette_simple_expert.js` (390, 768, 1024, 1440), `test_portes_eleve.js` (320, 375, 1024) |
+| Effectif réaliste | ✅ 30 élèves, tableau affiché en moins d’une seconde | `test_recette_simple_expert.js` |
+| Anciens iPad (Safari 12) | ✅ syntaxe (contrôle acorn ES2018 de `test_gs_familles.js`) ; ❌ pas essayé sur un vrai appareil | |
+
+**Non-régression passée le 24/12/2026** (après le lot 4) : `check_syntax.py`, catalogue (22), positionnement accompagné (23), diagnostic (20), tentatives, niveau du parcours, parcours verrouillé, remédiation, cadeau, parcours universel (15), intro élève, lionceau, sessions, mode Maison (lecture et calcul), cahier de maths (57), multiplication (33), exercice donné maths (31), GS à la carte (21), familles GS (20), hors classe (95 et 85), Ductus. `test_gs_recette.js` : 2 critères en échec, déjà en échec sur `main` avant ce chantier (sans rapport).
+
+**Essais adaptés** parce que l’élève passe maintenant par la porte « Français » : `test_gs_familles.js`, `test_positionnement_lecture_auto.js` ; parce que le prénom ouvre la fiche : `test_mode_simple.js`.
+
+**Ce qui reste à décider ou à faire (pour Gabriel).**
+1. Publier ou non (demande de fusion à ouvrir sur accord) ; régler `SINCE` au jour de la publication.
+2. Essai sur une vraie tablette et un ancien iPad (portes, lionceau, test « Je montre ce que je sais »).
+3. Tests de positionnement manquants : nombres en GS, tables du CE1.
+4. « −1 / +1 » en GS.
+5. Ma classe (Expert) côté maths ne lit pas encore le départ trouvé par le test.
+6. Illustration définitive des deux portes (aujourd’hui dessinées en CSS).
+7. Retirer l’ancien bouton « Essayer le Zoo de Calcul » (devenu inutile).
