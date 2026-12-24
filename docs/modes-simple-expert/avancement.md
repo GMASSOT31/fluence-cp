@@ -14,7 +14,7 @@ Cahier des charges : [cahier-des-charges.md](cahier-des-charges.md). Audit et pl
 | 4 · Élève : portes Français / Maths, nom du produit | fait sur la branche |
 | 5 · Recette de bout en bout | faite (voir la fin de cette page) |
 
-**Rien n’est publié** : tout est sur la branche, le site en ligne est inchangé, aucune demande de fusion ouverte. Seule la migration `20261231` (maths d’office) est en base. Avant publication : accord de Gabriel, régler `SINCE` dans mode-simple.js au jour de la mise en ligne, essai sur une vraie tablette.
+**Rien n’est publié** : tout est sur la branche, le site en ligne est inchangé ; demande de fusion #625 ouverte **en brouillon** le 24/12/2026 (à fusionner seulement avec l’accord de Gabriel). Seule la migration `20261231` (maths d’office) est en base. Avant publication : accord de Gabriel, régler `SINCE` dans mode-simple.js au jour de la mise en ligne, essai sur une vraie tablette.
 
 ## Lot 1 : ce qui existe
 
