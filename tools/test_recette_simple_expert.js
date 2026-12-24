@@ -81,6 +81,24 @@ let n=0;const ok=t=>console.log("  ✓ "+(++n)+" "+t);
   A.equal(await p.locator("#simpleSpace .sm-table tbody tr").count(),rows);
   ok("Simple ↔ Expert : mêmes élèves, aucun réglage pédagogique modifié par le changement de mode");
   await cx.close();
+
+  /* 5. Ma classe (Expert), maths : la « prochaine étape » tient compte du départ trouvé par le test de positionnement */
+  cx=await ctx(1280,900);p=await cx.newPage();p.on("pageerror",e=>errors.push(String(e)));
+  await p.goto(BASE+"enseignants-test.html?teacher=1&pedago=1");await p.waitForFunction(()=>window.__auth&&window.CalcTeacher&&window.CalcEngine&&document.querySelector("#modeSwitch"));await p.waitForTimeout(2500);
+  const r5=await p.evaluate(async()=>{const a=window.__auth,E=window.CalcEngine,lea=a.students.find(s=>s.nickname==="lea").id;
+   const before=(await window.CalcTeacher.summary())[lea],where0=before.where,done0=before.done;const lad=E.ladder(E.gradeSteps("cp",{},null,null,[]),"nombres");
+   const cal=E.ladder(E.gradeSteps("cp",{},null,null,[]),"calcul");
+   const okKey=k=>before.steps.some(y=>y.key===k&&y.ok);
+   const ci=cal.findIndex(x=>!okKey(x.act+":"+x.id)),tc=cal[Math.min(cal.length-1,ci+2)];
+   /* test passé : nombres jusqu’au bout de l’échelle, calcul deux étapes plus loin que la première non réussie */
+   a.progress[lea].progress=Object.assign({},a.progress[lea].progress,{place:{nombres:{res:{id:lad[lad.length-1].id,i:lad.length-1,n:lad.length,sure:true,top:true,q:8,ts:Date.now()}},calcul:{res:{id:tc.act+":"+tc.id,i:ci+2,n:cal.length,sure:true,top:false,q:8,ts:Date.now()}}}});
+   window.CalcTeacher.multFeed(null,[{id:lea}],a.progress);
+   const after=(await window.CalcTeacher.summary())[lea];
+   return{before:where0,after:after.where,label:E.levelInfo(tc.act,tc.id).label,done0:done0,done1:after.done,dbg:[ci,tc.act+':'+tc.id,cal.slice(0,6).map(x=>x.act+':'+x.id+(okKey(x.act+':'+x.id)?'✓':'')).join(' ')]}});
+  if(process.env.DEBUG)console.log(r5);
+  A.notEqual(r5.before,r5.after);A.ok(r5.after.indexOf(r5.label)>=0,"prochaine étape = départ du test ("+r5.after+")");A.equal(r5.done1,r5.done0,"aucune étape validée par le test");
+  ok("Ma classe (Expert), maths : la prochaine étape affichée part du départ trouvé par le test, sans rien valider");
+  await cx.close();
   A.deepEqual(errors,[]);
   console.log("OK · recette des modes Simple et Expert : "+n+" vérifications");
  }finally{await br.close();srv.kill();}

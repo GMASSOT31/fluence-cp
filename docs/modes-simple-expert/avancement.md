@@ -154,7 +154,6 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 **Ma classe (Expert)** lit aussi le départ trouvé par le test de lecture (`analyse` : `progress.place.lire`), pour que les sons passés ne soient pas comptés « en retard ».
 
 **Limites connues.**
-- Ma classe (Expert), côté maths, ne lit pas encore le départ : la « prochaine étape » affichée en Expert peut être une étape passée par le test. Le mode Simple, lui, est juste.
 - Les activités ajoutées en Expert (Je résous, cubes, échecs, J’infère, imagiers…) ne sont pas dans les quatre barres ; elles restent dans la fiche Expert (lien en bas de la fiche).
 - Le compteur « ✓ N offertes » des encouragements vaut pour la visite en cours (il n’est pas relu au serveur).
 - Chromium seulement ; non vérifié sur une vraie tablette ni sur Safari.
@@ -222,6 +221,6 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 2. Essai sur une vraie tablette et un ancien iPad (portes, lionceau, test « Je montre ce que je sais »).
 3. Tests de positionnement manquants : nombres en GS, tables du CE1.
 4. « −1 / +1 » en GS.
-5. Ma classe (Expert) côté maths ne lit pas encore le départ trouvé par le test.
+5. ~~Ma classe (Expert) côté maths ne lit pas encore le départ~~ : fait le 24/12/2026 (`startOf` de calcul/enseignant.js v90 : même règle que le Zoo de Calcul ; `progress.place` transmis par `multFeed` ; la « prochaine étape » et la proposition de remédiation en tiennent compte, rien n’est validé).
 6. Illustration définitive des deux portes (aujourd’hui dessinées en CSS).
 7. Retirer l’ancien bouton « Essayer le Zoo de Calcul » (devenu inutile).

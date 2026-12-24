@@ -224,8 +224,22 @@
   /* le serveur écrit l’heure « 2026-11-18T10:00:00+00 » : sans « :00 » à la fin, les navigateurs ne savent pas la lire (élèves vus « jamais venus ») */
   function tsOf(v) { var t = Date.parse(v); if (!t && typeof v === "string") t = Date.parse(v.replace(/([+-]\d\d)$/, "$1:00")); return t || 0; }
   function lastTs(p) { var h = Array.isArray(p.hist) && p.hist.length ? p.hist[p.hist.length - 1] : null; return h ? tsOf(h.t) : 0; }
+  /* Départ de l’élève en maths (modes Simple et Expert) : même règle que le Zoo de Calcul (plStart de labo-calcul.html) : le départ posé par
+     l’enseignant (« −1 / +1 » du mode Simple, settings.simple.start) s’il est plus récent que le test de positionnement, sinon celui du test
+     (progress.place, donné par Ma classe avec multFeed). Les étapes d’avant sont sautées, jamais validées. undefined = pas de départ. */
+  function startOf(sid) {
+    var t = (window.pedaSimple && window.pedaSimple.start && window.pedaSimple.start[sid]) || {}, pl = (view.place && view.place[sid]) || {}, out = null;
+    ["nombres", "calcul"].forEach(function (g) {
+      var r = pl[g] && pl[g].res && typeof pl[g].res.id === "string" ? pl[g].res : null, m = t[g];
+      if (m && typeof m.id === "string" && (!r || (Number(m.ts) || 0) >= (Number(r.ts) || 0))) {
+        out = out || {}; out[g] = m.id;
+        if (m.again && typeof m.again === "object") Object.keys(m.again).slice(0, 6).forEach(function (k) { out.again = out.again || {}; out.again[k] = Number(m.again[k]) || 0; });
+      } else if (r) { out = out || {}; out[g] = r.id; }
+    });
+    return out || undefined;
+  }
   function nextStep(r) {
-    var route = E.gradeMission(r.grade, settings.levels, r.lv, r.path, window.pedaXact, nativeSteps(r.grade), r.p.gs), best = route.next;
+    var route = E.gradeMission(r.grade, settings.levels, r.lv, r.path, window.pedaXact, nativeSteps(r.grade), r.p.gs, undefined, startOf(r.s.student_id)), best = route.next;
     if (!best) return route.blocked ? "Reconnaissance des nombres à compléter" : "toutes faites 🎉";
     if (best.side && best.suite) return "à poursuivre : " + ALL[MULT].icon + " " + E.levelInfo(MULT, best.id).label;
     return best.act === "gs" ? "🔢 " + best.label : ALL[best.act].icon + " " + E.levelInfo(best.act, best.id).label;
@@ -1852,7 +1866,7 @@
       if (!o || !view.assignments || !st || !C.currentUser || st.teacher_id !== C.currentUser.id) return null;
       var r = o.row; if (r.gs || r.ce1 || r.grade !== "cp") return null;
       var cur = exerciseOf(sid), busy = !!cur && !cur.done, hist = r.hist || [], best = null;
-      var next = E.gradeMission(r.grade, settings.levels, r.lv, r.path, window.pedaXact, nativeSteps(r.grade), r.p.gs).next;
+      var next = E.gradeMission(r.grade, settings.levels, r.lv, r.path, window.pedaXact, nativeSteps(r.grade), r.p.gs, undefined, startOf(sid)).next;
       rowSteps(r.grade, r.path).forEach(function (stp) {
         if (!ACT[stp.act] || E.missionLevels(stp.act).indexOf(stp.id) < 0) return;
         if (next && next.act === stp.act && next.id === stp.id) return;
@@ -1887,7 +1901,14 @@
        puis on réserve une image du puzzle aux élèves de SES classes qui travaillent les tables (enregistré avec ses réglages, sans bruit). */
     multFeed: function (cls, studs, map) {
       view.mult = view.mult || {}; view.multFed = view.multFed || {};
-      (studs || []).forEach(function (s) { var row = map && map[s.id], p = row && row.progress; view.mult[s.id] = E.multClean(p && p.mult); });
+      view.place = view.place || {};
+      (studs || []).forEach(function (s) {
+        var row = map && map[s.id], p = row && row.progress; view.mult[s.id] = E.multClean(p && p.mult);
+        /* test de positionnement en maths (progress.place) : la « prochaine étape » déjà calculée est refaite avec ce départ */
+        var pl = p && p.place && typeof p.place === "object" ? p.place : null, o = view.sum && view.sum[s.id];
+        view.place[s.id] = pl;
+        if (pl && (pl.nombres || pl.calcul) && o && o.row && !o.row.gs) { try { o.where = nextStep(o.row); } catch (e) {} }
+      });
       if (!cls || !cls.id) return;
       view.multFed[cls.id] = true;
       if (multReserve(cls.id) && ctx().queueSave) ctx().queueSave("multSave");
