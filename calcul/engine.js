@@ -829,8 +829,10 @@
      (une étape déjà réussie reste réussie et rejouable). Un départ inconnu du parcours est ignoré. */
   var LADDERS = { nombres: ["nombres"], calcul: ["addition", "soustraction"] };
   function ladder(steps, goal) {
-    var acts = LADDERS[goal] || [];
-    return (steps || []).filter(function (st) { return acts.indexOf(st.act) >= 0; });
+    var acts = LADDERS[goal] || [], out = (steps || []).filter(function (st) { return acts.indexOf(st.act) >= 0; });
+    /* CE1 : le parcours n'a ni addition ni soustraction, l'échelle « calcul » est celle des tables (clé « mult:x2a ») */
+    if (goal === "calcul" && !out.length) out = (steps || []).filter(function (st) { return st.act === MULT_ACT; });
+    return out;
   }
   function startSkips(steps, start) {
     var out = {};

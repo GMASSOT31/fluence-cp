@@ -156,8 +156,8 @@ async function runTest(p, knows, max) { let n = 0; while (await answer(p, knows)
     await sleep(700); st = await lab(p);
     assert.ok(st.place.nombres.res && n8 <= 20 && !st.place.calcul);
     await p.click(".place-end .go-next"); await sleep(600);
-    assert.ok(!/Je montre/.test(await text(p)), "pas de test de calcul au CE1 (tables : pas encore)");
-    ok("CE1 : test des nombres en " + n8 + " questions, départ « " + st.place.nombres.res.id + " », pas de test pour les tables"); assert.deepEqual(p.errs, []); await p.close();
+    assert.ok(/Je montre/.test(await text(p)) && /Quelques calculs\./.test(await text(p)), "au CE1, le test des tables est proposé ensuite (voir test_positionnement_tables.js)");
+    ok("CE1 : test des nombres en " + n8 + " questions, départ « " + st.place.nombres.res.id + " », puis test des tables proposé"); assert.deepEqual(p.errs, []); await p.close();
 
     console.log("OK · positionnement en maths : " + checks + " vérifications");
   } finally { await browser.close(); server.kill(); }

@@ -164,6 +164,25 @@ let n=0;const ok=t=>console.log("  ✓ "+(++n)+" "+t);
   ok("GS, nombres : « +1 » d’une étape du parcours GS, rien validé, départ lu aussi par l’Expert");
   await p.context().close();
 
+  /* 7 quater. CE1, tables : « −1 / +1 » d’une étape des tables (settings.simple.start.calcul = « mult:… », lu par le Zoo de l’élève) */
+  p=await open("?teacher=1&pedago=1",1280,()=>{const id=window.__auth.students.find(s=>s.nickname==="lea").id;window.pedaTracks=window.pedaTracks||{};window.pedaTracks[id]=Object.assign({},window.pedaTracks[id],{calcul:"ce1"});});
+  const lea3=await sidOf(p,"lea");
+  await p.waitForFunction(s=>{const o=window.ZooSimple.stat(s,"calcul");return o.ready&&o.total>0&&(o.lad||[]).every(x=>/^mult:/.test(x.key))},lea3,{timeout:15000});
+  const t0=await stat(p,lea3,"calcul");
+  A.ok(!t0.lock,"tables réglables au CE1");A.equal(t0.total,67);
+  await kid(p,"lea");
+  A.ok(!(await row(p,"Calcul").locator(".sm-mv.plus").isDisabled()),"+1 actif pour les tables");
+  await row(p,"Calcul").locator(".sm-mv.plus").click();
+  await p.waitForFunction(s=>{const z=window.__auth.zooSettings.settings.simple;return z&&z.start&&z.start[s]&&z.start[s].calcul},lea3);
+  const t1=await stat(p,lea3,"calcul"),sv3=await saved(p);
+  A.equal(t1.cur,t0.cur+1,"+1 : exactement une étape");A.equal(t1.done,t0.done,"aucune étape validée");A.equal(sv3.simple.start[lea3].calcul.id,t0.keys[t0.cur+1]);
+  const NAT=E.ce1Steps({}),mm=E.gradeMission("ce1",{},{},null,null,NAT,{},null,{calcul:sv3.simple.start[lea3].calcul.id});
+  A.ok(mm.skipped.indexOf(t0.keys[t0.cur])>=0,"étape passée chez l’élève");
+  await row(p,"Calcul").locator(".sm-mv").first().click();await p.waitForTimeout(600);
+  A.equal((await stat(p,lea3,"calcul")).cur,t0.cur,"−1 : retour d’une étape");
+  ok("CE1, tables : « −1 / +1 » d’une étape des tables, rien validé, le Zoo de l’élève saute l’étape passée");
+  await p.context().close();
+
   /* 8. téléphone 375 × 667 : fiche sans débordement, boutons de 44 px au moins */
   p=await open("?teacher=1&pedago=1",375);
   A.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"tableau sans débordement");

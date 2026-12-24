@@ -201,7 +201,7 @@
     } else {
       if (!k) { o.lock = mathsOn() ? "" : "Maths : chargement…"; return o; }
       var all = (k.gs ? k.frise : k.steps) || [], lad = all.filter(function (st) { return k.gs ? gid === "nombres" : gid === "nombres" ? st.act === "nombres" : CALC_ACTS[st.act]; });
-      if (!k.gs && gid === "calcul" && !lad.length) { lad = all.filter(function (st) { return st.act !== "nombres"; }); o.lock = "Au CE1, les tables se règlent dans la fiche Expert."; }
+      if (!k.gs && gid === "calcul" && !lad.length) lad = all.filter(function (st) { return st.act === "mult"; });   /* CE1 : l’échelle du calcul est celle des tables */
       var m = (window.pedaSimple.start[sid] || {})[gid], st0 = m && (!res || m.ts >= (Number(res.ts) || 0)) ? m : null, startId = st0 ? st0.id : res ? res.id : null, at = -1, resAt = -1, lv = (k.row && k.row.lv) || {};
       manual = !!st0;
       lad.forEach(function (st, i) { if (at < 0 && startId && mKey(gid, st) === startId) at = i; if (resAt < 0 && res && mKey(gid, st) === res.id) resAt = i; });
