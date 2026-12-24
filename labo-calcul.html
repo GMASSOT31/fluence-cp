@@ -7,8 +7,13 @@
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zoo des savoirs"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>/* Pas de zoom accidentel sur les tablettes (11/12/2026 : écran agrandi et bloqué sur un ancien iPad) : le pincement est ignoré. */
 (function(){function no(e){if(e&&e.preventDefault)e.preventDefault();}try{document.addEventListener("gesturestart",no,false);document.addEventListener("gesturechange",no,false);}catch(e){}})();</script>
-<style>html { touch-action: manipulation; }</style>
-<title>Zoo de Calcul · version de test</title>
+<style>html { touch-action: manipulation; }.place-hint{padding-right:96px}
+.place-count{font-weight:700;color:var(--muted);font-size:.95rem}
+.place-pen{display:flex;flex-wrap:wrap;justify-content:center;max-width:320px;margin:4px auto 10px;padding:10px;border:3px dashed #c9d2df;border-radius:22px;font-size:2.3rem;line-height:1.25}.place-pen span{margin:2px 5px}
+.place-dk{display:block;margin:14px auto 0;min-height:48px;padding:10px 18px;font-size:1.05rem}
+.place-card .choice.picked{outline:4px solid var(--go-bd,#7c5cff);outline-offset:2px}
+</style>
+<title>Zoo des savoirs · Maths</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Figtree:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <!-- Même habillage que le Zoo de Lecture (copie générée par tools/extract_zoo_skin.py) ; les couleurs du calcul sont dans le bloc <style> ci-dessous -->
@@ -95,6 +100,10 @@
   .nline b { flex: 0 0 auto; } .nline b.arr { outline: 3px dashed var(--ink); outline-offset: -3px; }
   /* Sur téléphone, « Moi » donne accès aux révisions ; la bascule du bandeau ramène à la lecture. */
   @media (max-width: 600px) { #me-menu #me-lecture { display: none !important; } }
+  .zp-back-row { display: flex; margin: 0 0 10px; }
+  .zp-back { display: inline-flex; align-items: center; min-height: 52px; padding: 5px 16px 5px 6px; border-radius: 28px; font-size: 1.05rem; font-weight: 800; }
+  .zp-back img { width: 40px; height: 40px; border-radius: 50%; margin-right: 10px; }
+  .zp-closed-msg { flex: 1 1 auto; margin: 0; font-size: 1.3rem; font-weight: 800; align-self: center; }
   @media (min-width: 601px) and (max-width: 880px) { body.mode-student .bottom-nav .bn-me { display: flex; } body.mode-student .me-menu:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: fixed; right: 8px; bottom: calc(var(--bn-h, 76px) + 8px); z-index: 40; padding: 10px; background: var(--card); border: 2px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.35); } body.mode-student .me-menu button { min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 700 1rem inherit; text-align: left; cursor: pointer; } body.mode-student .me-menu button[hidden] { display: none; } }   /* tablettes : le menu « Moi » donne accès à Boutique, mes nombres, progression, déconnexion */
   /* ordinateur portable : toute la question (calcul, images, aide, réponses, message) tient dans la hauteur de la fenêtre, même avec l'aide complète */
   @media (min-width: 881px) {
@@ -379,7 +388,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     <button type="button" role="menuitem" data-go="cartes">🔢 Mes nombres reconnus</button>
     <button type="button" role="menuitem" data-go="reconnues">🧮 Mes calculs gagnés</button>
     <button type="button" role="menuitem" data-go="progres">📈 Ma progression</button>
-    <button type="button" role="menuitem" id="me-lecture">📖 Retour à la lecture</button>
+    <button type="button" role="menuitem" id="me-lecture">🦉 Retour au Zoo</button>
     <button type="button" role="menuitem" id="me-pin" hidden>🔑 Changer mon code secret</button>
     <button type="button" role="menuitem" id="me-logout">🚪 Me déconnecter</button>
   </div>
@@ -388,20 +397,21 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
 <script src="labo-config.js?v=2"></script>
-<script src="gs-data.js?v=16"></script>
+<script src="gs-data.js?v=17"></script>
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=23"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
 <script src="progressions.js?v=1"></script>
-<script src="calcul/engine.js?v=24"></script>
+<script src="placement.js?v=1"></script>
+<script src="calcul/engine.js?v=26"></script>
 <script src="calcul/cahier-maths.js?v=1"></script>
 <script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=4"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
-<script src="calcul/gs-calcul.js?v=8"></script>
+<script src="calcul/gs-calcul.js?v=9"></script>
 <script src="lionceau.js?v=6"></script>
 <script src="session-eleve.js?v=1"></script>
 <script src="intro-eleve.js?v=3"></script>
@@ -510,6 +520,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var p = r[2] && r[2].progress; if (p && typeof p.avatar === "string" && p.avatar) S.avatar = p.avatar;
         if (p && p.avatarStyle && Array.isArray(p.avatarStyle.owned) && p.avatarStyle.owned.indexOf(p.avatarStyle.active) >= 0) renderAvatarStyle(p.avatarStyle.active);
         if (p) { S.coins = Math.max(0, Math.floor(Number(p.coins) || 0)); S.credits = Math.max(0, Math.floor(Number(p.credits) || 0)); }
+        S.place = plMerge(plClean(p && p.place), plLocal(r[1] && r[1].student_id));   /* positionnements (lot 2) : rangés avec la progression du Zoo de Lecture */
         S.mult = E.multClean(p && p.mult); multSeen = S.mult.c;   /* mémoire des tables (puzzle de Pythagore) : rangée avec la progression du Zoo de Lecture, lue ici */
         setRoute(r[0].progress, r[3], r[1] && r[1].student_id, r[1] && r[1].class_id, r[4]);
         /* session de l’élève (session-eleve.js) : même session que le Zoo de Lecture (même connexion), relevé pour « Pilotage en direct » */
@@ -611,11 +622,184 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function levelsHidden() { return levelKeys(1, false).length - levelsDone(); }
   function numsCount() { return Object.keys(S.nums).length; }
   function calcsCount() { return Object.keys(S.calcs).length; }
+
+  /* ===== Positionnement en maths (modes Simple et Expert, lot 2 ; moteur commun placement.js) =====
+     Proposé une seule fois, avant la mission, à l'élève dont l'enseignant a choisi « Découvrir les nombres » ou « Apprendre à calculer »
+     (settings.simple.goals) et qui n'a encore joué aucune étape de cette échelle. Échelle = les étapes du parcours de l'élève, dans son ordre
+     (CalcEngine.ladder). Une question par étape sondée, sans aide ni seconde chance, « Je ne sais pas » permis ; pause et reprise.
+     Résultat rangé dans la progression du Zoo de Lecture (progress.place, comme la mémoire des tables) : { nombres | calcul : { res: { id, i, n, sure, top, why, q, ts } } }.
+     Le départ s'applique tout de suite (CalcEngine.startSkips) : les étapes d'avant sont sautées, jamais validées ni effacées. sure = false → l'enseignant est prévenu.
+     « −1 / +1 » de l'enseignant (settings.simple.start[élève][échelle] = { id, ts }) gagne s'il est plus récent. GS et tables du CE1 : pas encore de test. */
+  var PL = null, PL_GOALS = ["nombres", "calcul"];
+  function plKey(g, st) { return g === "nombres" ? st.id : st.act + ":" + st.id; }
+  function plClean(o) {
+    var out = {};
+    PL_GOALS.forEach(function (g) {
+      var x = o && typeof o === "object" ? o[g] : null; if (!x || typeof x !== "object") return;
+      var r = x.res && typeof x.res.id === "string" && x.res.id.length <= 24 ? { id: x.res.id, i: Math.max(0, Math.floor(Number(x.res.i) || 0)), n: Math.max(0, Math.floor(Number(x.res.n) || 0)),
+        sure: !!x.res.sure, top: !!x.res.top, why: String(x.res.why || "").slice(0, 8), q: Math.max(0, Math.floor(Number(x.res.q) || 0)), ts: Number(x.res.ts) || 0 } : null;
+      var st = !r && window.ZooPlace ? ZooPlace.clean(x.st) : null, ids = Array.isArray(x.ids) ? x.ids.filter(function (k) { return typeof k === "string" && k.length <= 24; }).slice(0, 120) : [];
+      if (r) out[g] = { res: r }; else if (st && !st.done && ids.length === st.n) out[g] = { st: st, ids: ids };
+    });
+    return out;
+  }
+  function plLocal(sid) { try { return plClean(JSON.parse(localStorage.getItem("zoo_place:" + sid) || "null")); } catch (e) { return {}; } }
+  function plMerge(a, b) {   /* un résultat gagne sur un test en cours ; entre deux résultats le plus récent ; entre deux tests en cours le plus avancé */
+    var out = {};
+    PL_GOALS.forEach(function (g) {
+      var x = a && a[g], y = b && b[g];
+      if (!x || !y) { if (x || y) out[g] = x || y; return; }
+      if (x.res && y.res) out[g] = (y.res.ts || 0) > (x.res.ts || 0) ? y : x;
+      else if (x.res || y.res) out[g] = x.res ? x : y;
+      else out[g] = y.st.q > x.st.q ? y : x;
+    });
+    return out;
+  }
+  function plStore() { try { localStorage.setItem("zoo_place:" + S.sid, JSON.stringify(S.place || {})); } catch (e) {} }
+  /* envoi : relit la progression, y fusionne les positionnements, renvoie (contrôle de version, 4 essais). Sans réseau : la copie de la tablette repartira plus tard. */
+  var plBusy = false;
+  function plFlush() {
+    if (plBusy || previewMode || !S.sid) return;
+    plBusy = true; var tries = 0;
+    function attempt() {
+      rpc("student_get_progress_v2", { p_token: token }).then(function (r) {
+        if (!r || r.mode === "home") return null;
+        var p = r.progress && typeof r.progress === "object" && !Array.isArray(r.progress) ? r.progress : {}, before = JSON.stringify(plClean(p.place));
+        var merged = plMerge(plClean(p.place), S.place || {});
+        if (JSON.stringify(merged) === before) return null;
+        p.place = merged; p.liveAge = null; p.liveAct = null;
+        return rpc("student_save_progress_v2", { p_token: token, p_progress: p, p_version: Number(r.version) || 0 });
+      }).then(function () { plBusy = false; }, function (err) {
+        if (/SYNC_CONFLICT/.test(String((err && err.message) || err)) && ++tries < 4) { setTimeout(attempt, 250 * tries); return; }
+        plBusy = false;
+      });
+    }
+    attempt();
+  }
+  function plSimple(k) { var o = S.teacher && S.teacher.simple && S.teacher.simple[k] && S.sid ? S.teacher.simple[k][S.sid] : null; return o && typeof o === "object" ? o : {}; }
+  /* départ de chaque échelle : celui de l'enseignant s'il est plus récent que le test, sinon celui du test */
+  function plStart() {
+    var out = {}, t = plSimple("start");
+    PL_GOALS.forEach(function (g) {
+      var r = S.place && S.place[g] && S.place[g].res, m = t[g];
+      if (m && typeof m.id === "string" && (!r || (Number(m.ts) || 0) >= (r.ts || 0))) { out[g] = m.id; if (m.again && typeof m.again === "object") Object.keys(m.again).slice(0, 6).forEach(function (k) { out.again = out.again || {}; out.again[k] = Number(m.again[k]) || 0; }); }
+      else if (r) out[g] = r.id;
+    });
+    return out;
+  }
+  /* GS (parcours habituel, sans parcours réglé) : l’échelle du test = les intervalles de nombres du parcours (1–3, 1–5, 0–9) ; le départ trouvé
+     est la première étape de l’intervalle. Les étapes d’avant sont sautées par ZooGSCalc (calcCurrent avec départ), jamais validées :
+     le serveur n’impose aucun ordre entre les étapes de GS (aucune migration). */
+  function plGs() { return !S.path && !!GSC && GSC.active(); }
+  function plGsLadder() {
+    var out = [], seen = {};
+    GSC.items().forEach(function (it) { var s = it.step; if (s.eq || seen[s.range]) return; seen[s.range] = 1; out.push({ act: "gs", id: s.key, lo: s.lo, hi: s.hi }); });
+    return out;
+  }
+  /* une question du test de GS : un nombre nouveau de l’intervalle, à reconnaître à l’oreille (chiffre) ou à dénombrer (collection) */
+  function plGsQ(step, prev, n) {
+    var pool = [], all = [], i, t, kind, ch;
+    for (i = step.lo; i <= step.hi; i++) { all.push(i); if (!prev || i < prev.lo || i > prev.hi) pool.push(i); }
+    if (!pool.length) pool = all.slice();
+    t = pool[Math.floor(Math.random() * pool.length)]; kind = t > 0 && n % 2 ? "compte" : "chiffre";
+    ch = all.filter(function (x) { return x !== t && (kind !== "compte" || x > 0); }).sort(function () { return Math.random() - 0.5; }).slice(0, 3); ch.push(t); ch.sort(function (a, b) { return a - b; });
+    return { type: "gs", kind: kind, answer: t, choices: ch, key: kind + t, say: kind === "compte" ? "Combien y en a-t-il ?" : "Touche le " + t + "." };
+  }
+  function plLadder(g) { if (grade() === "gs") return plGs() && g === "nombres" ? plGsLadder() : []; return E.ladder(E.gradeSteps(grade(), S.settings.levels, S.path, xCfgRaw(), nativeSteps()), g); }
+  function plNeed() {
+    if (previewMode || S.out || S.home || !window.ZooPlace || !S.sid || (grade() === "gs" && !plGs())) return null;
+    var goals = plSimple("goals"), t = plSimple("start"), found = null;
+    PL_GOALS.forEach(function (g) {
+      if (found || !goals[g] || (S.place && S.place[g] && S.place[g].res) || (t[g] && typeof t[g].id === "string")) return;
+      var lad = plLadder(g); if (lad.length < 3) return;
+      if (plGs() ? GSC.items().some(function (it) { return ((GSC.progress()[it.step.key] || {}).r || 0) >= 1; }) : lad.some(function (st) { return ((S.levels[st.act + ":" + st.id] || {}).r || 0) >= 1; })) return;   /* il a déjà commencé : il continue là où il en est */
+      if (g === "calcul" && S.place && S.place.nombres && S.place.nombres.res && S.place.nombres.res.i <= 1) return;   /* nombres tout au début : le calcul commence au début, sans test */
+      found = g;
+    });
+    return found;
+  }
+  function plHome(box, g) {
+    var card = el("div", "card home-hero"), going = !!(S.place && S.place[g] && S.place[g].st);
+    setPath(g === "nombres" ? "nombres" : "addition");
+    card.appendChild(el("h2", "", "🧭 Je montre ce que je sais"));
+    var hint = el("p", "muted place-hint", g === "nombres" ? "Quelques nombres à écouter." : "Quelques calculs."); card.appendChild(hint);
+    var row = el("div", "home-step"), col = el("div", "home-col"), actions = el("div", "home-act-row");
+    var button = el("button", "primary big-btn home-next go-next go-" + (g === "nombres" ? "nombres" : "addition"), going ? "▶ Je continue" : "▶ Je commence");
+    var audio = el("button", "secondary home-say", "🔊"); button.type = audio.type = "button"; audio.setAttribute("aria-label", "Écouter la consigne");
+    button.appendChild(el("small", "home-sub", "3 minutes · si tu ne sais pas, ce n’est pas grave"));
+    button.addEventListener("click", function () { plRun(g); });
+    audio.addEventListener("click", function () { say("Je te pose quelques questions pour trouver ton chemin. Si tu ne sais pas, touche : je ne sais pas. Ce n’est pas grave."); });
+    actions.appendChild(button); actions.appendChild(audio); col.appendChild(actions); row.appendChild(col); card.appendChild(row);
+    box.appendChild(card); cub(card);
+  }
+  function plRun(g) {
+    var lad = plLadder(g), ids = lad.map(function (st) { return plKey(g, st); }), cur = S.place && S.place[g];
+    var st = cur && cur.st && cur.ids.join() === ids.join() ? cur.st : ZooPlace.start({ n: lad.length, from: Math.min(1, lad.length - 1) });
+    S.place = S.place || {}; S.place[g] = { st: st, ids: ids };
+    PL = { g: g, lad: lad, ids: ids, st: st, asked: {} };
+    V.stop(); R = null; view = "place"; document.body.classList.add("listen-focus"); setPath(g === "nombres" ? "nombres" : "addition");
+    plQuestion();
+  }
+  function plQuestion() {
+    if (!PL) return;
+    var nx = ZooPlace.next(PL.st); if (!nx) { plEnd(); return; }
+    V.stop(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var step = PL.lad[nx.rung], items = S.teacher && S.teacher.calcItems && S.teacher.calcItems[step.act + ":" + step.id], q = null, k;
+    for (k = 0; k < 8; k++) { q = step.act === "gs" ? plGsQ(step, PL.lad[nx.rung - 1], nx.q + k) : E.makeRound(step.act, step.id, 1, null, items)[0]; if (!PL.asked[step.id + "|" + q.key]) break; }
+    PL.asked[step.id + "|" + q.key] = true; PL.q = q;
+    var box = $("view"); clear(box);
+    var card = el("div", "card calc-card exo place-card"), top = el("div", "exo-top"), quit = el("button", "exo-quit", "⏸ Pause"), t0 = Date.now(), answered = false;
+    quit.type = "button"; quit.addEventListener("click", function () { plStore(); plFlush(); PL = null; goTo("home"); });
+    top.appendChild(quit); top.appendChild(el("span", "place-count", "Question " + (nx.q + 1))); card.appendChild(top);
+    var stg = el("div", "stage"); card.appendChild(stg);
+    if (q.type === "gs") {
+      var sg = el("button", "say", "🔊 Écouter"); sg.type = "button"; sg.setAttribute("aria-label", "Écouter la question"); sg.addEventListener("click", function () { V.speak(q.say); });
+      if (q.kind === "compte") { var pen = el("div", "place-pen"), pi; for (pi = 0; pi < q.answer; pi++) pen.appendChild(el("span", "", "🍎")); stg.appendChild(pen); }
+      stg.appendChild(sg); stg.appendChild(el("p", "exo-ask", q.kind === "compte" ? "Combien y en a-t-il ?" : "Touche le nombre que tu entends."));
+      setTimeout(function () { if (PL && PL.q === q && S.settings.voice !== false) V.speak(q.say); }, 350);
+    } else if (q.type === "nombres") {
+      var sp = el("button", "say", "🔊 Écouter"); sp.type = "button"; sp.setAttribute("aria-label", "Écouter le nombre"); sp.addEventListener("click", function () { V.speak(q.say); });
+      stg.appendChild(sp); stg.appendChild(el("p", "exo-ask", "Quel nombre as-tu entendu ?"));
+      setTimeout(function () { if (PL && PL.q === q && S.settings.voice !== false) V.speak(q.say); }, 350);
+    } else {
+      stg.appendChild(el("div", "eq", q.hole ? q.text.replace("?", "…") : q.text + " = …"));
+      var sq = el("button", "exo-tool", "🔊 Écouter"); sq.type = "button"; sq.setAttribute("aria-label", "Écouter le calcul"); sq.addEventListener("click", function () { V.speak(q.say); });
+      var rw = el("div", "crow"); rw.appendChild(sq); stg.appendChild(rw);
+    }
+    var cs = el("div", "choices" + (q.choices.length >= 5 ? " c6" : "")), btns = [];
+    function done(ok, dk, b) {
+      if (answered || !PL) return; answered = true;
+      btns.forEach(function (x) { x.disabled = true; }); if (b) b.classList.add("picked");
+      ZooPlace.answer(PL.st, ok, Date.now() - t0, dk); plStore();
+      if (window.ZooFx) ZooFx.tone(660, 0, 0.08, "triangle", 0.05);   /* même petit son pour toute réponse : c'est un test, pas un exercice */
+      setTimeout(plQuestion, 380);
+    }
+    q.choices.forEach(function (c) {
+      var b = el("button", "choice", String(c)); b.type = "button"; btns.push(b);
+      b.addEventListener("click", function () { done(c === q.answer, false, b); }); cs.appendChild(b);
+    });
+    card.appendChild(cs);
+    var dk = el("button", "secondary place-dk", "🤷 Je ne sais pas"); dk.type = "button"; btns.push(dk);
+    dk.addEventListener("click", function () { done(false, true, dk); }); card.appendChild(dk);
+    box.appendChild(card); window.scrollTo(0, 0);
+  }
+  function plEnd() {
+    var r = ZooPlace.result(PL.st), g = PL.g;
+    S.place[g] = { res: { id: PL.ids[r.start], i: r.start, n: PL.ids.length, sure: r.sure, top: r.top, why: r.why, q: r.q, ts: Date.now() } };
+    PL = null; plStore(); plFlush();
+    document.body.classList.remove("listen-focus");
+    var box = $("view"); clear(box);
+    var card = el("div", "card home-hero place-end"); card.appendChild(el("h2", "", "👍 Merci !"));
+    card.appendChild(el("p", "muted", "Ton chemin est prêt."));
+    var b = el("button", "primary big-btn go-next", "▶ Continuer"); b.type = "button"; b.addEventListener("click", function () { goTo("home"); });
+    card.appendChild(b); box.appendChild(card);
+    if (S.settings.voice !== false) V.speak("Merci ! Ton chemin est prêt.");
+  }
   function mission() {
     /* hors classe : le parcours est en pause, seul l’exercice donné (pas encore terminé) est proposé */
     if (S.out) { var oa = S.outx.list.filter(function (x) { return !x.done; })[0]; return { next: oa ? { act: oa.act, id: oa.lv, assigned: true } : null, replay: S.outx.list.map(function (x) { return { act: x.act, id: x.lv }; }), blocked: false, out: true }; }
     if (S.path && S.path.cpMult) S.path.pp = (S.mult && S.mult.pp) || null;   /* passages des tables en parallèle : lus dans la mémoire des tables */
-    var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress(), Date.now()), a = S.assignment, mg = multGiven();
+    var route = E.gradeMission(grade(), S.settings.levels, S.levels, S.path, xCfgRaw(), nativeSteps(), GSC && GSC.progress(), Date.now(), plStart()), a = S.assignment, mg = multGiven();
     if (a && !a.done && E.levelInfo(a.activity, a.level)) {
       route.next = { act: a.activity, id: a.level, assigned: true };
     } else if (mg && !mg.done) route.next = { act: "mult", id: mg.id, assigned: true };   /* table donnée par l’enseignant (réglage multGiven) : en tête jusqu’à la première série réussie */
@@ -744,7 +928,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
      t = out | gsc (accueil du parcours GS) | end (plus d’étape : terminé ou bloqué) | wheel | step */
   function homeNow() {
     if (S.out) return { t: "out" };
-    if (GSC && GSC.active() && !S.path) return { t: "gsc" };
+    var pn = plNeed();
+    if (GSC && GSC.setStart) GSC.setStart(plGs() ? plStart().nombres : null);   /* départ en GS : test de positionnement ou « −1 / +1 » de l’enseignant */
+    if (GSC && GSC.active() && !S.path) return pn && !(S.assignment && !S.assignment.done) ? { t: "place", g: pn } : { t: "gsc" };
+    if (pn && !(S.assignment && !S.assignment.done)) return { t: "place", g: pn };   /* positionnement à faire avant la mission (jamais devant un exercice donné) */
     var route = mission(), step = route.next, gsStep = !!step && step.act === "gs";
     if (gsStep && !GSC.hasRitual() && !S.wheels) return { t: "gsc" };
     if (!step && (S.noReward || !S.wheels)) return { t: "end", route: route };
@@ -756,10 +943,38 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (step.suite) return "⭐ À poursuivre : les tables de multiplication";
     return step.pass && step.pass.of > 1 ? "Les tables : série " + step.pass.n + " sur " + step.pass.of : "";
   }
+  /* Deux portes Français / Maths (modes Simple et Expert, lot 4) : l’accueil des maths porte « Retour au Zoo », qui ramène aux deux portes
+     (page du français). Si l’enseignant a choisi des apprentissages en mode Simple et aucun de maths : « pas pour le moment », aucun parcours lancé.
+     Les séries de maths sont déjà enregistrées une par une par le serveur : rien n’est perdu ni compté deux fois en changeant de matière. */
+  function zooBack() { try { sessionStorage.removeItem("zoo_porte"); } catch (e) {} try { V.stop(); } catch (e2) {} location.href = "zoo-connecte.html"; }
+  function zooBackRow(box) {
+    if (previewMode || GSB || box.querySelector(".zp-back-row")) return;
+    var row = el("div", "zp-back-row"), b = el("button", "secondary zp-back", ""), im = document.createElement("img"); b.type = "button";
+    im.src = "img/icon-192.png"; im.alt = ""; im.width = 40; im.height = 40; b.appendChild(im); b.appendChild(document.createTextNode("Retour au Zoo"));
+    b.addEventListener("click", zooBack); row.appendChild(b); box.insertBefore(row, box.firstChild);
+  }
+  function mathsClosed() {
+    if (previewMode || GSB || S.out) return false;
+    var g = plSimple("goals");
+    return !!(g.lettres || g.lire) && !(g.nombres || g.calcul);
+  }
+  function closedHome(box) {
+    var card = el("div", "card home-hero"), text = "Les maths, ce n’est pas pour le moment. Touche Retour au Zoo.";
+    card.appendChild(el("h2", "", "Bonjour " + S.name + " !"));
+    var row = el("div", "home-act-row"), msg = el("p", "zp-closed-msg", "🔢 Les maths, ce n’est pas pour le moment."), audio = el("button", "secondary home-say", "🔊");
+    audio.type = "button"; audio.setAttribute("aria-label", "Écouter la consigne"); audio.addEventListener("click", function () { say(text); });
+    row.appendChild(msg); row.appendChild(audio); card.appendChild(row); box.appendChild(card);
+  }
   function home(box) {
+    if (mathsClosed()) { closedHome(box); zooBackRow(box); return; }
+    homeIn(box); zooBackRow(box);
+    setTimeout(function () { if (!$("view").hidden && box.querySelector(".home-hero")) zooBackRow(box); }, 0);
+  }
+  function homeIn(box) {
     var now = homeNow();
     if (gsbHome(box, now)) return;
     if (now.t === "out") { outHome(box); return; }
+    if (now.t === "place") { plHome(box, now.g); return; }
     if (now.t === "gsc") { GSC.home(box); cub(box.querySelector(".card")); gsbBar(box); return; }
     setTimeout(function () { if (GSB && !box.querySelector(".gsb-bar") && box.querySelector(".home-hero")) gsbBar(box); }, 0);
     var route = now.route, step = route.next, card = el("div", "card home-hero"), gsStep = step && step.act === "gs";
@@ -2205,7 +2420,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     settings: function () { return S.settings; }, sfx: function () { return true; }, out: function () { return !!S.out; }, outDone: function (key, ok, good, total, card) { outDone("gs", key, ok, good, total, card); }, wheels: function () { return S.noReward ? 0 : S.wheels; }, setWheels: function (n) { S.wheels = Math.max(0, Math.floor(Number(n) || 0)); } };
   if (GSC) GSC.init(gsCtx);
   $("btn-pin-left").addEventListener("click", openPinDialog); $("me-pin").addEventListener("click", openPinDialog);
-  function lecture() { location.href = "zoo-connecte.html"; }
+  function lecture() { zooBack(); }
+  /* la bascule « Français » du bandeau mène droit au français (sans repasser par les deux portes) */
+  try { document.querySelector("#labo-switch a").addEventListener("click", function () { try { sessionStorage.setItem("zoo_porte", String(token || "").slice(0, 12) + ":fr"); } catch (e) {} }); } catch (e) {}
   $("me-lecture").addEventListener("click", lecture);
 
   /* ===== Simulation pas à pas pour l’enseignant (fiche élève › une étape de maths › « Simuler » et aperçu de « Modifier ») =====

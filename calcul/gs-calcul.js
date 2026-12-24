@@ -87,7 +87,7 @@
   /* ---------- accueil : une seule grande action ---------- */
   /* ce que l’accueil GS propose maintenant (lu aussi par la simulation de l’enseignant) ; key = une étape précise du parcours choisi par l’enseignant */
   function now(key) {
-    var its = items(), i = key ? -1 : D.calcCurrent(M.st, its), wheels = X.wheels(), first = !M.gsr, it = null;
+    var its = items(), i = key ? -1 : D.calcCurrent(M.st, its, M.start), wheels = X.wheels(), first = !M.gsr, it = null;
     if (key) its.forEach(function (x) { if (x.step.key === key) it = x; }); else if (i >= 0) it = its[i];
     var o = { its: its, i: i, wheels: wheels, first: first, t: !key && wheels ? "wheel" : !key && first ? "rituel" : it ? "item" : "end" };
     if (o.t === "rituel") o.label = "🎵 La comptine des nombres";
@@ -158,7 +158,7 @@
   function start(only, key) {
     var its = items(); if (only || key) its = its.filter(function (x) { return key ? x.step.key === key : x.comp === only; });
     if (!its.length) { X.goTo("home"); return; }
-    var i = only ? 0 : D.calcCurrent(M.st, its), free = i < 0 || !!X.preview || !!(key && D.calcItem(M.st, key).val), it = i < 0 ? its[Math.floor(Math.random() * its.length)] : its[i], step = it.step;
+    var i = only ? 0 : D.calcCurrent(M.st, its, M.start), free = i < 0 || !!X.preview || !!(key && D.calcItem(M.st, key).val), it = i < 0 ? its[Math.floor(Math.random() * its.length)] : its[i], step = it.step;
     var aid = !free && D.calcItem(M.st, step.key).aid, s = D.buildCalcSeries(step, M.cfg, aid);
     var seenComp = M.gsh.some(function (x) { return String(x.k).split("-")[0] === step.comp; }), seenZero = M.gsh.some(function (x) { return String(x.k).indexOf(step.comp + "-r3") === 0; });
     R = { key: key, step: step, comp: step.comp, act: D.CCOMP[step.comp].act, free: free, aid: aid, qs: s.qs, n: 0, good: 0, helps: 0, id: X.uuid(), answers: 0,
@@ -398,5 +398,5 @@
   function init(ctx) { X = ctx; }
   /* palier du parcours GS (réglages de l’enseignant) par sa clé : son nom, ou null s’il n’existe pas ici (exercices hors classe) */
   function stepLabel(key) { var it = items().filter(function (x) { return x.step.key === key; })[0]; return it ? D.calcStepLabel(it.step) : null; }
-  window.ZooGSCalc = { stepLabel: stepLabel, init: init, load: load, active: function () { return M.track === "gs"; }, home: home, now: now, simStep: simStep, items: items, progress: function () { return M.st; }, hasRitual: function () { return !!M.gsr; }, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _end: function () { end(X.view()); }, _M: M };
+  window.ZooGSCalc = { setStart: function (k) { M.start = typeof k === "string" && k ? k : null; }, stepLabel: stepLabel, init: init, load: load, active: function () { return M.track === "gs"; }, home: home, now: now, simStep: simStep, items: items, progress: function () { return M.st; }, hasRitual: function () { return !!M.gsr; }, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _end: function () { end(X.view()); }, _M: M };
 })();
