@@ -230,4 +230,4 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 4. « −1 / +1 » en GS : **lettres faites le 24/12/2026** (voir ci-dessous) ; **nombres de GS faits le 24/12/2026, sans migration** (voir « Nombres en GS » ci-dessous).
 5. ~~Ma classe (Expert) côté maths ne lit pas encore le départ~~ : fait le 24/12/2026 (`startOf` de calcul/enseignant.js v90 : même règle que le Zoo de Calcul ; `progress.place` transmis par `multFeed` ; la « prochaine étape » et la proposition de remédiation en tiennent compte, rien n’est validé).
 6. Illustration définitive des deux portes (aujourd’hui dessinées en CSS).
-7. Retirer l’ancien bouton « Essayer le Zoo de Calcul » (devenu inutile).
+7. Ancien bouton « Essayer le Zoo de Calcul » : **laissé en place volontairement** (24/12/2026). Il ne s’affiche plus pour personne aujourd’hui, mais il reste le seul recours d’un enseignant à qui l’administrateur retirerait l’accès aux maths ; le retirer n’apporte rien et supprimerait ce recours.
