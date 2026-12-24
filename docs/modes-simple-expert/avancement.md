@@ -79,3 +79,28 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 - Défaut actuel du lot 1 : un élève réglé en Expert affiche quatre tirets. Prévu : colonnes déduites du parcours réel (français GS → Lettres, français CP → Lecture, maths → Compter / Calcul selon le parcours).
 - Fiche Simple : les quatre apprentissages seulement, plus une ligne « Autres activités réglées en mode Expert » vers la fiche Expert.
 - « +1 / −1 » : déplace le point de reprise d’une étape le long du parcours de l’élève ; ne touche jamais à la boucle, aux insertions ni à l’ordre ; grisé « Réglé en mode Expert » si le parcours rend le déplacement ambigu.
+
+## Lot 2, maths : positionnement des nombres et du calcul (24/12/2026, sur la branche, sans migration)
+
+**Ce que voit l’élève.** À l’accueil du Zoo de Calcul, à la place de « Ma mission », une carte « 🧭 Je montre ce que je sais » (gros bouton, haut-parleur, lionceau). Puis des questions une par une : un nombre à écouter (ou un calcul), les choix habituels, et « 🤷 Je ne sais pas ». Pas d’aide, pas de seconde chance, pas de « juste / faux » affiché : c’est un test. « ⏸ Pause » garde tout ; « ▶ Je continue » reprend à la même question, même après rechargement ou sur un autre appareil. À la fin : « Merci ! Ton chemin est prêt. », puis la mission au bon endroit. Captures : `captures/lot2-test-accueil.png`, `captures/lot2-test-question.png`.
+
+**Quand le test est proposé.** Une seule fois par échelle, si l’enseignant a attribué l’apprentissage (`settings.simple.goals[élève].nombres` ou `.calcul`), si l’élève n’a encore joué aucune étape de cette échelle, s’il n’a pas d’exercice donné en attente, hors Mode Maison et hors classe, et si l’enseignant n’a pas déjà posé un départ. Un élève qui a déjà commencé continue où il en est, sans test. Les nombres d’abord, le calcul ensuite ; si les nombres commencent tout au début, le calcul commence au début sans test.
+
+**Règles.**
+- Échelle = les étapes du parcours de l’élève, dans son ordre (`CalcEngine.ladder`) : « nombres » = étapes d’écoute ; « calcul » = additions et soustractions entremêlées comme dans la mission. CP : 16 et 34 étapes ; CE1 : nombres jusqu’à 1 000.
+- Moteur `placement.js` : 2 questions par étape sondée (une 3e si 1 juste et 1 faux), départ du test à la 2e étape, sauts puis moitié d’intervalle, arrêt dès la frontière, 20 questions et 4 minutes au plus.
+- Résultat rangé dans la progression de l’élève (`progress.place.nombres | calcul = { res: { id, i, n, sure, top, why, q, ts } }`, test en cours = `{ st, ids }`), copie sur la tablette (`zoo_place:<élève>`) si le réseau manque.
+- Le départ s’applique seul (`CalcEngine.startSkips`, `mission(…, start)`, `gradeMission(…, start)`, engine.js v25) : les étapes d’avant sont **sautées, jamais validées, jamais effacées** ; une étape déjà réussie reste réussie. Les nombres des étapes d’écoute sautées sont tenus pour connus (sinon les calculs attendraient pour toujours).
+- `sure: false` (test coupé, ou 3 étapes tranchées à la 3e question) : départ prudent (juste après la dernière étape réussie au test) et signal à l’enseignant (affichage : lot 3). `top: true` : tout réussi, l’élève commence à la dernière étape ; à signaler aussi.
+- « −1 / +1 » de l’enseignant (lot 3) : `settings.simple.start[élève][échelle] = { id, ts }`, lu ici ; il gagne s’il est plus récent que le test.
+
+**Limites connues.**
+- Pas encore de test pour la GS (numération GS : moteur à part) ni pour les tables du CE1 : ces élèves commencent au début, comme aujourd’hui.
+- L’échelle « calcul » mélange additions et soustractions : un élève à l’aise en addition mais pas en soustraction est placé à la première soustraction qu’il rate, et refera les additions placées après. Prudent, mais pas optimal.
+- Le test reste dans le niveau choisi par l’enseignant (GS, CP ou CE1) : il ne fait pas changer de niveau ; `top` servira à le proposer à l’enseignant.
+- L’espace enseignant (fiche, barres, `CalcTeacher.summary`) ne lit pas encore le départ : lot 3.
+- Chromium seulement ; non vérifié sur une vraie tablette ni sur un ancien iPad (code écrit en ES5).
+
+**Essais.** `node tools/test_placement_moteur.js` ; `node tools/test_positionnement_maths.js` (13 : sans attribution, élève déjà commencé, pause, rechargement, départ exact, aucune étape validée ni série envoyée, autre appareil, « je ne sais pas » partout, départ de l’enseignant, CE1, 375 px). Faux serveur : `labo-calcul-test.html?simple=nombres_calcul`, `&departn=d20`, `&departc=addition_a3`. Essais existants relancés et verts : cahier de maths, multiplication (moteur), progressions, Mode Maison du calcul, exercice donné, lionceau, sessions.
+
+**Reste du lot 2.** Français : appliquer seul le résultat du positionnement de décodage CP quand il est fiable, départ des lettres en GS ; maths : GS et tables.

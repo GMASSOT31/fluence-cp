@@ -823,7 +823,27 @@
     });
     return out;
   }
-  function mission(settings, progress, path, xcfg, now) {
+  /* Point de départ (modes Simple et Expert, lot 2) : start = { nombres: "étape", calcul: "activité:étape" }, posé par le positionnement de l'élève
+     ou par « −1 / +1 » de l'enseignant. Deux échelles lues dans l'ordre du parcours de l'élève : « nombres » (étapes d'écoute) et « calcul »
+     (additions et soustractions). Les étapes d'une échelle placées AVANT son départ sont sautées : ni proposées, ni validées, ni effacées
+     (une étape déjà réussie reste réussie et rejouable). Un départ inconnu du parcours est ignoré. */
+  var LADDERS = { nombres: ["nombres"], calcul: ["addition", "soustraction"] };
+  function ladder(steps, goal) {
+    var acts = LADDERS[goal] || [];
+    return (steps || []).filter(function (st) { return acts.indexOf(st.act) >= 0; });
+  }
+  function startSkips(steps, start) {
+    var out = {};
+    if (!start || typeof start !== "object") return out;
+    Object.keys(LADDERS).forEach(function (goal) {
+      var want = typeof start[goal] === "string" ? start[goal] : "", list = ladder(steps, goal), at = -1;
+      if (!want) return;
+      list.forEach(function (st, i) { if (at < 0 && (goal === "nombres" ? st.id === want : st.act + ":" + st.id === want)) at = i; });
+      for (var i = 0; i < at; i++) out[list[i].act + ":" + list[i].id] = true;
+    });
+    return out;
+  }
+  function mission(settings, progress, path, xcfg, now, start) {
     settings = settings || {}; progress = progress || {}; path = path || null;
     var offered = {};
     Object.keys(LEVELS).concat(PATH_EXTRA).concat([MULT_ACT]).forEach(function (act) { offered[act] = missionLevels(act, settings[act], path, xcfg); });
@@ -842,6 +862,10 @@
       return needed.every(function (n) { return known[n]; });
     }
     var steps = pathSteps(path).filter(function (step) { return offered[step.act].indexOf(step.id) >= 0; });
+    var skip = startSkips(steps, start);
+    /* nombres des étapes d'écoute sautées par le point de départ : tenus pour connus, sinon les calculs suivants attendraient pour toujours */
+    NOMBRES.forEach(function (level) { if (skip["nombres:" + level.id]) level.allowed.forEach(function (n) { known[n] = true; }); });
+    knowsTo16 = range(0, 16).every(function (n) { return known[n]; });
     var next = null, blocked = false, replay = [];
     /* Tables en parallèle (progression indépendante) : à chaque palier, à la place du bloc, le passage du jour = les prochaines étapes des tables
        (quota par passage path.per). Un passage fait (pp.loop) n'est jamais reproposé ; rien n'est rattrapé avant le palier d'entrée (pp.from) ;
@@ -864,12 +888,13 @@
         return;
       }
       var done = (progress[step.act + ":" + step.id] || {}).ok >= 1;
+      if (!done && skip[step.act + ":" + step.id]) return;   /* avant le point de départ : sautée, jamais validée */
       if (!ready(step)) { blocked = true; return; }
       if (done) replay.push(step);
       else if (!next) next = step;
     });
     if (side && !next && side.next) next = { act: MULT_ACT, id: side.next, side: true, suite: true };   /* le parcours du CP est fini (ou attend) : les tables continuent */
-    out = { next: next, replay: replay, blocked: blocked };
+    out = { next: next, replay: replay, blocked: blocked, skipped: Object.keys(skip) };
     if (side) out.side = { act: MULT_ACT, done: side.done, total: side.total, left: side.left, wait: side.wait, from: from };
     return out;
   }
@@ -924,12 +949,13 @@
     }
     return out;
   }
-  function gradeMission(grade, settings, progress, path, xcfg, native, gsProgress, now) {
-    if (grade !== "gs" && grade !== "ce1") return mission(settings, progress, path, xcfg, now);
+  function gradeMission(grade, settings, progress, path, xcfg, native, gsProgress, now, start) {
+    if (grade !== "gs" && grade !== "ce1") return mission(settings, progress, path, xcfg, now, start);
     progress = progress || {}; gsProgress = gsProgress || {};
-    var next = null, replay = [];
-    gradeSteps(grade, settings, path, xcfg, native).forEach(function (step) {
+    var next = null, replay = [], all = gradeSteps(grade, settings, path, xcfg, native), skip = startSkips(all, start);
+    all.forEach(function (step) {
       if (step.act === "gs" ? (gsProgress[step.id] || {}).val : (progress[step.act + ":" + step.id] || {}).ok >= 1) { replay.push(step); return; }
+      if (skip[step.act + ":" + step.id]) return;   /* avant le point de départ : sautée, jamais validée */
       if (step.act === MULT_ACT) {
         /* « Je révise » : une série jouée suffit pour continuer (jamais de boucle bloquante) ; pas encore l'heure = la mission continue sans elle */
         var st = multStepState(progress, step.id, now);
@@ -938,7 +964,7 @@
       }
       if (!next) next = step;
     });
-    return { next: next, replay: replay, blocked: false };
+    return { next: next, replay: replay, blocked: false, skipped: Object.keys(skip) };
   }
 
   function animalOf(activity, id) { var l = levelInfo(activity, id); return l ? l.animal : null; }
@@ -1109,7 +1135,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, gradeSteps: gradeSteps, gradeBands: gradeBands, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, CAHIER_ACTS: CAHIER_ACTS, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
+    mission: mission, ladder: ladder, startSkips: startSkips, gradeSteps: gradeSteps, gradeBands: gradeBands, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, CAHIER_ACTS: CAHIER_ACTS, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     MULT: { act: MULT_ACT, order: MULT_ORDER, max: MULT_MAX, levels: MULT_LEVELS, scenes: MULT_SCENES, base: MULT_BASE, reviewDays: MULT_REVIEW_DAYS },
     multTables: multTables, multStepsOf: multStepsOf, multLevels: multLevels, ce1Steps: ce1Steps, wire: wire, unwire: unwire, clientKey: clientKey, clientLevels: clientLevels, stamp: stamp,
