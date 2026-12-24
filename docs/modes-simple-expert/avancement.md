@@ -51,3 +51,17 @@ Cahier des charges : [cahier-des-charges.md](cahier-des-charges.md). Audit et pl
 ## Décisions attendues de Gabriel
 
 Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le test, maths pour les comptes déjà inscrits, sens de « −1 » sur une étape réussie, contenu du CE1.
+
+## Décisions de Gabriel (24/12/2026)
+
+1. Pourcentage : les étapes d’avant un départ **confirmé par le positionnement** comptent, en teinte claire ; un « +1 » manuel ne compte pas.
+2. Maths d’office pour **tous** les comptes, nouveaux et déjà inscrits.
+3. Lecture seule de la base autorisée pour préparer la migration.
+4. « −1 » sur une étape déjà réussie : l’élève la rejoue, la réussite passée reste enregistrée.
+
+## Lot 1b : maths d’office (migration `20261231_maths_pour_tous.sql`, prête, NON appliquée)
+
+- Lu en base le 24/12/2026 (lecture seule) : 12 comptes enseignants ; 11 lignes d’accès actives, toutes « lui et ses élèves » ; 2 accès retirés par l’admin ; 1 compte sans ligne. Déclencheurs existants : `create_teacher_after_signup` (auth.users), `zoo_freeze_pedagogy_model` (teachers).
+- La migration ajoute un déclencheur `zoo_maths_d_office` (après création d’un compte enseignant : une ligne `lab_access` « teacher / self_and_students », `on conflict do nothing`) et donne l’accès aux comptes qui n’ont aucune ligne. Rien d’autre ne change ; un accès retiré par l’admin reste retiré.
+- Essai local : `sh tools/sql/run_maths_pour_tous.sh` (9 contrôles).
+- Après application : retirer du site le bouton « Essayer le Zoo de Calcul » (plus personne ne le verra, `requestable` devient faux pour tous sauf les 2 comptes retirés).
