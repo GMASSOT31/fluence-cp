@@ -404,7 +404,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
 <script src="progressions.js?v=1"></script>
 <script src="placement.js?v=1"></script>
-<script src="calcul/engine.js?v=26"></script>
+<script src="calcul/engine.js?v=27"></script>
 <script src="calcul/cahier-maths.js?v=1"></script>
 <script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
@@ -629,7 +629,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
      (CalcEngine.ladder). Une question par étape sondée, sans aide ni seconde chance, « Je ne sais pas » permis ; pause et reprise.
      Résultat rangé dans la progression du Zoo de Lecture (progress.place, comme la mémoire des tables) : { nombres | calcul : { res: { id, i, n, sure, top, why, q, ts } } }.
      Le départ s'applique tout de suite (CalcEngine.startSkips) : les étapes d'avant sont sautées, jamais validées ni effacées. sure = false → l'enseignant est prévenu.
-     « −1 / +1 » de l'enseignant (settings.simple.start[élève][échelle] = { id, ts }) gagne s'il est plus récent. GS et tables du CE1 : pas encore de test. */
+     « −1 / +1 » de l'enseignant (settings.simple.start[élève][échelle] = { id, ts }) gagne s'il est plus récent. Tables du CE1 : une table par échelon (plLadder). */
   var PL = null, PL_GOALS = ["nombres", "calcul"];
   function plKey(g, st) { return g === "nombres" ? st.id : st.act + ":" + st.id; }
   function plClean(o) {
@@ -705,15 +705,34 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     ch = all.filter(function (x) { return x !== t && (kind !== "compte" || x > 0); }).sort(function () { return Math.random() - 0.5; }).slice(0, 3); ch.push(t); ch.sort(function (a, b) { return a - b; });
     return { type: "gs", kind: kind, answer: t, choices: ch, key: kind + t, say: kind === "compte" ? "Combien y en a-t-il ?" : "Touche le " + t + "." };
   }
-  function plLadder(g) { if (grade() === "gs") return plGs() && g === "nombres" ? plGsLadder() : []; return E.ladder(E.gradeSteps(grade(), S.settings.levels, S.path, xCfgRaw(), nativeSteps()), g); }
+  function plAll(g) { if (grade() === "gs") return plGs() && g === "nombres" ? plGsLadder() : []; return E.ladder(E.gradeSteps(grade(), S.settings.levels, S.path, xCfgRaw(), nativeSteps()), g); }
+  /* CE1 : l’échelle « calcul » est celle des tables. Le test sonde une table par échelon (faits dans le désordre) ; le départ trouvé est
+     la première étape de la première table pas encore sue. Les tables d’avant sont sautées, jamais validées (le puzzle reste à dévoiler). */
+  function plTables(lad) { return lad.length > 0 && lad.every(function (st) { return st.act === "mult"; }); }
+  function plLadder(g) {
+    var lad = plAll(g), seen = {}, out = [];
+    if (!plTables(lad)) return lad;
+    lad.forEach(function (st) { var lv = E.levelInfo("mult", st.id); if (!lv || seen[lv.table]) return; seen[lv.table] = 1; out.push({ act: "mult", id: st.id, table: lv.table }); });
+    return out;
+  }
+  /* une question du test des tables : un fait de la table qui n’appartient à aucune table d’avant (ni × 1) : savoir 2 × 5 ne prouve pas la table de 5 */
+  function plMultQ(step, n) {
+    var list = [], prev = {}, own;
+    (PL ? PL.lad : []).some(function (st) { if (st.table === step.table) return true; prev[st.table] = 1; return false; });
+    try { (step.table === 1 ? [step.id] : ["x" + step.table + "a", "x" + step.table + "b"]).forEach(function (id) { list = list.concat(E.multRound(id, null, Math.random, multCfg())); }); } catch (e) {}
+    list = list.filter(function (q) { return q.type === "prod" && !q.bonus; });
+    own = list.filter(function (q) { var k = q.a === step.table ? q.b : q.a; return k !== 1 && !prev[k]; });
+    if (own.length >= 3) list = own;
+    return list[Math.floor(Math.random() * list.length)] || null;
+  }
   function plNeed() {
     if (previewMode || S.out || S.home || !window.ZooPlace || !S.sid || (grade() === "gs" && !plGs())) return null;
     var goals = plSimple("goals"), t = plSimple("start"), found = null;
     PL_GOALS.forEach(function (g) {
       if (found || !goals[g] || (S.place && S.place[g] && S.place[g].res) || (t[g] && typeof t[g].id === "string")) return;
       var lad = plLadder(g); if (lad.length < 3) return;
-      if (plGs() ? GSC.items().some(function (it) { return ((GSC.progress()[it.step.key] || {}).r || 0) >= 1; }) : lad.some(function (st) { return ((S.levels[st.act + ":" + st.id] || {}).r || 0) >= 1; })) return;   /* il a déjà commencé : il continue là où il en est */
-      if (g === "calcul" && S.place && S.place.nombres && S.place.nombres.res && S.place.nombres.res.i <= 1) return;   /* nombres tout au début : le calcul commence au début, sans test */
+      if (plGs() ? GSC.items().some(function (it) { return ((GSC.progress()[it.step.key] || {}).r || 0) >= 1; }) : plAll(g).some(function (st) { return ((S.levels[st.act + ":" + st.id] || {}).r || 0) >= 1; })) return;   /* il a déjà commencé : il continue là où il en est */
+      if (g === "calcul" && !plTables(lad) && S.place && S.place.nombres && S.place.nombres.res && S.place.nombres.res.i <= 1) return;   /* nombres tout au début : le calcul commence au début, sans test */
       found = g;
     });
     return found;
@@ -745,7 +764,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var nx = ZooPlace.next(PL.st); if (!nx) { plEnd(); return; }
     V.stop(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var step = PL.lad[nx.rung], items = S.teacher && S.teacher.calcItems && S.teacher.calcItems[step.act + ":" + step.id], q = null, k;
-    for (k = 0; k < 8; k++) { q = step.act === "gs" ? plGsQ(step, PL.lad[nx.rung - 1], nx.q + k) : E.makeRound(step.act, step.id, 1, null, items)[0]; if (!PL.asked[step.id + "|" + q.key]) break; }
+    for (k = 0; k < 8; k++) { q = step.act === "gs" ? plGsQ(step, PL.lad[nx.rung - 1], nx.q + k) : step.act === "mult" ? plMultQ(step, nx.q + k) : E.makeRound(step.act, step.id, 1, null, items)[0]; if (!PL.asked[step.id + "|" + q.key]) break; }
     PL.asked[step.id + "|" + q.key] = true; PL.q = q;
     var box = $("view"); clear(box);
     var card = el("div", "card calc-card exo place-card"), top = el("div", "exo-top"), quit = el("button", "exo-quit", "⏸ Pause"), t0 = Date.now(), answered = false;
@@ -762,7 +781,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       stg.appendChild(sp); stg.appendChild(el("p", "exo-ask", "Quel nombre as-tu entendu ?"));
       setTimeout(function () { if (PL && PL.q === q && S.settings.voice !== false) V.speak(q.say); }, 350);
     } else {
-      stg.appendChild(el("div", "eq", q.hole ? q.text.replace("?", "…") : q.text + " = …"));
+      stg.appendChild(el("div", "eq", q.type === "prod" ? q.text : q.hole ? q.text.replace("?", "…") : q.text + " = …"));
       var sq = el("button", "exo-tool", "🔊 Écouter"); sq.type = "button"; sq.setAttribute("aria-label", "Écouter le calcul"); sq.addEventListener("click", function () { V.speak(q.say); });
       var rw = el("div", "crow"); rw.appendChild(sq); stg.appendChild(rw);
     }

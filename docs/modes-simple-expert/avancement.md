@@ -204,10 +204,10 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 | Pause et reprise du test sans perte | ✅ | mêmes essais |
 | Jamais d’étape validée à tort, aucune réussite effacée | ✅ | mêmes essais, `test_mode_simple_fiche.js` |
 | Tests des lettres GS | ✅ existant | défi des 26 capitales, inchangé |
-| Tests des nombres en GS et des tables du CE1 | ✅ nombres GS (24/12/2026) ; ❌ tables | pour les tables, l’élève commence au début, l’enseignant règle en Expert |
+| Tests des nombres en GS et des tables du CE1 | ✅ nombres GS (24/12/2026) ; ✅ tables (24/12/2026, sur la branche, pas encore publié) | `test_positionnement_tables.js` |
 | Tableau compact, fiche au toucher, quatre apprentissages au plus | ✅ | `test_mode_simple_fiche.js` (9), `test_recette_simple_expert.js` |
 | Ajout d’un apprentissage | ✅ | `test_mode_simple_fiche.js` |
-| « −1 / +1 » borné, exactement une étape | ✅ lettres et nombres GS, lecture CP, nombres et calcul CP / CE1 ; ❌ tables (grisé, expliqué) | `test_mode_simple_fiche.js` |
+| « −1 / +1 » borné, exactement une étape | ✅ lettres et nombres GS, lecture CP, nombres et calcul CP / CE1, tables du CE1 (sur la branche, pas encore publié) | `test_mode_simple_fiche.js` |
 | « +1 pièce », « +1 partie » : exactement 1 par action | ✅ | `test_mode_simple_fiche.js` |
 | QR codes, un élève ou tous | ✅ | `test_mode_simple.js` |
 | Radar limité aux apprentissages attribués | ✅ | `test_mode_simple_fiche.js` |
@@ -228,8 +228,16 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 **Ce qui reste à décider ou à faire (pour Gabriel).**
 1. Publier ou non (demande de fusion à ouvrir sur accord) ; régler `SINCE` au jour de la publication.
 2. Essai sur une vraie tablette et un ancien iPad (portes, lionceau, test « Je montre ce que je sais »).
-3. Tests de positionnement manquants : tables du CE1 (nombres en GS : fait).
+3. ~~Tests de positionnement manquants~~ : tables du CE1 faites le 24/12/2026 (voir « Tables du CE1 » ci-dessous ; à publier sur accord).
 4. « −1 / +1 » en GS : **lettres faites le 24/12/2026** (voir ci-dessous) ; **nombres de GS faits le 24/12/2026, sans migration** (voir « Nombres en GS » ci-dessous).
 5. ~~Ma classe (Expert) côté maths ne lit pas encore le départ~~ : fait le 24/12/2026 (`startOf` de calcul/enseignant.js v90 : même règle que le Zoo de Calcul ; `progress.place` transmis par `multFeed` ; la « prochaine étape » et la proposition de remédiation en tiennent compte, rien n’est validé).
 6. Illustration définitive des deux portes (aujourd’hui dessinées en CSS).
 7. Ancien bouton « Essayer le Zoo de Calcul » : **laissé en place volontairement** (24/12/2026). Il ne s’affiche plus pour personne aujourd’hui, mais il reste le seul recours d’un enseignant à qui l’administrateur retirerait l’accès aux maths ; le retirer n’apporte rien et supprimerait ce recours.
+
+**Tables du CE1 (24/12/2026, sur la branche, sans migration, à publier sur accord).**
+- Règle : au CE1 le parcours n’a ni addition ni soustraction ; l’échelle « calcul » est donc celle des tables (`CalcEngine.ladder`, engine.js v27, clé `mult:x2a`). Au CP rien ne change, même pour un élève qui a les tables en parallèle.
+- Test de l’élève (labo-calcul.html `plAll`, `plTables`, `plLadder`, `plMultQ`) : proposé si « calcul » est attribué en Simple, si aucune table n’a été jouée et s’il y a au moins trois tables ; une table par échelon, dans l’ordre validé (1, 2, 10, 5, 3…), limité aux tables choisies par l’enseignant ; chaque question est un fait propre à la table (ni × 1, ni un fait d’une table d’avant : savoir 2 × 5 ne prouve pas la table de 5). Départ = première étape de la première table pas encore sue ; les tables d’avant sont sautées, jamais validées. Résultat dans `progress.place.calcul`.
+- Fiche Simple : « −1 / +1 » d’une étape des tables (`settings.simple.start[élève].calcul`), plus de mention « se règle dans la fiche Expert » (mode-simple.js v6). « −1 » sur une étape réussie = à rejouer, réussite gardée.
+- Limites : les cases du puzzle de Pythagore des tables sautées restent cachées (elles se dévoilent si l’élève rejoue ces tables) ; une étape « Je révise » sautée n’est pas proposée ; Chromium seulement, pas essayé sur une vraie tablette.
+- Essais : `node tools/test_positionnement_tables.js` (7), `node tools/test_mode_simple_fiche.js` (12), `node tools/test_positionnement_maths.js` (13).
+
