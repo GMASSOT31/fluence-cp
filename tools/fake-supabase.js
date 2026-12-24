@@ -8,6 +8,8 @@
     others: [{ id: "s-lea", nickname: "Léa", avatar: "🐼", hi: { memory: { best: 14, bts: 1 }, catch: { best: 9, bts: 1 } } }]
   };
   /* window.__progressFixture = { gs:…, xact:…, infer:…, ductus:… } : progression fictive posée avant le chargement (recette du parcours GS à la carte) */
+  /* window.__meFixture = { id, nickname, class_id, progress } : un élève fictif précis (recette de bout en bout, tools/test_recette_integrale.js) */
+  if (window.__meFixture) { var mf = window.__meFixture; if (mf.id) srv.me.id = mf.id; if (mf.nickname) srv.me.nickname = mf.nickname; if (mf.class_id) srv.me.class_id = mf.class_id; if (mf.progress) srv.me.progress = JSON.parse(JSON.stringify(mf.progress)); }
   if (window.__progressFixture) Object.keys(window.__progressFixture).forEach(function (k) { srv.me.progress[k] = JSON.parse(JSON.stringify(window.__progressFixture[k])); });
   /* ?eleve=lina : un autre élève sur la même tablette (lionceau de l’accueil) ; ?sanscadeau=1 : pas de cadeau en attente */
   (function () { var m = /[?&]eleve=([a-z0-9]+)/.exec(location.search); if (m) { srv.me.id = "s-" + m[1]; srv.me.nickname = m[1].charAt(0).toUpperCase() + m[1].slice(1); } if (/[?&]sanscadeau=1/.test(location.search)) srv.pending = 0; })();
