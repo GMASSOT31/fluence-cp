@@ -177,9 +177,17 @@
     var res = placeRes(sid, gid), manual = false;
     if (gid === "lettres") {
       var gs = x && x.gs; if (!gs || !gs.sm || !gs.sm.total) { o.lock = "Les lettres se règlent dans la fiche Expert."; return o; }
-      o.ready = true; o.total = gs.sm.total; o.done = gs.sm.done; o.cur = Math.min(o.done, o.total);
-      o.label = gs.sm.item ? gs.D.stepLabel(gs.sm.item.step, gs.sm.item.comp) : "Terminé";
-      o.lock = "En GS, le point de reprise se règle dans la fiche Expert (Son parcours).";
+      /* la barre compte les paliers validés ; « −1 / +1 » déplace d’une étape (un groupe de lettres), par le placement manuel existant de la fiche Expert */
+      var gx = window.ZooPeda.simpleGs ? window.ZooPeda.simpleGs(x.r) : null;
+      o.ready = true; o.fill = Math.min(100, Math.round(gs.sm.done * 100 / gs.sm.total));
+      if (gx && gx.groups.length) {
+        o.groups = gx.groups; o.total = gx.groups.length; o.done = gx.groups.filter(function (G) { return G.done; }).length; o.cur = gx.cur;
+        o.label = gx.cur < o.total ? gx.groups[gx.cur].label : "Terminé"; manual = !!gx.at;
+      } else {
+        o.total = gs.sm.total; o.done = gs.sm.done; o.cur = Math.min(o.done, o.total);
+        o.label = gs.sm.item ? gs.D.stepLabel(gs.sm.item.step, gs.sm.item.comp) : "Terminé";
+        o.lock = "En GS, le point de reprise se règle dans la fiche Expert (Son parcours).";
+      }
     } else if (gid === "lire") {
       if (!x) return o;
       var r = x.r, order = window.ZooPeda.soundsOrder().map(function (z) { return z.id; }), lim = res ? order.indexOf(res.id) : -1;
@@ -213,7 +221,7 @@
     if (res && !manual && res.sure === false) o.flags.push({ t: "confirm", text: "Le test n’a pas pu trancher : départ à confirmer." });
     if (res && !manual && res.top) o.flags.push({ t: "top", text: "Le test est réussi jusqu’au bout : il peut sans doute aller plus loin." });
     o.res = res;
-    o.pct = o.total ? Math.min(100, Math.round((o.done + o.light) * 100 / o.total)) : 0;
+    o.pct = o.fill !== undefined ? o.fill : o.total ? Math.min(100, Math.round((o.done + o.light) * 100 / o.total)) : 0;
     return o;
   }
   function flagsOf(sid) { var out = []; shown(sid).ids.forEach(function (g) { stat(sid, g).flags.forEach(function (f) { out.push({ t: f.t, text: f.text, g: g }); }); }); return out; }
@@ -227,7 +235,11 @@
   function move(C, sid, gid, d) {
     var o = stat(sid, gid), now = Date.now(), t = o.cur + d, who = (C.allStudents.filter(function (z) { return z.id === sid; })[0] || {}).nickname || "L’élève", msg = "";
     if (!canMove(o, d) || !C.ready) return;
-    if (gid === "lire") {
+    if (gid === "lettres") {
+      var G = o.groups && o.groups[t]; if (!G || !window.ZooPeda.simpleGsPlace(sid, G.id)) return;
+      msg = d > 0 ? who + " reprend à l’étape " + (t + 1) + " (" + G.label + "). L’étape d’avant est passée, sans être validée."
+        : who + " reprend à l’étape " + (t + 1) + " (" + G.label + ")." + (G.done ? " Elle est à refaire ; ses réussites restent enregistrées." : "");
+    } else if (gid === "lire") {
       var son = o.order[t]; window.pedaStart = window.pedaStart || {};
       if (d > 0) { window.pedaStart[sid] = { son: son, ts: now }; msg = who + " reprend au son « " + sName(son) + " ». Le son d’avant est passé, sans être validé."; }
       else if (o.r.valid[son]) {
@@ -253,7 +265,7 @@
   }
   function bar(o, cls) {
     var b = el("span", "sm-bar " + cls), l = el("span", "sm-bar-light"), f = el("span", "sm-bar-fill");
-    l.style.width = o.pct + "%"; f.style.width = (o.total ? Math.min(100, Math.round(o.done * 100 / o.total)) : 0) + "%";
+    l.style.width = o.pct + "%"; f.style.width = (o.fill !== undefined ? o.fill : o.total ? Math.min(100, Math.round(o.done * 100 / o.total)) : 0) + "%";
     b.append(l, f); b.setAttribute("aria-hidden", "true"); return b;
   }
 

@@ -147,7 +147,8 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 - Lecture : c’est l’« étape de départ » existante (`settings.start[élève] = { son, ts }`, comme après un diagnostic). « +1 » : le son en cours est passé (non validé). « −1 » sur un son passé : il redevient le son en cours. « −1 » sur un son **déjà validé** : sa lecture est redonnée (exercice inséré « Je lis », `ZooPeda.simpleReplay`), la validation reste (décision de Gabriel : « faire rejouer »). Refus expliqué si l’élève a déjà trois exercices donnés.
 - Maths : `settings.simple.start[élève][nombres | calcul] = { id, ts, again? }`, lu par le Zoo de Calcul (`plStart`). « −1 » sur une étape **déjà réussie** : `again = { "activité:étape": réussites au moment du geste }` ; l’étape est à rejouer jusqu’à une réussite de plus (`CalcEngine.toRedo`), l’ancienne reste.
 - Bornes : « −1 » grisé à la première étape, « +1 » grisé à la dernière (on ne peut pas « finir » un parcours à la main). Message de retour après chaque geste.
-- Grisés avec explication : GS (lettres et nombres : le point de reprise se règle dans la fiche Expert, « Son parcours »), tables du CE1.
+- **Lettres en GS (ajout du 24/12/2026)** : « −1 / +1 » déplace d’une étape = un groupe de lettres, par le placement manuel qui existait déjà dans la fiche Expert (`settings.paths.gs.place.students[élève].path = { at, ts }`, `ZooPeda.simpleGs` / `simpleGsPlace` de pedagogie.js v123). En avant : l’étape d’avant est sautée, ni validée ni effacée. En arrière : ce qui était validé à partir de là est à refaire, l’historique reste. La barre et le pourcentage comptent les paliers validés (plus fins que les étapes) et ne bougent pas avec « +1 ». Correction liée : un parcours GS qui ne contenait qu’un placement n’était pas enregistré (`pathsOut` d’enseignants.html) ; cela touchait aussi « 📍 Placer l’élève ici » de la fiche Expert pour un élève sans activité insérée.
+- Grisés avec explication : nombres en GS, tables du CE1.
 
 **Enseignant réglé en Expert qui passe en Simple** (règles validées par Gabriel) : un élève sans apprentissage choisi ici affiche ceux de son parcours réel (français GS → Lettres, français CP commencé → Lecture, maths commencées → Compter et Calcul) ; mention « Ces apprentissages viennent de son parcours réglé en mode Expert » ; aucun rappel « Choisir pour eux » pour ces élèves. Les étapes comptées sont celles de **son** parcours (boucles, insertions et ordre de l’Expert intacts ; « −1 / +1 » ne touche qu’au point de reprise).
 
@@ -158,7 +159,7 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 - Le compteur « ✓ N offertes » des encouragements vaut pour la visite en cours (il n’est pas relu au serveur).
 - Chromium seulement ; non vérifié sur une vraie tablette ni sur Safari.
 
-**Essais.** `node tools/test_mode_simple_fiche.js` (9), `node tools/test_mode_simple.js` (9, adapté : le prénom ouvre la fiche).
+**Essais.** `node tools/test_mode_simple_fiche.js` (10), `node tools/test_mode_simple.js` (9, adapté : le prénom ouvre la fiche).
 
 ## Lot 4 : deux portes Français / Maths pour l’élève (24/12/2026, sur la branche, sans migration)
 
@@ -198,7 +199,7 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 | Tests des nombres en GS et des tables du CE1 | ❌ pas faits | l’élève commence au début, l’enseignant règle en Expert |
 | Tableau compact, fiche au toucher, quatre apprentissages au plus | ✅ | `test_mode_simple_fiche.js` (9), `test_recette_simple_expert.js` |
 | Ajout d’un apprentissage | ✅ | `test_mode_simple_fiche.js` |
-| « −1 / +1 » borné, exactement une étape | ✅ lecture CP, nombres et calcul CP / CE1 ; ❌ GS et tables (grisé, expliqué) | `test_mode_simple_fiche.js` |
+| « −1 / +1 » borné, exactement une étape | ✅ lettres GS, lecture CP, nombres et calcul CP / CE1 ; ❌ nombres GS et tables (grisé, expliqué) | `test_mode_simple_fiche.js` |
 | « +1 pièce », « +1 partie » : exactement 1 par action | ✅ | `test_mode_simple_fiche.js` |
 | QR codes, un élève ou tous | ✅ | `test_mode_simple.js` |
 | Radar limité aux apprentissages attribués | ✅ | `test_mode_simple_fiche.js` |
@@ -220,7 +221,7 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 1. Publier ou non (demande de fusion à ouvrir sur accord) ; régler `SINCE` au jour de la publication.
 2. Essai sur une vraie tablette et un ancien iPad (portes, lionceau, test « Je montre ce que je sais »).
 3. Tests de positionnement manquants : nombres en GS, tables du CE1.
-4. « −1 / +1 » en GS.
+4. « −1 / +1 » en GS : **lettres faites le 24/12/2026** (voir ci-dessous) ; nombres de GS toujours grisés (la progression des maths de GS est tenue par le serveur : la déplacer demanderait une migration).
 5. ~~Ma classe (Expert) côté maths ne lit pas encore le départ~~ : fait le 24/12/2026 (`startOf` de calcul/enseignant.js v90 : même règle que le Zoo de Calcul ; `progress.place` transmis par `multFeed` ; la « prochaine étape » et la proposition de remédiation en tiennent compte, rien n’est validé).
 6. Illustration définitive des deux portes (aujourd’hui dessinées en CSS).
 7. Retirer l’ancien bouton « Essayer le Zoo de Calcul » (devenu inutile).

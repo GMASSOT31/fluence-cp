@@ -21,7 +21,7 @@ let n=0;const ok=t=>console.log("  ✓ "+(++n)+" "+t);
  const sidOf=(p,nk)=>p.evaluate(k=>window.__auth.students.find(s=>s.nickname===k).id,nk);
  const kid=async(p,nk)=>{await p.locator("#simpleSpace .sm-table tbody tr",{hasText:nk}).first().locator(".sm-name").click();await p.locator(".sm-kid-head").waitFor();};
  const row=(p,g)=>p.locator(".sm-grow",{has:p.locator("strong",{hasText:g})});
- const stat=(p,sid,g)=>p.evaluate(([s,g])=>{const o=window.ZooSimple.stat(s,g);return{cur:o.cur,total:o.total,done:o.done,light:o.light,pct:o.pct,label:o.label,lock:o.lock,flags:o.flags.map(f=>f.t),keys:(o.lad||[]).map(x=>x.key),oks:(o.lad||[]).map(x=>!!x.ok),order:o.order||null,valid:o.r?Object.keys(o.r.valid).filter(k=>o.r.valid[k]):null}},[sid,g]);
+ const stat=(p,sid,g)=>p.evaluate(([s,g])=>{const o=window.ZooSimple.stat(s,g);return{lock:o.lock,cur:o.cur,total:o.total,done:o.done,light:o.light,pct:o.pct,label:o.label,lock:o.lock,flags:o.flags.map(f=>f.t),keys:(o.lad||[]).map(x=>x.key),oks:(o.lad||[]).map(x=>!!x.ok),order:o.order||null,valid:o.r?Object.keys(o.r.valid).filter(k=>o.r.valid[k]):null}},[sid,g]);
  try{
   /* 1. enseignant réglé en Expert qui passe en Simple : colonnes tirées du parcours réel, pourcentages réels */
   let p=await open("?teacher=1&pedago=1");
@@ -127,6 +127,26 @@ let n=0;const ok=t=>console.log("  ✓ "+(++n)+" "+t);
   await p.waitForFunction(s=>{const z=window.__auth.zooSettings.settings.start;return z&&z[s]&&z[s].son==="m"},jade);
   A.deepEqual((await stat(p,jade,"lire")).flags,[]);
   ok("test de positionnement : étapes passées en teinte claire et comptées, « à confirmer » signalé, « C’est bon » confirme le départ");
+  await p.context().close();
+
+  /* 7 bis. GS : « −1 / +1 » des lettres = placement manuel existant du parcours (settings.paths.gs.place), d’une étape (un groupe de lettres) */
+  p=await open("?teacher=1&pedago=1&gs=1");
+  const alya=await sidOf(p,"Alya"),L0=await stat(p,alya,"lettres");
+  A.ok(!L0.lock&&L0.total>=3,"lettres réglables en GS ("+L0.total+" étapes)");
+  await kid(p,"Alya");
+  A.match(await row(p,"Lettres").locator(".sm-grow-step").innerText(),new RegExp("Étape "+(L0.cur+1)+" sur "+L0.total));
+  const gp=()=>p.evaluate(s=>{const z=(window.__auth.zooSettings.settings.paths||{}).gs;return z&&z.place&&z.place.students&&z.place.students[s]&&z.place.students[s].path||null},alya);
+  const prog0=await p.evaluate(()=>JSON.stringify(window.__auth.progress));
+  await row(p,"Lettres").locator(".sm-mv.plus").click();await p.waitForFunction(s=>{const z=(window.__auth.zooSettings.settings.paths||{}).gs;return z&&z.place&&z.place.students&&z.place.students[s]},alya);
+  const L1=await stat(p,alya,"lettres"),pl1=await gp();
+  A.equal(L1.cur,L0.cur+1,"+1 : exactement une étape");A.equal(L1.done,L0.done,"aucune étape validée");A.equal(L1.pct,L0.pct,"pourcentage inchangé");A.ok(pl1&&pl1.at);
+  A.match(await p.locator("#simpleMsg").innerText(),/sans être validée/);
+  await row(p,"Lettres").locator(".sm-mv").first().click();await p.waitForTimeout(600);
+  A.equal((await stat(p,alya,"lettres")).cur,L0.cur,"−1 : retour d’une étape");
+  if(L0.cur>0){await row(p,"Lettres").locator(".sm-mv").first().click();await p.waitForTimeout(600);const L3=await stat(p,alya,"lettres");A.equal(L3.cur,L0.cur-1);A.match(await p.locator("#simpleMsg").innerText(),/reprend à l’étape/);
+   if(L3.cur===0)A.ok(await row(p,"Lettres").locator(".sm-mv").first().isDisabled(),"−1 grisé à la première étape");}
+  A.equal(await p.evaluate(()=>JSON.stringify(window.__auth.progress)),prog0,"aucune progression d’élève modifiée");
+  ok("GS, lettres : « −1 / +1 » d’une étape par le placement existant du parcours, rien validé ni effacé");
   await p.context().close();
 
   /* 8. téléphone 375 × 667 : fiche sans débordement, boutons de 44 px au moins */

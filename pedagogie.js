@@ -2103,6 +2103,26 @@
     if (!Object.keys(G.place.students).length) delete G.place;
     if (C.queueSave) C.queueSave("pedaSave");
   }
+  /* Mode Simple, « −1 / +1 » des lettres en GS : les étapes (groupes de lettres) et l’étape en cours, avec le placement manuel existant
+     (mêmes calculs que « Son parcours » : K.resolve, K.route). simpleGsPlace pose ce placement : en avant, les étapes d’avant sont sautées
+     (ni validées ni effacées) ; en arrière, ce qui était validé à partir de là est à refaire, l’historique reste. */
+  function simpleGs(r) {
+    try {
+      var K = window.ZooGSCarte; if (!K || !window.ZooGSData) return null;
+      var g = (r.p && r.p.gs) || {}, route = gsReadingRoute(r, g); if (!route.items.length) return null;
+      var env = gsxEnv(r, route), shown = gsxShown(r, route), RP = K.resolve(gsxPlace(r.s.id), g.place, route.items, route.st, env.P, env.cfg, env.E);
+      var R = K.route(route.items, route.st, shown.list, env.P, env.cfg, env.E, RP), cur = -1;
+      R.groups.forEach(function (G, i) { if (G.id === R.gid) cur = i; });
+      return { cur: R.cur < 0 || cur < 0 ? R.groups.length : cur, at: RP.path ? RP.path.at : null,
+        groups: R.groups.map(function (G) { return { id: G.id, label: (G.id === "prenom" ? "lettres du prénom " : "lettres ") + G.letters.join(" "), done: G.done >= G.total && !G.again }; }) };
+    } catch (e) { return null; }
+  }
+  function simpleGsPlace(sid, at) {
+    if (window.ZooPedaCtx) C = window.ZooPedaCtx();
+    window.pedaPaths = window.pedaPaths || {}; if (!window.pedaPaths.gs || typeof window.pedaPaths.gs !== "object") window.pedaPaths.gs = {};
+    gsxPlaceSave(sid, function (o) { o.path = { at: at, ts: Date.now() }; });
+    return true;
+  }
   /* Familles raccordées (gs-carte.js › GEN) : les unités de chaque activité et ce qui est fait, lus dans la progression brute de l’élève
      avec les règles du Zoo (gsUnits de zoo-connecte.html) : même liste, même ordre, même « fait » des deux côtés. */
   function gsxUnits(r, route) {
@@ -3984,5 +4004,5 @@
     if (assignmentsOf(r.s.id).some(function (a) { return a && a.type === "read" && [].concat(a.sons || []).indexOf(son) >= 0 && !asgState(a, r.remed).ok; })) return true;
     return addAssignment(r, { type: "read", kind: kind, sons: [son], ts: Date.now() });
   }
-  window.ZooPeda = { simpleRows: simpleRows, simpleReplay: simpleReplay, soundsOrder: soundsOrder, soundName: soundName, gsAxes: gsAxes, sessInfo: sessInfo, sessText: sessText, openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, giftBtn: giftBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
+  window.ZooPeda = { simpleGs: simpleGs, simpleGsPlace: simpleGsPlace, simpleRows: simpleRows, simpleReplay: simpleReplay, soundsOrder: soundsOrder, soundName: soundName, gsAxes: gsAxes, sessInfo: sessInfo, sessText: sessText, openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, giftBtn: giftBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
 })();
