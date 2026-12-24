@@ -180,7 +180,7 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 
 **Code.** zoo-connecte.html : `porteState`, `portesHome`, `porteBack`, `porteIn` / `porteSet`, `simpleGoals`, accès aux maths demandé au chargement (`lab_my_access`, 2 s au plus), styles `.zp-*`. labo-calcul.html : `home` → `homeIn`, `zooBack`, `zooBackRow`, `mathsClosed`, `closedHome`. Syntaxe ES2018, ni `gap` ni `clamp` (anciens iPad).
 
-**Limites.** Portes dessinées en CSS avec les pictogrammes 📖 et 🔢 (pas d’illustration définitive : la maquette est une référence de disposition) ; le film d’ouverture et le lionceau n’ont pas été revus image par image sur un vrai appareil ; Chromium seulement, non vérifié sur une vraie tablette ni sur un ancien iPad.
+**Limites.** Porte Français bleue, porte Maths **orange** (choix de Gabriel, 24/12/2026 : « fais la porte orange », couleur absente du français). Portes dessinées en CSS avec les pictogrammes 📖 et 🔢 (pas d’illustration définitive : la maquette est une référence de disposition) ; le film d’ouverture et le lionceau n’ont pas été revus image par image sur un vrai appareil ; Chromium seulement, non vérifié sur une vraie tablette ni sur un ancien iPad.
 
 **Essai.** `node tools/test_portes_eleve.js` (9).
 
