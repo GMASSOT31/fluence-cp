@@ -843,6 +843,12 @@
     });
     return out;
   }
+  /* « −1 » de l'enseignant sur une étape déjà réussie : start.again = { "act:id": réussites au moment du geste }.
+     L'étape est à rejouer tant qu'elle n'a pas une réussite de plus ; l'ancienne réussite reste enregistrée (rien n'est effacé). */
+  function toRedo(start, progress, key) {
+    var a = start && start.again && typeof start.again === "object" ? start.again[key] : null;
+    return typeof a === "number" && a >= 1 && (((progress || {})[key] || {}).ok || 0) <= a;
+  }
   function mission(settings, progress, path, xcfg, now, start) {
     settings = settings || {}; progress = progress || {}; path = path || null;
     var offered = {};
@@ -887,7 +893,7 @@
         if (!ps.done) next = { act: MULT_ACT, id: side.next, side: true, pass: { key: step.slot, n: ps.count + 1, of: ps.need, quota: Math.max(1, path.per || 1) } };
         return;
       }
-      var done = (progress[step.act + ":" + step.id] || {}).ok >= 1;
+      var done = (progress[step.act + ":" + step.id] || {}).ok >= 1 && !toRedo(start, progress, step.act + ":" + step.id);
       if (!done && skip[step.act + ":" + step.id]) return;   /* avant le point de départ : sautée, jamais validée */
       if (!ready(step)) { blocked = true; return; }
       if (done) replay.push(step);
@@ -954,7 +960,7 @@
     progress = progress || {}; gsProgress = gsProgress || {};
     var next = null, replay = [], all = gradeSteps(grade, settings, path, xcfg, native), skip = startSkips(all, start);
     all.forEach(function (step) {
-      if (step.act === "gs" ? (gsProgress[step.id] || {}).val : (progress[step.act + ":" + step.id] || {}).ok >= 1) { replay.push(step); return; }
+      if (step.act === "gs" ? (gsProgress[step.id] || {}).val : (progress[step.act + ":" + step.id] || {}).ok >= 1 && !toRedo(start, progress, step.act + ":" + step.id)) { replay.push(step); return; }
       if (skip[step.act + ":" + step.id]) return;   /* avant le point de départ : sautée, jamais validée */
       if (step.act === MULT_ACT) {
         /* « Je révise » : une série jouée suffit pour continuer (jamais de boucle bloquante) ; pas encore l'heure = la mission continue sans elle */
@@ -1135,7 +1141,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, ladder: ladder, startSkips: startSkips, gradeSteps: gradeSteps, gradeBands: gradeBands, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, CAHIER_ACTS: CAHIER_ACTS, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
+    mission: mission, ladder: ladder, startSkips: startSkips, toRedo: toRedo, gradeSteps: gradeSteps, gradeBands: gradeBands, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, CAHIER_ACTS: CAHIER_ACTS, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     MULT: { act: MULT_ACT, order: MULT_ORDER, max: MULT_MAX, levels: MULT_LEVELS, scenes: MULT_SCENES, base: MULT_BASE, reviewDays: MULT_REVIEW_DAYS },
     multTables: multTables, multStepsOf: multStepsOf, multLevels: multLevels, ce1Steps: ce1Steps, wire: wire, unwire: unwire, clientKey: clientKey, clientLevels: clientLevels, stamp: stamp,

@@ -39,7 +39,8 @@ let n=0;const ok=t=>console.log("  ✓ "+(++n)+" "+t);
   /* 4. Attribuer à un élève existant : niveau GS + lettres ; « calculer » fermé en GS */
   await p.locator('#modeSwitch [data-mode="simple"]').click();
   const first=p.locator("#simpleSpace .sm-table tbody tr").first(),nick=await first.locator(".sm-nick").innerText();
-  await first.locator(".sm-name").click();
+  await first.locator(".sm-name").click();   /* lot 3 : le prénom ouvre la fiche ; le niveau et les apprentissages se changent depuis la fiche */
+  await p.locator(".sm-kid-more .sm-link").first().click();
   await p.locator('.sm-level[data-level="gs"]').click();
   A.equal(await p.locator('.sm-goal[data-goal="calcul"]').isDisabled(),true,"pas de calcul en GS");
   await p.locator('.sm-goal[data-goal="lettres"]').click();
@@ -48,7 +49,7 @@ let n=0;const ok=t=>console.log("  ✓ "+(++n)+" "+t);
   const sid=await p.evaluate(nk=>window.__auth.students.find(s=>s.nickname===nk).id,nick);
   let st=await saved(p);
   A.equal(st.simple.level[sid],"gs");A.ok(st.simple.goals[sid].lettres>0);A.equal(st.tracks[sid].lecture,"gs","le parcours des lettres est réglé comme en Expert");
-  A.equal(await p.locator("#simpleSpace .sm-table tbody tr",{hasText:nick}).locator(".sm-dot").count(),1);
+  A.equal(await p.locator("#simpleSpace .sm-table tbody tr",{hasText:nick}).locator(".sm-dot, .sm-bar").count(),1);
   ok("élève existant : niveau GS et « Découvrir les lettres » enregistrés, calcul non proposé en GS");
   await p.context().close();
 

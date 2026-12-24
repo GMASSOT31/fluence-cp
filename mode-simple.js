@@ -20,7 +20,7 @@
   /* Comptes créés à partir de cette date : mode Simple à la première ouverture. À régler au jour de la publication du lot. */
   var SINCE = "2026-12-23T00:00:00Z";
   var AUTO_MAX = 25;   /* places accordées tout de suite par teacher_request_seats (réglage admin auto_seats) */
-  var S = { view: "list", wiz: null, done: null, wired: false, mathTimer: null };
+  var S = { view: "list", wiz: null, done: null, wired: false, mathTimer: null, kid: null, web: false, plus: false, gifts: {} };
 
   function ctx() { return window.ZooSimpleCtx ? window.ZooSimpleCtx() : null; }
   function $(id) { return document.getElementById(id); }
@@ -32,8 +32,20 @@
 
   /* ----- Réglages ----- */
   function clean(v) {
-    var out = { level: {}, goals: {} };
+    var out = { level: {}, goals: {}, start: {} };
     if (!isObj(v)) return out;
+    /* départs posés par « −1 / +1 » en maths : start[élève][nombres | calcul] = { id, ts, again? } (lu par le Zoo de Calcul, plStart) */
+    if (isObj(v.start)) Object.keys(v.start).slice(0, 500).forEach(function (k) {
+      var g = v.start[k], o = {};
+      if (k.length >= 80 || !isObj(g)) return;
+      ["nombres", "calcul"].forEach(function (id) {
+        var x = g[id]; if (!isObj(x) || typeof x.id !== "string" || !x.id || x.id.length > 40 || !(Number(x.ts) > 0)) return;
+        var r = { id: x.id, ts: Math.round(Number(x.ts)) };
+        if (isObj(x.again)) Object.keys(x.again).slice(0, 2).forEach(function (a) { var n = Number(x.again[a]); if (a.length <= 40 && n >= 1 && isFinite(n)) { r.again = r.again || {}; r.again[a] = Math.round(n); } });
+        o[id] = r;
+      });
+      if (Object.keys(o).length) out.start[k] = o;
+    });
     if (isObj(v.level)) Object.keys(v.level).slice(0, 500).forEach(function (k) { var x = v.level[k]; if (k.length < 80 && (x === "gs" || x === "cp" || x === "ce1")) out.level[k] = x; });
     if (isObj(v.goals)) Object.keys(v.goals).slice(0, 500).forEach(function (k) {
       var g = v.goals[k], o = {};
@@ -43,7 +55,7 @@
     });
     return out;
   }
-  function out(v) { var c = clean(v); return Object.keys(c.level).length || Object.keys(c.goals).length ? c : undefined; }
+  function out(v) { var c = clean(v); if (!Object.keys(c.start).length) delete c.start; return Object.keys(c.level).length || Object.keys(c.goals).length || c.start ? c : undefined; }
   function uiClean(v) { return isObj(v) && (v.mode === "simple" || v.mode === "expert") ? { mode: v.mode } : {}; }
   function uiOut(v) { var c = uiClean(v); return c.mode ? c : undefined; }
   window.pedaSimple = clean(null);
@@ -118,6 +130,133 @@
     if (g.nombres || g.calcul) setTrack(sid, "calcul", level);
   }
 
+  /* ----- Progrès (lot 3) : mêmes sources que Ma classe (ZooPeda.simpleRows = analyse ; CalcTeacher.summary), rien d’inventé -----
+     Pourcentage d’un apprentissage = (étapes réussies + étapes sautées par le test de positionnement) ÷ étapes du parcours de l’élève.
+     Les étapes sautées par le test sont en teinte claire ; une étape passée à la main (« +1 ») ne compte pas. */
+  var D = { at: 0, key: null, busy: null, map: {}, rows: {}, calc: null, err: "" };
+  function dataKey(C) { return kids(C).map(function (k) { return k.id; }).sort().join(); }
+  function recalc(C) { var rows = {}; window.ZooPeda.simpleRows(kids(C), D.map).forEach(function (x) { rows[x.r.s.id] = x; }); D.rows = rows; }
+  function loadData(C) {
+    var ks = kids(C), key = dataKey(C);
+    if (D.busy) return D.busy;
+    if (!ks.length || !window.ZooPeda || !window.ZooPeda.simpleRows) { D.key = key; D.at = Date.now(); return Promise.resolve(); }
+    D.busy = Promise.all([
+      Promise.resolve(C.client.from("student_progress").select("student_id,progress,updated_at,pending_coins,given_vouchers").in("student_id", ks.map(function (k) { return k.id; }))),
+      window.CalcTeacher && window.CalcTeacher.summary ? Promise.resolve().then(function () { return window.CalcTeacher.summary(); }).catch(function () { return null; }) : Promise.resolve(null)
+    ]).then(function (q) {
+      D.busy = null; D.key = key; D.at = Date.now();
+      if (!q[0] || q[0].error) { D.err = "Les progrès n’ont pas pu être chargés."; return; }
+      var map = {}; (q[0].data || []).forEach(function (r) { map[r.student_id] = r; });
+      D.map = map; D.calc = q[1]; D.err = "";
+      try { recalc(C); } catch (e) { D.rows = {}; D.err = "Les progrès n’ont pas pu être calculés."; if (window.console) console.warn("Mode Simple : progrès", e); }
+    }, function () { D.busy = null; D.key = key; D.at = Date.now(); D.err = "Les progrès n’ont pas pu être chargés."; });
+    return D.busy;
+  }
+  function ensure(C, force) {
+    if (D.busy) return;
+    if (!force && D.key === dataKey(C) && Date.now() - D.at < 60000 && (!!D.calc || !mathsOn() || D.mathTried)) return;
+    if (mathsOn()) D.mathTried = true;
+    loadData(C).then(function () { if (document.body.classList.contains("mode-simple") && (S.view === "list" || S.view === "kid")) render(); });
+  }
+  function sName(id) { return window.ZooPeda.soundName(id); }
+  function placeRes(sid, gid) { var x = D.rows[sid], p = x && x.r.p, r = p && isObj(p.place) && isObj(p.place[gid]) ? p.place[gid].res : null; return isObj(r) && typeof r.id === "string" ? r : null; }
+  var CALC_ACTS = { addition: 1, soustraction: 1 };
+  function mKey(gid, st) { return gid === "nombres" ? st.key.split(":")[1] : st.key; }
+  /* apprentissages affichés : ceux attribués ; pour un élève réglé en mode Expert (aucun apprentissage choisi ici), ceux de son parcours réel */
+  function shown(sid) {
+    var g = goalsOf(sid), ids = GOALS.map(function (G) { return G.id; }).filter(function (id) { return g[id]; });
+    if (ids.length) return { ids: ids, derived: false };
+    var x = D.rows[sid], k = D.calc && D.calc[sid], out = [];
+    if (x) { if (trackOf(sid, "lecture") === "gs") out.push("lettres"); else if (x.r.idle !== null) out.push("lire"); }
+    if (k && k.started) { out.push("nombres"); if (!k.gs) out.push("calcul"); }
+    return { ids: out, derived: true };
+  }
+  /* un apprentissage d’un élève : { total, done, light, pct, cur (rang de l’étape de reprise), label, lock (pourquoi − / + sont grisés), flags } */
+  function stat(sid, gid) {
+    var x = D.rows[sid], k = D.calc && D.calc[sid], o = { id: gid, G: goal(gid), total: 0, done: 0, light: 0, cur: 0, label: "", lock: "", flags: [], ready: false };
+    var res = placeRes(sid, gid), manual = false;
+    if (gid === "lettres") {
+      var gs = x && x.gs; if (!gs || !gs.sm || !gs.sm.total) { o.lock = "Les lettres se règlent dans la fiche Expert."; return o; }
+      o.ready = true; o.total = gs.sm.total; o.done = gs.sm.done; o.cur = Math.min(o.done, o.total);
+      o.label = gs.sm.item ? gs.D.stepLabel(gs.sm.item.step, gs.sm.item.comp) : "Terminé";
+      o.lock = "En GS, le point de reprise se règle dans la fiche Expert (Son parcours).";
+    } else if (gid === "lire") {
+      if (!x) return o;
+      var r = x.r, order = window.ZooPeda.soundsOrder().map(function (z) { return z.id; }), lim = res ? order.indexOf(res.id) : -1;
+      o.ready = true; o.total = order.length; o.done = r.nValid; o.order = order; o.r = r;
+      order.forEach(function (id, i) { if (i < lim && r.placed && r.placed[id] && !r.valid[id]) o.light++; });
+      o.cur = r.next ? Math.max(0, order.indexOf(r.next.id)) : o.total;
+      o.label = r.next ? "son « " + sName(r.next.id) + " »" : "Terminé";
+      manual = !!(window.pedaStart && window.pedaStart[sid]);
+      if (trackOf(sid, "lecture") === "gs") o.lock = "Cet élève est sur le parcours des lettres.";
+      if (r.blocked && r.next) o.flags.push({ t: "help", text: "Bloque sur le son « " + sName(r.next.id) + " » (beaucoup d’erreurs ou plusieurs lectures sans réussite)." });
+    } else {
+      if (!k) { o.lock = mathsOn() ? "" : "Maths : chargement…"; return o; }
+      var all = (k.gs ? k.frise : k.steps) || [], lad = all.filter(function (st) { return k.gs ? gid === "nombres" : gid === "nombres" ? st.act === "nombres" : CALC_ACTS[st.act]; });
+      if (!k.gs && gid === "calcul" && !lad.length) { lad = all.filter(function (st) { return st.act !== "nombres"; }); o.lock = "Au CE1, les tables se règlent dans la fiche Expert."; }
+      if (k.gs) o.lock = "En GS, le point de reprise se règle dans la fiche Expert.";
+      var m = (window.pedaSimple.start[sid] || {})[gid], st0 = m && (!res || m.ts >= (Number(res.ts) || 0)) ? m : null, startId = st0 ? st0.id : res ? res.id : null, at = -1, resAt = -1, lv = (k.row && k.row.lv) || {};
+      manual = !!st0;
+      lad.forEach(function (st, i) { if (at < 0 && startId && mKey(gid, st) === startId) at = i; if (resAt < 0 && res && mKey(gid, st) === res.id) resAt = i; });
+      o.ready = true; o.total = lad.length; o.lad = lad; o.cur = -1; o.lv = lv;
+      lad.forEach(function (st, i) {
+        var redo = st0 && st0.again && typeof st0.again[st.key] === "number" && ((lv[st.key] || {}).ok || 0) <= st0.again[st.key];
+        if (st.ok) o.done++;
+        if (!st.ok && i < at && i < resAt) o.light++;
+        if (o.cur < 0 && ((!st.ok && i >= at) || redo)) o.cur = i;
+      });
+      if (o.cur < 0) o.cur = o.total;
+      o.label = o.cur < o.total ? lad[o.cur].label : "Terminé";
+      var stuck = k.row && k.row.stuck;
+      if (stuck && k.stuck && (gid === "nombres") === (stuck.act === "nombres")) o.flags.push({ t: "help", text: "Trois séries sans réussite : " + k.stuck + "." });
+    }
+    if (res && !manual && res.sure === false) o.flags.push({ t: "confirm", text: "Le test n’a pas pu trancher : départ à confirmer." });
+    if (res && !manual && res.top) o.flags.push({ t: "top", text: "Le test est réussi jusqu’au bout : il peut sans doute aller plus loin." });
+    o.res = res;
+    o.pct = o.total ? Math.min(100, Math.round((o.done + o.light) * 100 / o.total)) : 0;
+    return o;
+  }
+  function flagsOf(sid) { var out = []; shown(sid).ids.forEach(function (g) { stat(sid, g).flags.forEach(function (f) { out.push({ t: f.t, text: f.text, g: g }); }); }); return out; }
+  function canMove(o, d) {
+    if (!o.ready || o.lock || !o.total) return false;
+    return d > 0 ? o.cur < o.total - 1 : o.cur > 0;
+  }
+  /* « −1 / +1 » : le point de reprise bouge d’exactement une étape. Rien n’est validé, rien n’est effacé.
+     Lecture : étape de départ existante (settings.start, comme après un diagnostic) ; « −1 » sur un son déjà validé = sa lecture est redonnée (exercice inséré).
+     Maths : settings.simple.start[élève][apprentissage] ; « −1 » sur une étape déjà réussie = à rejouer une fois (again), la réussite reste. */
+  function move(C, sid, gid, d) {
+    var o = stat(sid, gid), now = Date.now(), t = o.cur + d, who = (C.allStudents.filter(function (z) { return z.id === sid; })[0] || {}).nickname || "L’élève", msg = "";
+    if (!canMove(o, d) || !C.ready) return;
+    if (gid === "lire") {
+      var son = o.order[t]; window.pedaStart = window.pedaStart || {};
+      if (d > 0) { window.pedaStart[sid] = { son: son, ts: now }; msg = who + " reprend au son « " + sName(son) + " ». Le son d’avant est passé, sans être validé."; }
+      else if (o.r.valid[son]) {
+        if (!window.ZooPeda.simpleReplay(o.r, son)) { say("Impossible : " + who + " a déjà trois exercices donnés, ou ce son n’a pas de lecture.", true); return; }
+        msg = who + " va relire le son « " + sName(son) + " ». Sa réussite reste enregistrée.";
+      } else { window.pedaStart[sid] = { son: son, ts: now }; msg = who + " reprend au son « " + sName(son) + " »."; }
+    } else {
+      var st = o.lad[t], rec = { id: mKey(gid, st), ts: now }, P = window.pedaSimple;
+      if (d < 0 && st.ok) { rec.again = {}; rec.again[st.key] = Math.max(1, (o.lv[st.key] || {}).ok || 1); }
+      P.start[sid] = P.start[sid] || {}; P.start[sid][gid] = rec;
+      msg = d > 0 ? who + " reprend à « " + st.label + " ». L’étape d’avant est passée, sans être validée." : rec.again ? who + " va rejouer « " + st.label + " ». Sa réussite reste enregistrée." : who + " reprend à « " + st.label + " ».";
+    }
+    C.queueSave("simpleSave");
+    try { recalc(C); } catch (e) { }
+    render(); say("✓ " + msg);
+  }
+  /* « C’est bon » : l’enseignant confirme le départ trouvé par le test (le signal disparaît, rien d’autre ne change) */
+  function confirmStart(C, sid, gid) {
+    var res = placeRes(sid, gid); if (!res || !C.ready) return;
+    if (gid === "lire") { window.pedaStart = window.pedaStart || {}; window.pedaStart[sid] = { son: res.id, ts: Date.now() }; }
+    else { var P = window.pedaSimple; P.start[sid] = P.start[sid] || {}; P.start[sid][gid] = { id: res.id, ts: Date.now() }; }
+    C.queueSave("simpleSave"); try { recalc(C); } catch (e) { } render(); say("✓ Départ confirmé.");
+  }
+  function bar(o, cls) {
+    var b = el("span", "sm-bar " + cls), l = el("span", "sm-bar-light"), f = el("span", "sm-bar-fill");
+    l.style.width = o.pct + "%"; f.style.width = (o.total ? Math.min(100, Math.round(o.done * 100 / o.total)) : 0) + "%";
+    b.append(l, f); b.setAttribute("aria-hidden", "true"); return b;
+  }
+
   /* ----- Écran ----- */
   function say(text, err) { var m = $("simpleMsg"); if (!m) return; m.textContent = text || ""; m.classList.toggle("err", !!err); }
   function frame() {
@@ -135,7 +274,8 @@
     if (S.view === "wiz" && S.wiz) wizard(C, body);
     else if (S.view === "done" && S.done) doneView(C, body);
     else if (S.view === "qr") qrView(C, body);
-    else { S.view = "list"; listView(C, body); }
+    else if (S.view === "kid" && S.kid && kids(C).some(function (k) { return k.id === S.kid; })) { ensure(C); kidView(C, body); }
+    else { S.view = "list"; ensure(C); listView(C, body); }
   }
   function go(view) { S.view = view; say(""); render(); window.scrollTo(0, 0); var h = $("simpleBody").querySelector("h2"); if (h) h.focus(); }
 
@@ -163,8 +303,9 @@
       w.append(btn("sm-primary", "+ Ajouter mes élèves", function () { startAdd(C); }));
       body.append(w); return;
     }
-    var none = ks.filter(function (s) { return !Object.keys(goalsOf(s.id)).length; });
-    if (none.length) {
+    var loaded = !D.busy && D.key === dataKey(C);   /* un élève déjà réglé en mode Expert a ses apprentissages (ceux de son parcours) : pas de rappel pour lui */
+    var none = ks.filter(function (s) { return !Object.keys(goalsOf(s.id)).length && (!loaded || !shown(s.id).ids.length); });
+    if (none.length && loaded) {
       var b = el("div", "sm-card sm-note");
       b.append(el("p", null, none.length === ks.length ? "Vos élèves n’ont pas encore d’apprentissage." : none.length + " " + C.pl(none.length, "élève n’a", "élèves n’ont") + " pas encore d’apprentissage."));
       b.append(btn("sm-secondary", none.length > 1 ? "Choisir pour eux" : "Choisir", function () { startEdit(C, none.map(function (s) { return s.id; })); }));
@@ -175,23 +316,133 @@
     GOALS.forEach(function (G) { var th = el("th", null, G.short); th.scope = "col"; th.title = G.name; tr.append(th); });
     thead.append(tr); tb.append(thead);
     var tbody = el("tbody");
+    var anyFlag = false;
     ks.slice().sort(function (a, b) { return String(a.nickname).localeCompare(String(b.nickname), "fr"); }).forEach(function (st) {
-      var r = el("tr"), td = el("th"), g = goalsOf(st.id); td.scope = "row";
-      var nb = btn("sm-name", null, function () { startEdit(C, [st.id]); });
+      var r = el("tr"), td = el("th"), sh = shown(st.id), fl = flagsOf(st.id).filter(function (f) { return f.t !== "top"; }); td.scope = "row";
+      var nb = btn("sm-name", null, function () { openKid(st.id); });
       nb.append(avatar(st), el("span", "sm-nick", st.nickname), el("span", "sm-lv", levelName(levelOf(st.id))));
-      nb.setAttribute("aria-label", st.nickname + ", " + levelName(levelOf(st.id)) + " : choisir ses apprentissages");
+      if (fl.length) { anyFlag = true; var w = el("span", "sm-flag", fl[0].t === "help" ? "À aider" : "À confirmer"); w.title = fl.map(function (f) { return f.text; }).join("\n"); nb.append(w); }
+      nb.setAttribute("aria-label", st.nickname + ", " + levelName(levelOf(st.id)) + (fl.length ? ", " + (fl[0].t === "help" ? "à aider" : "départ à confirmer") : "") + " : ouvrir sa fiche");
       td.append(nb); r.append(td);
       GOALS.forEach(function (G) {
         var c = el("td");
-        if (g[G.id]) { var d = el("span", "sm-dot sm-g-" + G.id); d.title = G.name + " : attribué"; d.append(el("span", "sr-only", "attribué")); c.append(d); }
-        else { var x = el("span", "sm-none", "—"); x.setAttribute("aria-label", "non attribué"); c.append(x); }
+        if (sh.ids.indexOf(G.id) >= 0) {
+          var o = stat(st.id, G.id);
+          if (o.ready && o.total) { var pc = el("span", "sm-pct", o.pct + "%"); c.append(pc, bar(o, "sm-g-" + G.id)); c.title = G.name + " : " + o.done + " sur " + o.total + (o.light ? " (+ " + o.light + " passées par le test)" : "") + " · " + o.label; pc.setAttribute("aria-label", G.short + " " + o.pct + " %"); }
+          else { var d = el("span", "sm-dot sm-g-" + G.id); d.title = G.name + " : attribué"; d.append(el("span", "sr-only", "attribué")); c.append(d); }
+        } else { var x = el("span", "sm-none", "—"); x.setAttribute("aria-label", "non attribué"); c.append(x); }
         r.append(c);
       });
-      r.onclick = function (e) { if (!e.target.closest("button")) startEdit(C, [st.id]); };
+      r.onclick = function (e) { if (!e.target.closest("button")) openKid(st.id); };
       tbody.append(r);
     });
+    if (anyFlag) { var lg = el("p", "sm-legend"); lg.append(el("span", "sm-legend-dot"), document.createTextNode("À aider ou à confirmer : touchez l’élève pour voir pourquoi.")); body.append(lg); }
+    if (D.err) body.append(el("p", "sm-hint sm-err", D.err));
     tb.append(tbody); wrap.append(tb); body.append(wrap);
-    body.append(el("p", "sm-hint", "Touchez un élève pour choisir son niveau et ses apprentissages."));
+    body.append(el("p", "sm-hint", "Une vue d’ensemble. Touchez un élève pour voir son parcours."));
+  }
+  function openKid(sid) { S.kid = sid; S.web = false; S.plus = false; go("kid"); }
+
+  /* ----- Fiche d’un élève (lot 3) ----- */
+  function kidView(C, body) {
+    var st = kids(C).filter(function (k) { return k.id === S.kid; })[0], sid = st.id, sh = shown(sid), lv = levelOf(sid);
+    var back = btn("sm-back", "‹ Retour au pilotage", function () { go("list"); }); body.append(back);
+    var hd = el("div", "sm-kid-head"), av = avatar(st); av.className += " sm-ava-big";
+    var tx = el("div", "sm-kid-id"), h = el("h2", null, st.nickname); h.tabIndex = -1;
+    tx.append(h, el("p", "sm-sub", levelName(lv) + " · " + (sh.ids.length ? sh.ids.length + " " + C.pl(sh.ids.length, "apprentissage", "apprentissages") : "aucun apprentissage")));
+    hd.append(av, tx); body.append(hd);
+    var bar2 = el("div", "sm-kid-bar"), ttl = el("h3", null, "Apprentissages"), tools = el("div", "sm-actions");
+    var wb = btn("sm-qr sm-web-btn" + (S.web ? " on" : ""), "🕸️", function () { S.web = !S.web; S.plus = false; render(); }); wb.title = "Profil de compétences"; wb.setAttribute("aria-label", "Profil de compétences"); wb.setAttribute("aria-pressed", S.web ? "true" : "false");
+    var free = GOALS.filter(function (G) { return sh.ids.indexOf(G.id) < 0 && G.levels.indexOf(lv) >= 0 && (G.dom !== "math" || mathsOn()); });
+    var pb = btn("sm-qr sm-plus-btn" + (S.plus ? " on" : ""), "+", function () { S.plus = !S.plus; S.web = false; render(); }); pb.title = "Ajouter un apprentissage"; pb.setAttribute("aria-label", "Ajouter un apprentissage"); pb.disabled = !free.length;
+    tools.append(wb, pb); bar2.append(ttl, tools); body.append(bar2);
+    if (S.plus && free.length) {
+      var pc = el("div", "sm-card sm-plus"); pc.append(el("p", "sm-plus-t", "Ajouter pour " + st.nickname + " :"));
+      free.forEach(function (G) {
+        var b = btn("sm-secondary sm-plus-g", G.ico + " " + G.name, function () {
+          if (!C.ready) { say("Vos réglages n’ont pas pu être chargés : rechargez la page.", true); return; }
+          var picked = {}; sh.ids.forEach(function (id) { picked[id] = true; }); picked[G.id] = true;
+          assign(sid, lv, picked); S.plus = false; C.queueSave("simpleSave"); try { recalc(C); } catch (e) { } render();
+          say("✓ « " + G.name + " » ajouté. Les autres apprentissages ne changent pas.");
+        });
+        pc.append(b);
+      });
+      body.append(pc);
+    }
+    if (S.web) body.append(webCard(C, sid, sh));
+    if (!sh.ids.length) {
+      var e0 = el("div", "sm-card sm-note"); e0.append(el("p", null, st.nickname + " n’a pas encore d’apprentissage."), btn("sm-secondary", "Choisir", function () { startEdit(C, [sid]); })); body.append(e0);
+    } else {
+      var card = el("div", "sm-card sm-goalrows");
+      sh.ids.forEach(function (gid) {
+        var o = stat(sid, gid), G = o.G, row = el("div", "sm-grow"), main = el("div", "sm-grow-main"), top = el("div", "sm-grow-top");
+        top.append(el("strong", null, G.short), el("span", "sm-grow-pct", o.ready && o.total ? o.pct + " %" : "—"));
+        main.append(top, bar(o, "sm-g-" + gid));
+        main.append(el("span", "sm-grow-step", !o.ready ? (D.busy ? "Chargement…" : "Pas encore de résultat") : o.cur >= o.total ? "Parcours terminé 🎉" : "Étape " + (o.cur + 1) + " sur " + o.total + " · " + o.label));
+        if (o.light) main.append(el("span", "sm-grow-light", o.light + " " + C.pl(o.light, "étape passée", "étapes passées") + " par le test (teinte claire)"));
+        row.append(main);
+        var mv = el("div", "sm-move");
+        [-1, 1].forEach(function (d) {
+          var b = btn("sm-mv" + (d > 0 ? " plus" : ""), d > 0 ? "+1" : "−1", function () { move(C, sid, gid, d); }), ok = canMove(o, d);
+          b.disabled = !ok; b.setAttribute("aria-label", G.short + " : " + (d > 0 ? "avancer" : "reculer") + " d’une étape");
+          b.title = ok ? (d > 0 ? "Avancer d’une étape" : "Reculer d’une étape") : o.lock || (!o.ready ? "Pas encore de résultat" : d > 0 ? "Dernière étape du parcours" : "Première étape du parcours");
+          mv.append(b);
+        });
+        row.append(mv); card.append(row);
+        if (o.lock && o.ready) card.append(el("p", "sm-grow-note", o.lock));
+        o.flags.forEach(function (f) {
+          var n = el("p", "sm-grow-flag sm-f-" + f.t, (f.t === "help" ? "🟠 " : f.t === "top" ? "⭐ " : "🟠 ") + f.text);
+          if (f.t !== "help") n.append(document.createTextNode(" "), btn("sm-link", "C’est bon", function () { confirmStart(C, sid, gid); }));
+          card.append(n);
+        });
+      });
+      body.append(card);
+      body.append(el("p", "sm-hint", "Ajustez le point de départ de " + st.nickname + " sans modifier ses réussites."));
+      if (sh.derived) body.append(el("p", "sm-hint", "Ces apprentissages viennent de son parcours réglé en mode Expert."));
+    }
+    body.append(el("h3", "sm-h3", "Encourager " + st.nickname));
+    var gifts = el("div", "sm-gifts");
+    [["coins", "🪙", "+1 pièce d’or", "teacher_give_coins"], ["credits", "🎮", "+1 partie", "teacher_give_credits"]].forEach(function (K) {
+      var n = (S.gifts[sid] || {})[K[0]] || 0, b = btn("sm-gift", null, null), t = el("span", "sm-gift-t");
+      t.append(el("strong", null, K[2]), el("span", "sm-gift-sub", n ? "✓ " + n + " " + C.pl(n, "offerte", "offertes") + " à l’instant" : "Offrir"));
+      b.append(el("span", "sm-gift-ico", K[1]), t);
+      b.onclick = function () {
+        if (b.disabled) return; b.disabled = true;
+        Promise.resolve(C.client.rpc(K[3], { p_student: sid, p_amount: 1 })).then(function (r) {
+          if (r && r.error) { b.disabled = false; say(C.errorText(r.error), true); return; }
+          S.gifts[sid] = S.gifts[sid] || {}; S.gifts[sid][K[0]] = n + 1; render(); say("✓ " + K[2] + " pour " + st.nickname + ".");
+        }, function (e) { b.disabled = false; say(C.errorText(e), true); });
+      };
+      gifts.append(b);
+    });
+    body.append(gifts);
+    var more = el("div", "sm-kid-more");
+    more.append(btn("sm-link", "Changer son niveau ou ses apprentissages", function () { startEdit(C, [sid]); }));
+    more.append(btn("sm-link", "Sa carte de connexion (QR code)", function (e) { C.printLoginCards(null, "simpleMsg", e.currentTarget, false, [sid]); }));
+    more.append(btn("sm-link", "Tout le détail : fiche du mode Expert", function () { setMode("expert"); try { C.showTab("pedagogie"); if (window.ZooPeda.pick && st.class_id) window.ZooPeda.pick(st.class_id); setTimeout(function () { try { window.ZooPeda.openDetail(sid); } catch (e) { } }, 900); } catch (e) { } }));
+    body.append(more);
+  }
+  /* Profil de compétences : les toiles existantes (mêmes axes, mêmes repères), limitées aux apprentissages affichés */
+  function webCard(C, sid, sh) {
+    var card = el("div", "sm-card sm-web"), x = D.rows[sid], k = D.calc && D.calc[sid], now = Date.now(), parts = [], P = window.ZooPeda;
+    function has(g) { return sh.ids.indexOf(g) >= 0; }
+    try {
+      if (x && has("lettres") && trackOf(sid, "lecture") === "gs") parts.push(["🔤 Lettres", P.gsAxes(x.r, now).list]);
+      if (x && has("lire") && trackOf(sid, "lecture") !== "gs") parts.push(["📖 Lecture", P.axes(x.r, now).list]);
+      if (k && !k.gs && (has("nombres") || has("calcul"))) parts.push(["➕ Maths", (k.axes || []).filter(function (a) { if (!a.step) return true; var nb = /cout|Nombres/.test(a.name); return nb ? has("nombres") : has("calcul"); })]);
+    } catch (e) { if (window.console) console.warn("Mode Simple : profil", e); }
+    parts = parts.filter(function (p) { return p[1] && p[1].length; });
+    if (!parts.length) { card.append(el("p", null, "Pas encore assez de résultats pour dessiner le profil.")); return card; }
+    parts.forEach(function (p) {
+      var sec = el("div", "sm-web-part"); sec.append(el("h4", null, p[0]));
+      var meas = p[1].filter(function (a) { return !a.off; });
+      if (meas.length >= 3) { try { sec.append(P.svgWeb(meas)); } catch (e) { } }
+      var ul = el("ul", "sm-web-list");
+      meas.forEach(function (a) { var li = el("li"); li.append(el("strong", null, a.name), document.createTextNode(" : " + (a.v === null || a.v === undefined ? (a.txt || "pas encore mesuré") : a.v + " % de l’attendu" + (a.txt ? " · " + a.txt : "")))); if (a.tip) li.title = a.tip; ul.append(li); });
+      sec.append(ul); card.append(sec);
+    });
+    card.append(el("p", "sm-hint", "100 % = ce qui est attendu à cette date."));
+    return card;
   }
   function qrIcon() {
     var ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", "26"); s.setAttribute("height", "26"); s.setAttribute("aria-hidden", "true");
@@ -355,5 +606,5 @@
     card.append(tools, list, print); body.append(card); count();
   }
 
-  window.ZooSimple = { GOALS: GOALS, LEVELS: LEVELS, clean: clean, out: out, uiClean: uiClean, uiOut: uiOut, sync: sync, off: off, render: render, setMode: setMode, modeOf: function () { return modeOf(ctx()); }, assign: assign, levelOf: levelOf, goalsOf: goalsOf };
+  window.ZooSimple = { GOALS: GOALS, LEVELS: LEVELS, clean: clean, out: out, uiClean: uiClean, uiOut: uiOut, sync: sync, off: off, render: render, setMode: setMode, modeOf: function () { return modeOf(ctx()); }, assign: assign, levelOf: levelOf, goalsOf: goalsOf, stat: stat, shown: shown };
 })();

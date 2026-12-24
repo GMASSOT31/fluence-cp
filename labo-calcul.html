@@ -677,7 +677,8 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var out = {}, t = plSimple("start");
     PL_GOALS.forEach(function (g) {
       var r = S.place && S.place[g] && S.place[g].res, m = t[g];
-      if (m && typeof m.id === "string" && (!r || (Number(m.ts) || 0) >= (r.ts || 0))) out[g] = m.id; else if (r) out[g] = r.id;
+      if (m && typeof m.id === "string" && (!r || (Number(m.ts) || 0) >= (r.ts || 0))) { out[g] = m.id; if (m.again && typeof m.again === "object") Object.keys(m.again).slice(0, 6).forEach(function (k) { out.again = out.again || {}; out.again[k] = Number(m.again[k]) || 0; }); }
+      else if (r) out[g] = r.id;
     });
     return out;
   }

@@ -127,6 +127,38 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 
 **Essais.** `node tools/test_positionnement_lecture_auto.js` (8 : sans attribution, test proposé seul, départ près de la frontière, rien validé, départ des nombres conservé, reconnexion, « je ne sais pas » partout, départ de l’enseignant, attribution Expert prioritaire). Relancés et verts : `test_positionnement.js` (23), `test_diagnostic_lecture.js`, `test_mode_maison.js`, `test_multiplication.js`, `test_tentatives_fiche.js`. `test_gs_recette.js` : 2 critères en échec (T03, écran enseignant du changement groupé), **déjà en échec sur `main`** avant ce chantier, sans rapport.
 
-## Suite : lot 3
+## Lot 3 : pilotage avec barres et fiche de l’élève (24/12/2026, sur la branche, sans migration)
 
-Tableau de pilotage (barres et pourcentages, teinte claire pour les étapes sautées par un test), signal « à confirmer » (`sure: false`) et « peut aller plus loin » (`top`), fiche Simple, « −1 / +1 » (écrit `settings.simple.start`, à ajouter au nettoyage de `mode-simple.js`), règles Expert → Simple décrites plus haut.
+**Tableau « Pilotage ».** Une ligne par élève, quatre colonnes (Lettres, Lecture, Compter, Calcul). Chaque case attribuée montre un pourcentage et une barre ; « — » sinon. Sous le prénom, un signal discret « À aider » ou « À confirmer » (la raison est écrite dans la fiche et dans la bulle). Pas de radar sur le tableau. Toucher un élève ouvre sa fiche. Captures : `captures/lot3-pilotage.png`, `lot3-fiche.png`, `lot3-fiche-test.png`.
+
+**D’où viennent les chiffres** (rien d’inventé, mêmes calculs que Ma classe) : `ZooPeda.simpleRows` (= `analyse` de pedagogie.js) et `CalcTeacher.summary`, lus par `loadData` de mode-simple.js (une lecture de `student_progress`, relue au plus une fois par minute).
+- Lettres : étapes du parcours des lettres validées ÷ étapes (`gsSum`).
+- Lecture : sons validés ÷ sons de la progression de l’enseignant.
+- Compter : étapes d’écoute des nombres réussies ÷ étapes du parcours de maths de l’élève ; Calcul : additions et soustractions (CE1 sans elles : toutes les étapes hors nombres).
+- **Pourcentage = (réussies + passées par le test de positionnement) ÷ total** (décision de Gabriel) ; la part « passée par le test » est en teinte claire (`.sm-bar-light`). Une étape passée à la main avec « +1 » ne compte pas.
+
+**Signal.** « À aider » = un fait : bloqué sur le son en cours (règle `blocked` de Ma classe : 40 % d’erreurs sur 6 réponses, ou 3 lectures sans réussite), ou trois séries de maths sans réussite (`stuck`). « À confirmer » = un test de positionnement n’a pas pu trancher (`sure:false`) ; « ⭐ peut aller plus loin » (`top`) n’est écrit que dans la fiche. « C’est bon » dans la fiche confirme le départ et efface le signal.
+
+**Fiche.** Retour au pilotage ; prénom, niveau, nombre d’apprentissages ; pour chaque apprentissage : barre, pourcentage, « Étape N sur M · nom de l’étape », « −1 / +1 » ; 🕸️ profil de compétences (les toiles de l’Expert : `ZooPeda.axes`, `gsAxes`, axes du Calcul, limitées aux apprentissages de l’élève, avec la liste écrite de chaque axe et son repère) ; « + » ajoute un apprentissage non attribué (les autres, leurs parcours et leurs points de reprise ne changent pas ; le test de positionnement se propose seul à l’élève) ; « Encourager » : « +1 pièce d’or », « +1 partie » (`teacher_give_coins` / `teacher_give_credits` avec 1, un envoi par toucher, retour « ✓ 1 offerte ») ; liens : changer niveau et apprentissages, carte QR de l’élève, fiche du mode Expert.
+
+**« −1 / +1 » : exactement une étape, rien d’effacé, rien de validé.**
+- Lecture : c’est l’« étape de départ » existante (`settings.start[élève] = { son, ts }`, comme après un diagnostic). « +1 » : le son en cours est passé (non validé). « −1 » sur un son passé : il redevient le son en cours. « −1 » sur un son **déjà validé** : sa lecture est redonnée (exercice inséré « Je lis », `ZooPeda.simpleReplay`), la validation reste (décision de Gabriel : « faire rejouer »). Refus expliqué si l’élève a déjà trois exercices donnés.
+- Maths : `settings.simple.start[élève][nombres | calcul] = { id, ts, again? }`, lu par le Zoo de Calcul (`plStart`). « −1 » sur une étape **déjà réussie** : `again = { "activité:étape": réussites au moment du geste }` ; l’étape est à rejouer jusqu’à une réussite de plus (`CalcEngine.toRedo`), l’ancienne reste.
+- Bornes : « −1 » grisé à la première étape, « +1 » grisé à la dernière (on ne peut pas « finir » un parcours à la main). Message de retour après chaque geste.
+- Grisés avec explication : GS (lettres et nombres : le point de reprise se règle dans la fiche Expert, « Son parcours »), tables du CE1.
+
+**Enseignant réglé en Expert qui passe en Simple** (règles validées par Gabriel) : un élève sans apprentissage choisi ici affiche ceux de son parcours réel (français GS → Lettres, français CP commencé → Lecture, maths commencées → Compter et Calcul) ; mention « Ces apprentissages viennent de son parcours réglé en mode Expert » ; aucun rappel « Choisir pour eux » pour ces élèves. Les étapes comptées sont celles de **son** parcours (boucles, insertions et ordre de l’Expert intacts ; « −1 / +1 » ne touche qu’au point de reprise).
+
+**Ma classe (Expert)** lit aussi le départ trouvé par le test de lecture (`analyse` : `progress.place.lire`), pour que les sons passés ne soient pas comptés « en retard ».
+
+**Limites connues.**
+- Ma classe (Expert), côté maths, ne lit pas encore le départ : la « prochaine étape » affichée en Expert peut être une étape passée par le test. Le mode Simple, lui, est juste.
+- Les activités ajoutées en Expert (Je résous, cubes, échecs, J’infère, imagiers…) ne sont pas dans les quatre barres ; elles restent dans la fiche Expert (lien en bas de la fiche).
+- Le compteur « ✓ N offertes » des encouragements vaut pour la visite en cours (il n’est pas relu au serveur).
+- Chromium seulement ; non vérifié sur une vraie tablette ni sur Safari.
+
+**Essais.** `node tools/test_mode_simple_fiche.js` (9), `node tools/test_mode_simple.js` (9, adapté : le prénom ouvre la fiche).
+
+## Suite : lot 4
+
+Accueil de l’élève à deux portes Français / Maths, « Retour au Zoo », haut-parleur et lionceau, sauvegarde avant de changer de matière, nom « Zoo des savoirs ».

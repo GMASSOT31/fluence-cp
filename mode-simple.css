@@ -63,6 +63,69 @@ body.teacher-mode.mode-simple #space{display:none!important}
 #simpleSpace .sm-dot{display:inline-block;width:44px;max-width:80%;height:9px;border-radius:9px;background:#7ab68e}
 #simpleSpace .sm-dot.sm-g-lire{background:#9d8fd0}#simpleSpace .sm-dot.sm-g-nombres{background:#6aa9c9}#simpleSpace .sm-dot.sm-g-calcul{background:#e5ad55}
 
+/* Progrès (lot 3) : pourcentage + barre ; teinte claire = étapes passées par le test de positionnement */
+#simpleSpace .sm-pct{display:block;font-weight:800;font-size:.98rem;color:#1d2433;line-height:1.2}
+#simpleSpace .sm-bar{position:relative;display:block;height:8px;border-radius:8px;background:#e9edf2;overflow:hidden;margin:4px auto 0;width:86%;max-width:120px;color:#7ab68e}
+#simpleSpace .sm-bar.sm-g-lire{color:#9d8fd0}#simpleSpace .sm-bar.sm-g-nombres{color:#6aa9c9}#simpleSpace .sm-bar.sm-g-calcul{color:#e5ad55}
+#simpleSpace .sm-bar-light,#simpleSpace .sm-bar-fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:currentColor}
+#simpleSpace .sm-bar-light{opacity:.38}
+#simpleSpace .sm-flag{flex:1 0 100%;margin:3px 0 0 42px;font-size:.78rem;font-weight:800;color:#9a5b00;text-align:left}
+#simpleSpace .sm-legend{display:flex;align-items:center;color:#5b6474;font-size:.88rem;margin:0 2px 10px}
+#simpleSpace .sm-legend-dot{width:10px;height:10px;border-radius:50%;background:#e5ad55;margin-right:8px;flex:0 0 auto}
+#simpleSpace .sm-name{flex-wrap:wrap}
+/* Fiche d’un élève */
+#simpleSpace .sm-back{background:none;border:0;padding:8px 2px;color:#17804f;font-weight:800;font-size:1rem;cursor:pointer}
+#simpleSpace .sm-kid-head{display:flex;align-items:center;margin:8px 0 18px}
+#simpleSpace .sm-kid-head .sm-ava.sm-ava-big{width:64px;height:64px;flex:0 0 64px;border-radius:18px;font-size:1.9rem;margin-right:16px}
+#simpleSpace .sm-kid-id{min-width:0}
+#simpleSpace .sm-kid-id h2{margin:0;overflow-wrap:anywhere}
+#simpleSpace .sm-kid-bar{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+#simpleSpace .sm-kid-bar h3,#simpleSpace .sm-h3{margin:0;font-size:1.25rem;color:#1d2433}
+#simpleSpace .sm-h3{margin:26px 0 10px}
+#simpleSpace .sm-kid-bar .sm-qr{font-size:1.25rem;font-weight:900;color:#17804f}
+#simpleSpace .sm-kid-bar .sm-qr+.sm-qr{margin-left:8px}
+#simpleSpace .sm-kid-bar .sm-qr.on{background:#edf7f1;border-color:#17804f}
+#simpleSpace .sm-kid-bar .sm-qr:disabled{opacity:.4;cursor:default}
+#simpleSpace .sm-goalrows{padding:0}
+#simpleSpace .sm-grow{display:flex;align-items:center;padding:16px 16px 14px;border-top:1px solid #e6eaf0}
+#simpleSpace .sm-grow:first-child{border-top:0}
+#simpleSpace .sm-grow-main{flex:1 1 auto;min-width:0;margin-right:14px}
+#simpleSpace .sm-grow-top{display:flex;justify-content:space-between;align-items:baseline}
+#simpleSpace .sm-grow-top strong{font-size:1.08rem}
+#simpleSpace .sm-grow-pct{font-weight:800;color:#4a5567;font-size:.92rem}
+#simpleSpace .sm-grow .sm-bar{width:100%;max-width:none;margin:8px 0 6px}
+#simpleSpace .sm-grow-step,#simpleSpace .sm-grow-light{display:block;color:#5b6474;font-size:.88rem}
+#simpleSpace .sm-grow-light{font-size:.8rem;margin-top:2px}
+#simpleSpace .sm-move{display:flex;flex:0 0 auto;border:1.5px solid #dfe5ec;border-radius:16px;padding:3px;background:#fff}
+#simpleSpace .sm-mv{min-width:48px;min-height:48px;border:0;border-radius:12px;background:#fff;color:#17804f;font-weight:900;font-size:1.15rem;cursor:pointer}
+#simpleSpace .sm-mv.plus{background:#e7f3ec;margin-left:3px}
+#simpleSpace .sm-mv:disabled{color:#b3bbc7;background:#f3f5f8;cursor:default}
+#simpleSpace .sm-grow-note,#simpleSpace .sm-grow-flag{margin:0;padding:0 16px 12px;font-size:.85rem;color:#5b6474}
+#simpleSpace .sm-grow-flag{color:#7a4a00}
+#simpleSpace .sm-link{background:none;border:0;padding:6px 2px;color:#17804f;font-weight:800;font-size:.92rem;text-decoration:underline;cursor:pointer;text-align:left}
+#simpleSpace .sm-gifts{display:flex}
+#simpleSpace .sm-gift{flex:1 1 0;min-width:0;display:flex;align-items:center;background:#fff;border:1.5px solid #dfe5ec;border-radius:18px;padding:14px 12px;color:#1d2433;text-align:left;cursor:pointer}
+#simpleSpace .sm-gift+.sm-gift{margin-left:10px}
+#simpleSpace .sm-gift:disabled{opacity:.6}
+#simpleSpace .sm-gift-ico{flex:0 0 44px;width:44px;height:44px;line-height:44px;text-align:center;border-radius:12px;background:#fff1d6;font-size:1.5rem;margin-right:10px}
+#simpleSpace .sm-gift+.sm-gift .sm-gift-ico{background:#ebe6f7}
+#simpleSpace .sm-gift-t strong{display:block;font-size:.98rem}
+#simpleSpace .sm-gift-sub{display:block;color:#5b6474;font-size:.85rem;font-weight:700}
+#simpleSpace .sm-kid-more{display:flex;flex-direction:column;align-items:flex-start;margin-top:22px}
+#simpleSpace .sm-plus-t{margin:0 0 8px;font-weight:700}
+#simpleSpace .sm-plus-g{display:block;width:100%;text-align:left;margin-top:8px}
+#simpleSpace .sm-web h4{margin:6px 0 4px;font-size:1rem}
+#simpleSpace .sm-web svg{display:block;width:100%;max-width:420px;margin:0 auto}
+#simpleSpace .sm-web-list{margin:6px 0 12px;padding-left:18px;font-size:.88rem;color:#3b4454}
+#simpleSpace .sm-web-list li{margin:3px 0}
+@media(max-width:480px){
+ #simpleSpace .sm-flag{margin-left:34px}
+ #simpleSpace .sm-pct{font-size:.86rem}
+ #simpleSpace .sm-grow{padding:14px 12px 12px}
+ #simpleSpace .sm-grow-main{margin-right:10px}
+ #simpleSpace .sm-mv{min-width:44px;min-height:44px}
+}
+
 /* Ajout guidé */
 #simpleSpace .sm-names{display:block;width:100%;box-sizing:border-box;min-height:150px;font:inherit;font-size:1.15rem;padding:14px;border:1.5px solid #cfd7e2;border-radius:14px;background:#fff;color:#1d2433}
 #simpleSpace .sm-class{display:block;margin-top:12px;font-weight:700}

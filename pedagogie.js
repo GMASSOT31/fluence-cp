@@ -100,7 +100,10 @@
     var valid = {}, readDone = {}, next = null, grid = {};
     /* Étape de départ confirmée après un diagnostic (settings.start, diagnostic-lecture.js) : les sons d’avant ne sont plus proposés.
        Ils ne sont PAS comptés comme validés : « placed » = non évalué, ni fait ni raté. */
-    var stRec = window.ZooDiag && window.pedaStart ? window.pedaStart[s.id] : null, stSon = stRec && ids.indexOf(stRec.son) > 0 ? stRec.son : null, placed = {};
+    var stRec = window.ZooDiag && window.pedaStart ? window.pedaStart[s.id] : null;
+    /* départ trouvé par le test proposé seul (modes Simple et Expert, progress.place.lire) : même effet, tant que l’enseignant n’a pas confirmé un autre départ */
+    if (window.ZooDiag && !stRec && p.place && p.place.lire && p.place.lire.res && typeof p.place.lire.res.id === "string") stRec = { son: p.place.lire.res.id, auto: true };
+    var stSon = stRec && ids.indexOf(stRec.son) > 0 ? stRec.son : null, placed = {};
     /* Une activité allumée que le Zoo de l’élève n’a pas encore vue (il ne s’est pas reconnecté) : comme le fera le Zoo (applyPath),
        elle ne compte qu’à partir de son son en cours → premier passage avec l’ancienne boucle, puis le vrai passage. */
     var seen = plan && X.pathClean && X.pathClean(plan) ? X.pathClean(plan) : (X.PATH_ACTS || loop);
@@ -3966,5 +3969,20 @@
     return card;
   }
   function pick(id) { if (id && id !== state.classId) { state.classId = id; state.open = {}; state.filter = "all"; } }
-  window.ZooPeda = { sessInfo: sessInfo, sessText: sessText, openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, giftBtn: giftBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
+  /* Mode Simple (mode-simple.js) : mêmes calculs que Ma classe, sans rien afficher. rows = [{ r (analyse), gs (parcours des lettres ou null) }] */
+  function simpleRows(studs, map) {
+    if (window.ZooPedaCtx) C = window.ZooPedaCtx();
+    var rows = studs.map(function (st) { return analyse(st, map[st.id]); });
+    classify(rows);
+    return rows.map(function (r) { var g = null; if (trackOf(r.s.id) === "gs") { try { g = gsSum(r); } catch (e) { g = null; } } return { r: r, gs: g }; });
+  }
+  /* « −1 » sur un son déjà validé : la lecture du son est redonnée (exercice inséré), la validation reste. false = pas de place ou pas de lecture pour ce son. */
+  function simpleReplay(r, son) {
+    if (window.ZooPedaCtx) C = window.ZooPedaCtx();
+    var kind = ["s", "m", "t"].filter(function (k) { return remedCan("read", son, k); })[0];
+    if (!kind) return false;
+    if (assignmentsOf(r.s.id).some(function (a) { return a && a.type === "read" && [].concat(a.sons || []).indexOf(son) >= 0 && !asgState(a, r.remed).ok; })) return true;
+    return addAssignment(r, { type: "read", kind: kind, sons: [son], ts: Date.now() });
+  }
+  window.ZooPeda = { simpleRows: simpleRows, simpleReplay: simpleReplay, soundsOrder: soundsOrder, soundName: soundName, gsAxes: gsAxes, sessInfo: sessInfo, sessText: sessText, openView: openView, seenRead: seenRead, liveChip: liveChip, isLive: function (t) { return !!t && Date.now() - t < ONLINE_MS; }, giftBtn: giftBtn, svgWeb: svgWeb, webIcon: webIcon, gsSettings: gsSettings, gsCalcSettings: gsCalcSettings, ce1CalcSettings: ce1CalcSettings, trackBox: trackBox, trackBulk: trackBulk, GS_ST: GS_ST, gsAxes: gsAxes, trackOf: trackOf, compactDetails: compactDetails, studentFilter: studentFilter, recordCriterion: recordCriterion, pick: pick, asgLabel: asgLabel, asgState: asgState, assignmentsOf: assignmentsOf, asgStatusText: asgStatusText, render: render, openDetail: openDetail, scrollToStudent: scrollToStudent, tilePairs: TILE_PAIRS, analyse: analyse, classify: classify, axes: axes, drawFiche: drawFiche, drawWeb: drawWeb, refOf: refOf, schoolWeeks: schoolWeeks, expected: expected, YEAR_WEEKS: YEAR_WEEKS, state: state };
 })();
