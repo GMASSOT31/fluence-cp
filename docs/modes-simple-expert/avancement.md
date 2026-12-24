@@ -66,3 +66,16 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 - Vérifié après application : 12 comptes sur 12 avec les maths, 0 accès retiré, déclencheur actif, fonction non appelable par un compte.
 - Essai local : `sh tools/sql/run_maths_pour_tous.sh` (10 contrôles).
 - Reste côté site : le bouton « Essayer le Zoo de Calcul » n’apparaît plus pour personne (`requestable` faux) ; le code de la demande peut être retiré plus tard.
+
+## Lot 2, première brique : moteur de positionnement commun (24/12/2026)
+
+- `placement.js` (`ZooPlace`, ES5, pas encore chargé par une page) : échelle de n échelons, 2 questions par échelon (une 3e si 1 juste et 1 faux), sauts puis moitié d’intervalle, arrêt dès la frontière trouvée, plafonds de 20 questions et 4 minutes, état JSON pour la pause et la reprise. Résultat `{start, sure, top, why}` ; non fiable si le test est coupé ou si 3 échelons ont demandé la 3e question. Rien n’est validé ni effacé.
+- Essai : `node tools/test_placement_moteur.js` (élèves simulés sur des échelles de 1 à 67 échelons : départ exact pour un élève régulier, 18 questions au plus ; jamais de départ au-dessus d’un échelon où l’élève a répondu juste, plus un).
+- Reste du lot 2 : les quatre banques de questions, l’écran élève, le repère de départ en maths lu par `CalcEngine.mission`, l’application automatique quand le résultat est fiable.
+
+## Enseignant Expert qui passe en Simple (question de Gabriel, 24/12/2026 ; prévu pour le lot 3, à confirmer)
+
+- Le sélecteur ne change aucun réglage ; tout ce qui est réglé en Expert continue pour l’élève.
+- Défaut actuel du lot 1 : un élève réglé en Expert affiche quatre tirets. Prévu : colonnes déduites du parcours réel (français GS → Lettres, français CP → Lecture, maths → Compter / Calcul selon le parcours).
+- Fiche Simple : les quatre apprentissages seulement, plus une ligne « Autres activités réglées en mode Expert » vers la fiche Expert.
+- « +1 / −1 » : déplace le point de reprise d’une étape le long du parcours de l’élève ; ne touche jamais à la boucle, aux insertions ni à l’ordre ; grisé « Réglé en mode Expert » si le parcours rend le déplacement ambigu.
