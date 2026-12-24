@@ -89,6 +89,7 @@
   }
   function wire() {
     if (S.wired) return; var sw = $("modeSwitch"); if (!sw) return; S.wired = true;
+    document.addEventListener("visibilitychange", onBack); window.addEventListener("pageshow", onBack);
     Array.prototype.forEach.call(sw.querySelectorAll("button[data-mode]"), function (b) { b.onclick = function () { setMode(b.getAttribute("data-mode")); }; });
   }
   function apply(C) {
@@ -158,6 +159,17 @@
     if (mathsOn()) D.mathTried = true;
     loadData(C).then(function () { if (document.body.classList.contains("mode-simple") && (S.view === "list" || S.view === "kid")) render(); });
   }
+  /* Résultats à jour : bouton « ↻ Actualiser » sous le tableau et dans la fiche, et relecture au retour sur la page (comme Ma classe).
+     Sans cela, un test de départ fini par un élève n’apparaissait qu’après une minute ET un changement d’écran. */
+  function stamp() { if (!D.at) return ""; var d = new Date(D.at); return "À jour à " + d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2); }
+  function freshRow(C) {
+    var p = el("p", "sm-fresh"), b = btn("sm-link sm-refresh", D.busy ? "Actualisation…" : "↻ Actualiser", function () { if (D.busy) return; b.disabled = true; b.textContent = "Actualisation…"; ensure(C, true); });
+    b.disabled = !!D.busy; p.append(b, el("span", "sm-fresh-at", D.busy ? "" : stamp())); return p;
+  }
+  function onBack() {
+    var C = ctx(); if (document.visibilityState && document.visibilityState !== "visible") return;
+    if (C && C.currentUser && document.body.classList.contains("mode-simple") && (S.view === "list" || S.view === "kid") && Date.now() - D.at > 15000) ensure(C, true);
+  }
   function sName(id) { return window.ZooPeda.soundName(id); }
   function placeRes(sid, gid) { var x = D.rows[sid], p = x && x.r.p, r = p && isObj(p.place) && isObj(p.place[gid]) ? p.place[gid].res : null; return isObj(r) && typeof r.id === "string" ? r : null; }
   var CALC_ACTS = { addition: 1, soustraction: 1 };
@@ -176,7 +188,7 @@
     var x = D.rows[sid], k = D.calc && D.calc[sid], o = { id: gid, G: goal(gid), total: 0, done: 0, light: 0, cur: 0, label: "", lock: "", flags: [], ready: false };
     var res = placeRes(sid, gid), manual = false;
     if (gid === "lettres") {
-      var gs = x && x.gs; if (!gs || !gs.sm || !gs.sm.total) { o.lock = "Les lettres se règlent dans la fiche Expert."; return o; }
+      var gs = x && x.gs; if (!gs || !gs.sm || !gs.sm.total) { o.lock = trackOf(sid, "lecture") === "gs" ? "Les lettres se règlent dans la fiche Expert." : "Les lettres se travaillent sur le parcours de GS : cet élève suit la lecture du CP."; return o; }
       /* la barre compte les paliers validés ; « −1 / +1 » déplace d’une étape (un groupe de lettres), par le placement manuel existant de la fiche Expert */
       var gx = window.ZooPeda.simpleGs ? window.ZooPeda.simpleGs(x.r) : null;
       o.ready = true; o.fill = Math.min(100, Math.round(gs.sm.done * 100 / gs.sm.total));
@@ -217,7 +229,11 @@
       var stuck = k.row && k.row.stuck;
       if (stuck && k.stuck && (gid === "nombres") === (stuck.act === "nombres")) o.flags.push({ t: "help", text: "Trois séries sans réussite : " + k.stuck + "." });
     }
-    if (res && !manual && res.sure === false) o.flags.push({ t: "confirm", text: "Le test n’a pas pu trancher : départ à confirmer." });
+    /* Débutant : au test de lecture il a répondu « je ne sais pas » et commence au premier son. Rien n’est sauté, donc rien à confirmer :
+       une simple information dans la fiche, pas de signal dans le tableau (sinon chaque non-lecteur de septembre serait « À confirmer »). */
+    var beginner = res && gid === "lire" && res.sure === false && Number(res.i) === 0 && Array.isArray(res.d) && res.d.indexOf("idk") >= 0;
+    if (res && !manual && beginner) o.flags.push({ t: "info", text: "Réponse au test : « je ne sais pas ». Départ au début, rien n’est sauté." });
+    else if (res && !manual && res.sure === false) o.flags.push({ t: "confirm", text: "Le test n’a pas pu trancher : départ à confirmer." });
     if (res && !manual && res.top) o.flags.push({ t: "top", text: "Le test est réussi jusqu’au bout : il peut sans doute aller plus loin." });
     o.res = res;
     o.pct = o.fill !== undefined ? o.fill : o.total ? Math.min(100, Math.round((o.done + o.light) * 100 / o.total)) : 0;
@@ -330,7 +346,7 @@
     var tbody = el("tbody");
     var anyFlag = false;
     ks.slice().sort(function (a, b) { return String(a.nickname).localeCompare(String(b.nickname), "fr"); }).forEach(function (st) {
-      var r = el("tr"), td = el("th"), sh = shown(st.id), fl = flagsOf(st.id).filter(function (f) { return f.t !== "top"; }); td.scope = "row";
+      var r = el("tr"), td = el("th"), sh = shown(st.id), fl = flagsOf(st.id).filter(function (f) { return f.t !== "top" && f.t !== "info"; }); td.scope = "row";
       var nb = btn("sm-name", null, function () { openKid(st.id); });
       nb.append(avatar(st), el("span", "sm-nick", st.nickname), el("span", "sm-lv", levelName(levelOf(st.id))));
       if (fl.length) { anyFlag = true; var w = el("span", "sm-flag", fl[0].t === "help" ? "À aider" : "À confirmer"); w.title = fl.map(function (f) { return f.text; }).join("\n"); nb.append(w); }
@@ -352,6 +368,7 @@
     if (D.err) body.append(el("p", "sm-hint sm-err", D.err));
     tb.append(tbody); wrap.append(tb); body.append(wrap);
     body.append(el("p", "sm-hint", "Une vue d’ensemble. Touchez un élève pour voir son parcours."));
+    body.append(freshRow(C));
   }
   function openKid(sid) { S.kid = sid; S.web = false; S.plus = false; go("kid"); }
 
@@ -390,7 +407,7 @@
         var o = stat(sid, gid), G = o.G, row = el("div", "sm-grow"), main = el("div", "sm-grow-main"), top = el("div", "sm-grow-top");
         top.append(el("strong", null, G.short), el("span", "sm-grow-pct", o.ready && o.total ? o.pct + " %" : "—"));
         main.append(top, bar(o, "sm-g-" + gid));
-        main.append(el("span", "sm-grow-step", !o.ready ? (D.busy ? "Chargement…" : "Pas encore de résultat") : o.cur >= o.total ? "Parcours terminé 🎉" : "Étape " + (o.cur + 1) + " sur " + o.total + " · " + o.label));
+        main.append(el("span", "sm-grow-step", !o.ready ? (D.busy ? "Chargement…" : o.lock || "Pas encore de résultat") : o.cur >= o.total ? "Parcours terminé 🎉" : "Étape " + (o.cur + 1) + " sur " + o.total + " · " + o.label));
         if (o.light) main.append(el("span", "sm-grow-light", o.light + " " + C.pl(o.light, "étape passée", "étapes passées") + " par le test (teinte claire)"));
         row.append(main);
         var mv = el("div", "sm-move");
@@ -402,15 +419,18 @@
         });
         row.append(mv); card.append(row);
         if (o.lock && o.ready) card.append(el("p", "sm-grow-note", o.lock));
+        /* « Calculer » sans « Compter » : la mission de maths de l’élève passe quand même par les nombres (une seule mission par matière) : on le dit */
+        if (gid === "calcul" && o.ready && !goalsOf(sid).nombres && Object.keys(goalsOf(sid)).length) card.append(el("p", "sm-grow-note sm-note-nb", "Sa mission de maths passe aussi par les nombres. Pour les suivre ici, ajoutez « Découvrir les nombres » avec « + »."));
         o.flags.forEach(function (f) {
-          var n = el("p", "sm-grow-flag sm-f-" + f.t, (f.t === "help" ? "🟠 " : f.t === "top" ? "⭐ " : "🟠 ") + f.text);
-          if (f.t !== "help") n.append(document.createTextNode(" "), btn("sm-link", "C’est bon", function () { confirmStart(C, sid, gid); }));
+          var n = el("p", "sm-grow-flag sm-f-" + f.t, (f.t === "help" ? "🟠 " : f.t === "top" ? "⭐ " : f.t === "info" ? "ℹ️ " : "🟠 ") + f.text);
+          if (f.t !== "help" && f.t !== "info") n.append(document.createTextNode(" "), btn("sm-link", "C’est bon", function () { confirmStart(C, sid, gid); }));
           card.append(n);
         });
       });
       body.append(card);
       body.append(el("p", "sm-hint", "Ajustez le point de départ de " + st.nickname + " sans modifier ses réussites."));
       if (sh.derived) body.append(el("p", "sm-hint", "Ces apprentissages viennent de son parcours réglé en mode Expert."));
+      body.append(freshRow(C));
     }
     body.append(el("h3", "sm-h3", "Encourager " + st.nickname));
     var gifts = el("div", "sm-gifts");

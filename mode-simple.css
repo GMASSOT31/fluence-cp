@@ -178,3 +178,14 @@ body.teacher-mode.mode-simple #space{display:none!important}
 @media(min-width:561px) and (max-width:700px){body.teacher-mode header .zoo-hero .brand .sub{display:none}body.teacher-mode header .zoo-hero h1{font-size:1.25rem;white-space:nowrap}}
 @media(max-width:340px){body.teacher-mode #bannerUser #toStudent{display:none}}
 @media(min-width:1001px) and (max-width:1040px){body.teacher-mode #bannerUser #toStudent .bu-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+
+/* Recette du 24/12/2026 : zones tactiles d’au moins 44 px sans changer l’aspect (la zone sensible dépasse du bouton), ligne « Actualiser » */
+.banner-user #modeSwitch button{position:relative}
+.banner-user #modeSwitch button::after{content:"";position:absolute;left:0;right:0;top:-11px;bottom:-11px}
+#simpleSpace .sm-back{min-height:44px;display:inline-flex;align-items:center}
+#simpleSpace .sm-link{position:relative}
+#simpleSpace .sm-link::after{content:"";position:absolute;left:-4px;right:-4px;top:-8px;bottom:-8px}
+#simpleSpace .sm-fresh{display:flex;align-items:center;flex-wrap:wrap;margin:6px 2px 14px;color:#5b6474;font-size:.88rem}
+#simpleSpace .sm-fresh .sm-refresh{margin-right:12px}
+#simpleSpace .sm-fresh .sm-refresh:disabled{color:#8a93a3;text-decoration:none}
+#simpleSpace .sm-f-info{color:#5b6474}
