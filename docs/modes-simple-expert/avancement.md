@@ -97,7 +97,7 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 - « −1 / +1 » de l’enseignant (lot 3) : `settings.simple.start[élève][échelle] = { id, ts }`, lu ici ; il gagne s’il est plus récent que le test.
 
 **Limites connues.**
-- Pas encore de test pour la GS (numération GS : moteur à part) ni pour les tables du CE1 : ces élèves commencent au début, comme aujourd’hui.
+- Test des nombres en GS : fait le 24/12/2026 (voir lot 3, « Nombres en GS »). Pas encore de test pour les tables du CE1 : ces élèves commencent au début, comme aujourd’hui.
 - L’échelle « calcul » mélange additions et soustractions : un élève à l’aise en addition mais pas en soustraction est placé à la première soustraction qu’il rate, et refera les additions placées après. Prudent, mais pas optimal.
 - Le test reste dans le niveau choisi par l’enseignant (GS, CP ou CE1) : il ne fait pas changer de niveau ; `top` servira à le proposer à l’enseignant.
 - L’espace enseignant (fiche, barres, `CalcTeacher.summary`) ne lit pas encore le départ : lot 3.
@@ -105,7 +105,7 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 
 **Essais.** `node tools/test_placement_moteur.js` ; `node tools/test_positionnement_maths.js` (13 : sans attribution, élève déjà commencé, pause, rechargement, départ exact, aucune étape validée ni série envoyée, autre appareil, « je ne sais pas » partout, départ de l’enseignant, CE1, 375 px). Faux serveur : `labo-calcul-test.html?simple=nombres_calcul`, `&departn=d20`, `&departc=addition_a3`. Essais existants relancés et verts : cahier de maths, multiplication (moteur), progressions, Mode Maison du calcul, exercice donné, lionceau, sessions.
 
-**Reste du lot 2 (maths).** GS et tables du CE1.
+**Reste du lot 2 (maths).** tables du CE1 (GS fait le 24/12/2026).
 
 ## Lot 2, français : le test de lecture CP proposé seul (24/12/2026, sur la branche, sans migration)
 
@@ -148,7 +148,13 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 - Maths : `settings.simple.start[élève][nombres | calcul] = { id, ts, again? }`, lu par le Zoo de Calcul (`plStart`). « −1 » sur une étape **déjà réussie** : `again = { "activité:étape": réussites au moment du geste }` ; l’étape est à rejouer jusqu’à une réussite de plus (`CalcEngine.toRedo`), l’ancienne reste.
 - Bornes : « −1 » grisé à la première étape, « +1 » grisé à la dernière (on ne peut pas « finir » un parcours à la main). Message de retour après chaque geste.
 - **Lettres en GS (ajout du 24/12/2026)** : « −1 / +1 » déplace d’une étape = un groupe de lettres, par le placement manuel qui existait déjà dans la fiche Expert (`settings.paths.gs.place.students[élève].path = { at, ts }`, `ZooPeda.simpleGs` / `simpleGsPlace` de pedagogie.js v123). En avant : l’étape d’avant est sautée, ni validée ni effacée. En arrière : ce qui était validé à partir de là est à refaire, l’historique reste. La barre et le pourcentage comptent les paliers validés (plus fins que les étapes) et ne bougent pas avec « +1 ». Correction liée : un parcours GS qui ne contenait qu’un placement n’était pas enregistré (`pathsOut` d’enseignants.html) ; cela touchait aussi « 📍 Placer l’élève ici » de la fiche Expert pour un élève sans activité insérée.
-- Grisés avec explication : nombres en GS, tables du CE1.
+- **Nombres en GS (ajout du 24/12/2026, sans migration)** : vérification faite dans le code du serveur (`lab__gs_round`, migration `20261218`) : il n’impose aucun ordre entre les étapes de GS, il ne tient que le compteur de chaque étape. Le départ se règle donc côté tablette, comme au CP.
+  - Test de départ : proposé seul à un élève de GS qui a l’objectif « Compter », n’a encore joué aucune série et n’a pas de parcours de maths réglé (`plGs`, `plGsLadder`, `plGsQ` de labo-calcul.html). Trois échelons = les intervalles 1–3, 1–5, 0–9 ; questions sur les nombres nouveaux de l’intervalle, une fois à l’oreille (« Touche le 4 »), une fois en comptant des pommes ; « Je ne sais pas » toujours possible. Départ = première étape de l’intervalle trouvé, rangé dans `progress.place.nombres.res` (id = clé de l’étape GS, ex. `chiffres-r2-2`).
+  - Les étapes d’avant sont sautées, jamais validées : `ZooGSData.calcCurrent(st, items, from)` et `calcSummary(…, from)` (gs-data.js v17), `ZooGSCalc.setStart` (gs-calcul.js v9).
+  - Enseignant : « −1 / +1 » d’une étape du parcours GS dans la fiche Simple (`settings.simple.start[élève].nombres`) ; revenir sur une étape déjà validée est refusé avec un message (pour la faire rejouer : exercice donné en Expert). Ma classe et la fiche Expert affichent la même étape en cours (`startOf`, `cur` de calcul/enseignant.js v91, pedagogie.js v124).
+  - Limites : pas de test si l’élève de GS a un parcours de maths réglé par l’enseignant ; si l’enseignant retire ensuite l’étape de départ de ses réglages GS, le départ est ignoré (retour au début des étapes non validées).
+  - Essai : `node tools/test_positionnement_gs_maths.js` (5).
+- Grisé avec explication : tables du CE1.
 
 **Enseignant réglé en Expert qui passe en Simple** (règles validées par Gabriel) : un élève sans apprentissage choisi ici affiche ceux de son parcours réel (français GS → Lettres, français CP commencé → Lecture, maths commencées → Compter et Calcul) ; mention « Ces apprentissages viennent de son parcours réglé en mode Expert » ; aucun rappel « Choisir pour eux » pour ces élèves. Les étapes comptées sont celles de **son** parcours (boucles, insertions et ordre de l’Expert intacts ; « −1 / +1 » ne touche qu’au point de reprise).
 
@@ -159,7 +165,7 @@ Voir la fin de [plan.md](plan.md) : pourcentage d’un élève placé par le tes
 - Le compteur « ✓ N offertes » des encouragements vaut pour la visite en cours (il n’est pas relu au serveur).
 - Chromium seulement ; non vérifié sur une vraie tablette ni sur Safari.
 
-**Essais.** `node tools/test_mode_simple_fiche.js` (10), `node tools/test_mode_simple.js` (9, adapté : le prénom ouvre la fiche).
+**Essais.** `node tools/test_mode_simple_fiche.js` (11), `node tools/test_mode_simple.js` (9, adapté : le prénom ouvre la fiche).
 
 ## Lot 4 : deux portes Français / Maths pour l’élève (24/12/2026, sur la branche, sans migration)
 
@@ -196,10 +202,10 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 | Pause et reprise du test sans perte | ✅ | mêmes essais |
 | Jamais d’étape validée à tort, aucune réussite effacée | ✅ | mêmes essais, `test_mode_simple_fiche.js` |
 | Tests des lettres GS | ✅ existant | défi des 26 capitales, inchangé |
-| Tests des nombres en GS et des tables du CE1 | ❌ pas faits | l’élève commence au début, l’enseignant règle en Expert |
+| Tests des nombres en GS et des tables du CE1 | ✅ nombres GS (24/12/2026) ; ❌ tables | pour les tables, l’élève commence au début, l’enseignant règle en Expert |
 | Tableau compact, fiche au toucher, quatre apprentissages au plus | ✅ | `test_mode_simple_fiche.js` (9), `test_recette_simple_expert.js` |
 | Ajout d’un apprentissage | ✅ | `test_mode_simple_fiche.js` |
-| « −1 / +1 » borné, exactement une étape | ✅ lettres GS, lecture CP, nombres et calcul CP / CE1 ; ❌ nombres GS et tables (grisé, expliqué) | `test_mode_simple_fiche.js` |
+| « −1 / +1 » borné, exactement une étape | ✅ lettres et nombres GS, lecture CP, nombres et calcul CP / CE1 ; ❌ tables (grisé, expliqué) | `test_mode_simple_fiche.js` |
 | « +1 pièce », « +1 partie » : exactement 1 par action | ✅ | `test_mode_simple_fiche.js` |
 | QR codes, un élève ou tous | ✅ | `test_mode_simple.js` |
 | Radar limité aux apprentissages attribués | ✅ | `test_mode_simple_fiche.js` |
@@ -220,8 +226,8 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 **Ce qui reste à décider ou à faire (pour Gabriel).**
 1. Publier ou non (demande de fusion à ouvrir sur accord) ; régler `SINCE` au jour de la publication.
 2. Essai sur une vraie tablette et un ancien iPad (portes, lionceau, test « Je montre ce que je sais »).
-3. Tests de positionnement manquants : nombres en GS, tables du CE1.
-4. « −1 / +1 » en GS : **lettres faites le 24/12/2026** (voir ci-dessous) ; nombres de GS toujours grisés (la progression des maths de GS est tenue par le serveur : la déplacer demanderait une migration).
+3. Tests de positionnement manquants : tables du CE1 (nombres en GS : fait).
+4. « −1 / +1 » en GS : **lettres faites le 24/12/2026** (voir ci-dessous) ; **nombres de GS faits le 24/12/2026, sans migration** (voir « Nombres en GS » ci-dessous).
 5. ~~Ma classe (Expert) côté maths ne lit pas encore le départ~~ : fait le 24/12/2026 (`startOf` de calcul/enseignant.js v90 : même règle que le Zoo de Calcul ; `progress.place` transmis par `multFeed` ; la « prochaine étape » et la proposition de remédiation en tiennent compte, rien n’est validé).
 6. Illustration définitive des deux portes (aujourd’hui dessinées en CSS).
 7. Retirer l’ancien bouton « Essayer le Zoo de Calcul » (devenu inutile).

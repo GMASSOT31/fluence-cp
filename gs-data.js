@@ -629,7 +629,10 @@
     return o;
   }
   function calcItem(st, key) { return st[key] || { r: 0, q: 0, c: 0, h: 0, n: 0, ok: 0, ko: 0, aid: false, val: null, last: null }; }
-  function calcCurrent(st, items) { for (var i = 0; i < items.length; i++) if (!calcItem(st, items[i].step.key).val) return i; return -1; }
+  /* from (facultatif) = clé de l’étape de départ (test de positionnement ou « −1 / +1 » de l’enseignant, modes Simple et Expert) : les étapes d’avant
+     sont sautées, jamais validées ; une clé absente du parcours est ignorée. */
+  function calcFrom(items, from) { if (from) for (var i = 0; i < items.length; i++) if (items[i].step.key === from) return i; return 0; }
+  function calcCurrent(st, items, from) { for (var i = calcFrom(items, from); i < items.length; i++) if (!calcItem(st, items[i].step.key).val) return i; return -1; }
   /* Règle de fin de série (copie exacte de public.lab__gs_round) ; modifie st[key] et renvoie ce qui s'est passé */
   function calcRecord(st, key, c, good, total, aid, now, helps) {
     var x = st[key] = clone(calcItem(st, key)), ok = total > 0 && good * 100 >= c.seuil * total, wasAid = x.aid || !!aid, res = { ok: ok, validated: false, aidOn: false, aidOff: false, aid: wasAid };
@@ -641,8 +644,8 @@
     }
     return res;
   }
-  function calcSummary(st, items, series) {
-    var done = items.filter(function (x) { return calcItem(st, x.step.key).val; }).length, i = calcCurrent(st, items), cur = i >= 0 ? items[i] : null, last = (series || []).slice(-3);
+  function calcSummary(st, items, series, from) {
+    var done = items.filter(function (x) { return calcItem(st, x.step.key).val; }).length, i = calcCurrent(st, items, from), cur = i >= 0 ? items[i] : null, last = (series || []).slice(-3);
     var status = done === 0 && !(series || []).length ? "nouveau" : (!cur ? "maitrise" : (calcItem(st, cur.step.key).aid || (last.length >= 2 && last.every(function (x) { return !x.ok; }))) ? "difficulte" : "en_cours");
     return { done: done, total: items.length, pct: items.length ? Math.round(done * 100 / items.length) : 0, current: i, item: cur, status: status };
   }

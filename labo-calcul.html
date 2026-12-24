@@ -9,6 +9,7 @@
 (function(){function no(e){if(e&&e.preventDefault)e.preventDefault();}try{document.addEventListener("gesturestart",no,false);document.addEventListener("gesturechange",no,false);}catch(e){}})();</script>
 <style>html { touch-action: manipulation; }.place-hint{padding-right:96px}
 .place-count{font-weight:700;color:var(--muted);font-size:.95rem}
+.place-pen{display:flex;flex-wrap:wrap;justify-content:center;max-width:320px;margin:4px auto 10px;padding:10px;border:3px dashed #c9d2df;border-radius:22px;font-size:2.3rem;line-height:1.25}.place-pen span{margin:2px 5px}
 .place-dk{display:block;margin:14px auto 0;min-height:48px;padding:10px 18px;font-size:1.05rem}
 .place-card .choice.picked{outline:4px solid var(--go-bd,#7c5cff);outline-offset:2px}
 </style>
@@ -396,7 +397,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
 <script src="labo-config.js?v=2"></script>
-<script src="gs-data.js?v=16"></script>
+<script src="gs-data.js?v=17"></script>
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=23"></script>
@@ -410,7 +411,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=4"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
-<script src="calcul/gs-calcul.js?v=8"></script>
+<script src="calcul/gs-calcul.js?v=9"></script>
 <script src="lionceau.js?v=6"></script>
 <script src="session-eleve.js?v=1"></script>
 <script src="intro-eleve.js?v=3"></script>
@@ -686,14 +687,32 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     });
     return out;
   }
-  function plLadder(g) { return E.ladder(E.gradeSteps(grade(), S.settings.levels, S.path, xCfgRaw(), nativeSteps()), g); }
+  /* GS (parcours habituel, sans parcours réglé) : l’échelle du test = les intervalles de nombres du parcours (1–3, 1–5, 0–9) ; le départ trouvé
+     est la première étape de l’intervalle. Les étapes d’avant sont sautées par ZooGSCalc (calcCurrent avec départ), jamais validées :
+     le serveur n’impose aucun ordre entre les étapes de GS (aucune migration). */
+  function plGs() { return !S.path && !!GSC && GSC.active(); }
+  function plGsLadder() {
+    var out = [], seen = {};
+    GSC.items().forEach(function (it) { var s = it.step; if (s.eq || seen[s.range]) return; seen[s.range] = 1; out.push({ act: "gs", id: s.key, lo: s.lo, hi: s.hi }); });
+    return out;
+  }
+  /* une question du test de GS : un nombre nouveau de l’intervalle, à reconnaître à l’oreille (chiffre) ou à dénombrer (collection) */
+  function plGsQ(step, prev, n) {
+    var pool = [], all = [], i, t, kind, ch;
+    for (i = step.lo; i <= step.hi; i++) { all.push(i); if (!prev || i < prev.lo || i > prev.hi) pool.push(i); }
+    if (!pool.length) pool = all.slice();
+    t = pool[Math.floor(Math.random() * pool.length)]; kind = t > 0 && n % 2 ? "compte" : "chiffre";
+    ch = all.filter(function (x) { return x !== t && (kind !== "compte" || x > 0); }).sort(function () { return Math.random() - 0.5; }).slice(0, 3); ch.push(t); ch.sort(function (a, b) { return a - b; });
+    return { type: "gs", kind: kind, answer: t, choices: ch, key: kind + t, say: kind === "compte" ? "Combien y en a-t-il ?" : "Touche le " + t + "." };
+  }
+  function plLadder(g) { if (grade() === "gs") return plGs() && g === "nombres" ? plGsLadder() : []; return E.ladder(E.gradeSteps(grade(), S.settings.levels, S.path, xCfgRaw(), nativeSteps()), g); }
   function plNeed() {
-    if (previewMode || S.out || S.home || !window.ZooPlace || !S.sid || grade() === "gs") return null;
+    if (previewMode || S.out || S.home || !window.ZooPlace || !S.sid || (grade() === "gs" && !plGs())) return null;
     var goals = plSimple("goals"), t = plSimple("start"), found = null;
     PL_GOALS.forEach(function (g) {
       if (found || !goals[g] || (S.place && S.place[g] && S.place[g].res) || (t[g] && typeof t[g].id === "string")) return;
       var lad = plLadder(g); if (lad.length < 3) return;
-      if (lad.some(function (st) { return ((S.levels[st.act + ":" + st.id] || {}).r || 0) >= 1; })) return;   /* il a déjà commencé : il continue là où il en est */
+      if (plGs() ? GSC.items().some(function (it) { return ((GSC.progress()[it.step.key] || {}).r || 0) >= 1; }) : lad.some(function (st) { return ((S.levels[st.act + ":" + st.id] || {}).r || 0) >= 1; })) return;   /* il a déjà commencé : il continue là où il en est */
       if (g === "calcul" && S.place && S.place.nombres && S.place.nombres.res && S.place.nombres.res.i <= 1) return;   /* nombres tout au début : le calcul commence au début, sans test */
       found = g;
     });
@@ -726,14 +745,19 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var nx = ZooPlace.next(PL.st); if (!nx) { plEnd(); return; }
     V.stop(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var step = PL.lad[nx.rung], items = S.teacher && S.teacher.calcItems && S.teacher.calcItems[step.act + ":" + step.id], q = null, k;
-    for (k = 0; k < 8; k++) { q = E.makeRound(step.act, step.id, 1, null, items)[0]; if (!PL.asked[step.id + "|" + q.key]) break; }
+    for (k = 0; k < 8; k++) { q = step.act === "gs" ? plGsQ(step, PL.lad[nx.rung - 1], nx.q + k) : E.makeRound(step.act, step.id, 1, null, items)[0]; if (!PL.asked[step.id + "|" + q.key]) break; }
     PL.asked[step.id + "|" + q.key] = true; PL.q = q;
     var box = $("view"); clear(box);
     var card = el("div", "card calc-card exo place-card"), top = el("div", "exo-top"), quit = el("button", "exo-quit", "⏸ Pause"), t0 = Date.now(), answered = false;
     quit.type = "button"; quit.addEventListener("click", function () { plStore(); plFlush(); PL = null; goTo("home"); });
     top.appendChild(quit); top.appendChild(el("span", "place-count", "Question " + (nx.q + 1))); card.appendChild(top);
     var stg = el("div", "stage"); card.appendChild(stg);
-    if (q.type === "nombres") {
+    if (q.type === "gs") {
+      var sg = el("button", "say", "🔊 Écouter"); sg.type = "button"; sg.setAttribute("aria-label", "Écouter la question"); sg.addEventListener("click", function () { V.speak(q.say); });
+      if (q.kind === "compte") { var pen = el("div", "place-pen"), pi; for (pi = 0; pi < q.answer; pi++) pen.appendChild(el("span", "", "🍎")); stg.appendChild(pen); }
+      stg.appendChild(sg); stg.appendChild(el("p", "exo-ask", q.kind === "compte" ? "Combien y en a-t-il ?" : "Touche le nombre que tu entends."));
+      setTimeout(function () { if (PL && PL.q === q && S.settings.voice !== false) V.speak(q.say); }, 350);
+    } else if (q.type === "nombres") {
       var sp = el("button", "say", "🔊 Écouter"); sp.type = "button"; sp.setAttribute("aria-label", "Écouter le nombre"); sp.addEventListener("click", function () { V.speak(q.say); });
       stg.appendChild(sp); stg.appendChild(el("p", "exo-ask", "Quel nombre as-tu entendu ?"));
       setTimeout(function () { if (PL && PL.q === q && S.settings.voice !== false) V.speak(q.say); }, 350);
@@ -904,8 +928,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
      t = out | gsc (accueil du parcours GS) | end (plus d’étape : terminé ou bloqué) | wheel | step */
   function homeNow() {
     if (S.out) return { t: "out" };
-    if (GSC && GSC.active() && !S.path) return { t: "gsc" };
-    var pn = plNeed(); if (pn && !(S.assignment && !S.assignment.done)) return { t: "place", g: pn };   /* positionnement à faire avant la mission (jamais devant un exercice donné) */
+    var pn = plNeed();
+    if (GSC && GSC.setStart) GSC.setStart(plGs() ? plStart().nombres : null);   /* départ en GS : test de positionnement ou « −1 / +1 » de l’enseignant */
+    if (GSC && GSC.active() && !S.path) return pn && !(S.assignment && !S.assignment.done) ? { t: "place", g: pn } : { t: "gsc" };
+    if (pn && !(S.assignment && !S.assignment.done)) return { t: "place", g: pn };   /* positionnement à faire avant la mission (jamais devant un exercice donné) */
     var route = mission(), step = route.next, gsStep = !!step && step.act === "gs";
     if (gsStep && !GSC.hasRitual() && !S.wheels) return { t: "gsc" };
     if (!step && (S.noReward || !S.wheels)) return { t: "end", route: route };

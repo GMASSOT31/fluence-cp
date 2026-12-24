@@ -202,11 +202,10 @@
       if (!k) { o.lock = mathsOn() ? "" : "Maths : chargement…"; return o; }
       var all = (k.gs ? k.frise : k.steps) || [], lad = all.filter(function (st) { return k.gs ? gid === "nombres" : gid === "nombres" ? st.act === "nombres" : CALC_ACTS[st.act]; });
       if (!k.gs && gid === "calcul" && !lad.length) { lad = all.filter(function (st) { return st.act !== "nombres"; }); o.lock = "Au CE1, les tables se règlent dans la fiche Expert."; }
-      if (k.gs) o.lock = "En GS, le point de reprise se règle dans la fiche Expert.";
       var m = (window.pedaSimple.start[sid] || {})[gid], st0 = m && (!res || m.ts >= (Number(res.ts) || 0)) ? m : null, startId = st0 ? st0.id : res ? res.id : null, at = -1, resAt = -1, lv = (k.row && k.row.lv) || {};
       manual = !!st0;
       lad.forEach(function (st, i) { if (at < 0 && startId && mKey(gid, st) === startId) at = i; if (resAt < 0 && res && mKey(gid, st) === res.id) resAt = i; });
-      o.ready = true; o.total = lad.length; o.lad = lad; o.cur = -1; o.lv = lv;
+      o.ready = true; o.total = lad.length; o.lad = lad; o.cur = -1; o.lv = lv; o.gs = !!k.gs;
       lad.forEach(function (st, i) {
         var redo = st0 && st0.again && typeof st0.again[st.key] === "number" && ((lv[st.key] || {}).ok || 0) <= st0.again[st.key];
         if (st.ok) o.done++;
@@ -248,6 +247,7 @@
       } else { window.pedaStart[sid] = { son: son, ts: now }; msg = who + " reprend au son « " + sName(son) + " »."; }
     } else {
       var st = o.lad[t], rec = { id: mKey(gid, st), ts: now }, P = window.pedaSimple;
+      if (o.gs && d < 0 && st.ok) { say("« " + st.label + " » est déjà validée. Pour la faire rejouer, donnez-la en exercice dans la fiche Expert.", true); return; }
       if (d < 0 && st.ok) { rec.again = {}; rec.again[st.key] = Math.max(1, (o.lv[st.key] || {}).ok || 1); }
       P.start[sid] = P.start[sid] || {}; P.start[sid][gid] = rec;
       msg = d > 0 ? who + " reprend à « " + st.label + " ». L’étape d’avant est passée, sans être validée." : rec.again ? who + " va rejouer « " + st.label + " ». Sa réussite reste enregistrée." : who + " reprend à « " + st.label + " ».";

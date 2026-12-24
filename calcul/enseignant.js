@@ -336,7 +336,7 @@
     /* parcours GS (settings.tracks[élève].calcul = "gs") : avancement sur les paliers GS, jamais comparé aux élèves de CP */
     if (grade === "gs" && !path && window.ZooGSData) {
       var D = window.ZooGSData, its = D.calcPath(D.calcConfig(window.pedaGsCfg)), gst = D.calcState(p.gs), gsh = Array.isArray(p.gsh) ? p.gsh : [];
-      r.gs = { items: its, st: gst, gsh: gsh, sm: D.calcSummary(gst, its, gsh) };
+      r.gs = { items: its, st: gst, gsh: gsh, sm: D.calcSummary(gst, its, gsh, (startOf(s.student_id) || {}).nombres) };   /* départ : test de positionnement ou « −1 / +1 » (étapes d’avant sautées) */
       r.done = r.gs.sm.done; r.stuck = null; r.series = gsWeek;
     }
     return r;
@@ -1781,6 +1781,7 @@
             var ax = r.gs ? [] : calcAxes(r, now).list.filter(function (a) { return a.step && a.v !== null && a.v !== undefined; });
             out[r.s.student_id] = { row: r, rows: rows, secs: r.secs || 0, done: r.gs ? r.gs.sm.done : r.done, total: r.gs ? r.gs.sm.total : totalSteps(r.ce1, r.path, r.grade), exp: r.ce1 && !r.gs ? ce1Expected(r, now) : undefined, gs: !!r.gs, color: r.color, started: r.idle !== null, inactive: r.inactive, late: r.late,
               steps: r.gs ? [] : calcSteps(r), frise: calcSteps(r), grade: r.grade, axes: r.gs ? [] : calcAxes(r, now).list,
+              cur: r.gs ? r.gs.sm.current : undefined,
               where: r.gs ? (r.gs.sm.item ? window.ZooGSData.calcStepLabel(r.gs.sm.item.step) : "parcours GS terminé") : nextStep(r),
               stuck: r.stuck ? ALL[r.stuck.act].icon + " " + ((E.levelInfo(r.stuck.act, r.stuck.id) || {}).label || "") : null,
               avg: ax.length ? Math.round(ax.reduce(function (t, a) { return t + Math.min(150, a.v); }, 0) / ax.length) : null };
@@ -1908,6 +1909,7 @@
         var pl = p && p.place && typeof p.place === "object" ? p.place : null, o = view.sum && view.sum[s.id];
         view.place[s.id] = pl;
         if (pl && (pl.nombres || pl.calcul) && o && o.row && !o.row.gs) { try { o.where = nextStep(o.row); } catch (e) {} }
+        if (pl && pl.nombres && o && o.row && o.row.gs && window.ZooGSData) { try { var G = o.row.gs, D = window.ZooGSData; G.sm = D.calcSummary(G.st, G.items, G.gsh, (startOf(s.id) || {}).nombres); o.cur = G.sm.current; o.where = G.sm.item ? D.calcStepLabel(G.sm.item.step) : "parcours GS terminé"; } catch (e) {} }
       });
       if (!cls || !cls.id) return;
       view.multFed[cls.id] = true;

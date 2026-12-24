@@ -149,6 +149,21 @@ let n=0;const ok=t=>console.log("  ✓ "+(++n)+" "+t);
   ok("GS, lettres : « −1 / +1 » d’une étape par le placement existant du parcours, rien validé ni effacé");
   await p.context().close();
 
+  /* 7 ter. GS, nombres : « −1 / +1 » d’une étape du parcours GS (settings.simple.start, lu par le Zoo de l’élève et par Ma classe) */
+  p=await open("?teacher=1&pedago=1",1280,()=>{const id=window.__auth.students.find(s=>s.nickname==="lea").id;window.pedaTracks=window.pedaTracks||{};window.pedaTracks[id]=Object.assign({},window.pedaTracks[id],{calcul:"gs"});});
+  const lea2=await sidOf(p,"lea");
+  await p.waitForFunction(s=>{const o=window.ZooSimple.stat(s,"nombres");return o.ready&&o.gs},lea2,{timeout:15000});
+  const n0=await stat(p,lea2,"nombres");
+  A.ok(!n0.lock,"nombres réglables en GS");A.ok(n0.total>=20&&/^gs:/.test(n0.keys[0]),"étapes du parcours GS ("+n0.total+")");
+  await kid(p,"lea");
+  await row(p,"Compter").locator(".sm-mv.plus").click();
+  await p.waitForFunction(s=>{const z=window.__auth.zooSettings.settings.simple;return z&&z.start&&z.start[s]&&z.start[s].nombres},lea2);
+  const n1=await stat(p,lea2,"nombres"),sv=await saved(p);
+  A.equal(n1.cur,n0.cur+1);A.equal(n1.done,n0.done,"aucune étape validée");A.equal(sv.simple.start[lea2].nombres.id,n0.keys[n0.cur+1].split(":")[1]);
+  A.equal(await p.evaluate(s=>window.CalcTeacher.summary().then(m=>m[s].cur),lea2),n1.cur,"Ma classe (Expert) lit le même départ");
+  ok("GS, nombres : « +1 » d’une étape du parcours GS, rien validé, départ lu aussi par l’Expert");
+  await p.context().close();
+
   /* 8. téléphone 375 × 667 : fiche sans débordement, boutons de 44 px au moins */
   p=await open("?teacher=1&pedago=1",375);
   A.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"tableau sans débordement");

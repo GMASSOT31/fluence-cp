@@ -3139,7 +3139,7 @@
     var kc = state.calc && state.calc[r.s.id];
     if (kc && kc.gs && !(kc.frise && kc.frise.length)) { var mg = card("➕ Maths", "parcours GS"); mg.body.append(mk("p", "pb-c1sel", kc.started ? "A commencé son parcours de calcul." : "Pas encore commencé.")); mg.body.insertBefore(levelPick(r, "calcul"), mg.body.children[1] || null); main.append(mg); }
     else if (kc && ((kc.steps && kc.steps.length) || kc.gs)) {
-      var ks = kc.gs ? kc.frise : kc.steps, kci = -1; ks.forEach(function (s, k) { if (kci < 0 && !s.ok && !s.wait) kci = k; });   /* une révision de table pas encore à l’heure (wait) n’est pas l’étape en cours */
+      var ks = kc.gs ? kc.frise : kc.steps, kci = -1; ks.forEach(function (s, k) { if (kci < 0 && !s.ok && !s.wait) kci = k; }); if (kc.gs && typeof kc.cur === "number" && kc.cur >= 0) kci = kc.cur;   /* GS : départ du test ou du « −1 / +1 », étapes d’avant sautées */   /* une révision de table pas encore à l’heure (wait) n’est pas l’étape en cours */
       var kei = kc.gs ? -1 : Math.min(ks.length - 1, typeof kc.exp === "number" ? kc.exp : expected(kc.total, nowT)), kstop = Math.min(ks.length, Math.max(kci, kei, 0) + 3), ksel = typeof sel.ma === "number" && sel.ma < kstop ? sel.ma : kci >= 0 ? Math.min(kci, kstop - 1) : kstop - 1;
       var ma = card("➕ Maths", (kc.gs ? "parcours GS · " : "") + kc.done + " " + plw(kc.done, "étape", "étapes") + " sur " + kc.total + (kc.started ? " · " + ((STATUS[kc.color] || STATUS.yellow)[1]).toLowerCase() : " · pas commencé"));
       ma.body.append(pathRow(ks.slice(0, kstop).map(function (s, k) { return { txt: s.icon, title: s.label, st: s.ok ? "ok" : k === kci ? "cur" : "todo", exp: k === kei && !s.ok }; }), ksel, function (k) { sel.ma = k; draw(); }));
