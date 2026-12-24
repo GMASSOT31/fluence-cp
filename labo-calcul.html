@@ -12,6 +12,8 @@
 .place-pen{display:flex;flex-wrap:wrap;justify-content:center;max-width:320px;margin:4px auto 10px;padding:10px;border:3px dashed #c9d2df;border-radius:22px;font-size:2.3rem;line-height:1.25}.place-pen span{margin:2px 5px}
 .place-dk{display:block;margin:14px auto 0;min-height:48px;padding:10px 18px;font-size:1.05rem}
 .place-card .choice.picked{outline:4px solid var(--go-bd,#7c5cff);outline-offset:2px}
+/* petit téléphone (320 × 568) : « Je ne sais pas » restait sous l’écran pendant le test de départ (recette du 24/12/2026) */
+@media (max-width:600px) and (max-height:600px){.place-card.exo .choice{min-height:62px;font-size:1.85rem}.place-card.exo .say{min-height:62px;margin-bottom:6px}.place-card .place-dk{margin-top:6px}}
 </style>
 <title>Zoo des savoirs · Maths</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -667,7 +669,12 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         var p = r.progress && typeof r.progress === "object" && !Array.isArray(r.progress) ? r.progress : {}, before = JSON.stringify(plClean(p.place));
         var merged = plMerge(plClean(p.place), S.place || {});
         if (JSON.stringify(merged) === before) return null;
-        p.place = merged; p.liveAge = null; p.liveAct = null;
+        /* les autres départs rangés au même endroit (lecture : place.lire, écrit par le Zoo de Lecture) sont gardés tels quels :
+           avant le 24/12/2026 ils étaient effacés ici, et l'élève repartait du premier son après ses tests de maths */
+        var kept = {}, old = p.place && typeof p.place === "object" && !Array.isArray(p.place) ? p.place : {};
+        Object.keys(old).forEach(function (k) { if (PL_GOALS.indexOf(k) < 0) kept[k] = old[k]; });
+        PL_GOALS.forEach(function (g) { if (merged[g]) kept[g] = merged[g]; });
+        p.place = kept; p.liveAge = null; p.liveAct = null;
         return rpc("student_save_progress_v2", { p_token: token, p_progress: p, p_version: Number(r.version) || 0 });
       }).then(function () { plBusy = false; }, function (err) {
         if (/SYNC_CONFLICT/.test(String((err && err.message) || err)) && ++tries < 4) { setTimeout(attempt, 250 * tries); return; }
