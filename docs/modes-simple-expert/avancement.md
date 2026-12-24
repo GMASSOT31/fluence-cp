@@ -1,5 +1,7 @@
 # Modes Simple et Expert : avancement
 
+> **Publié le 24/12/2026** (PR #625, accord de Gabriel, sans essai sur vraie tablette ; `SINCE` = 24/12/2026 : les comptes créés à partir de ce jour s’ouvrent en Simple). Restent : essai sur vraie tablette, test de départ des tables du CE1, illustration définitive des portes.
+
 Cahier des charges : [cahier-des-charges.md](cahier-des-charges.md). Audit et plan : [plan.md](plan.md). Maquettes : `maquettes/`. Captures : `captures/`.
 
 ## État au 24/12/2026

@@ -18,7 +18,7 @@
   var LEVELS = [{ id: "gs", name: "GS", sub: "Grande section" }, { id: "cp", name: "CP", sub: "Cours préparatoire" }, { id: "ce1", name: "CE1", sub: "Cours élémentaire" }];
   var CLASS_NAME = "Mes élèves";
   /* Comptes créés à partir de cette date : mode Simple à la première ouverture. À régler au jour de la publication du lot. */
-  var SINCE = "2026-12-23T00:00:00Z";
+  var SINCE = "2026-12-24T00:00:00Z";
   var AUTO_MAX = 25;   /* places accordées tout de suite par teacher_request_seats (réglage admin auto_seats) */
   var S = { view: "list", wiz: null, done: null, wired: false, mathTimer: null, kid: null, web: false, plus: false, gifts: {} };
 
