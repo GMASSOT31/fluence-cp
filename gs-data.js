@@ -93,6 +93,9 @@
       d[id].series = clampInt(c.series, 1, 4, d[id].series);
     });
     if (!COMPS.lecture.some(function (k) { return d[k.id].on; })) d.cap.on = true;   /* au moins une activité */
+    /* « Je révise » (gs-revise.js) : nombre de questions d’une série (4 à 12, 8 sans réglage) : settings.gs.lecture.revise = { q } */
+    var rq = o.revise && typeof o.revise === "object" ? Math.round(Number(o.revise.q)) : 0;
+    d.revise = { q: rq >= 4 && rq <= 12 ? rq : 8 };
     d.etapes = E ? E.plansClean(o.etapes, ETAPE) : { steps: {} };   /* plans d’étape (settings.gs.lecture.etapes) : gardés même si leur groupe n’existe plus */
     d.byGroup = {};
     d.groups.forEach(function (g) {
@@ -251,7 +254,9 @@
   var SERIE = {
     syll: { n: 8, err: 1, lo: 4, hi: 12, what: "mots à écouter", one: "mot à écouter" },
     phonogs: { n: 8, err: 1, lo: 4, hi: 8, what: "images à écouter", one: "image à écouter" },
-    trouve: { n: 6, err: 1, lo: 4, hi: 8, what: "mots à écouter", one: "mot à écouter" }
+    trouve: { n: 6, err: 1, lo: 4, hi: 8, what: "mots à écouter", one: "mot à écouter" },
+    /* « Je révise » : une question = une lettre ou un son déjà travaillé ; sans réglage de la ligne, le nombre de questions réglé pour l’activité (8) */
+    lettres: { n: 8, err: 2, lo: 4, hi: 12, what: "lettres ou sons à retrouver", one: "lettre ou son à retrouver" }
   };
   var ETAPE = {
     bank: {},
