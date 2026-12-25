@@ -1144,6 +1144,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   .zp-door.zp-closed .zp-go { font-size: .85rem; line-height: 1.2; height: auto; padding: 6px 10px; }
   .zp-door.zp-closed:after { background: #c9ced8; }
   .zp-row { align-items: center; }
+  .zp-row .home-say { min-height: 52px; }   /* haut-parleur des portes : 36 px de haut sur un petit téléphone, trop petit pour un doigt d’enfant (recette du 24/12/2026) */
   .zp-row .zp-hint.home-next { flex: 1 1 auto; width: auto; min-height: 0; padding: 0; margin: 0; background: none !important; border: 0 !important; box-shadow: none !important; -webkit-animation: none !important; animation: none !important; font-size: 1rem; font-weight: 700; color: var(--muted) !important; text-align: left; }
   body.zp-nomath #labo-switch { display: none !important; }
   .zp-back-row { display: flex; margin: 0 0 10px; }
@@ -1363,7 +1364,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 .if-choice.say{border-color:#e0a800;box-shadow:0 0 0 4px rgba(224,168,0,.3)}.if-choice.good{border-color:#18865b;background:#d9f5e5}.if-choice.bad{border-color:#e0704f;background:#fde8e2;opacity:.75}
 .if-choice:disabled{cursor:default}
 .po-word{display:table;min-width:130px;margin:6px auto 10px;padding:12px 26px;border-radius:18px;border:3px solid #172447;background:#fffdf6;color:#172447;font:700 3rem Fredoka,Figtree,sans-serif;letter-spacing:.04em}.po-img{font-size:5rem;line-height:1.1;margin:4px 0 8px}
-.po-opt{display:inline-flex;flex-direction:column;align-items:stretch;width:22%;min-width:96px;margin:5px}.po-opt .if-choice.xa-pic{width:auto;max-width:none;min-width:0;margin:0}.po-name{align-self:center;margin-top:4px;min-width:56px;min-height:40px;padding:2px 8px;border-radius:12px;font-size:1.1rem}
+.po-opt{display:inline-flex;flex-direction:column;align-items:stretch;width:22%;min-width:96px;margin:5px}.po-opt .if-choice.xa-pic{width:auto;max-width:none;min-width:0;margin:0}.po-name{align-self:center;margin-top:4px;min-width:56px;min-height:44px;padding:2px 8px;border-radius:12px;font-size:1.1rem}
 .if-choice.po-text{width:44%;max-width:260px;min-height:74px;justify-content:center;font:700 1.9rem Fredoka,Figtree,sans-serif;letter-spacing:.03em}.if-choice.po-picked{border-color:#172447;background:#e8ecff}.po-idk{min-height:54px;font-size:1.1rem}.po-hear{min-width:52px;min-height:44px;border-radius:12px;font-size:1.2rem;vertical-align:middle}
 @media (max-width:600px){.po-opt{width:44%}.po-word{font-size:2.4rem}.if-choice.po-text{font-size:1.5rem}.po-img{font-size:4rem}}
 .if-choice.xa-pic{width:22%}@media (max-width:600px){.if-choice.xa-pic{width:44%}}

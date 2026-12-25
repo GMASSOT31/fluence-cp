@@ -90,7 +90,7 @@
   /* window.__labFixture = { me, settings, teacher, assignments } (posé avant le chargement) : état de départ d’un élève fictif, pour comparer
      la page de l’élève au simulateur de la fiche (tools/test_parcours_universel.js) ; teacher = réglages de l’enseignant reçus par l’élève */
   var fx = window.__labFixture;
-  if (fx) { Object.keys(fx.me || {}).forEach(function (k) { lab.me[k] = fx.me[k]; }); if (fx.settings) lab.settings = fx.settings; if (fx.assignments) lab.assignments = fx.assignments; lab.teacherFx = fx.teacher || null; }
+  if (fx) { Object.keys(fx.me || {}).forEach(function (k) { lab.me[k] = fx.me[k]; }); if (fx.settings) lab.settings = fx.settings; if (fx.assignments) lab.assignments = fx.assignments; lab.teacherFx = fx.teacher || null; if (fx.sid) lab.sid = fx.sid; if (fx.cid) lab.cid = fx.cid; if (fx.nickname) lab.nick = fx.nickname; }   /* sid, cid : identité de l’élève fictif (recette de bout en bout) */
   lab.wheelsUsed = earnedWheels() - (/[?&]wheel=1/.test(q) ? 1 : 0);   /* roues déjà gagnées au chargement = considérées comme utilisées (comme la migration) ; ?wheel=1 : une roue à tourner */
   if (/[?&]slice=(\d)/.test(q)) lab.nextSlice = +RegExp.$1;
   function err(m) { return { message: m, code: "42501" }; }
@@ -144,7 +144,7 @@
       if (a.p_version !== lab.version) throw { message: "SYNC_CONFLICT" };
       var n = lab.pendingCredits; lab.pendingCredits = 0; lab.realWallet.credits += n; lab.version++; return { claimed: n, credits: lab.realWallet.credits, version: lab.version };
     },
-    student_session_profile: function () { needStudent(); return { student_id: "s1", class_id: "c1", nickname: /[?&]name=(\w+)/.test(q) ? RegExp.$1 : "Léa" }; },
+    student_session_profile: function () { needStudent(); return { student_id: lab.sid || "s1", class_id: lab.cid || "c1", nickname: lab.nick || (/[?&]name=(\w+)/.test(q) ? RegExp.$1 : "Léa") }; },
     student_get_progress_v2: function () { needStudent(); return { progress: Object.assign({}, lab.doc, { coins: lab.realWallet.coins, credits: lab.realWallet.credits }), version: lab.version, mode: lab.mode === "home" ? "home" : "class" }; },
     /* comme le vrai : tout le document d'un bloc, refusé si la version a changé ; à la maison, seule la copie d'entraînement est écrite (sans les clés du portefeuille) */
     student_save_progress_v2: function (a) {
@@ -270,6 +270,11 @@
       var base = (function () { return [{ student_id: "s1", nickname: "lea", class_id: "c1", class_name: "CP-A", progress: lab.me.hist.length ? { levels: lab.me.levels, hist: lab.me.hist, nums: lab.me.nums, calcs: lab.me.calcs } : rich },
               { student_id: "s2", nickname: "leo", class_id: "c1", class_name: "CP-A", progress: {} },
               { student_id: "s3", nickname: "zoe", class_id: "c2", class_name: "CP-B", progress: {} }].concat(["naim","aya","naelle","amelie","nour","imran","adem","asva","ziyed","ines","sami","lina"].map(function (n, i) { return { student_id: "x" + i, nickname: n, class_id: "c1", class_name: "CP-A", progress: i < 3 && lab.gsMode ? gsRich(i) : rich }; })); })();
+      /* ?labreel=1 : comme le vrai serveur, une ligne par élève actif du compte (ceux du faux serveur de l’espace enseignant), progrès vide s’il n’a rien joué */
+      if (/[?&]labreel=1/.test(q) && window.__auth) return window.__auth.students.filter(function (s) { return !s.ghosted_at && (role === "admin" || s.teacher_id === "t1"); }).map(function (s) {
+        var c = (window.__auth.classes || []).filter(function (k) { return k.id === s.class_id; })[0];
+        return { student_id: s.id, nickname: s.nickname, class_id: s.class_id, class_name: c ? c.name : "", progress: tp[s.id] || {} };
+      });
       return base.map(function (x) { return tp[x.student_id] ? Object.assign({}, x, { progress: tp[x.student_id] }) : x; });
     },
     lab_request_access: function () { if (role === "out") throw err("Accès refusé"); if (!lab.enabled) throw { message: "Laboratoire fermé" }; lab.myRequested = true; return { requested: true, allowed: false }; },

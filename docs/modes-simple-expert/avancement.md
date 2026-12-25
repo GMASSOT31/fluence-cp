@@ -241,3 +241,65 @@ Critères du cahier des charges (§ 10), avec l’essai qui les couvre. Tous les
 - Limites : les cases du puzzle de Pythagore des tables sautées restent cachées (elles se dévoilent si l’élève rejoue ces tables) ; une étape « Je révise » sautée n’est pas proposée ; Chromium seulement, pas essayé sur une vraie tablette.
 - Essais : `node tools/test_positionnement_tables.js` (7), `node tools/test_mode_simple_fiche.js` (12), `node tools/test_positionnement_maths.js` (13).
 
+
+## Fiabilisation du mode Simple : recette intégrale (24/12/2026, PR #627 à valider, sans migration, rien de publié)
+
+Mission : rejouer tout le mode Simple comme un enseignant qui ne connaît pas le Zoo, avec des comptes fictifs, reproduire les défauts, les corriger et les couvrir par des essais. Aucune donnée réelle, aucune écriture en production, aucun moteur réécrit.
+
+### Comptes fictifs de la recette (`node tools/test_recette_integrale.js`, 15 vérifications)
+
+Un enseignant neuf (mode Simple d’office) et sept élèves ajoutés sans créer de classe. Chaque élève se connecte avec ses propres réglages, joue ses tests de départ sur les vrais écrans, puis l’enseignant relit.
+
+| Élève fictif | Niveau, apprentissages | Ce qu’il fait | Résultat vérifié |
+|---|---|---|---|
+| Ana | GS, lettres + nombres (téléphone) | défi des lettres avec pause, 13 lettres sur 26 ; nombres jusqu’à 5 | départ « chiffres 0 à 9 », rien de validé, défi gardé après les maths |
+| Gaby | GS, lettres + nombres | « Je ne sais pas » partout | départ au tout début, rien de sauté |
+| Bilal | CP, lire + nombres + calcul | test de lecture rechargé en cours ; nombres avec pause et rechargement ; calcul | son « v », nombres 30–39, premières soustractions ; les trois départs gardés |
+| Chloé | CP, lire + nombres + calcul (téléphone) | aucun acquis | premier son, nombres 0 à 5, pas de test de calcul ; pas de signal dans le tableau |
+| David | CP, lire + nombres + calcul | tout juste | dernière étape de chaque échelle, à jouer (pas validée), « peut aller plus loin » dans la fiche |
+| Emma | CE1, nombres + calcul | porte Français fermée ; nombres ; tables de 1, 2, 10 sues | les centaines ; table de 5 ; tables sautées non validées |
+| Farid | CE1, calcul seul | réponses irrégulières | un seul test, départ « À confirmer » |
+
+Puis, côté enseignant : cartes QR (toutes, deux choisies, une seule depuis la fiche ; chaque QR mène à la connexion de SON élève), « Actualiser », une série réussie qui remonte, « −1 / +1 » (nombres et lecture) revu à la connexion de l’élève, « C’est bon », ajout d’un apprentissage par « + » puis test proposé à l’élève, +1 pièce et +1 partie en double toucher, Simple → Expert → Simple (Ma classe Expert montre les mêmes sept élèves et la même prochaine étape, réglages identiques hors `ui.mode`).
+
+### Défauts reproduits et corrigés
+
+| Écran | Avant | Après | Essai |
+|---|---|---|---|
+| Élève, maths puis français | **Le test de maths effaçait le départ de lecture** : `plFlush` de labo-calcul.html réécrivait `progress.place` avec les seules échelles de maths. Un CP qui passait le test de lecture puis celui des nombres perdait son départ en lecture (retour au premier son côté enseignant). | `plFlush` ne touche qu’aux clés `nombres` et `calcul`, garde les autres. | recette intégrale (5, 15) |
+| Tableau et fiche Simple | Aucune façon de voir les progrès du jour : il fallait recharger la page ; au retour d’un autre onglet ou d’une veille, les chiffres restaient ceux d’avant. | « ↻ Actualiser » + « À jour à 14 h 25 » sous le tableau et dans la fiche ; relecture seule au retour sur la page (`freshRow`, `onBack` de mode-simple.js v7). | recette intégrale (10, 11), recette mobile |
+| Tableau Simple | Un vrai débutant en lecture (il répond « Je ne sais pas ») était signalé « À confirmer » : en septembre, presque toute une classe de CP aurait eu ce signal. | Départ au premier son après « Je ne sais pas » = simple information dans la fiche (« Départ au début, rien n’est sauté »), pas de signal. Un test coupé ou irrégulier reste « À confirmer ». | recette intégrale (10) |
+| Cartes de connexion | Titre « Zoo de Lecture », alors que l’élève arrive sur « Zoo des savoirs » avec deux portes. | « Zoo des savoirs » (cartes du Calcul inchangées). | recette intégrale (2) |
+| Fiche Simple, « Calculer » sans « Compter » | La fiche annonçait une étape de calcul alors que l’élève se voit d’abord proposer des nombres (une seule mission par matière). | Note sous la ligne : « Sa mission de maths passe aussi par les nombres. Pour les suivre ici, ajoutez « Découvrir les nombres » avec « + ». » | recette intégrale (13) |
+| Fiche Simple, « Lettres » d’un élève de CP | « Pas encore de résultat », sans explication. | « Les lettres se travaillent sur le parcours de GS : cet élève suit la lecture du CP. » | lecture du code |
+| Bandeau et fiche, au doigt | Sélecteur Simple | Expert haut de 24 px sur téléphone (30 px ailleurs), « ← Retour » 36 px, liens de la fiche 30 px. | Zone sensible de 44 px au moins, aspect inchangé (la zone dépasse du bouton). | recette mobile |
+| Portes de l’élève, petit téléphone | Haut-parleur des portes haut de 36 px à 320 px de large. | 52 px au moins. | recette mobile |
+| Test de départ des maths, 320 × 568 | « Je ne sais pas » sous le bas de l’écran : l’enfant devait faire défiler. | Réponses et « Je ne sais pas » visibles sans défiler. | recette mobile |
+| Test de lecture | Petits boutons 🔊 des images : 40 px de haut. | 44 px. | recette mobile |
+
+### Recette mobile (`node tools/test_recette_mobile.js`, 6 tailles)
+
+iPhone 320 × 568, 375 × 667, 430 × 932, iPad 768 × 1024 et 1024 × 768, ordinateur 1440 × 900, en Chromium avec écran tactile simulé. Pour chaque taille : tableau, fiche et ajout d’élèves (pas de débordement, zones de 44 px, saisie en 16 px pour éviter le zoom de l’iPhone, menus de l’Expert cachés) ; portes et haut-parleur (consigne dite) ; test de lecture ; test de maths (question dite, mise en veille puis réveil = même question, double toucher = une seule réponse, pause, fermeture puis reprise à la même question) ; défi des lettres. Captures : `captures/recette-*.png` (téléphone 375, tablette portrait, ordinateur).
+
+**WebKit n’est pas installé dans l’environnement d’essai** : rien n’a été vérifié sur le moteur de Safari, même simulé. Reste donc entièrement à faire sur de vrais appareils (voir plus bas).
+
+### Vérifié et laissé intact
+
+- Positionnements : aucune étape n’est validée par un test ; les étapes sautées sont en teinte claire ; pause, rechargement, double toucher, « Je ne sais pas », réponses irrégulières : comportement correct, non modifié.
+- « −1 / +1 », « + », dons : déjà justes (un double toucher sur « +1 pièce » ne donne qu’une pièce). Non modifiés.
+- Ma classe (Expert) lit bien le départ des maths une fois la classe affichée (`multFeed`) : pas de décalage avec l’élève.
+- Moteurs (`placement.js`, `CalcEngine`, `ZooPosit`, défi des lettres), portes, lionceau, animations, landing : non touchés.
+
+### Non-régression
+
+Référence prise sur `main` (965ac8d) avant toute modification, dans une copie propre. 13 suites y échouaient déjà, sans rapport avec le mode Simple : `test_contenu_echecs`, `test_donner_hors_classe`, `test_gs_cahier` (module `acorn` absent de l’environnement), `test_gs_recette`, `test_intro`, `test_intro_eleve`, `test_lionceau`, `test_mascotte_saisons`, `test_modules_francais`, `test_plafond_hors_classe`, `test_recompenses_gs`, `test_safari_touch`, `test_traversee_du_pion`. Elles échouent à l’identique après les corrections ; toutes les autres passent avant et après (détail dans la description de la PR).
+
+**Les deux échecs GS de `test_gs_recette.js` (T03 et « Script »)** : ce sont des essais périmés, pas des défauts du site. T03 cherche « Changer le niveau de parcours de certains élèves » (`.pb-bulk`) sur l’accueil de Ma classe, où ce bloc n’est plus affiché ; l’échec « Script » clique l’ancien onglet `[data-tab="calc-reglages"]`, retiré avec la page Pédagogie unique. Les deux écrans existent toujours ailleurs. Non corrigés ici : il faudrait réécrire ces deux passages de l’essai vers les nouveaux écrans, hors périmètre de cette mission.
+
+### Limites et points à trancher par Gabriel
+
+1. **Vrais appareils** : rien n’est vérifié sur un iPhone ou un iPad physique, ni sur Safari. À contrôler à la main : scanner une carte QR avec l’appareil photo ; voix des consignes (premier toucher) ; mise en veille au milieu d’un test puis reprise ; clavier lors de la saisie des prénoms ; portes et lionceau ; ancien iPad (iOS 12).
+2. **« Calculer » sans « Compter »** : l’élève passe quand même par les nombres (décision « une seule mission par matière »). La fiche le dit maintenant ; faut-il plutôt cocher « Compter » d’office avec « Calculer » ? Non tranché.
+3. **« Lettres » + « Lire » pour un élève de CP ou de CE1** : le parcours suit la lecture, la colonne Lettres reste vide (maintenant expliquée). Faut-il interdire ce choix à l’ajout ? Non tranché.
+4. Farid (réponses irrégulières) est placé haut (table de 12) avec « À confirmer » : c’est le résultat du moteur actuel, laissé tel quel ; l’enseignant corrige par « −1 ».
+5. Illustration définitive des portes : toujours dessinées en CSS (existant gardé).
