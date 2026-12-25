@@ -77,10 +77,11 @@ t("T13 : réglages modifiés puis valeurs recommandées", function () {
 });
 /* ===== GS Calcul (étape E) ===== */
 var cc = G.calcConfig(null), cpath = G.calcPath(cc);
-t("calcul : paliers 1–3, 1–5, 0–9 dans l'ordre chiffres → ordre → dénombrement → comparaison → construction", function () {
+t("calcul : paliers 1–3, 1–5, 0–9 dans l'ordre chiffres → ordre → dénombrement → doigts → comparaison → construction", function () {
   assert.deepStrictEqual(cpath.slice(0, 2).map(function (x) { return x.step.key; }), ["chiffres-r1-2", "chiffres-r1-3"]);
   var r1 = cpath.filter(function (x) { return x.step.range === 1; }).map(function (x) { return x.comp; });
-  assert.deepStrictEqual(r1.filter(function (c, i) { return r1.indexOf(c) === i; }), ["chiffres", "ordre", "denombre", "compare", "collec"]);
+  assert.deepStrictEqual(r1.filter(function (c, i) { return r1.indexOf(c) === i; }), ["chiffres", "ordre", "denombre", "doigts", "compare", "collec"]);   /* « Je reconnais un nombre sur les doigts » depuis le 25/12/2026 (docs/numeration-gs) */
+  assert.strictEqual(cpath.length, 28); assert.strictEqual(G.calcPath(G.calcConfig({ calcul: { doigts: { on: false } } })).length, 23);   /* activité éteinte = le parcours d'avant */
   assert.ok(cpath.every(function (x) { return x.step.key.length <= 20 && /^[a-z]+-[a-z0-9-]{1,14}$/.test(x.step.key); }));
   assert.strictEqual(new Set(cpath.map(function (x) { return x.step.key; })).size, cpath.length);
   assert.strictEqual(cpath[cpath.length - 1].step.key, "compare-eq");   /* « autant » : un palier prévu, à la fin */
@@ -102,6 +103,7 @@ t("calcul : séries justes (bonne réponse proposée, choix distincts, ordre jam
       if (a === "ordre") { assert.notStrictEqual(q.opts.join(","), q.seq.join(",")); q.seq.forEach(function (v, i) { if (i) assert.ok(v > q.seq[i - 1]); }); if (x.step.consec === false) assert.ok(q.seq[q.seq.length - 1] - q.seq[0] > q.seq.length - 1); }
       if (a === "compare") { assert.notStrictEqual(q.a, q.b); if (q.ask === "autant") assert.strictEqual([q.a, q.b][q.t], q.model); else assert.strictEqual([q.a, q.b][q.t], q.ask === "plus" ? Math.max(q.a, q.b) : Math.min(q.a, q.b)); }
       if (a === "collec") assert.ok(q.t >= x.step.lo && q.t <= x.step.hi);
+      if (a === "doigts") { assert.ok(q.opts.indexOf(q.t) >= 0); assert.strictEqual(new Set(q.opts).size, q.opts.length); assert.ok(q.t >= x.step.lo && q.t <= x.step.hi && q.t >= 1); assert.ok(["combien", "montre", "autant"].indexOf(q.kind) >= 0); }
     });
   });
 });
@@ -117,7 +119,7 @@ t("calcul T07/T08/T09 : même règle que le serveur", function () {
 });
 t("calcul T12 : la toile ne montre que les activités proposées ; une série seule ne compte pas", function () {
   var c2 = G.calcConfig({ calcul: { compare: { on: false } } }), r = G.calcRadar(c2, {}, [], 0.5);
-  assert.deepStrictEqual(r.map(function (a) { return a.k; }), ["chiffres", "ordre", "denombre", "collec"]);
+  assert.deepStrictEqual(r.map(function (a) { return a.k; }), ["chiffres", "ordre", "denombre", "doigts", "collec"]);
   var st = {}; G.calcRecord(st, "chiffres-r1-2", c2.chiffres, 10, 10, false, "x");
   assert.strictEqual(G.calcRadar(c2, st, [{ k: "chiffres-r1-2", ok: true }], 1)[0].done, 0);
 });

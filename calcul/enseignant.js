@@ -14,6 +14,8 @@
   var XACT = { echecs: { icon: "♟️", title: "J’apprends les échecs" }, resous: { icon: "🧩", title: "Je résous" }, compare: { icon: "⚖️", title: "Je compare" }, place: { icon: "📏", title: "Je place" },
     /* activités du cahier de maths (19/12/2026, CalcEngine.CAHIER_ACTS, calcul/cahier-maths.js) : rangées par le serveur avec l’addition (« qc… », « qv… », « qd… ») */
     cubes: { icon: "🧊", title: "Je lis les cubes" }, voisin: { icon: "👫", title: "Je trouve le voisin" }, dizaines: { icon: "🔟", title: "Je décompose" },
+    /* 🖐️ Je reconnais un nombre sur les doigts (25/12/2026) : au CP, quatre étapes rangées avec l’addition (« qg… ») ; en GS, les étapes du parcours des nombres */
+    doigts: { icon: "🖐️", title: "Je reconnais un nombre sur les doigts" },
     /* tables de multiplication du CE1 (CalcEngine.MULT, 16/12/2026) : le serveur les range avec l’addition (niveaux « x… », E.wire / E.unwire / E.clientKey) */
     mult: { icon: "✖️", title: "Multiplication" } }, ALL = {};
   Object.keys(ACT).concat(Object.keys(XACT)).forEach(function (a) { ALL[a] = ACT[a] || XACT[a]; });
@@ -54,19 +56,23 @@
     var k = (ctx().allStudents || []).filter(function (x) { return x.class_id === cid && !x.ghosted_at; }), n = k.filter(function (x) { return track(x.id) === "ce1"; }).length;
     return !n ? E.PATH_ACTS.slice() : n === k.length ? ["nombres", MULT] : E.PATH_ACTS.concat([MULT]);
   }
-  function nativeSteps(grade) {
+  /* r (facultatif) = l’élève : en GS, ses étapes « sur les doigts » déjà dépassées ne sont pas rattrapées (comme sur sa tablette, ZooGSData.calcLive) ;
+     slot = "doigts" : bloc à part dans un parcours réglé (CalcEngine.gradeBands) */
+  function nativeSteps(grade, r) {
     if (grade === "ce1") return E.ce1Steps(ce1All());   /* les nombres jusqu’à 1 000 et, à chaque étape, sa table de multiplication ({act, id, band}) */
     var D = window.ZooGSData;
-    if (grade === "gs" && D) return D.calcPath(D.calcConfig(window.pedaGsCfg)).map(function (it) {
-      return { act: "gs", id: it.step.key, label: D.calcStepLabel(it.step), band: it.step.range - 1 };
-    });
+    if (grade === "gs" && D) {
+      var its = D.calcPath(D.calcConfig(window.pedaGsCfg));
+      if (r && r.p) its = D.calcLive(D.calcState(r.p.gs), its, null, !!r.path && !r.path.plain);
+      return its.map(function (it) { var o = { act: "gs", id: it.step.key, label: D.calcStepLabel(it.step), band: it.step.range - 1 }; if (it.comp === "doigts") o.slot = "doigts"; return o; });
+    }
     return [];
   }
   function stepsOf(act, ce1, path) { if (!ce1 && act === MULT) return [];   /* CP : les tables en parallèle ont leur carte à part, elles ne sont ni attendues ni comptées avec le programme du CP */
     return ce1 ? E.gradeSteps("ce1", settings.levels, path, window.pedaXact, nativeSteps("ce1")).filter(function (st) { return st.act === act; }).map(function (st) { return st.id; })
     : E.missionLevels(act, settings.levels && settings.levels[act], path, window.pedaXact); }
   /* étapes du programme de l’élève ; les tables en parallèle d’un élève de CP (side) n’y sont pas : elles ne gonflent ni le total ni l’attendu (voir progKit) */
-  function rowSteps(grade, path) { return E.gradeSteps(grade, settings.levels, path, window.pedaXact, nativeSteps(grade)).filter(function (st) { return !st.side; }); }
+  function rowSteps(grade, path, r) { return E.gradeSteps(grade, settings.levels, path, window.pedaXact, nativeSteps(grade, r)).filter(function (st) { return !st.side; }); }
 
   /* ===== Style : accent vert du calcul (la lecture reste violette) ===== */
   function css() {
@@ -239,7 +245,7 @@
     return out || undefined;
   }
   function nextStep(r) {
-    var route = E.gradeMission(r.grade, settings.levels, r.lv, r.path, window.pedaXact, nativeSteps(r.grade), r.p.gs, undefined, startOf(r.s.student_id)), best = route.next;
+    var route = E.gradeMission(r.grade, settings.levels, r.lv, r.path, window.pedaXact, nativeSteps(r.grade, r), r.p.gs, undefined, startOf(r.s.student_id)), best = route.next;
     if (!best) return route.blocked ? "Reconnaissance des nombres à compléter" : "toutes faites 🎉";
     if (best.side && best.suite) return "à poursuivre : " + ALL[MULT].icon + " " + E.levelInfo(MULT, best.id).label;
     return best.act === "gs" ? "🔢 " + best.label : ALL[best.act].icon + " " + E.levelInfo(best.act, best.id).label;
@@ -280,7 +286,7 @@
     var n = r - (H.length - 1 - at);
     return n >= 1 ? { n: n, gs: true } : { unk: true };
   }
-  function bandsOf(r) { return r.grade === "cp" ? [] : E.gradeBands(r.grade, settings.levels, r.path, window.pedaXact, nativeSteps(r.grade)); }
+  function bandsOf(r) { return r.grade === "cp" ? [] : E.gradeBands(r.grade, settings.levels, r.path, window.pedaXact, nativeSteps(r.grade, r)); }
   /* « Modifier » d’un palier en GS et en CE1 (fiche élève) : même outil que le CP ; paliers = ceux du découpage réel de la mission */
   function bandKit(r, sid) {
     var P = window.pedaCalcPaths || {}, g = r.grade, plain = E.pathFor({ classes: P.classes, students: P.students }, sid, r.s.class_id, true, g) || (g === "ce1" ? ["nombres", MULT] : ["nombres"]),
@@ -294,7 +300,7 @@
         return ((li ? li.label : "") + (li && tb != null ? " · " : "") + (tb != null ? "table de " + tb : "")) || "Palier " + (pals.indexOf(pal) + 1);
       }
       var n = Number(pal.slice(1)), lo = null, hi = null;
-      if (D) D.calcPath(D.calcConfig(window.pedaGsCfg)).forEach(function (it) { if (it.step.range === n && !it.step.eq) { lo = lo == null ? it.step.lo : Math.min(lo, it.step.lo); hi = hi == null ? it.step.hi : Math.max(hi, it.step.hi); } });
+      if (D) D.calcPath(D.calcConfig(window.pedaGsCfg)).forEach(function (it) { if (it.step.range === n && !it.step.eq && it.comp !== "doigts") { lo = lo == null ? it.step.lo : Math.min(lo, it.step.lo); hi = hi == null ? it.step.hi : Math.max(hi, it.step.hi); } });
       return hi != null ? "nombres de " + lo + " à " + hi : "n° " + n;
     }
     return { grade: g, names: ALL, pals: pals, base: base,
@@ -305,7 +311,7 @@
   function calcSteps(r) {
     var bandKey = {};
     bandsOf(r).forEach(function (b) { b.steps.forEach(function (st) { bandKey[st.act + ":" + st.id] = b.key; }); });
-    return rowSteps(r.grade, r.path).map(function (st) {
+    return rowSteps(r.grade, r.path, r).map(function (st) {
       var gs = st.act === "gs", e = (gs ? (r.p.gs || {})[st.id] : r.lv[st.act + ":" + st.id]) || {},
         li = gs ? null : E.levelInfo(st.act, st.id);
       return { key: st.act + ":" + st.id, act: st.act, pal: r.grade !== "cp" ? bandKey[st.act + ":" + st.id] || null : E.palierOf(st.act, st.id) >= 0 ? E.paliers()[E.palierOf(st.act, st.id)].id : null,
@@ -321,7 +327,7 @@
     /* les tables de multiplication sont rangées par le serveur avec l’addition (« addition:x2a ») : lv et hist portent les clés de l’activité (« mult:x2a ») ; p reste tel que reçu (simulateur) */
     var p = s.progress || {}, lv = E.clientLevels(p.levels), hist = (Array.isArray(p.hist) ? p.hist : []).map(function (h) { return h && typeof h === "object" && typeof h.k === "string" ? Object.assign({}, h, { k: E.clientKey(h.k) }) : h; });
     var done = 0, won = 0, stuck = null, week = { nombres: 0, addition: 0, soustraction: 0, mult: 0 }, now = Date.now(), grade = track(s.student_id), ce1 = grade === "ce1", path = pathOf(s);
-    rowSteps(grade, path).forEach(function (st) {
+    rowSteps(grade, path, { p: p, path: path }).forEach(function (st) {
       var a = st.act, id = st.id, e = (a === "gs" ? (p.gs || {})[id] : lv[a + ":" + id]) || {};
       if (a === "gs" ? !!e.val : E.stepDone(lv, a, id)) done++;
       else if (a !== "gs" && (e.r || 0) >= 3 && !stuck) stuck = { act: a, id: id, r: e.r };
@@ -335,8 +341,9 @@
              nums: Object.keys(p.nums || {}).length, calcs: Object.keys(p.calcs || {}).length, gsWeek: gsWeek, ce1: ce1, path: path, grade: grade };
     /* parcours GS (settings.tracks[élève].calcul = "gs") : avancement sur les paliers GS, jamais comparé aux élèves de CP */
     if (grade === "gs" && !path && window.ZooGSData) {
-      var D = window.ZooGSData, its = D.calcPath(D.calcConfig(window.pedaGsCfg)), gst = D.calcState(p.gs), gsh = Array.isArray(p.gsh) ? p.gsh : [];
-      r.gs = { items: its, st: gst, gsh: gsh, sm: D.calcSummary(gst, its, gsh, (startOf(s.student_id) || {}).nombres) };   /* départ : test de positionnement ou « −1 / +1 » (étapes d’avant sautées) */
+      var D = window.ZooGSData, gst = D.calcState(p.gs), gsh = Array.isArray(p.gsh) ? p.gsh : [], gfrom = (startOf(s.student_id) || {}).nombres;
+      var its = D.calcLive(gst, D.calcPath(D.calcConfig(window.pedaGsCfg)), gfrom);   /* sans les étapes « sur les doigts » déjà dépassées (pas de rattrapage, comme sur la tablette) */
+      r.gs = { items: its, st: gst, gsh: gsh, sm: D.calcSummary(gst, its, gsh, gfrom) };   /* départ : test de positionnement ou « −1 / +1 » (étapes d’avant sautées) */
       r.done = r.gs.sm.done; r.stuck = null; r.series = gsWeek;
     }
     return r;
@@ -738,7 +745,7 @@
   }
   /* ===== Parcours GS du calcul (étape E) : fiche de l'élève ===== */
   var GS_ST = { nouveau: "pas commencé", en_cours: "en cours", maitrise: "maîtrisé", difficulte: "en difficulté" };
-  var GS_TIP = { chiffres: "Trouver le chiffre entendu", ordre: "Ranger des nombres du plus petit au plus grand", denombre: "Compter une collection d’animaux", compare: "Où y en a-t-il le plus / le moins ?", collec: "Mettre n animaux dans l’enclos" };
+  var GS_TIP = { chiffres: "Trouver le chiffre entendu", ordre: "Ranger des nombres du plus petit au plus grand", denombre: "Compter une collection d’animaux", compare: "Où y en a-t-il le plus / le moins ?", collec: "Mettre n animaux dans l’enclos", doigts: "Reconnaître un nombre montré avec les doigts" };
   function gsCfg() { return window.ZooGSData.calcConfig(window.pedaGsCfg); }
   function gsAxes(r, now) {
     var D = window.ZooGSData, wk = window.ZooPeda.schoolWeeks(now);
@@ -1345,7 +1352,7 @@
       window.CalcTeacher.itemsChanged = function () { if (box.isConnected && box.getAttribute("data-cv") === "contenu") paintItems(); };
       /* ===== Parcours des élèves (lot C) : la « boucle par palier ». settings.calcPaths (window.pedaCalcPaths) = {classes:{id:{steps, all}}, students:{…}},
          steps = activités allumées dans l'ordre, all = ordre d'affichage des trois blocs (les éteints gardent leur place). Enregistré avec les réglages de lecture (queueSave). ===== */
-      var PA = E.PATH_ACTS, PX = E.PATH_EXTRA, PNAME = { echecs: "♟️ J’apprends les échecs", nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place", cubes: "🧊 Je lis les cubes", voisin: "👫 Je trouve le voisin", dizaines: "🔟 Je décompose", mult: "✖️ Multiplication (CE1)" }, PPLAIN = { echecs: "J’apprends les échecs", nombres: "Écouter", addition: "Addition", soustraction: "Soustraction", resous: "Je résous", compare: "Je compare", place: "Je place", cubes: "Je lis les cubes", voisin: "Je trouve le voisin", dizaines: "Je décompose", mult: "Multiplication" };
+      var PA = E.PATH_ACTS, PX = E.PATH_EXTRA, PNAME = { echecs: "♟️ J’apprends les échecs", nombres: "👂 Écouter", addition: "➕ Addition", soustraction: "➖ Soustraction", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place", cubes: "🧊 Je lis les cubes", voisin: "👫 Je trouve le voisin", dizaines: "🔟 Je décompose", doigts: "🖐️ Je reconnais un nombre sur les doigts", mult: "✖️ Multiplication (CE1)" }, PPLAIN = { echecs: "J’apprends les échecs", nombres: "Écouter", addition: "Addition", soustraction: "Soustraction", resous: "Je résous", compare: "Je compare", place: "Je place", cubes: "Je lis les cubes", voisin: "Je trouve le voisin", dizaines: "Je décompose", doigts: "Je reconnais un nombre sur les doigts", mult: "Multiplication" };
       /* « mult » = tables de multiplication : le bloc ne joue que pour les élèves du parcours CE1 (les autres le passent). Sans parcours réglé, un élève de CE1 suit
          les nombres et les tables (CE1DEF) ; dans un parcours réglé, les tables ne sont proposées que si le bloc y est. */
       var CE1DEF = ["nombres", MULT];
@@ -1494,11 +1501,11 @@
           if (st.side) return st.pass ? Math.max(0, cpBands.findIndex(function (p) { return p.id === st.pass.key; })) : cpBands.length - 1;   /* tables en parallèle : le palier du passage */
           var n = native.findIndex(function (x) { return x.act === st.act && x.id === st.id; });
           if (n >= 0) return native[n].band == null ? n : native[n].band;
-          if (E.XLEVELS[st.act]) return E.xPalier(E.levelInfo(st.act, st.id).cap);
-          return Math.max(0, cpBands.findIndex(function (p) { return p.steps.some(function (x) { return x.act === st.act && x.id === st.id; }); }));
+          var cpb = E.XLEVELS[st.act] ? E.xPalier(E.levelInfo(st.act, st.id).cap) : Math.max(0, cpBands.findIndex(function (p) { return p.steps.some(function (x) { return x.act === st.act && x.id === st.id; }); }));
+          return previewGrade === "gs" && E.gsBand ? E.gsBand(E.levelInfo(st.act, st.id), cpb) : cpb;   /* GS : le palier dont l’élève connaît déjà les nombres (CalcEngine.gsBand) */
         }
         function stageLabel(st) { return st.act === "gs" ? st.label : E.levelInfo(st.act, st.id).label; }
-        function actOf(st) { return st.act === "gs" ? "nombres" : st.act; }
+        function actOf(st) { return st.act === "gs" ? (savedPath && !savedPath.plain && st.slot) || "nombres" : st.act; }   /* GS, parcours réglé : les doigts ont leur bloc */
         function bandLabel(b) {
           if (previewGrade === "gs") return "GS · Palier " + (b + 1);
           if (previewGrade === "ce1") {   /* un palier du CE1 = une étape de nombres et sa table de multiplication */
@@ -1578,6 +1585,10 @@
           if (selectedAct === "nombres" && previewGrade !== "cp") lens.appendChild(button("Régler la progression " + previewGrade.toUpperCase(), function () { pv = previewGrade; openSettings("prog"); }));
           if (selectedAct === MULT) lens.appendChild(button("Choisir les tables de multiplication", function () { pv = "ce1"; openSettings("prog"); }));
           else if (E.CAHIER_ACTS[selectedAct]) lens.appendChild(button("▶ Essayer l’exercice", function () { window.ZooExercisePreview("labo-calcul.html", { act: selectedAct, id: E.XLEVELS[selectedAct][0].id, settings: collect() }); }));   /* cubes, voisin, décompositions : rien à régler, on peut essayer */
+          else if (selectedAct === "doigts") {   /* les doigts : en GS, les étapes du parcours des nombres (réglages de la progression GS) ; au CP, rien à régler */
+            lens.appendChild(button("▶ Essayer l’exercice", function () { window.ZooExercisePreview("labo-calcul.html", previewGrade === "gs" ? { act: "gs", id: "doigts", settings: { gs: { calcul: JSON.parse(JSON.stringify(gsCfg())) } } } : { act: "doigts", id: E.XLEVELS.doigts[0].id, settings: collect() }); }));
+            if (previewGrade === "gs") lens.appendChild(button("Régler la progression GS", function () { pv = "gs"; openSettings("prog"); }));
+          }
           else if (!ACT[selectedAct]) lens.appendChild(button("Régler les niveaux et les séries", function () { openSettings("contenu"); var extra = itemPane.querySelector(".cvd-xact"); if (extra) extra.scrollIntoView({block:"start"}); }));
         }
         function paint(keepBand) {

@@ -97,6 +97,10 @@ Depuis « Ma classe → Pilotage du parcours FRANÇAIS », la frise n’affiche 
 
 Insertion d’activités autonomes dans la boucle d’un élève depuis sa fiche : voir [a-la-carte.md](a-la-carte.md).
 
+## Numération en GS : doigts et calculs qui attendent (25/12/2026, PR #630 publiée avec l’accord de Gabriel)
+
+Le parcours de maths de GS passe de 23 à 28 étapes avec « Je reconnais un nombre sur les doigts » (après « compter » dans chaque palier, sans rattrapage) ; dans un parcours réglé, les calculs écrits attendent que les nombres soient validés. Règles, tableau avant / après et limites : [passation](../numeration-gs/avancement.md). Essais : `node tools/test_doigts_moteur.js`, `node tools/test_doigts.js`.
+
 ## « Je révise » : rebrassage adaptatif (25/12/2026, à valider, rien de publié)
 
 L’ancien « Je révise mes lettres » devient une série adaptée de lettres et de sons déjà travaillés, proposée par défaut à la fin de

@@ -201,7 +201,7 @@
   :root, body[data-path="nombres"], .go-nombres { --go1: #a78bfa; --go2: #6d28d9; --go-bd: #5b21b6; --go-glow: 109, 40, 217; --go-glow2: 139, 92, 246; --go-pale: #f3efff; }
   body[data-path="addition"], .go-addition { --go1: #fb923c; --go2: #ea580c; --go-bd: #c2410c; --go-glow: 234, 88, 12; --go-glow2: 251, 146, 60; --go-pale: #fff3e8; }
   /* activités ajoutées au parcours (Je résous, Je compare, Je place) : bleu */
-  body[data-path="resous"], body[data-path="compare"], body[data-path="place"], body[data-path="cubes"], body[data-path="voisin"], body[data-path="dizaines"], .go-resous, .go-compare, .go-place, .go-cubes, .go-voisin, .go-dizaines { --go1: #60a5fa; --go2: #2563eb; --go-bd: #1d4ed8; --go-glow: 37, 99, 235; --go-glow2: 96, 165, 250; --go-pale: #eef5ff; }
+  body[data-path="resous"], body[data-path="compare"], body[data-path="place"], body[data-path="cubes"], body[data-path="voisin"], body[data-path="dizaines"], body[data-path="doigts"], .go-resous, .go-compare, .go-place, .go-cubes, .go-voisin, .go-dizaines, .go-doigts { --go1: #60a5fa; --go2: #2563eb; --go-bd: #1d4ed8; --go-glow: 37, 99, 235; --go-glow2: 96, 165, 250; --go-pale: #eef5ff; }
   .xa-pair { display: flex; justify-content: center; margin: 14px 0; } .xa-pair .choice { width: 40%; max-width: 240px; min-height: 130px; font-size: 3.4rem; margin: 0 10px; }
   /* le nombre touché est barré d’un trait, comme dans les évaluations nationales (14/12/2026, demandé par Gabriel) */
   .xa-pair .choice { position: relative; overflow: hidden; } .xa-pair .choice.xa-cross::after { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; height: 7px; margin-top: -3px; border-radius: 4px; background: currentColor; -webkit-transform: rotate(-24deg); transform: rotate(-24deg); }
@@ -210,6 +210,8 @@
   .cm-cubes:not(.cm-bars) svg { height: 62px; }
   @media (min-width: 700px) and (min-height: 700px) { .cm-cubes svg { height: max(162px, min(30vh, 300px)); } .cm-cubes:not(.cm-bars) svg { height: max(62px, min(13vh, 120px)); } }
   .cm-card .say { min-height: 46px; padding: 6px 18px; font-size: 1.05rem; margin: 2px auto 6px; }
+  .cm-a-doigts .choices.dg-nums { grid-template-columns: repeat(4,1fr); max-width: 560px; } .cm-a-doigts .choice { min-height: 76px; }
+  @media (max-width: 600px) { .cm-a-doigts .choices.dg-nums { grid-template-columns: repeat(2,1fr); max-width: 300px; } .cm-a-doigts .choice { min-height: 64px; font-size: 2.1rem; } }
   .cm-hole.good { background: #d9f1e5; border-color: #17794f; color: #17794f; } .cm-hole.bad { background: #fbd9d5; border-color: #b3261e; color: #b3261e; } .cm-hole.empty { color: #b27a00; }
   .cm-box.filled { width: auto; min-width: 104px; padding: 0 10px; }
   .cm-ten { fill: #5b9cf0; stroke: #173a73; stroke-width: 1.4; } .cm-unit { fill: #ffc94d; stroke: #7a4b00; stroke-width: 1.4; } .cm-barbox { fill: #dbe9ff; stroke: #173a73; stroke-width: 1.6; }
@@ -399,21 +401,22 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
 <script src="labo-config.js?v=2"></script>
-<script src="gs-data.js?v=18"></script>
+<script src="gs-data.js?v=19"></script>
 <script src="vendor/supabase.js?v=2.118.0"></script>
 <script src="vendor/supabase-lite.js?v=1"></script>
 <script src="exo-data.js?v=23"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
 <script src="progressions.js?v=1"></script>
 <script src="placement.js?v=1"></script>
-<script src="calcul/engine.js?v=27"></script>
+<script src="calcul/engine.js?v=28"></script>
+<script src="calcul/doigts.js?v=1"></script>
 <script src="calcul/cahier-maths.js?v=1"></script>
 <script src="calcul/mult.js?v=1"></script>
 <script src="calcul/echecs.js?v=6"></script>
 <script src="calcul/zoo-effects.js?v=2"></script>
 <script src="calcul/voice.js?v=4"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
-<script src="calcul/gs-calcul.js?v=9"></script>
+<script src="calcul/gs-calcul.js?v=10"></script>
 <script src="lionceau.js?v=6"></script>
 <script src="session-eleve.js?v=1"></script>
 <script src="intro-eleve.js?v=3"></script>
@@ -439,7 +442,10 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* activités du cahier de maths (19/12/2026) : Je lis les cubes, Je trouve le voisin, Je décompose ; questions et écrans dans calcul/cahier-maths.js, étapes dans calcul/engine.js */
   var CM = window.CalcCahier || null;
   if (CM) Object.keys(CM.ACTS).forEach(function (a) { ACT[a] = CM.ACTS[a]; });
-  var XACTS = ["resous", "compare", "place", "echecs"].concat(CM ? Object.keys(CM.ACTS) : []), X = window.ZooExo;
+  /* 🖐️ Je reconnais un nombre sur les doigts (25/12/2026), version CP : étapes dans calcul/engine.js (XLEVELS.doigts), écran calcul/doigts.js */
+  var DGOK = !!(window.ZooDoigts && window.ZooGSData && E.XLEVELS.doigts);
+  if (DGOK) ACT.doigts = { icon: "🖐️", title: "Je reconnais un nombre sur les doigts", sub: "Je regarde les mains et je trouve le nombre", say: "Je regarde les mains et je trouve le nombre." };
+  var XACTS = ["resous", "compare", "place", "echecs"].concat(CM ? Object.keys(CM.ACTS) : []).concat(DGOK ? ["doigts"] : []), X = window.ZooExo;
   function xCfgRaw() { return previewExercise ? previewExercise.xact : S.teacher && S.teacher.xact; }
   var GSC = window.ZooGSCalc && window.ZooGSData ? window.ZooGSCalc : null;
   var ANIMALS = ["🐥", "🦁", "🐸", "🐘", "🦒", "🐼", "🐢", "🦊"];
@@ -606,7 +612,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function grade() { return S.ce1 ? "ce1" : GSC && GSC.active() ? "gs" : "cp"; }
   function nativeSteps() {
     if (S.ce1) return E.ce1Steps(ce1Cfg());   /* nombres jusqu’à 1 000 et tables de multiplication, en alternance */
-    if (grade() === "gs") return GSC.items().map(function (it) { return { act: "gs", id: it.step.key, label: window.ZooGSData.calcStepLabel(it.step), band: it.step.range - 1 }; });
+    /* GS : les étapes « sur les doigts » portent slot = "doigts" (bloc à part dans un parcours réglé, CalcEngine.gradeBands) ; celles que l’élève a déjà
+       dépassées ne sont pas rattrapées (GSC.live) */
+    if (grade() === "gs") return GSC.live(!!S.path && !S.path.plain).map(function (it) { var o = { act: "gs", id: it.step.key, label: window.ZooGSData.calcStepLabel(it.step), band: it.step.range - 1 }; if (it.comp === "doigts") o.slot = "doigts"; return o; });
     return [];
   }
   function enabledLevels(act) {
@@ -895,7 +903,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* Parcours en cours : ÉCOUTER (violet), Addition (orange) ou Soustraction (rose) ; il change dès que l'élève entre dans une activité */
   function setPath(a) { document.body.setAttribute("data-path", a); }
   function goTo(v, wheelIntro) {
-    if (previewExercise) { V.stop(); if (previewExercise.act !== "gs") { startRound(previewExercise.act,previewExercise.id); return; } if (v !== "gs") { GSC.start(previewExercise.id); return; } }
+    if (previewExercise) { V.stop(); if (previewExercise.act !== "gs") { startRound(previewExercise.act,previewExercise.id); return; } if (v !== "gs") { GSC.start(previewExercise.key ? null : previewExercise.id, previewExercise.key); return; } }
     if (S.out && v !== "home" && v !== "horsjeu" && !(v === "gs" && GSC && GSC._run())) v = "home";   /* hors classe : parcours, cartes, progression, roue, jeux et boutique en pause (liens directs compris) */
     if (GSC && v !== "gs") GSC.stop();
     if (v === "cartes") setPath("nombres");
@@ -1117,7 +1125,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (!previewMode && !canPlay(mission(), act, id)) { goTo("home"); return; }
     setPath(act);
     if (act === "echecs") { chessStart(id); return; }
-    if (CM && CM.has(act)) { cmStart(act, id); return; }
+    if ((CM && CM.has(act)) || (act === "doigts" && DGOK)) { cmStart(act, id); return; }
     if (E.XLEVELS[act]) { xStart(act, id); return; }
     if (act === "mult") { multStart(id); return; }
     var n = Math.max(5, Math.min(20, parseInt(S.settings.questions, 10) || 10));
@@ -1165,15 +1173,17 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (q.type === "soustraction") return { from: q.a, steps: q.b, to: q.a - q.b, kind: "sub" };
     return null;
   }
-  /* Deux mains (images « Count on fingers » de dkdlv, Openclipart, domaine public : img/mains/main-0 à main-5.svg ; le poing main-0 est la main « 1 » sans le pouce) :
-     Chaque main montre son nombre de doigts ; les pouces pointent vers l’extérieur. */
+  /* Deux mains : chaque main montre son nombre de doigts, les pouces pointent vers l’extérieur.
+     1 à 5 (25/12/2026) : les mains validées par Gabriel (img/doigts/doigts-N.png, calcul/doigts.js ; pouce à gauche → la main de droite est retournée) :
+     1 = pouce, 2 = pouce et index, 3 = pouce, index, majeur, 4 = quatre doigts pouce replié, 5 = main pleine.
+     0 : le poing d’origine, gardé (img/mains/main-0.svg, « Count on fingers » de dkdlv, Openclipart, domaine public ; pouce à droite → celui de gauche est retourné). */
   function hands(a, b, label) {
     var pair = el("div", "hands");
     pair.setAttribute("role", "img");
     pair.setAttribute("aria-label", label);
     [a, b].forEach(function (count, i) {
-      var img = el("img", i === 0 ? "flip" : "");
-      img.src = "img/mains/main-" + count + ".svg";
+      var old = !window.ZooDoigts || count < 1 || count > 5, img = el("img", (old ? i === 0 : i === 1) ? "flip" : "");
+      img.src = old ? "img/mains/main-" + count + ".svg" : window.ZooDoigts.src(count);
       img.alt = "";
       pair.appendChild(img);
     });
@@ -1487,8 +1497,12 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* ===== Activités du cahier de maths : 🧊 Je lis les cubes, 👫 Je trouve le voisin, 🔟 Je décompose (calcul/cahier-maths.js) =====
      Une série ordinaire (nombre de questions et seuil de la classe, comme l’addition) : une réponse par question, la correction s’affiche, puis « Suivant ».
      Le serveur range l’étape avec l’addition (E.wire, identifiants « qc… », « qv… », « qd… ») : aucune migration. */
+  /* 🖐️ Je reconnais un nombre sur les doigts, version CP (25/12/2026) : mêmes questions et même écran que le parcours GS (ZooGSData.doigtsQs, calcul/doigts.js),
+     série ordinaire du CP (nombre de questions et seuil de la classe). Une réponse par question ; erreur : la quantité est expliquée avec les doigts. */
+  function dgStep(lv) { var pool = []; for (var k = lv.lo; k <= lv.hi; k++) pool.push(k); return { lo: lv.lo, hi: lv.hi, pool: pool, n: Math.min(4, pool.length), flash: lv.flash || 0 }; }
   function cmStart(act, id) {
-    var n = Math.max(5, Math.min(20, parseInt(S.settings.questions, 10) || 10)), list = CM.build(act, E.levelInfo(act, id), n);
+    var n = Math.max(5, Math.min(20, parseInt(S.settings.questions, 10) || 10)), lv = E.levelInfo(act, id);
+    var list = act === "doigts" ? (lv && window.ZooDoigts && window.ZooGSData ? window.ZooGSData.doigtsQs(dgStep(lv), n, false) : []) : CM.build(act, lv, n);
     if (!list.length) { goTo("home"); return; }
     R = { cm: true, act: act, lv: id, qs: list, i: 0, good: 0, bad: 0, replays: 0, helps: 0, times: [], id: uuid(), res: [], q: null, nums: [], calcs: [] };
     document.body.classList.add("listen-focus"); cmQuestion();
@@ -1497,15 +1511,16 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
     var run = R, it = R.qs[R.i], box = $("view"), card = el("div", "card calc-card exo cm-card cm-a-" + R.act), st = el("div", "stage"), t0 = Date.now(), heard = false, answered = false;
     clear(box); R.q = it; xTop(card); card.appendChild(st);
-    var ask = CM.ask(R.act, it), sp = el("button", "say", "🔊 Écouter"); sp.type = "button"; sp.setAttribute("aria-label", "Réécouter la consigne");
-    sp.addEventListener("click", function () { if (answered) return; if (heard) R.replays++; heard = true; if (!V.speak(ask)) msg.textContent = "Ton appareil ne sait pas lire à voix haute : la consigne est écrite au-dessus."; });
+    var dg = R.act === "doigts", da = dg ? window.ZooDoigts.ask(it) : null, dgh = null, dgWhy = null;
+    var ask = dg ? da.text + (da.num != null ? " " + window.ZooDoigts.SAY[da.num] + "." : "") : CM.ask(R.act, it), sp = el("button", "say", "🔊 Écouter"); sp.type = "button"; sp.setAttribute("aria-label", "Réécouter la consigne");
+    sp.addEventListener("click", function () { if (answered) return; if (heard) R.replays++; heard = true; if (!V.speak(ask)) msg.textContent = dg ? "Ton appareil ne sait pas lire à voix haute. Demande à un adulte de te lire la consigne." : "Ton appareil ne sait pas lire à voix haute : la consigne est écrite au-dessus."; });
     st.appendChild(sp);
     var msg = el("div", "msg"); msg.setAttribute("role", "status");
-    CM.render(R.act, it, st, { done: function (good) {
+    var api = { done: function (good) {
       if (answered || R !== run) return; answered = true;
       R.res[R.i] = good ? 1 : 0; R.times.push(Math.min(120000, Date.now() - t0));
       if (good) { R.good++; if (window.ZooFx) { ZooFx.tone(784, 0, 0.09, "triangle", 0.07); ZooFx.tone(1175, 0.08, 0.14, "triangle", 0.07); } } else R.bad++;
-      var fix = CM.fix(R.act, it);
+      var fix = dg ? (good ? "" : dgWhy()) : CM.fix(R.act, it);
       msg.className = "msg " + (good ? "good" : "bad"); msg.textContent = good ? "Bravo !" : "Pas tout à fait. " + fix;
       var nx = el("button", "primary big-btn go-next", R.i + 1 < R.qs.length ? "Suivant ▶" : "Continuer"); nx.type = "button";
       var moved = false;   /* un seul passage par bouton, l’écran suivant d’abord (comme « Ligne suivante ») */
@@ -1517,10 +1532,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       card.appendChild(nx);
       try { nx.scrollIntoView({ block: "nearest" }); } catch (e) {}
       setTimeout(function () { if (R !== run || R.q !== it) return; if (good) V.stop(); else xSpeak(fix); }, 0);
-    } });
+    } };
+    if (dg) dgh = window.ZooDoigts.mount(st, it, { numCls: "choice", gridCls: "choices dg-nums", pick: function (good, why) { dgWhy = why; api.done(good); } });
+    else CM.render(R.act, it, st, api);
     card.appendChild(msg); box.appendChild(card);
     setTimeout(function () { if (R === run && R.q === it) V.stop(); }, 0);
     setTimeout(function () { if (R === run && R.q === it && !answered) { heard = true; xSpeak(ask); } }, 350);
+    if (dgh) setTimeout(function () { if (R === run && R.q === it && !answered) dgh.start(); }, 2600);   /* coup d’œil : les mains se cachent après la consigne */
   }
   function xTop(card) {
     var top = el("div", "exo-top"), quit = el("button", "exo-quit", "← Arrêter"); quit.type = "button";
@@ -2529,10 +2547,18 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         if (grade() === "ce1") full.push("mult");   /* les tables de multiplication font partie du programme du CE1 */
         full.chess = S.path && S.path.chess;
         full.forEach(function (a) { out.acts[a] = []; });
-        E.gradeBands(grade(), S.settings.levels, full, xCfgRaw(), nativeSteps()).forEach(function (b) {
+        /* GS : même règle que la mission (CalcEngine.gradeBands) : ce palier avec une boucle qui porterait toutes les activités, au-dessus du vrai parcours
+           de l'élève. Une activité de son parcours général y montre les étapes rangées ici par leurs nombres ; une activité que seul ce palier ajouterait
+           y montre les étapes qu'elle y aurait (comme avant). Les étapes « sur les doigts » ont leur bloc si le parcours est réglé. */
+        var hyp = full, split = false;
+        if (grade() === "gs") {
+          hyp = S.path ? S.path.slice() : ["nombres"]; hyp.plain = S.path ? !!S.path.plain : true; hyp.chess = full.chess; hyp.byBand = {}; hyp.byBand[palier] = full.slice();
+          split = !hyp.plain;
+        }
+        E.gradeBands(grade(), S.settings.levels, hyp, xCfgRaw(), nativeSteps()).forEach(function (b) {
           if (b.key !== palier) return;
           b.steps.forEach(function (st) {
-            var gs = st.act === "gs", act = gs ? "nombres" : st.act;
+            var gs = st.act === "gs", act = gs ? (split && st.slot) || "nombres" : st.act;
             out.acts[act].push({ id: st.id, label: gs ? st.label : E.levelInfo(st.act, st.id).label, ok: gs ? !!((GSC.progress() || {})[st.id] || {}).val : (S.levels[st.act + ":" + st.id] || {}).ok >= 1 });
           });
         });
@@ -2565,7 +2591,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       window.removeEventListener("message",receive);
       previewExercise=preview;S.settings=preview.settings||{};
       document.body.classList.add("exercise-preview-mode");
-      if (gsPrev) { gsCtx.preview = true; GSC.preview(preview.id, preview.settings || {}); } else startRound(preview.act,preview.id);
+      if (gsPrev) { gsCtx.preview = true; GSC.preview(preview.id, preview.settings || {}, typeof preview.key === "string" ? preview.key : null); } else startRound(preview.act,preview.id);
     });
     window.parent.postMessage({zooExercisePreviewReady:true},location.origin);
   } else boot();

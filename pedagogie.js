@@ -1486,7 +1486,7 @@
     function paint() {
       var keep = msg.textContent;
       host.replaceChildren();
-      host.append(mk("p", "muted", "Pour les élèves en parcours GS de calcul. Les nombres arrivent par étapes : de 1 à 3, de 1 à 5, puis de 0 à 9 (le zéro est présenté avec un exemple). Pour chaque étape : les chiffres, l’ordre, compter, comparer, puis construire une collection. Une étape est validée après les séries réussies d’affilée demandées ; après deux séries ratées, l’aide s’active (une série aidée ne valide jamais)."));
+      host.append(mk("p", "muted", "Pour les élèves en parcours GS de calcul. Les nombres arrivent par étapes : de 1 à 3, de 1 à 5, puis de 0 à 9 (le zéro est présenté avec un exemple). Pour chaque étape : les chiffres, l’ordre, compter, reconnaître un nombre sur les doigts (jusqu’à 10 au dernier palier), comparer, puis construire une collection. Une étape est validée après les séries réussies d’affilée demandées ; après deux séries ratées, l’aide s’active (une série aidée ne valide jamais)."));
       var acts = mk("div", "pb-gsacts-set");
       D.COMPS.calcul.forEach(function (k) {
         var c = cfg[k.id], card = mk("div", "pb-gsact" + (c.on ? "" : " off")), head = mk("label", "pb-gscheck"), cb = mk("input");
@@ -1506,10 +1506,18 @@
             pl2.title = ordre ? "Une étape par longueur (de 3 à 6 nombres)" : "Une étape par nombre de choix (de 2 à 4)";
             pl2.append(mk("span", null, lab), pi); nums.append(pl2);
           }
-          nums.append(num("Questions", c.questions, 4, 20, function (v) { c.questions = v; }),
+          /* activité rangée par le serveur avec une autre (k.wire : les doigts avec « Compter une collection ») : sa règle de réussite est celle de l’autre */
+          if (k.wire) nums.append(num("Questions", c.questions, 4, 20, function (v) { c.questions = v; }));
+          else nums.append(num("Questions", c.questions, 4, 20, function (v) { c.questions = v; }),
             num("Réussite (%)", c.seuil, 50, 100, function (v) { c.seuil = v; }),
             num("Séries d’affilée", c.series, 1, 4, function (v) { c.series = v; }));
           card.append(nums);
+          if (k.wire) card.append(mk("p", "muted pb-gswire", "Réussite et séries d’affilée : celles de « " + D.CCOMP[k.wire].nom + " » (" + cfg[k.wire].seuil + " %, " + cfg[k.wire].series + " série" + (cfg[k.wire].series > 1 ? "s" : "") + ")."));
+          if (k.id === "doigts") {
+            var fl = mk("label", "pb-gscheck"), fc = mk("input"); fc.type = "checkbox"; fc.checked = c.flash;
+            fc.onchange = function () { c.flash = fc.checked; commit(); };
+            fl.append(fc, mk("span", null, "Ajouter les étapes « d’un coup d’œil » (les mains se cachent, l’élève peut les revoir sans pénalité)")); card.append(fl);
+          }
           if (k.id === "compare") {
             var al = mk("label", "pb-gscheck"), ac = mk("input"); ac.type = "checkbox"; ac.checked = c.autant;
             ac.onchange = function () { c.autant = ac.checked; commit(); };

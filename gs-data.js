@@ -571,14 +571,21 @@
     ordre: { on: true, props: [3], questions: 6, seuil: 80, series: 2 },
     denombre: { on: true, props: [2, 4], questions: 10, seuil: 80, series: 2 },
     compare: { on: true, autant: true, questions: 8, seuil: 80, series: 2 },
-    collec: { on: true, questions: 6, seuil: 80, series: 2 }
+    collec: { on: true, questions: 6, seuil: 80, series: 2 },
+    /* « Je reconnais un nombre sur les doigts » (25/12/2026) : flash = étapes « coup d’œil » (les mains se cachent, « Revoir » sans pénalité).
+       seuil et series NE SONT PAS lus ici : le serveur range ces étapes avec « Compter une collection » (clés « denombre-dg… »), sa règle s’applique (calcConfig). */
+    doigts: { on: true, flash: true, questions: 10, seuil: 80, series: 2 }
   };
   /* act : « num » = la voix dit un nombre, toucher le chiffre ; « ordre » = toucher les nombres du plus petit au plus grand ; « compte » = combien d'animaux ?
-     « compare » = où y en a-t-il le plus / le moins / autant ; « collec » = mettre n animaux dans l'enclos puis valider. */
+     « compare » = où y en a-t-il le plus / le moins / autant ; « collec » = mettre n animaux dans l'enclos puis valider.
+     « doigts » = des mains montrent un nombre : le reconnaître (chiffre), retrouver les mains d'un nombre dit, ou la collection qui en a autant.
+     wire : nom sous lequel le serveur range les étapes (aucune migration : lab__gs_round ne connaît que les cinq premières activités) ;
+     late : activité arrivée après coup, jamais de rattrapage derrière l'élève (calcSkips). */
   COMPS.calcul = [
     { id: "chiffres", nom: "Reconnaître les chiffres", court: "Chiffres", act: "num", mission: "les chiffres" },
     { id: "ordre", nom: "L’ordre des nombres", court: "Ordre numérique", act: "ordre", mission: "l’ordre des nombres" },
     { id: "denombre", nom: "Compter une collection", court: "Dénombrement", act: "compte", mission: "compter les animaux" },
+    { id: "doigts", nom: "Reconnaître un nombre sur les doigts", court: "Doigts", act: "doigts", mission: "les nombres sur les doigts", wire: "denombre", late: true },
     { id: "compare", nom: "Comparer deux collections", court: "Comparaison", act: "compare", mission: "comparer les collections" },
     { id: "collec", nom: "Construire une collection", court: "Construction", act: "collec", mission: "remplir l’enclos" }
   ];
@@ -586,6 +593,10 @@
   var NUM_SAY = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf", "vingt"];
   var CONFUS_NUM = { 6: [9], 9: [6], 1: [7], 7: [1], 2: [5], 5: [2], 3: [8], 8: [3, 0], 0: [8] };
   var CALC_ANIMALS = ["🐥", "🐸", "🐢", "🐞", "🐟", "🐰", "🦊", "🐼", "🐷", "🐮"];
+  /* doigts : 1 à 3, 1 à 5, puis 1 à 10 (une main pleine et le reste) ; le zéro ne se montre pas sur les doigts */
+  var DG_RANGES = [[1, 3], [1, 5], [1, 10]], DG_FLASH = [0, 2500, 3500];
+  /* activité d'une étape d'après sa clé : « denombre-dg2f » est une étape des doigts rangée par le serveur avec le dénombrement */
+  function calcKeyComp(key) { var k = String(key || ""); return /^denombre-dg[0-9]/.test(k) ? "doigts" : k.split("-")[0]; }
   function calcConfig(own) {
     var d = clone(DEFAULTS.calcul), o = own && own.calcul && typeof own.calcul === "object" ? own.calcul : {};
     COMPS.calcul.forEach(function (k) {
@@ -596,7 +607,10 @@
       d[id].questions = clampInt(c.questions, 4, 20, d[id].questions);
       d[id].seuil = clampInt(c.seuil, 50, 100, d[id].seuil);   /* mêmes bornes que le serveur */
       d[id].series = clampInt(c.series, 1, 4, d[id].series);
+      if (id === "doigts" && typeof c.flash === "boolean") d[id].flash = c.flash;
     });
+    /* une activité rangée par le serveur sous un autre nom suit sa règle de réussite (seuil, séries d'affilée) : la tablette affiche ce que le serveur décide */
+    COMPS.calcul.forEach(function (k) { if (k.wire) { d[k.id].seuil = d[k.wire].seuil; d[k.id].series = d[k.wire].series; } });
     if (!COMPS.calcul.some(function (k) { return d[k.id].on; })) d.chiffres.on = true;
     return d;
   }
@@ -604,6 +618,15 @@
   /* Paliers d'une activité du calcul ; key = clé du serveur (comp + "-" + palier, au plus 20 caractères) */
   function calcSteps(comp, cfg) {
     var c = cfg[comp], act = CCOMP[comp].act, out = [];
+    if (act === "doigts") {
+      DG_RANGES.forEach(function (r, ri) {
+        var pool = range(r[0], r[1]), base = { comp: comp, range: ri + 1, lo: r[0], hi: r[1], pool: pool, n: Math.min(4, pool.length) };
+        function add(suffix, extra) { var s = { key: CCOMP[comp].wire + "-dg" + (ri + 1) + suffix }; for (var k in base) s[k] = base[k]; for (var e in extra || {}) s[e] = extra[e]; out.push(s); }
+        add("", null);
+        if (c.flash && DG_FLASH[ri]) add("f", { flash: DG_FLASH[ri] });   /* coup d'œil : à partir de 1 à 5 */
+      });
+      return out;
+    }
     RANGES.forEach(function (r, ri) {
       var pool = range(r[0], r[1]), base = comp + "-r" + (ri + 1), last = 0;
       function add(suffix, n, extra) { var s = { key: base + suffix, comp: comp, range: ri + 1, lo: r[0], hi: r[1], pool: pool, n: n }; for (var k in extra || {}) s[k] = extra[k]; out.push(s); }
@@ -637,7 +660,19 @@
   /* from (facultatif) = clé de l’étape de départ (test de positionnement ou « −1 / +1 » de l’enseignant, modes Simple et Expert) : les étapes d’avant
      sont sautées, jamais validées ; une clé absente du parcours est ignorée. */
   function calcFrom(items, from) { if (from) for (var i = 0; i < items.length; i++) if (items[i].step.key === from) return i; return 0; }
-  function calcCurrent(st, items, from) { for (var i = calcFrom(items, from); i < items.length; i++) if (!calcItem(st, items[i].step.key).val) return i; return -1; }
+  /* Pas de rattrapage pour une activité arrivée après coup (late : les doigts) : une de ses étapes non validée, d'un palier que l'élève a déjà fini,
+     est derrière lui → sautée, jamais validée, hors du total. Palier fini = une étape d'un palier PLUS LOIN est validée, ou toutes les autres étapes
+     de ce palier le sont. Dans le palier en cours, elle est proposée à sa place.
+     loose (parcours réglé où le bloc « doigts » vient après les nombres du palier) : seul « un palier plus loin est commencé » compte.
+     L'étape de départ posée par l'enseignant (« −1 / +1 ») n'est jamais sautée. */
+  function calcSkips(st, items, from, loose) {
+    var out = {}, top = 0, open = {};
+    items.forEach(function (x) { var v = calcItem(st, x.step.key).val; if (v) top = Math.max(top, x.step.range); else if (!CCOMP[x.comp].late) open[x.step.range] = true; });
+    items.forEach(function (x) { var k = x.step.key, r = x.step.range; if (CCOMP[x.comp].late && (r < top || (!loose && !open[r])) && k !== from && !calcItem(st, k).val) out[k] = true; });
+    return out;
+  }
+  function calcLive(st, items, from, loose) { var sk = calcSkips(st, items, from, loose); return items.filter(function (x) { return !sk[x.step.key]; }); }
+  function calcCurrent(st, items, from) { var sk = calcSkips(st, items, from); for (var i = calcFrom(items, from); i < items.length; i++) if (!sk[items[i].step.key] && !calcItem(st, items[i].step.key).val) return i; return -1; }
   /* Règle de fin de série (copie exacte de public.lab__gs_round) ; modifie st[key] et renvoie ce qui s'est passé */
   function calcRecord(st, key, c, good, total, aid, now, helps) {
     var x = st[key] = clone(calcItem(st, key)), ok = total > 0 && good * 100 >= c.seuil * total, wasAid = x.aid || !!aid, res = { ok: ok, validated: false, aidOn: false, aidOff: false, aid: wasAid };
@@ -650,14 +685,16 @@
     return res;
   }
   function calcSummary(st, items, series, from) {
+    var total = calcLive(st, items, from).length;
     var done = items.filter(function (x) { return calcItem(st, x.step.key).val; }).length, i = calcCurrent(st, items, from), cur = i >= 0 ? items[i] : null, last = (series || []).slice(-3);
     var status = done === 0 && !(series || []).length ? "nouveau" : (!cur ? "maitrise" : (calcItem(st, cur.step.key).aid || (last.length >= 2 && last.every(function (x) { return !x.ok; }))) ? "difficulte" : "en_cours");
-    return { done: done, total: items.length, pct: items.length ? Math.round(done * 100 / items.length) : 0, current: i, item: cur, status: status };
+    return { done: done, total: total, pct: total ? Math.round(done * 100 / total) : 0, current: i, item: cur, status: status };
   }
   function calcStepLabel(s) {
     var r = s.eq ? "autant" : s.lo + " à " + s.hi, k = CCOMP[s.comp];
     if (k.act === "ordre") return k.court + " · " + r + " · " + s.n + " nombres" + (s.consec ? "" : " dans le désordre");
     if (k.act === "num" || k.act === "compte") return k.court + " · " + r + " · " + s.n + " choix";
+    if (k.act === "doigts") return k.court + " · " + r + (s.flash ? " · coup d’œil" : "");
     return k.court + " · " + r;
   }
   /* Choix : la bonne réponse + des nombres proches (voisins, 6/9…), place variable, jamais deux fois la même cible de suite */
@@ -680,6 +717,33 @@
       qs.push({ t: t, opts: opts });
     });
     return qs;
+  }
+  /* « Je reconnais un nombre sur les doigts » : une seule tâche par question, trois sortes de questions, groupées (pas de consigne qui change sans cesse) :
+     « combien » = des mains montrent t doigts, toucher le nombre (chiffres) ; « montre » = la voix dit t, toucher les mains qui le montrent ;
+     « autant » = des mains montrent t doigts, toucher la collection qui en a autant. Étape « coup d'œil » (flash) : seulement « combien »,
+     les mains se cachent après flash ms (« Revoir » libre). Aide : moins de choix, pas de collection, mains toujours visibles.
+     Pièges : un voisin (t − 1 ou t + 1) quand il existe, puis des nombres montrés avec le même nombre de mains (une main jusqu'à 5, deux ensuite),
+     pour qu'on ne trouve pas la réponse au seul nombre de mains ; place de la bonne réponse variée. */
+  function dgOpts(t, pool, m, rnd, last) {
+    var others = pool.filter(function (x) { return x !== t; }), near = [t - 1, t + 1].filter(function (x) { return others.indexOf(x) >= 0; }), pick = [];
+    if (near.length) pick.push(near[Math.floor(rnd() * near.length)]);
+    var same = shuffle(others.filter(function (x) { return pick.indexOf(x) < 0 && (x > 5) === (t > 5); }), rnd), rest = shuffle(others.filter(function (x) { return pick.indexOf(x) < 0 && (x > 5) !== (t > 5); }), rnd);
+    same.concat(rest).forEach(function (x) { if (pick.length < m - 1) pick.push(x); });
+    var opts = shuffle(pick.concat([t]), rnd);
+    if (last >= 0 && opts.indexOf(t) === last && opts.length > 1) { var j = (last + 1) % opts.length; opts[last] = opts[j]; opts[j] = t; }
+    return opts;
+  }
+  function doigtsQs(step, nq, aid, rnd) {
+    rnd = rnd || Math.random;
+    var n = aid ? Math.max(2, step.n - 1) : step.n, m = Math.min(aid ? 2 : 3, step.pool.length), flash = step.flash && !aid ? step.flash : 0;
+    var base = numQs(step, nq, n, rnd), nA = step.flash || aid ? 0 : Math.max(1, Math.round(nq * 0.2)), nM = step.flash ? 0 : Math.max(1, Math.round(nq * 0.3)), nC = nq - nM - nA, last = -1;
+    return base.map(function (q, i) {
+      var nums = q.opts.slice().sort(function (a, b) { return a - b; });   /* nombres proposés dans l'ordre : la place ne dit rien */
+      if (i < nC) return flash ? { kind: "combien", t: q.t, opts: nums, flash: flash } : { kind: "combien", t: q.t, opts: nums };
+      var opts = dgOpts(q.t, step.pool, m, rnd, last); last = opts.indexOf(q.t);
+      if (i < nC + nM) return { kind: "montre", t: q.t, opts: opts };
+      return { kind: "autant", t: q.t, opts: opts, e: CALC_ANIMALS[Math.floor(rnd() * CALC_ANIMALS.length)] };
+    });
   }
   var LAYOUTS = ["ligne", "vrac", "serre", "espace", "de"];
   function buildCalcSeries(step, cfg, aid, rnd) {
@@ -725,22 +789,24 @@
         if (!aid && trick) { sizes[bigSide] = 0.8; sizes[1 - bigSide] = 1.15; }
         qs.push({ ask: ask, a: a, b: b, t: t, e: animal(), sizes: sizes, lay: aid ? ["ligne", "ligne"] : [LAYOUTS[Math.floor(rnd() * 4)], LAYOUTS[Math.floor(rnd() * 4)]] });
       }
+    } else if (act === "doigts") {
+      qs = doigtsQs(step, nq, aid, rnd); n = aid ? Math.max(2, step.n - 1) : step.n;
     } else {   /* construction : chaque nombre de l'intervalle revient, zéro compris au 3e palier */
       qs = numQs(step, nq, 1, rnd).map(function (q) { return { t: q.t, e: animal() }; });
     }
     return { n: n, aid: !!aid, qs: qs };
   }
-  var WEB_CALC = [["chiffres", "Chiffres"], ["ordre", "Ordre"], ["denombre", "Compter"], ["compare", "Comparer"], ["collec", "Construire"]];
+  var WEB_CALC = [["chiffres", "Chiffres"], ["ordre", "Ordre"], ["denombre", "Compter"], ["doigts", "Doigts"], ["compare", "Comparer"], ["collec", "Construire"]];
   /* Toile GS du calcul (cahier 10.2) : une branche par activité proposée, % des paliers attendus à cette date (frac = semaines / 36) */
   function calcRadar(cfg, st, series, frac) {
-    var items = calcPath(cfg), f = Math.max(0, Math.min(1, Number(frac) || 0)), ser = Array.isArray(series) ? series : [];
+    var items = calcLive(st, calcPath(cfg)), f = Math.max(0, Math.min(1, Number(frac) || 0)), ser = Array.isArray(series) ? series : [];   /* sans les étapes sautées (pas de rattrapage) */
     return WEB_CALC.filter(function (w) { return cfg[w[0]] && cfg[w[0]].on; }).map(function (w) {
       var id = w[0], its = items.filter(function (x) { return x.comp === id; }), done = its.filter(function (x) { return calcItem(st, x.step.key).val; }).length, total = its.length;
-      var exp = total ? Math.max(1, Math.min(total, Math.round(total * f))) : 0, tried = ser.some(function (x) { return x && String(x.k || "").split("-")[0] === id; });
+      var exp = total ? Math.max(1, Math.min(total, Math.round(total * f))) : 0, tried = ser.some(function (x) { return x && calcKeyComp(x.k) === id; });
       var aidNow = its.some(function (x) { var s = calcItem(st, x.step.key); return s.aid && !s.val; });
       var status = total && done >= total ? "maitrise" : aidNow ? "difficulte" : done || tried ? "en_cours" : "nouveau";
       return { k: id, name: w[1], nom: CCOMP[id].nom, done: done, total: total, exp: exp, v: exp ? Math.round(done * 100 / exp) : null, status: status };
-    });
+    }).filter(function (a) { return a.total || !CCOMP[a.k].late; });   /* activité arrivée après coup dont toutes les étapes sont derrière l'élève : pas de branche vide */
   }
   /* ----- Évaluation de fin de palier « Les trois écritures » (19/12/2026) -----
      Une passation = une grille par lettre du groupe : la lettre cible écrite dans chaque écriture (capitale, script, cursive) parmi des lettres
@@ -780,7 +846,7 @@
     return { ok: !miss && !extra, miss: miss, extra: extra };
   }
   var api = { evalBuild: evalBuild, evalCheck: evalCheck, evalWritings: evalWritings, LETTER_SAY: LETTER_SAY, NUM_SAY: NUM_SAY, RANGES: RANGES, CCOMP: CCOMP, WEB_CALC: WEB_CALC, calcConfig: calcConfig, calcSteps: calcSteps, calcPath: calcPath, calcState: calcState, calcItem: calcItem,
-    calcCurrent: calcCurrent, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, VISUEL: VISUEL, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
+    calcCurrent: calcCurrent, calcSkips: calcSkips, calcLive: calcLive, calcKeyComp: calcKeyComp, doigtsQs: doigtsQs, DG_RANGES: DG_RANGES, calcRecord: calcRecord, calcSummary: calcSummary, calcStepLabel: calcStepLabel, buildCalcSeries: buildCalcSeries, calcRadar: calcRadar, CONFUS: CONFUS, VISUEL: VISUEL, DEFAULTS: DEFAULTS, COMPS: COMPS, TRACKS: ["gs", "cp", "ce1"], TRACK_READY: { lecture: { gs: true, cp: true, ce1: false }, calcul: { gs: true, cp: true, ce1: true } },   /* CE1 : calcul seulement (docs/parcours-ce1) */
     ETAPE: ETAPE, SERIE: SERIE, etapeKey: etapeKey, etapeTargets: etapeTargets, etapeAll: etapeAll, etapesView: etapesView, etapeReco: etapeReco, etapeLegacy: etapeLegacy, etapeInserts: etapeInserts, etapeList: etapeList, BANK: BANK, groupKey: groupKey, groupMove: groupMove, groupRetire: groupRetire, groupRestore: groupRestore, groupLetters: groupLetters, etapeLabel: etapeLabel, diagStep: diagStep,
     COMP: COMP, WEB: WEB, LECTURE_ACTS: LECTURE_ACTS, lectureDefaults: lectureDefaults, lecturePlan: lecturePlan, lecturePlanClean: lecturePlanClean, lecturePlanItems: lecturePlanItems, diagnosticState: diagnosticState, diagnosticQuestion: diagnosticQuestion, radar: radar, config: config, groupsFor: groupsFor, steps: steps, path: path, lecState: lecState, pathCurrent: pathCurrent, pathSummary: pathSummary, glyph: glyph, buildSeries: buildSeries, compState: compState, current: current, record: record, summary: summary, stepLabel: stepLabel, letters: letters };
   root.ZooGSData = api;

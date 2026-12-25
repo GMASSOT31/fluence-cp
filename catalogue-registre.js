@@ -73,7 +73,9 @@
   one("cal.dizaines", "Je décompose un nombre", { calcul: ["dizaines"] });
   one("cal.place", "Je place", { calcul: ["place"] }, "exercise", PAU);
   one("cal.chiffre", "Je trace le chiffre", {}, "exercise", FUT);
-  one("gs.doigts", "Je reconnais un nombre sur les doigts", {}, "exercise", FUT);   /* demandé par Gabriel le 22/12/2026 : à développer ; GS et début du CP */
+  /* demandé par Gabriel le 22/12/2026, développé le 25/12/2026 : en GS, étapes du parcours des nombres (gs-data COMPS.calcul « doigts ») ; au début du CP,
+     activité à ajouter au parcours (CalcEngine.XLEVELS.doigts). Une seule identité pour les deux. */
+  one("gs.doigts", "Je reconnais un nombre sur les doigts", { calcul: ["doigts"], gs: ["ccomp:doigts"] });
   one("cal.surcompte", "Je surcompte", {}, "exercise", FUT);
   one("cal.addition", "J’additionne", { calcul: ["addition"] });
   /* variantes de l’addition : même activité du Zoo, autre type de calcul */
@@ -151,10 +153,10 @@
   var PHRASE_NOTE = "Écouter la phrase et choisir l’image correspondante. Les phrases inédites passent dans l’ordre de la banque, sans compétence à valider avant la suivante.";
   var SURC = act("Je surcompte", FUT, "Exemple : deux bonbons déjà comptés, puis dire trois, quatre en ajoutant les deux suivants.");
   var TRACE = act("Je trace le chiffre", FUT, "Travailler le geste graphique en maths.");
-  var DOIGTS = act("Je reconnais un nombre sur les doigts", FUT, "Reconnaître d’un coup d’œil, sans compter les doigts un à un, un nombre de 1 à 10 montré avec les mains, et l’associer à son écriture. Temps d’affichage court, sans chronomètre visible ni pression.");
+  var DOIGTS = act("Je reconnais un nombre sur les doigts", "", "Reconnaître un nombre de 1 à 10 montré avec les mains, puis l’associer à son écriture ou à une collection. Compter les doigts reste permis ; les étapes « d’un coup d’œil » cachent les mains après quelques secondes, sans chronomètre visible, et l’élève peut les revoir.");
   var NOMB_NOTE = "Les exercices compatibles suivent le palier du parcours. Aucun déplacement de l’élève depuis le Catalogue.";
-  function palier(name, withSurcompte, i) { return step(name, ["Je reconnais le nombre que j’entends", "Je compare des nombres"].concat(withSurcompte ? [SURC] : [], withSurcompte && i < 2 ? [DOIGTS] : []), ""); }   /* doigts : deux premiers paliers du CP (jusqu’à 10) */
-  function gsPalier(name) { return step(name, ["Je reconnais le nombre que j’entends", "Je range les nombres dans l’ordre", "Je compte les objets", "Je compare deux collections", "Je construis une collection", "Je compare des nombres", TRACE, DOIGTS], ""); }
+  function palier(name, withSurcompte, i) { return step(name, ["Je reconnais le nombre que j’entends", "Je compare des nombres"].concat(withSurcompte && i < 2 ? [DOIGTS] : [], withSurcompte ? [SURC] : []), ""); }   /* doigts : deux premiers paliers du CP (jusqu’à 10) */
+  function gsPalier(name) { return step(name, ["Je reconnais le nombre que j’entends", "Je range les nombres dans l’ordre", "Je compte les objets", DOIGTS, "Je compare deux collections", "Je construis une collection", "Je compare des nombres", TRACE], ""); }
   function cahier(act1, rows, wording) { return rows.map(function (r) { return step(wording + ", de " + r, [act1], ""); }); }
   var CUBES = ["1 à 5", "1 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "60 à 69", "70 à 79", "80 à 89", "90 à 99"];
   var VOISIN = ["0 à 5", "0 à 10", "11 à 16", "17 à 20", "20 à 29", "30 à 39", "40 à 49", "50 à 59", "60 à 69", "70 à 79", "80 à 89", "90 à 99"];
@@ -427,7 +429,7 @@
     "gs.comp.scriptcurs": "L’élève voit une lettre en minuscule ou en cursive et touche la même lettre dans l’autre écriture.",
     "gs.comp.curs": "L’élève entend le nom d’une lettre et touche la bonne lettre cursive.",
     "gs.comp.ordre": "L’élève remet des lettres dans l’ordre de l’alphabet.",
-    "gs.doigts": "Bientôt : l’élève voit un nombre de 1 à 10 montré avec les doigts et le reconnaît d’un coup d’œil, sans compter un à un.",
+    "gs.doigts": "L’élève voit un nombre de 1 à 10 montré avec les doigts : il dit combien, touche les mains qui montrent le nombre demandé ou la boîte où il y a autant d’animaux.",
     "gs.trois": "Évaluation : pour chaque lettre du groupe, l’élève retrouve ses écritures (capitale, minuscule, cursive). Tout doit être juste.",
     "gs.syllabes": "L’élève entend un mot et indique combien il a de syllabes.",
     "gs.trouve": "L’élève entend un son puis un mot ; il touche la case de la syllabe où il entend ce son.",
@@ -475,7 +477,7 @@
   root.ZooCatalogueRegistre = {
     SPACES: SPACES, GROUPS: GROUPS, ACTIVITIES: ACTIVITIES, BY_TITLE: BY_TITLE, MODULES: MODEL, OUTSIDE: OUTSIDE,
     /* COMP (lettres de la GS) et CCOMP (maths de la GS) : deux listes à clés qui se recoupent (« ordre », « compare »), jamais fusionnées */
-    COMP: ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"], CCOMP: ["chiffres", "ordre", "denombre", "compare", "collec"],
+    COMP: ["cap", "capscript", "script", "scriptcurs", "curs", "ordre"], CCOMP: ["chiffres", "ordre", "denombre", "doigts", "compare", "collec"],
     module: findModule, index: index, asReference: asReference, slug: slug, DOMAINS: DOMAINS, DOMAIN_ORDER: DOMAIN_ORDER, domain: domain, gsDomain: gsDomain, gsId: gsId, gsTitle: gsTitle, lecId: lecId, lecTitle: lecTitle, DESC: DESC, desc: desc
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.ZooCatalogueRegistre;
