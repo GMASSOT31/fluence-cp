@@ -3,7 +3,7 @@
 Jeu d’orientation de la salle de jeux : l’élève retrouve trois animaux dans une ville en 3D, d’abord sur le plan, puis avec ses
 yeux, puis sans radar grâce à un repère. Repris d’un prototype privé de Gabriel (25/12/2026).
 
-**État : sur la branche `claude/blissful-pasteur-gwl01o`, PR en brouillon, rien de publié, rien de fusionné, aucune
+**État : sur la branche `claude/blissful-pasteur-gwl01o`, PR #629 en brouillon, rien de publié, rien de fusionné, aucune
 migration appliquée. Chromium seulement : aucun essai sur un vrai iPhone ou iPad, WebKit absent de l’environnement.**
 
 ## Ce qui est fait

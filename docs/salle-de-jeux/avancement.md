@@ -18,6 +18,6 @@ La galerie claire choisie par Gabriel est fusionnée (PR #400, `952fea4`). Le co
 - Élève et intégration Calcul : `zoo-connecte.html` (`renderJeux`, `unlockArcadeGame`, `playGame`). Réglage : `enseignants.html`. Vignettes : `img/arcade/`. Visite guidée : `demo-tour.js`.
 - Générer le site fictif avec `python3 tools/build_test_pages.py`. Vérifier sur `zoo-test.html` l’affichage des neuf images, l’annulation et le manque de pièces, l’achat, le rechargement et le lancement. Utiliser `?remed=tiles` pour vérifier l’accès à un jeu assigné. Dans `enseignants-test.html`, vérifier l’enregistrement du prix. Ces vérifications ont été faites sur navigateur simulé et les captures sont en JPEG pour les anciens appareils. Une vérification sur un vrai iPad reste à faire.
 
-## Les Explorateurs (25/12/2026, PR en brouillon, pas publié)
+## Les Explorateurs (25/12/2026, PR #629 en brouillon, pas publié)
 
 Dixième tuile, en dernier : jeu d’orientation en 3D ouvert dans une fenêtre intégrée (`startExplo` de `zoo-connecte.html`). Mêmes règles d’achat et de parties. Différence avec les autres jeux : `local: true` dans `GAMES`, donc `finishScore` garde le meilleur temps de l’élève par la sauvegarde habituelle sans appeler `student_submit_score` (le serveur ne connaît pas ce jeu) ; pièce de l’objectif seulement, pas de record de classe. Détail : [passation des Explorateurs](../explorateurs/avancement.md). Essai : `node tools/test_explorateurs_zoo.js`.
