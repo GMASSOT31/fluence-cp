@@ -16,7 +16,7 @@ let n = 0; const ok = t => console.log("OK " + (++n) + " " + t);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive: true}); await p.screenshot(Object.assign({path: path.join(SHOTS, name + ".png")}, o || {})); } };
 const uniq = l => l.filter((x, i) => !i || l[i - 1] !== x);
-const HABITUEL = ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "trois"];
+const HABITUEL = ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "lettres", "trois"];
 
 /* ================= 1. règles pures ================= */
 {
@@ -34,7 +34,7 @@ const HABITUEL = ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs",
   A.equal(R.gsTitle("maths"), "", "clé inconnue du français : pas de titre inventé");
   /* les identifiants internes n’ont pas bougé */
   A.deepEqual(D.BANK, ["syll", "phonogs", "trouve", "trois", "debut", "fin", "phono", "infer", "ductus", "read", "write", "listen", "compr", "decomp", "vocab", "tuiles", "lettres"]);
-  A.deepEqual(K.DEFAULT.map(x => x.id + ":" + x.act), ["d1:syll", "d2:phonogs", "d3:trouve", "d4:trois"]);
+  A.deepEqual(K.DEFAULT.map(x => x.id + ":" + x.act), ["d1:syll", "d2:phonogs", "d3:trouve", "d5:lettres", "d4:trois"]);
   A.deepEqual(uniq(D.etapeLegacy(D.config(null), "AIORLS", "Léa").items.map(x => x.act)), HABITUEL);
   ok("registre : un identifiant = un intitulé (J’entends un son dans un mot, Je repère le son dans la bonne syllabe, Évaluation : les trois écritures…), identifiants internes inchangés");
 }
@@ -150,8 +150,8 @@ const HABITUEL = ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs",
     A.equal(await t.pane().locator("details:has([data-cat-etape])").count(), 0, "la vraie liste n’est plus dans un menu déroulant");
     A.ok(!/Réglages du parcours GS actuel/.test(await t.pane().innerText()));
     A.ok(await t.box().isVisible());
-    A.equal(await t.box().locator("[data-cat-etape-row]").count(), 10);
-    A.equal(await t.box().locator('[data-cat-etape-tool="toggle"]').count(), 10); A.equal(await t.box().locator('[data-cat-etape-tool="gear"]').count(), 10); A.equal(await t.box().locator("[data-cat-etape-add]").count(), 1);
+    A.equal(await t.box().locator("[data-cat-etape-row]").count(), 11);   /* 25/12/2026 : « Je révise » à la fin de chaque étape */
+    A.equal(await t.box().locator('[data-cat-etape-tool="toggle"]').count(), 11); A.equal(await t.box().locator('[data-cat-etape-tool="gear"]').count(), 11); A.equal(await t.box().locator("[data-cat-etape-add]").count(), 1);
     /* titres et identités : ceux du registre ; icône du domaine */
     L1.forEach(x => { A.equal(x.title, R.gsTitle(x.act), x.act + " : titre du registre"); A.equal(x.id, R.gsId(x.act)); });
     A.deepEqual(L1.filter(x => /^(phonogs|trouve|trois)$/.test(x.act)).map(x => x.title), ["J’entends un son dans un mot", "Je repère le son dans la bonne syllabe", "Évaluation : les trois écritures des lettres"]);
@@ -216,7 +216,7 @@ const HABITUEL = ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs",
     /* 3d. une révision : les capitales reviennent plus tard */
     await t.gear("cap"); await t.locator('[data-et="rev"]').check(); await t.save();
     L = await t.list();
-    A.deepEqual(L.map(x => x.act + (x.off ? ":off" : "")), ["syll", "phonogs", "cap", "capscript:off", "script", "scriptcurs", "curs", "ordre", "trouve", "debut", "trois"]);
+    A.deepEqual(L.map(x => x.act + (x.off ? ":off" : "")), ["syll", "phonogs", "cap", "capscript:off", "script", "scriptcurs", "curs", "ordre", "trouve", "lettres", "debut", "trois"]);
     A.equal(L.filter(x => x.act === "cap")[0].rev, "1"); A.equal(L.filter(x => x.act === "syll")[0].sum, "4|3");
     A.equal(L.filter(x => x.act === "debut")[0].title, "J’entends le début"); A.equal(L.filter(x => x.act === "trois")[0].id, "gs.trois");
     /* les lignes non touchées ont gardé leur contenu ; chaque élément a une identité */
@@ -240,7 +240,7 @@ const HABITUEL = ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs",
     A.deepEqual(P1.nodes.map(x => x.act), actifs, "Pilotage = Catalogue : activité désactivée absente, activité ajoutée présente, même ordre");
     A.equal(P1.plan, "1"); A.match(P1.text, /réglée dans le Catalogue/);
     const insNodes = P1.nodes.filter(x => x.ins);
-    A.deepEqual(insNodes.map(x => x.act), ["syll", "phonogs", "trouve", "debut", "trois"]);
+    A.deepEqual(insNodes.map(x => x.act), ["syll", "phonogs", "trouve", "lettres", "debut", "trois"]);
     A.ok(insNodes.every(x => x.plan && !x.edit && /Catalogue · liste de ce groupe/.test(x.text)), "Pilotage : ces activités se règlent dans le Catalogue (aucune commande trompeuse ici)");
     A.match(P1.nodes.filter(x => x.act === "syll")[0].text, /4 à écouter, 3 justes/);
     A.match(P1.nodes.filter(x => x.act === "trois")[0].title, /Évaluation : les trois écritures des lettres/);
@@ -306,7 +306,7 @@ const HABITUEL = ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs",
         A.equal(await pane.locator("[data-cat-future]").count(), 0, name + " : aucun bouton « bientôt »");
         if (/Groupe/.test(name)) {
           A.equal(await pane.locator(".cat-act").count(), 0); A.ok(await t.box().isVisible());
-          A.equal(await t.box().locator("[data-cat-etape-row]").count(), name === "Groupe 1" ? 11 : 10);
+          A.equal(await t.box().locator("[data-cat-etape-row]").count(), name === "Groupe 1" ? 12 : 11);
           const r0 = await t.box().locator("[data-cat-etape-row]").first().boundingBox(); A.ok(r0.width <= w, "la ligne tient dans l’écran");
         } else {
           A.equal(await pane.locator("[data-cat-etape]").count(), 0); A.equal(await pane.locator("[data-cat-nature=info]").count(), 1, name + " : annoncée comme une description");

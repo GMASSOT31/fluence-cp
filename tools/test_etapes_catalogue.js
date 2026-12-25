@@ -67,7 +67,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
   A.deepEqual(let0.map(x => x.act + x.c.n), ["cap2", "cap4", "capscript2", "capscript4", "script2", "script4", "scriptcurs2", "scriptcurs4", "curs2", "curs4", "ordre4"]);
   A.ok(let0.every(x => x.q === c0[x.act].questions && x.need === c0[x.act].series && x.seuil === c0[x.act].seuil), "mêmes réglages que le parcours habituel");
   /* la vraie liste du parcours habituel : ses activités de départ avant les lettres, celles de fin après (gs-carte.js › DEFAULT) */
-  A.deepEqual(leg.items.map(x => x.act).filter((a, i, l) => l.indexOf(a) === i), ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "trois"]);
+  A.deepEqual(leg.items.map(x => x.act).filter((a, i, l) => l.indexOf(a) === i), ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "lettres", "trois"]);
   A.equal(leg.items.filter(x => x.act === "trouve")[0].c.from, 10); A.equal(leg.items.filter(x => x.act === "trois")[0].need, 2);
   const big = {items: []}; for (let i = 0; i < 30; i++) big.items.push({id: "e" + ("00" + i).slice(-3), act: "cap", kind: "must", every: 1, q: 8, need: 1, seuil: 80, c: {n: 2}});
   A.equal(E.planClean(big, D.ETAPE).items.length, 24);
@@ -86,7 +86,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
   const ins = R.seq.filter(x => x.t === "ins"); A.deepEqual(ins.map(x => x.gid + ":" + x.ins.act), ["g1:syll", "g1:ductus"], "posée dans le groupe 1 seulement, pas dans les autres étapes");
   /* une étape réglée : sa liste fait foi (les activités habituelles n’y sont pas ajoutées une deuxième fois) ; les autres étapes gardent les leurs */
   const full = D.etapeList(cb, "Zoé", K.listClean(K.DEFAULT));
-  A.deepEqual(full.filter(x => /^d\d/.test(x.id)).map(x => x.not.join()), ["g1", "g1", "g1", "g1"]); A.deepEqual(full.filter(x => !/^d\d/.test(x.id)).map(x => x.id), ["eb01", "eb02"], "désactivée ou révision : jamais une insertion du parcours");
+  A.deepEqual(full.filter(x => /^d\d/.test(x.id)).map(x => x.not.join()), ["g1", "g1", "g1", "g1", "g1"]); A.deepEqual(full.filter(x => !/^d\d/.test(x.id)).map(x => x.id), ["eb01", "eb02"], "désactivée ou révision : jamais une insertion du parcours");
   const U = n => { const l = []; for (let i = 0; i < n; i++) l.push({k: "u" + i, name: "u" + i, done: false}); return l; };
   const R2 = K.route(D.path(cb, "Zoé", null, null), D.lecState(null), full, {carte: {}}, {}, {units: {syll: U(8), phonogs: U(8)}, why: {}});
   const by = {}; R2.seq.filter(x => x.t === "ins").forEach(x => { (by[x.gid] = by[x.gid] || []).push(x.ins.id); });
@@ -154,7 +154,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     let p = await teacher(1280, 900, START);
     await p.gsTab();
     A.deepEqual((await p.names()).slice(1, 6), ["Les lettres du prénom", "Groupe 1 · E U M T F B", "Groupe 2 · A I O R L S", "Groupe 3 · P N C V J Z", "Groupe 4 · D G Q K H Y X W"]);
-    A.match((await p.names())[6], /Évaluer/);
+    A.match((await p.names())[6], /Réviser à la fin de chaque groupe/); A.match((await p.names())[7], /Évaluer/);
     await p.pick("Groupe 2");
     A.equal(await p.box().getAttribute("data-cat-etape"), "AIORLS"); A.equal(await p.box().getAttribute("data-cat-etape-state"), "legacy");
     let rows = await p.rows();
@@ -356,7 +356,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     await p.locator("dialog.et-dialog [data-et-cancel]").click(); await p.locator("dialog.et-dialog").waitFor({state: "detached"});
     A.equal((await p.acts()).length, 4, "fermer la banque n’ajoute rien");
     const LOADS = {syll: "8 mots à écouter", phonogs: "8 images à écouter", trouve: "6 mots à écouter", trois: "les lettres du prénom à évaluer", debut: "1 série d’images", fin: "1 série d’images", phono: "8 images à écouter", infer: "1 série d’histoires",
-      ductus: "les lettres du prénom à tracer", read: "1 lecture d’une minute", write: "1 dictée du son", listen: "1 série d’écoute", compr: "8 mots à relier à leur image", decomp: "2 mots à décomposer", vocab: "6 mots d’imagier", tuiles: "20 bonnes tuiles", lettres: "1 série de révision"};
+      ductus: "les lettres du prénom à tracer", read: "1 lecture d’une minute", write: "1 dictée du son", listen: "1 série d’écoute", compr: "8 mots à relier à leur image", decomp: "2 mots à décomposer", vocab: "6 mots d’imagier", tuiles: "20 bonnes tuiles", lettres: "8 lettres ou sons à retrouver"};
     for (const act of D.BANK) {
       await p.add(act);
       const acts = await p.acts(), i = acts.length - 1;
@@ -376,7 +376,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     }
     IT = await p.items("prenom"); A.equal(IT.length, 4 + 17); A.deepEqual(IT.slice(4).map(x => x.act + ":" + x.kind), D.BANK.map(a => a + ":must"));
     T = await p.total();
-    A.deepEqual(T[1], {"mots à écouter": 14, "images à écouter": 16, "séries d’images": 2, "séries d’histoires": 1, "lectures d’une minute": 1, "dictées du son": 1, "séries d’écoute": 1, "mots à relier à leur image": 8, "mots à décomposer": 2, "mots d’imagier": 6, "bonnes tuiles": 20, "séries de révision": 1}, "chaque activité comptée dans son unité");
+    A.deepEqual(T[1], {"mots à écouter": 14, "images à écouter": 16, "séries d’images": 2, "séries d’histoires": 1, "lectures d’une minute": 1, "dictées du son": 1, "séries d’écoute": 1, "mots à relier à leur image": 8, "mots à décomposer": 2, "mots d’imagier": 6, "bonnes tuiles": 20, "lettres ou sons à retrouver": 8}, "chaque activité comptée dans son unité");
     A.match(T[3], /questions · 14 mots à écouter · 16 images à écouter/); A.match(T[3], /les lettres du prénom à évaluer/); A.match(T[3], /les lettres du prénom à tracer/);
     /* quantité, révision et place d’une activité de la banque */
     let si = await p.pos("syll");
@@ -427,11 +427,11 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
     p = await teacher(1280, 900, START, {def: true});
     await p.gsTab(); await p.pick("Groupe 2");
     A.equal(await p.box().getAttribute("data-cat-etape-state"), "legacy");
-    A.deepEqual(await p.acts(), ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "trois"]);
+    A.deepEqual(await p.acts(), ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "lettres", "trois"]);
     A.match(await p.row(8).locator("[data-cat-etape-adv]").innerText(), /après l’étape 10 de « J’entends un son dans un mot »/);
     await p.gear(2); await p.locator('[data-et="q+"]').click(); await p.save();
     IT = await p.items("AIORLS");
-    A.deepEqual(IT.map(x => x.act).filter((a, i, l) => l.indexOf(a) === i), ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "trois"], "régler une ligne garde toute la liste habituelle");
+    A.deepEqual(IT.map(x => x.act).filter((a, i, l) => l.indexOf(a) === i), ["syll", "phonogs", "cap", "capscript", "script", "scriptcurs", "curs", "ordre", "trouve", "lettres", "trois"], "régler une ligne garde toute la liste habituelle");
     A.equal(IT.filter(x => x.act === "cap")[0].q, 7); A.equal(IT.filter(x => x.act === "trouve")[0].c.from, 10); A.equal(IT.filter(x => x.act === "trois")[0].need, 2);
     await p.gear(8); A.equal(await p.locator('[data-et="from"]').inputValue(), "10"); await p.cancel();
     const DEF = await p.snap();
@@ -503,7 +503,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
       p.now = async () => { await p.evaluate(() => { ZooGS._mine(__t.getSes().sid).diagnostic.check = false; __t.show("home"); }); await sleep(120); return p.evaluate(() => { const sid = __t.getSes().sid, N = ZooGS._now(sid), G = ZooGS._mine(sid), it = N.i >= 0 ? N.items[N.i] : null, order = [];
         N.items.forEach(x => { const k = x.step.groupId; if (order.indexOf(k) < 0) order.push(k); });
         return JSON.parse(JSON.stringify({t: N.t, order, ins: N.now && N.now.ins ? {act: N.now.ins.ins.act, key: N.now.ins.s.key, letters: N.now.ins.s.letters || null, need: N.now.ins.s.need} : null,
-          rev: N.rev ? {id: N.rev.item.id, act: N.rev.item.act, step: N.rev.P.key, bank: N.rev.bank ? {act: N.rev.bank.act, key: N.rev.bank.key, letters: N.rev.bank.letters || null, unit: N.rev.bank.unit || null} : null} : null,
+          rev: N.rev ? {id: N.rev.item.id, act: N.rev.item.act, step: N.rev.P.key, bank: N.rev.bank ? {act: N.rev.bank.act, key: N.rev.bank.key, letters: N.rev.bank.letters || null, unit: N.rev.bank.unit || null, focus: N.rev.bank.focus || null} : null} : null,
           cur: it ? {gid: it.step.groupId, comp: it.comp, key: it.step.key, tg: it.step.targets.join(""), n: it.step.n, q: it.step.q, id: it.step.plan ? it.step.plan.id : null} : null,
           carte: G.carte || {}, et: G.etapes, val: G.lecture, btn: (document.querySelector(".home-hero .go-next") || {}).innerText || "", home: (document.querySelector(".home-hero") || {}).innerText || ""})); }); };
       p.view = () => p.evaluate(() => [].slice.call(document.querySelectorAll("[id^=v-]")).filter(x => !x.hidden).map(x => x.id).join(","));
@@ -597,7 +597,7 @@ const keysOf = (cfg, name) => { const o = {}; D.path(cfg, name, null, null).forE
       A.ok(N.btn.indexOf(K.INFO[act].name) >= 0 && /🔁/.test(N.btn), act + " : bouton de révision à son nom (" + N.btn + ")");
       if (act === "ductus") A.deepEqual(N.rev.bank.letters, ["z", "o", "e"], "tracé : la révision reprend les lettres du groupe d’origine");
       if (act === "trois") A.equal(N.rev.bank.unit, "prenom", "évaluation : celle du groupe d’origine");
-      if (act === "lettres") A.match(N.rev.bank.unit, /^(cap|script|curs):e_ec0[123]_/, "révision des lettres : un palier du groupe d’origine");
+      if (act === "lettres") { A.equal(N.rev.bank.unit, "mix", "« Je révise » : série adaptée"); A.deepEqual(N.rev.bank.focus, ["Z", "O", "E"], "« Je révise » : les lettres du groupe d’origine en avant"); }
       if (act === "syll") {   /* ratée : elle ne bloque pas la suite et revient à la séance d’après */
         v = await p.play(act, N.rev.bank.key, VIEW[act], false); N = await p.now();
         A.ok(!N.et.steps.prenom.it.er01.val); A.equal(N.t, "item"); A.equal(N.cur.gid, "g1", "révision ratée : la mission continue");

@@ -195,8 +195,8 @@ const ANS = {}; "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(L => { ANS[L] = 0
     const items = [{id: "ec01", act: "cap", kind: "must", every: 1, q: 5, need: 1, seuil: 80, c: {n: 3}}, {id: "ec02", act: "script", kind: "must", every: 1, q: 8, need: 2, seuil: 80, c: {n: 2}}];
     D.BANK.forEach((a, i) => items.push({id: "eb" + ("0" + i).slice(-2), act: a, kind: "must", every: 1, q: 4, need: 1, seuil: 80, c: a === "syll" ? {words: 4, good: 3} : {}}));
     const START = JSON.stringify({settings: {gs: {lecture: {groups: ["EUMTFB", "AIORLS", "PNCVJZ", "DGQKHYXW"], etapes: {steps: {AIORLS: {items}}}}}}});
-    const NOTRY = ["read", "compr", "vocab", "tuiles", "lettres"], TRYABLE = ["cap", "script"].concat(D.BANK.filter(a => NOTRY.indexOf(a) < 0));
-    const VIEW = {cap: "v-gs", script: "v-gs", syll: "v-gs", trouve: "v-gs", trois: "v-gs", phonogs: "v-phono", phono: "v-phono", debut: "v-xact", fin: "v-xact", infer: "v-infer", ductus: "v-ductus", write: "v-dictee", listen: "v-audition", decomp: "v-decomp"};
+    const NOTRY = ["read", "compr", "vocab", "tuiles"],   TRYABLE = ["cap", "script"].concat(D.BANK.filter(a => NOTRY.indexOf(a) < 0));
+    const VIEW = {cap: "v-gs", script: "v-gs", lettres: "v-gs", syll: "v-gs", trouve: "v-gs", trois: "v-gs", phonogs: "v-phono", phono: "v-phono", debut: "v-xact", fin: "v-xact", infer: "v-infer", ductus: "v-ductus", write: "v-dictee", listen: "v-audition", decomp: "v-decomp"};
     p = await teacher(1280, 900, START);
     await p.pick("Groupe 2");
     A.equal(await p.box().getAttribute("data-cat-etape"), "AIORLS");
