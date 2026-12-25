@@ -328,7 +328,16 @@
     /* Sur téléphone : une seule ligne (Démo + Visite guidée + ⋯) ; le reste s'ouvre avec ⋯ */
     function more(x) { x.className = "db-more"; return x; }
     if (onTeacher) more(link("🧒 Voir le Zoo de Léo", "zoo-connecte.html?demo=1"));
-    else more(link("🧑‍🏫 Espace enseignant", "enseignants.html?demo=1"));
+    else {
+      var toT = more(link("🧑‍🏫 Espace enseignant", "enseignants.html?demo=1"));
+      /* le résultat du dernier exercice est peut-être encore en attente de sauvegarde (fictive) : on la termine avant de changer de page */
+      toT.addEventListener("click", function (ev) {
+        if (!window.zooDemoApp || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+        ev.preventDefault();
+        var leave = function () { location.href = toT.href; };
+        window.zooDemoApp.settle().then(leave, leave);
+      });
+    }
     more(btn("↺ Recommencer", zooDemo.restart));
     if (MEMBER) more(btn("↩ Mon espace", function () { zooDemo.exit("enseignants.html"); }));
     else more(btn("✨ Créer mon compte", function () { zooDemo.exit("enseignants.html#inscription"); }));
@@ -342,6 +351,6 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bar); else bar();
   /* Visite guidée (bulles pas à pas) */
-  var tour = document.createElement("script"); tour.src = "demo-tour.js?v=22"; tour.defer = true;
+  var tour = document.createElement("script"); tour.src = "demo-tour.js?v=23"; tour.defer = true;
   (document.head || document.documentElement).appendChild(tour);
 })();
