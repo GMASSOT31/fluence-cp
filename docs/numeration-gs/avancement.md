@@ -112,7 +112,7 @@ Rien n’est retiré du parcours de l’enseignant : les calculs restent dans la
 
 | Sujet | Choix fait | Autres variantes possibles |
 |---|---|---|
-| Calculs dans un parcours GS réglé | **Attendre par la maîtrise** : jusqu’à 10 après les nombres de GS ; au-delà après les « Écouter » du CP correspondants | A : garder comme avant (calculs dès le palier) ; C : aucun calcul écrit tant que l’élève est en GS |
+| Calculs dans un parcours GS réglé | **Attendre par la maîtrise** : jusqu’à 10 après les nombres de GS ; au-delà après les « Écouter » du CP correspondants. **Confirmé par Gabriel le 25/12/2026** | A : garder comme avant (calculs dès le palier) ; C : aucun calcul écrit tant que l’élève est en GS |
 | Palier réglé à la main (fiche › « Modifier ») | **Inchangé** : choix explicite de l’enseignant, étapes visibles dans l’éditeur | Y appliquer aussi l’attente (l’activité ajoutée au palier 1 à 3 ne serait jouée qu’au palier 0 à 9) |
 | Parcours habituel | L’activité y entre d’office (28 étapes), sans rattrapage | La laisser éteinte par défaut (case « on » dans les réglages) |
 | « D’un coup d’œil » | Allumé par défaut à partir de 1 à 5 ; case pour l’éteindre | — |
