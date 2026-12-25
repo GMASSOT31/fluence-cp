@@ -958,6 +958,19 @@
         return { path: "labo-calcul.html", payload: p };
       }); };
       var steps = function (list) { return { label: "Étape", list: function () { return list.map(function (x) { return { v: x.id, label: x.label }; }); } }; };
+      /* « Je reconnais un nombre sur les doigts » : une seule identité pour la GS (étapes du parcours des nombres) et le début du CP (étapes de CalcEngine) */
+      if (cref === "doigts") {
+        var DG = window.ZooGSData, gcal = function () { return ixCopy((window.pedaGsCfg && window.pedaGsCfg.calcul) || {}); };
+        return { picks: [{ label: "Étape", pre: function () { return ""; }, list: function () {
+          var out = [];
+          if (DG && DG.calcPath) DG.calcPath(DG.calcConfig({ calcul: gcal() })).forEach(function (it) { if (it.comp === "doigts") out.push({ v: "gs:" + it.step.key, label: "GS · " + DG.calcStepLabel(it.step) }); });
+          (E.XLEVELS.doigts || []).forEach(function (x) { out.push({ v: x.id, label: "CP · " + x.label }); });
+          return out;
+        } }], run: function (v) {
+          if (String(v[0]).indexOf("gs:") === 0) return Promise.resolve({ path: "labo-calcul.html", payload: { act: "gs", id: "doigts", key: String(v[0]).slice(3), settings: { gs: { calcul: gcal() } } } });
+          return calcRun("doigts", v[0]);
+        } };
+      }
       if (!cref) return { note: "Niveau de démonstration : la première série de l’activité.", run: function () { return Promise.resolve({ path: "labo-calcul.html", payload: { act: "gs", id: gref.slice(6), settings: { gs: { calcul: ixCopy((window.pedaGsCfg && window.pedaGsCfg.calcul) || {}) } } } }); } };
       if (cref.indexOf("echecs:") === 0) {
         var ce = cref.slice(7);
@@ -1082,6 +1095,7 @@
     if (!cref) return { links: [mo("Progression de GS en maths", "prog-gs")] };
     if (cref.indexOf("echecs:") === 0) return { links: [ixTile("Régler « J’apprends les échecs »", "echecs")] };
     if (E.MULT && cref === E.MULT.act) return { links: [ixTile("Régler « Apprendre les tables de multiplication »", "mult")] };
+    if (cref === "doigts") return { text: "En GS, l’activité fait partie du parcours des nombres : elle s’allume, se règle (nombre de questions, étapes « d’un coup d’œil ») et s’éteint dans la progression de GS. Au CP, rien à régler : elle s’ajoute par le « + » du parcours de maths.", links: [mo("Progression de GS en maths", "prog-gs")] };
     if (E.CAHIER_ACTS && E.CAHIER_ACTS[cref]) return { none: "Rien à régler : les nombres suivent l’étape choisie. L’activité s’ajoute par le « + » du parcours de maths." };
     if (cref === "resous" || cref === "compare" || cref === "place") return { links: [ixTile("Régler « Apprendre à résoudre des problèmes »", "resous"), mo("Contenu des exercices de maths", "contenu")] };
     var first = (E.LEVELS[cref] || [])[0];

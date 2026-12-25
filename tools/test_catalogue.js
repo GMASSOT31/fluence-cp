@@ -184,7 +184,8 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).locator(".cat-act").count(), 0);
     await cat(p).locator(".cat-step").first().click();
     A.equal(await cat(p).locator(".cat-act").count(), 8);
-    A.equal(await cat(p).locator(".cat-act[data-status=future]").count(), 2);
+    A.equal(await cat(p).locator(".cat-act[data-status=future]").count(), 1);   /* « Je trace le chiffre » ; « Je reconnais un nombre sur les doigts » est disponible depuis le 25/12/2026 */
+    A.equal(await cat(p).locator(".cat-act[data-cat-act='gs.doigts']:not([data-status])").count(), 1);
     A(await p.locator("#pedaModules").isHidden(), "une fiche ouverte cache l’accueil existant (il revient avec « Retour »)");
     A.equal(await cat(p).locator("[data-cat-future]").count(), 0, "plus de bouton inactif (Modifier l’ordre, Essayer, Attribuer, Modifier) : rien ne donne l’illusion d’attribuer");
     A.equal(await cat(p).locator(".cat-step-detail [data-cat-nature]").count(), 1, "la nature de la liste est annoncée (description, pas un parcours)");
@@ -199,7 +200,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.equal(await cat(p).locator(".cat-step").count(), 32);
     await cat(p).locator(".cat-step").nth(12).click();
     A.match(await cat(p).locator(".cat-pane").nth(1).innerText(), /Le voisin, de 0 à 5[\s\S]*Je trouve le voisin/);
-    ok("fiche Numération : 5 rubriques, GS 3 paliers × 8 activités dont « Je trace le chiffre » et « Je reconnais un nombre sur les doigts » À venir, Droite graduée En veille sans bouton d’ordre, 32 étapes cubes / voisin / dizaines, Essayer / Attribuer / Modifier inertes");
+    ok("fiche Numération : 5 rubriques, GS 3 paliers × 8 activités dont « Je reconnais un nombre sur les doigts » disponible et « Je trace le chiffre » À venir, Droite graduée En veille sans bouton d’ordre, 32 étapes cubes / voisin / dizaines, Essayer / Attribuer / Modifier inertes");
     await cat(p).getByRole("button", {name: "← Retour"}).click();
     A.equal(await cat(p).locator(".cat-tile").count(), 17); A(await p.locator("#pedaModules").isHidden());
 

@@ -36,7 +36,7 @@
     function loadTeacher(a) {
       function add(src, cb) { var s = document.createElement("script"); s.src = src; s.onload = cb; document.head.appendChild(s); }
       /* calcul/mult.js : la table de Pythagore de l’élève dans sa fiche (sans illustration côté enseignant) ; elle ne sert qu’à l’affichage */
-      add("calcul/engine.js?v=27", function () { add("calcul/mult.js?v=1", function () {}); add("calcul/enseignant.js?v=91", function () { try { window.CalcTeacher.init(a); } catch (e) {} }); });
+      add("calcul/engine.js?v=28", function () { add("calcul/mult.js?v=1", function () {}); add("calcul/enseignant.js?v=92", function () { try { window.CalcTeacher.init(a); } catch (e) {} }); });
     }
     /* Enseignant sans accès : un bouton pour le demander à l'administrateur (au-dessus du menu) */
     function showRequest(a) {

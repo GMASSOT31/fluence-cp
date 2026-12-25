@@ -230,9 +230,9 @@
   /* activité et niveau tels que le serveur les range, et retour */
   function wire(act, id) { return { activity: act === MULT_ACT || WIRED[act] ? "addition" : act, level: id }; }
   /* activités du cahier de maths (cubes, voisin, dizaines) : rangées elles aussi sous « addition », identifiants « qc… », « qv… », « qd… » */
-  var WIRED = { cubes: "c", voisin: "v", dizaines: "d" }, UNWIRED = { c: "cubes", v: "voisin", d: "dizaines" };
+  var WIRED = { cubes: "c", voisin: "v", dizaines: "d", doigts: "g" }, UNWIRED = { c: "cubes", v: "voisin", d: "dizaines", g: "doigts" };
   function unwire(activity, level) {
-    var m = activity === "addition" ? /^q([cvd])\d/.exec(String(level)) : null;
+    var m = activity === "addition" ? /^q([cvdg])\d/.exec(String(level)) : null;
     if (m) return { act: UNWIRED[m[1]], id: String(level) };
     return activity === "addition" && /^x\d/.test(String(level)) ? { act: MULT_ACT, id: String(level) } : { act: activity, id: level };
   }
@@ -603,7 +603,7 @@
      🧩 Je résous, ⚖️ Je compare, 📏 Je place. Les questions et les règles (questions par série, erreurs permises) sont dans exo-data.js (ZooExo.XACTS, xaBuild, xaRule,
      réglage settings.xact) ; ici : un animal par niveau et le plus grand nombre utilisé (cap), qui range le niveau dans le premier palier dont les nombres vont jusque-là.
      Résultats rangés par le serveur comme les autres étapes : progress.levels["resous:ajout"] (migration 20261219). */
-  var PATH_EXTRA = ["resous", "compare", "place", "echecs", "cubes", "voisin", "dizaines"];
+  var PATH_EXTRA = ["resous", "compare", "place", "echecs", "cubes", "voisin", "dizaines", "doigts"];
   /* Activités du cahier de maths (19/12/2026, docs/cahier-maths/avancement.md) : 🧊 Je lis les cubes, 👫 Je trouve le voisin, 🔟 Je décompose (un nombre).
      Une étape par domaine de nombres (celui d'un palier d'« Écouter ») : lo…hi = nombres montrés, cap = hi range l'étape dans le palier de ses nombres (xPalier).
      Questions et écrans : calcul/cahier-maths.js (CalcCahier). Jamais dans le parcours par défaut : l'enseignant les ajoute.
@@ -660,7 +660,17 @@
       { id: "l20", label: "La ligne des nombres, de 0 à 20", cap: 20, animal: { e: "🦀", nom: "le crabe" } },
       { id: "lx", label: "La ligne des nombres, de 10 à 50", cap: 50, animal: { e: "🦈", nom: "le requin" } },
       { id: "l100", label: "La ligne des nombres, de 10 en 10 jusqu’à 100", cap: 100, animal: { e: "🐳", nom: "la baleine" } }],
-    cubes: cahierLevels("cubes"), voisin: cahierLevels("voisin"), dizaines: cahierLevels("dizaines")
+    cubes: cahierLevels("cubes"), voisin: cahierLevels("voisin"), dizaines: cahierLevels("dizaines"),
+    /* 🖐️ Je reconnais un nombre sur les doigts (25/12/2026, docs/numeration-gs/avancement.md), version CP : quatre étapes rangées elles aussi sous
+       « addition » (« qg5 », « qg5f », « qg10 », « qg10f » ; wire / unwire), jamais dans le parcours par défaut. flash = étape « coup d'œil » : les mains se
+       cachent après ce délai (ms), « Revoir » libre. Questions : ZooGSData.doigtsQs ; écran : calcul/doigts.js. Pas dans CAHIER_ACTS : ces étapes ne sont
+       pas un « exercice donné » (le serveur n'en connaît pas la liste, lab_teacher_assign). En GS, l'activité est une étape du parcours des nombres
+       (gs-data.js) : dans un parcours GS réglé, le bloc « doigts » porte ces étapes-là (gradeBands), jamais les étapes « qg… ». */
+    doigts: [
+      { id: "qg5", label: "Les doigts, de 1 à 5", lo: 1, hi: 5, cap: 5, animal: { e: "🦎", nom: "le lézard" } },
+      { id: "qg5f", label: "Les doigts, de 1 à 5, d’un coup d’œil", lo: 1, hi: 5, cap: 5, flash: 2500, animal: { e: "🦔", nom: "le hérisson" } },
+      { id: "qg10", label: "Les doigts, de 1 à 10", lo: 1, hi: 10, cap: 10, animal: { e: "🦛", nom: "l’hippopotame" } },
+      { id: "qg10f", label: "Les doigts, de 1 à 10, d’un coup d’œil", lo: 1, hi: 10, cap: 10, flash: 3500, animal: { e: "🐊", nom: "le crocodile" } }]
   };
   PATH_EXTRA.forEach(function (a) { XLEVELS[a].forEach(function (lv) { lv.x = true; lv.animal.kmh = null; }); });
   /* niveaux proposés d'une activité ajoutée : tous, sauf ceux que l'enseignant a éteints (settings.xact[act].off ; tout éteindre = tout rallumer, comme ZooExo.xaCfgClean) */
@@ -929,10 +939,14 @@
     });
     function keyOf(i) { return grade === "gs" ? "r" + (i + 1) : keys[i] ? keys[i].id : "b" + i; }
     var cpBands = paliers(), byBand = [], bands = 0, out = [], own = (path && path.byBand) || null;
+    /* GS : dans un parcours RÉGLÉ (classe ou élève), les étapes « sur les doigts » forment leur propre bloc « doigts » : il ne les reçoit que s'il le porte.
+       Programme habituel (aucun parcours, ou seulement une boucle propre à un palier) : elles restent à leur place parmi les nombres. */
+    var split = grade === "gs" && !!path && !path.plain;
     if (!path) { path = hasMult ? ["nombres", MULT_ACT] : ["nombres"]; }
     var acts = path.slice();
     if (own) Object.keys(own).forEach(function (k) { own[k].forEach(function (a) { if (acts.indexOf(a) < 0) acts.push(a); }); });
     acts.chess = path.chess;   /* liste neutre (sans boucle par palier) pour lire les étapes de chaque activité */
+    function loopOf(i) { return (own && own[keyOf(i)]) || path; }   /* boucle d'un palier : la sienne (fiche › « Modifier »), sinon le parcours */
     function add(band, act, step) {
       if (!byBand[band]) byBand[band] = {};
       if (!byBand[band][act]) byBand[band][act] = [];
@@ -940,30 +954,69 @@
     }
     /* étapes du niveau : les nombres (GS, CE1) dans le bloc « Écouter », les tables de multiplication du CE1 dans le bloc « Multiplication » */
     native.forEach(function (step, i) {
-      var slot = step.act === MULT_ACT ? MULT_ACT : "nombres";
+      var slot = step.act === MULT_ACT ? MULT_ACT : (split && step.slot) || "nombres";
       if (acts.indexOf(slot) >= 0) add(step.band == null ? i : step.band, slot, step);
     });
-    acts.filter(function (act) { return act !== "nombres" && act !== MULT_ACT; }).forEach(function (act) {
+    acts.filter(function (act) { return act !== "nombres" && act !== MULT_ACT && !(grade === "gs" && act === "doigts"); }).forEach(function (act) {
       var ids = missionLevels(act, (settings || {})[act], acts, xcfg);
       ids.forEach(function (id) {
         var band = act === "echecs" ? 0 : XLEVELS[act] ? xPalier(levelInfo(act, id).cap) : cpBands.findIndex(function (p) { return p.steps.some(function (step) { return step.act === act && step.id === id; }); });
-        add(Math.max(0, band), act, { act: act, id: id });
+        /* Une étape est jouée si la boucle du palier où elle est rangée porte son activité.
+           GS (25/12/2026) : une activité du parcours GÉNÉRAL (classe ou élève) est rangée au palier de ses nombres (gsBand), où elle attend ; la boucle
+           de CE palier décide (l'enseignant l'y voit et peut l'y retirer ; modifier un autre palier n'y change rien).
+           Une activité que seul un palier réglé à la main ajoute (fiche › « Modifier », pour un élève) reste dans ce palier, comme avant :
+           c'est le choix explicite de l'enseignant, il en voit les étapes dans l'éditeur. */
+        var asked = Math.max(0, band);
+        bands = Math.max(bands, asked + 1);   /* même nombre de paliers qu'avant, étape jouée ou non */
+        if (grade === "gs" && act !== "echecs" && path.indexOf(act) >= 0) band = Math.max(0, gsBand(levelInfo(act, id), asked)); else band = asked;
+        if (loopOf(band).indexOf(act) >= 0) add(band, act, { act: act, id: id });
       });
     });
     for (var i = 0; i < bands; i++) {
       var b = { key: keyOf(i), steps: [] };
-      ((own && own[b.key]) || path).forEach(function (act) { if (byBand[i] && byBand[i][act]) b.steps = b.steps.concat(byBand[i][act]); });
+      loopOf(i).forEach(function (act) { if (byBand[i] && byBand[i][act]) b.steps = b.steps.concat(byBand[i][act]); });
       out.push(b);
     }
     return out;
   }
+  /* GS (25/12/2026, docs/numeration-gs/avancement.md) : une étape du CP ajoutée au parcours d'un élève de GS est rangée dans le premier palier GS
+     dont les nombres couvrent tous ceux qu'elle utilise, zéro compris (paliers 1–3, 1–5, puis 0–10 : le zéro n'arrive qu'au troisième).
+     Avant, elle prenait le rang de son palier du CP : « Additions jusqu'à 5 » tombait au palier 1–3, les additions jusqu'à 10 au palier 1–5,
+     « 9 − 2 » avant la fin des nombres jusqu'à 9. Une étape qui dépasse 10 reste après les paliers de GS, dans l'ordre du CP (rien n'est retiré). */
+  var GS_SPANS = [[1, 3], [1, 5], [0, 10]];
+  function gsBand(level, cpBand) {
+    var lo = level && level.lo != null ? level.lo : (level && level.minChoice) || 0, hi = level && level.cap != null ? level.cap : 99;
+    for (var i = 0; i < GS_SPANS.length; i++) if (lo >= GS_SPANS[i][0] && hi <= GS_SPANS[i][1]) return i;
+    return Math.max(GS_SPANS.length, cpBand);
+  }
   function gradeMission(grade, settings, progress, path, xcfg, native, gsProgress, now, start) {
     if (grade !== "gs" && grade !== "ce1") return mission(settings, progress, path, xcfg, now, start);
     progress = progress || {}; gsProgress = gsProgress || {};
-    var next = null, replay = [], all = gradeSteps(grade, settings, path, xcfg, native), skip = startSkips(all, start);
+    var next = null, replay = [], waited = false, all = [], bandOf = {};
+    if (!path) all = (native || []).slice();
+    else gradeBands(grade, settings, path, xcfg, native).forEach(function (b, i) { b.steps.forEach(function (st) { all.push(st); bandOf[st.act + ":" + st.id] = i; }); });
+    var skip = startSkips(all, start);
+    /* GS : un calcul écrit (addition, soustraction) attend que les nombres de son palier et des précédents soient acquis, comme au CP où un calcul
+       attend ses nombres ; sans le bloc des nombres dans le parcours, il n'attend rien (choix de l'enseignant). Étape sautée par le départ = acquise.
+       Au-delà de 10 (nombres que le parcours de GS ne travaille pas), il attend que l'élève ait réussi les étapes « Écouter » du CP qui couvrent ses nombres
+       (élève venu du CP), sinon son passage au niveau CP : rien n'est retiré ni effacé, l'étape déjà réussie reste acquise. */
+    var open = [], known = {};   /* open[i] = toutes les étapes de nombres des paliers 0…i sont validées (ou sautées par le départ) */
+    if (grade === "gs" && path && all.some(function (st) { return st.act === "gs" && !st.slot; })) {
+      var left = [];
+      all.forEach(function (st) { if (st.act === "gs" && !st.slot && !(gsProgress[st.id] || {}).val && !skip["gs:" + st.id]) { var b = bandOf["gs:" + st.id] || 0; left[b] = (left[b] || 0) + 1; } });
+      for (var k = 0, sum = 0; k < 40; k++) { sum += left[k] || 0; open[k] = sum === 0; }
+      NOMBRES.forEach(function (level) { if ((progress["nombres:" + level.id] || {}).ok >= 1) level.allowed.forEach(function (n) { known[n] = true; }); });
+    }
+    function gsReady(step) {
+      if (!open.length || (step.act !== "addition" && step.act !== "soustraction")) return true;
+      var b = bandOf[step.act + ":" + step.id] || 0, lv = levelInfo(step.act, step.id) || {};
+      if (!open[Math.min(b, GS_SPANS.length - 1)]) return false;
+      return b < GS_SPANS.length || range(Math.max(11, lv.minChoice || 0), lv.cap == null ? 99 : lv.cap).every(function (n) { return known[n]; });
+    }
     all.forEach(function (step) {
       if (step.act === "gs" ? (gsProgress[step.id] || {}).val : (progress[step.act + ":" + step.id] || {}).ok >= 1 && !toRedo(start, progress, step.act + ":" + step.id)) { replay.push(step); return; }
       if (skip[step.act + ":" + step.id]) return;   /* avant le point de départ : sautée, jamais validée */
+      if (!gsReady(step)) { waited = true; return; }
       if (step.act === MULT_ACT) {
         /* « Je révise » : une série jouée suffit pour continuer (jamais de boucle bloquante) ; pas encore l'heure = la mission continue sans elle */
         var st = multStepState(progress, step.id, now);
@@ -972,7 +1025,7 @@
       }
       if (!next) next = step;
     });
-    return { next: next, replay: replay, blocked: false, skipped: Object.keys(skip) };
+    return { next: next, replay: replay, blocked: !next && waited, skipped: Object.keys(skip) };
   }
 
   function animalOf(activity, id) { var l = levelInfo(activity, id); return l ? l.animal : null; }
@@ -1143,7 +1196,7 @@
 
   root.CalcEngine = {
     words: words, seeded: seeded, shuffle: shuffle, numberDistractors: numberDistractors, calcDistractors: calcDistractors,
-    mission: mission, ladder: ladder, startSkips: startSkips, toRedo: toRedo, gradeSteps: gradeSteps, gradeBands: gradeBands, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, CAHIER_ACTS: CAHIER_ACTS, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
+    mission: mission, ladder: ladder, startSkips: startSkips, toRedo: toRedo, gradeSteps: gradeSteps, gradeBands: gradeBands, gsBand: gsBand, GS_SPANS: GS_SPANS, gradeMission: gradeMission, missionLevels: missionLevels, isRequired: isRequired, paliers: paliers, stepLoopClean: stepLoopClean, palierOf: palierOf, loopAt: loopAt, itemsClean: itemsClean, autoItems: autoItems, parseCalc: parseCalc, chessClean: chessClean, PATH_ACTS: PATH_ACTS, PATH_EXTRA: PATH_EXTRA, CAHIER_ACTS: CAHIER_ACTS, XLEVELS: XLEVELS, xLevels: xLevels, xPalier: xPalier, pathClean: pathClean, pathFor: pathFor, pathSteps: pathSteps,
     CE1: { nombres: CE1_NOMBRES, review: CE1_REVIEW }, ce1Levels: ce1Levels, ce1Mission: ce1Mission, bigDistractors: bigDistractors,
     MULT: { act: MULT_ACT, order: MULT_ORDER, max: MULT_MAX, levels: MULT_LEVELS, scenes: MULT_SCENES, base: MULT_BASE, reviewDays: MULT_REVIEW_DAYS },
     multTables: multTables, multStepsOf: multStepsOf, multLevels: multLevels, ce1Steps: ce1Steps, wire: wire, unwire: unwire, clientKey: clientKey, clientLevels: clientLevels, stamp: stamp,

@@ -1,5 +1,6 @@
-/* Parcours GS — écran élève du Zoo de Calcul (étape E) : comptine numérique 1–20 + cinq activités (chiffres, ordre des nombres, dénombrement,
-   comparaison de collections, construction d'une collection), enchaînées par intervalle 1–3, 1–5, 0–9 (ZooGSData.calcPath). ES2018 (iPad iOS 12).
+/* Parcours GS — écran élève du Zoo de Calcul (étape E) : comptine numérique 1–20 + six activités (chiffres, ordre des nombres, dénombrement,
+   nombres sur les doigts (calcul/doigts.js, 25/12/2026), comparaison de collections, construction d'une collection), enchaînées par intervalle
+   1–3, 1–5, 0–9 (ZooGSData.calcPath). ES2018 (iPad iOS 12).
    Besoin : gs-data.js (window.ZooGSData), vendor/howler (sons enregistrés « N:3 », « c:… » d'audio/gs.json, facultatif) et le contexte donné par
    labo-calcul.html (ZooGSCalc.init). Données : tenues par le SERVEUR (lab_student_submit_round, activité « gs », migration 20261209) :
    progress.gs (paliers), gsh (séries), gsw (roues), gsr (comptine). Parcours = settings.tracks[élève].calcul (réglage enseignant). */
@@ -84,10 +85,12 @@
     M.cfg = D.calcConfig(teacherSettings && teacherSettings.gs); M.track = t && t.calcul === "gs" ? "gs" : "cp";
   }
   function items() { return D.calcPath(M.cfg); }
+  /* étapes proposées par la mission : sans celles d’une activité arrivée après coup que l’élève a déjà dépassées (aucun rattrapage, ZooGSData.calcSkips) */
+  function live(loose) { return D.calcLive(M.st, items(), M.start, loose); }
   /* ---------- accueil : une seule grande action ---------- */
   /* ce que l’accueil GS propose maintenant (lu aussi par la simulation de l’enseignant) ; key = une étape précise du parcours choisi par l’enseignant */
   function now(key) {
-    var its = items(), i = key ? -1 : D.calcCurrent(M.st, its, M.start), wheels = X.wheels(), first = !M.gsr, it = null;
+    var its = key ? items() : live(), i = key ? -1 : D.calcCurrent(M.st, its, M.start), wheels = X.wheels(), first = !M.gsr, it = null;
     if (key) its.forEach(function (x) { if (x.step.key === key) it = x; }); else if (i >= 0) it = its[i];
     var o = { its: its, i: i, wheels: wheels, first: first, t: !key && wheels ? "wheel" : !key && first ? "rituel" : it ? "item" : "end" };
     if (o.t === "rituel") o.label = "🎵 La comptine des nombres";
@@ -156,11 +159,12 @@
   }
   /* ---------- une série ---------- */
   function start(only, key) {
-    var its = items(); if (only || key) its = its.filter(function (x) { return key ? x.step.key === key : x.comp === only; });
+    var its = only || key ? items() : live(); if (only || key) its = its.filter(function (x) { return key ? x.step.key === key : x.comp === only; });
     if (!its.length) { X.goTo("home"); return; }
-    var i = only ? 0 : D.calcCurrent(M.st, its, M.start), free = i < 0 || !!X.preview || !!(key && D.calcItem(M.st, key).val), it = i < 0 ? its[Math.floor(Math.random() * its.length)] : its[i], step = it.step;
+    /* étape demandée par sa clé (mission d’un parcours réglé, exercice donné) : jouée pour de bon tant qu’elle n’est pas validée — la règle « pas de rattrapage » ne se lit que sur le parcours entier */
+    var i = only || X.preview ? 0 : key ? (D.calcItem(M.st, key).val ? -1 : 0) : D.calcCurrent(M.st, its, M.start), free = i < 0 || !!X.preview || !!(key && D.calcItem(M.st, key).val), it = i < 0 ? its[Math.floor(Math.random() * its.length)] : its[i], step = it.step;
     var aid = !free && D.calcItem(M.st, step.key).aid, s = D.buildCalcSeries(step, M.cfg, aid);
-    var seenComp = M.gsh.some(function (x) { return String(x.k).split("-")[0] === step.comp; }), seenZero = M.gsh.some(function (x) { return String(x.k).indexOf(step.comp + "-r3") === 0; });
+    var seenComp = M.gsh.some(function (x) { return D.calcKeyComp(x.k) === step.comp; }), seenZero = M.gsh.some(function (x) { return String(x.k).indexOf(step.comp + "-r3") === 0; });
     R = { key: key, step: step, comp: step.comp, act: D.CCOMP[step.comp].act, free: free, aid: aid, qs: s.qs, n: 0, good: 0, helps: 0, id: X.uuid(), answers: 0,
       demo: aid || !seenComp || (step.lo === 0 && !seenZero) };   /* exemple guidé : activité nouvelle, arrivée du zéro, ou aide */
     audioLoad(); X.goTo("gs");
@@ -194,7 +198,7 @@
   /* ---------- exemple guidé / aide ---------- */
   function demo(box) {
     var run = R, st = R.step, card = el("div", "card calc-card gc-card"), list = [], k = 0;
-    for (var n = st.lo; n <= st.hi; n++) list.push(n);
+    for (var n = R.act === "doigts" && st.hi > 5 ? 5 : st.lo; n <= st.hi; n++) list.push(n);   /* doigts jusqu’à 10 : la main pleine, puis « cinq et… » */
     card.appendChild(el("h2", "", R.aid ? "Je vais t’aider 👀" : "Regarde et écoute 👀"));
     var big = el("div", "gc-big", ""), holder = el("div"), strip = null, cells = {};
     card.appendChild(big); card.appendChild(holder);
@@ -206,10 +210,13 @@
       if (k >= list.length) { R.demoDone = true; later(function () { if (R === run) question(X.view()); }, 700); return; }
       var v = list[k++]; big.textContent = String(v);
       if (strip) { Object.keys(cells).forEach(function (c) { if (cells[c].className === "now") cells[c].className = "seen"; }); cells[v].className = "now"; }
+      else if (R.act === "doigts") { holder.innerHTML = ""; var dw = el("div", "dg-why"); dw.appendChild(window.ZooDoigts.hands(v)); holder.appendChild(dw); }
       else { holder.innerHTML = ""; holder.appendChild(pen(v, "🐥", "ligne", 1)); }
-      if (v === 0) sayAll([num(0), ["c:zero", "Zéro, c’est quand il n’y a rien : l’enclos est vide."]], function () { later(next, 700); });
+      if (R.act === "doigts" && v > 5) sayAll([["", "cinq et " + D.NUM_SAY[v - 5] + ","], num(v)], function () { later(next, 650); });
+      else if (v === 0) sayAll([num(0), ["c:zero", "Zéro, c’est quand il n’y a rien : l’enclos est vide."]], function () { later(next, 700); });
       else say("N:" + v, D.NUM_SAY[v], function () { later(next, 650); });
     }
+    if (R.act === "doigts") window.ZooDoigts.css();
     say(R.aid ? "c:aidec" : "c:regarde", R.aid ? "Je vais t’aider. Regarde et écoute bien." : "Regarde et écoute bien.", function () { later(next, 350); });
   }
   /* ---------- questions ---------- */
@@ -238,6 +245,13 @@
     if (a === "num") sayAll([["c:nombre", "Touche le nombre"], num(Q.t)]);
     else if (a === "compte") say("c:combien", "Combien y a-t-il d’animaux ?");
     else if (a === "ordre") say("c:ordren", "Touche les nombres du plus petit au plus grand.");
+    else if (a === "doigts") {
+      var ask = window.ZooDoigts.ask(Q), go = function () { if (R && R.dg && R.qs[R.n - 1] === Q) R.dg.start(); };   /* coup d’œil : les mains se cachent après la consigne */
+      if (Q.flash && !R.flashTold) { R.flashTold = true; sayAll([["", "Regarde bien : les mains vont se cacher. Pour les revoir, touche l’œil."], ["", ask.text]], go); }
+      else if (ask.num != null) sayAll([["", ask.text], num(ask.num)], go);
+      else say("", ask.text, go);
+      later(go, 9000);
+    }
     else if (a === "compare") say("c:" + Q.ask, Q.ask === "plus" ? "Où y en a-t-il le plus ?" : Q.ask === "moins" ? "Où y en a-t-il le moins ?" : "Touche l’enclos où il y en a autant.");
     else if (Q.t === 0) say("c:mets0", "Laisse l’enclos vide : zéro animal. Puis touche le bouton vert.");
     else if (Q.t === 1) say("c:mets1", "Mets un animal dans l’enclos.");
@@ -266,6 +280,15 @@
         b.setAttribute("aria-label", "Nombre " + v); bs.push(b); grid.appendChild(b);
       });
       card.appendChild(grid);
+    } else if (a === "doigts") {
+      /* mains → nombre, nombre dit → mains, mains → collection (calcul/doigts.js) ; erreur : retour encourageant et la quantité expliquée avec les doigts */
+      R.dg = window.ZooDoigts.mount(card, Q, { aid: R.aid, numCls: "gc-num", gridCls: "gc-grid", pick: function (good, why) {
+        if (over) return; over = true; hush(); R.answers++;
+        if (good) { R.good++; if (window.ZooFx && X.sfx()) ZooFx.tone(784, 0, 0.12, "triangle", 0.12), ZooFx.tone(1047, 0.1, 0.18, "triangle", 0.12); later(next, 800); return; }
+        if (window.ZooFx && X.sfx()) ZooFx.tone(196, 0, 0.25, "sine", 0.12);
+        var t0 = Date.now(), text = why(), moved = false, move = function () { if (moved) return; moved = true; later(next, Math.max(900, 2600 - (Date.now() - t0))); };
+        say("", "Presque ! " + text, move);
+      } });
     } else if (a === "ordre") {
       var k = 0, err = false, slots = [], row = el("div", "gc-slots"), grid2 = el("div", "gc-grid");
       if (R.aid) { var strip = el("div", "gc-strip"); for (var m = 0; m <= 9; m++) strip.appendChild(el("span", Q.seq.indexOf(m) >= 0 ? "seen" : "", String(m))); card.appendChild(strip); }
@@ -330,7 +353,7 @@
       var pass = M.cfg[R.comp].seuil;
       card.appendChild(el("h2", "", "Série terminée !"));
       card.appendChild(el("p", "", R.good + " bonnes réponses sur " + R.qs.length + " · " + (R.good * 100 >= pass * R.qs.length ? "Série réussie" : "Seuil de réussite : " + pass + " %")));
-      var comp = R.comp; card.appendChild(btn("primary big-btn", "Rejouer", function () { start(comp); }));
+      var comp = R.comp; card.appendChild(btn("primary big-btn", "Rejouer", function () { start(M.pkey ? null : comp, M.pkey); }));
       box.appendChild(card); R = null; return;
     }
     var info = el("p", "msg", "Je range ton résultat…"), row = el("div", "crow");
@@ -394,9 +417,14 @@
   }
   function stop() { hush(); R = null; document.body.classList.remove("listen-focus"); }
   /* aperçu enseignant (Pédagogie › Visualiser) : une série de la 1re étape de l'activité, rien n'est envoyé */
-  function preview(comp, settings) { M.cfg = D.calcConfig(settings && settings.gs); M.gsr = "x"; css(); start(comp); }
+  /* key (facultatif) : une étape précise de l’activité (Catalogue › « ▶ Essayer » : les doigts de 1 à 10, « d’un coup d’œil »…) ; sinon sa première série */
+  function preview(comp, settings, key) {
+    M.cfg = D.calcConfig(settings && settings.gs); M.gsr = "x"; css();
+    M.pkey = key && items().some(function (x) { return x.step.key === key && x.comp === comp; }) ? key : null;
+    start(M.pkey ? null : comp, M.pkey);
+  }
   function init(ctx) { X = ctx; }
   /* palier du parcours GS (réglages de l’enseignant) par sa clé : son nom, ou null s’il n’existe pas ici (exercices hors classe) */
   function stepLabel(key) { var it = items().filter(function (x) { return x.step.key === key; })[0]; return it ? D.calcStepLabel(it.step) : null; }
-  window.ZooGSCalc = { setStart: function (k) { M.start = typeof k === "string" && k ? k : null; }, stepLabel: stepLabel, init: init, load: load, active: function () { return M.track === "gs"; }, home: home, now: now, simStep: simStep, items: items, progress: function () { return M.st; }, hasRitual: function () { return !!M.gsr; }, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _end: function () { end(X.view()); }, _M: M };
+  window.ZooGSCalc = { setStart: function (k) { M.start = typeof k === "string" && k ? k : null; }, stepLabel: stepLabel, init: init, load: load, active: function () { return M.track === "gs"; }, home: home, now: now, simStep: simStep, items: items, live: live, progress: function () { return M.st; }, hasRitual: function () { return !!M.gsr; }, render: render, start: start, rituel: rituel, preview: preview, stop: stop, _run: function () { return R; }, _end: function () { end(X.view()); }, _M: M };
 })();

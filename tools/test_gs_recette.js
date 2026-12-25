@@ -180,7 +180,8 @@ function ok15(ok) { return ok ? 1050 : 1650; }
     var r12 = await e.evaluate(function () {
       var D = window.ZooGSData, l = D.radar(D.config({ lecture: { curs: { on: false } } }), "Léo", D.lecState(null), [], 0.5).map(function (a) { return a.k; });
       var c = D.calcRadar(D.calcConfig({ calcul: { compare: { on: false } } }), {}, [], 0.5).map(function (a) { return a.k; });
-      return l.indexOf("curs") < 0 && l.length === 5 && c.indexOf("compare") < 0 && c.length === 4;
+      return l.indexOf("curs") < 0 && l.length === 5 && c.indexOf("compare") < 0 && c.length === 5 && c.indexOf("doigts") === 3   /* cinq branches depuis « Je reconnais un nombre sur les doigts » (25/12/2026) */
+        && D.calcRadar(D.calcConfig({ calcul: { compare: { on: false }, doigts: { on: false } } }), {}, [], 0.5).length === 4;
     });
     rec("T12", r12, "toiles GS (lecture et calcul) : seulement les activités proposées par l’enseignant");
     /* T13 : réglages GS du calcul modifiés puis valeurs recommandées */
