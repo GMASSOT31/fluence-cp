@@ -46,6 +46,12 @@ Les 23 étapes d’avant gardent leur identifiant, leur ordre et leurs réglages
 
 Rien n’est retiré du parcours de l’enseignant : les calculs restent dans la liste, ils **attendent** que les nombres soient construits (différenciation par la maîtrise, pas par l’âge). Un élève de GS qui a validé ses nombres les reçoit normalement.
 
+**Règle exacte** (`gradeBands` de `calcul/engine.js`) : une étape est jouée si la boucle du palier où elle est rangée porte son activité.
+
+- Activité du **parcours général** (classe ou élève) : ses étapes sont rangées au palier de GS dont les nombres couvrent les leurs (`gsBand` : 1 à 3, 1 à 5, puis 0 à 10, le zéro n’arrivant qu’au troisième). C’est là que l’enseignant les voit dans la fiche, et là qu’il peut les retirer.
+- **Palier réglé à la main** dans la fiche (« ✏️ Modifier » un palier, pour un élève) : une activité que ce palier ajoute y reste, **exactement comme avant**. C’est le choix explicite de l’enseignant pour cet élève et ce palier ; l’éditeur lui montre le nom des étapes ajoutées. Les additions y attendent quand même la fin des nombres du palier.
+- Modifier un palier ne change jamais les autres paliers.
+
 ## 4. L’activité « Je reconnais un nombre sur les doigts »
 
 ### Images
@@ -107,6 +113,7 @@ Rien n’est retiré du parcours de l’enseignant : les calculs restent dans la
 | Sujet | Choix fait | Autres variantes possibles |
 |---|---|---|
 | Calculs dans un parcours GS réglé | **Attendre par la maîtrise** : jusqu’à 10 après les nombres de GS ; au-delà après les « Écouter » du CP correspondants | A : garder comme avant (calculs dès le palier) ; C : aucun calcul écrit tant que l’élève est en GS |
+| Palier réglé à la main (fiche › « Modifier ») | **Inchangé** : choix explicite de l’enseignant, étapes visibles dans l’éditeur | Y appliquer aussi l’attente (l’activité ajoutée au palier 1 à 3 ne serait jouée qu’au palier 0 à 9) |
 | Parcours habituel | L’activité y entre d’office (28 étapes), sans rattrapage | La laisser éteinte par défaut (case « on » dans les réglages) |
 | « D’un coup d’œil » | Allumé par défaut à partir de 1 à 5 ; case pour l’éteindre | — |
 | Seuil | Celui de « compter » (80 %, 2 séries), non réglable à part | Demande une migration pour un seuil propre |

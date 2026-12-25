@@ -946,6 +946,7 @@
     var acts = path.slice();
     if (own) Object.keys(own).forEach(function (k) { own[k].forEach(function (a) { if (acts.indexOf(a) < 0) acts.push(a); }); });
     acts.chess = path.chess;   /* liste neutre (sans boucle par palier) pour lire les étapes de chaque activité */
+    function loopOf(i) { return (own && own[keyOf(i)]) || path; }   /* boucle d'un palier : la sienne (fiche › « Modifier »), sinon le parcours */
     function add(band, act, step) {
       if (!byBand[band]) byBand[band] = {};
       if (!byBand[band][act]) byBand[band][act] = [];
@@ -960,13 +961,20 @@
       var ids = missionLevels(act, (settings || {})[act], acts, xcfg);
       ids.forEach(function (id) {
         var band = act === "echecs" ? 0 : XLEVELS[act] ? xPalier(levelInfo(act, id).cap) : cpBands.findIndex(function (p) { return p.steps.some(function (step) { return step.act === act && step.id === id; }); });
-        if (grade === "gs" && act !== "echecs") band = gsBand(levelInfo(act, id), band);
-        add(Math.max(0, band), act, { act: act, id: id });
+        /* Une étape est jouée si la boucle du palier où elle est rangée porte son activité.
+           GS (25/12/2026) : une activité du parcours GÉNÉRAL (classe ou élève) est rangée au palier de ses nombres (gsBand), où elle attend ; la boucle
+           de CE palier décide (l'enseignant l'y voit et peut l'y retirer ; modifier un autre palier n'y change rien).
+           Une activité que seul un palier réglé à la main ajoute (fiche › « Modifier », pour un élève) reste dans ce palier, comme avant :
+           c'est le choix explicite de l'enseignant, il en voit les étapes dans l'éditeur. */
+        var asked = Math.max(0, band);
+        bands = Math.max(bands, asked + 1);   /* même nombre de paliers qu'avant, étape jouée ou non */
+        if (grade === "gs" && act !== "echecs" && path.indexOf(act) >= 0) band = Math.max(0, gsBand(levelInfo(act, id), asked)); else band = asked;
+        if (loopOf(band).indexOf(act) >= 0) add(band, act, { act: act, id: id });
       });
     });
     for (var i = 0; i < bands; i++) {
       var b = { key: keyOf(i), steps: [] };
-      ((own && own[b.key]) || path).forEach(function (act) { if (byBand[i] && byBand[i][act]) b.steps = b.steps.concat(byBand[i][act]); });
+      loopOf(i).forEach(function (act) { if (byBand[i] && byBand[i][act]) b.steps = b.steps.concat(byBand[i][act]); });
       out.push(b);
     }
     return out;

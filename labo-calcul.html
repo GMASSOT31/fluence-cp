@@ -2547,10 +2547,18 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         if (grade() === "ce1") full.push("mult");   /* les tables de multiplication font partie du programme du CE1 */
         full.chess = S.path && S.path.chess;
         full.forEach(function (a) { out.acts[a] = []; });
-        E.gradeBands(grade(), S.settings.levels, full, xCfgRaw(), nativeSteps()).forEach(function (b) {
+        /* GS : même règle que la mission (CalcEngine.gradeBands) : ce palier avec une boucle qui porterait toutes les activités, au-dessus du vrai parcours
+           de l'élève. Une activité de son parcours général y montre les étapes rangées ici par leurs nombres ; une activité que seul ce palier ajouterait
+           y montre les étapes qu'elle y aurait (comme avant). Les étapes « sur les doigts » ont leur bloc si le parcours est réglé. */
+        var hyp = full, split = false;
+        if (grade() === "gs") {
+          hyp = S.path ? S.path.slice() : ["nombres"]; hyp.plain = S.path ? !!S.path.plain : true; hyp.chess = full.chess; hyp.byBand = {}; hyp.byBand[palier] = full.slice();
+          split = !hyp.plain;
+        }
+        E.gradeBands(grade(), S.settings.levels, hyp, xCfgRaw(), nativeSteps()).forEach(function (b) {
           if (b.key !== palier) return;
           b.steps.forEach(function (st) {
-            var gs = st.act === "gs", act = gs ? "nombres" : st.act;
+            var gs = st.act === "gs", act = gs ? (split && st.slot) || "nombres" : st.act;
             out.acts[act].push({ id: st.id, label: gs ? st.label : E.levelInfo(st.act, st.id).label, ok: gs ? !!((GSC.progress() || {})[st.id] || {}).val : (S.levels[st.act + ":" + st.id] || {}).ok >= 1 });
           });
         });

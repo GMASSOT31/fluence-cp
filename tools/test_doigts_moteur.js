@@ -161,7 +161,25 @@ A.ok(sam.indexOf("cubes:qc10") > sam.indexOf("chiffres-r3-2"));
 A.ok(!sam.some(k => /^doigts:/.test(k)), "en GS, les étapes du CP de l’activité ne font pas doublon");
 const zoe = play({}, old1);
 A.equal(zoe[0], "chiffres-r2-2"); A.ok(!zoe.includes("denombre-dg1")); A.equal(zoe.length, 27 - n1);
-ok("GS : parcours habituel sans calcul écrit ; parcours réglé = chaque étape au palier de ses nombres, premiers calculs après 0 à 9, rien au-delà de 10");
+/* un palier réglé à la main dans la fiche (« Modifier », boucle propre à un palier) garde exactement ses étapes : choix explicite de l’enseignant pour cet élève et ce palier */
+{
+  const nat = native({}, false), keys = l => l.map(x => x.act + ":" + x.id), band = (pa, k) => keys((E.gradeBands("gs", {}, pa, null, nat).filter(b => b.key === k)[0] || { steps: [] }).steps.filter(x => x.act !== "gs"));
+  const one = E.pathFor({ byStep: { students: { e1: { "gs:r2": ["nombres", "addition"] } } } }, "e1", "c1", true, "gs");
+  A.deepEqual(band(one, "r2"), ["addition:a1", "addition:a2", "addition:ad10", "addition:a3", "addition:a4"], "activité ajoutée à un seul palier : jouée dans ce palier, comme avant");
+  A.deepEqual(band(one, "r1").concat(band(one, "r3")), [], "et nulle part ailleurs");
+  const P2 = { students: { e1: { steps: ["nombres", "addition"] } } };
+  const whole = E.pathFor(P2, "e1", "c1", true, "gs");
+  A.deepEqual(band(whole, "r1").concat(band(whole, "r2")), [], "parcours général : aucun calcul avant le palier 0 à 9");
+  A.deepEqual(band(whole, "r3"), ["addition:a0", "addition:a1", "addition:a2", "addition:ad10", "addition:a3", "addition:a4"]);
+  const off3 = E.pathFor(Object.assign({ byStep: { students: { e1: { "gs:r3": ["nombres"] } } } }, P2), "e1", "c1", true, "gs");
+  A.deepEqual(band(off3, "r1").concat(band(off3, "r2"), band(off3, "r3")), [], "activité retirée du palier où elle est rangée : elle n’y est plus jouée, et ne revient pas plus tôt");
+  const off2 = E.pathFor(Object.assign({ byStep: { students: { e1: { "gs:r2": ["nombres"] } } } }, P2), "e1", "c1", true, "gs");
+  A.deepEqual(band(off2, "r2"), []); A.deepEqual(band(off2, "r3"), band(whole, "r3"), "modifier un palier ne change pas les autres : les calculs rangés au palier 0 à 9 y restent");
+  const mix = E.pathFor(Object.assign({ byStep: { students: { e1: { "gs:r1": ["nombres", "addition", "cubes"] } } } }, P2), "e1", "c1", true, "gs");
+  A.deepEqual(band(mix, "r1"), ["cubes:qc5"], "palier réglé à la main : l’activité qu’il ajoute y reste, celle du parcours général garde le palier de ses nombres");
+  A.deepEqual(band(mix, "r3"), band(whole, "r3"));
+}
+ok("GS : parcours habituel sans calcul écrit ; parcours réglé = chaque étape au palier de ses nombres, premiers calculs après 0 à 9, rien au-delà de 10 ; palier réglé à la main inchangé");
 
 /* ---------- 7 : registre du Catalogue ---------- */
 const a = REG.ACTIVITIES["gs.doigts"];

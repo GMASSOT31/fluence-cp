@@ -300,7 +300,7 @@
         return ((li ? li.label : "") + (li && tb != null ? " · " : "") + (tb != null ? "table de " + tb : "")) || "Palier " + (pals.indexOf(pal) + 1);
       }
       var n = Number(pal.slice(1)), lo = null, hi = null;
-      if (D) D.calcPath(D.calcConfig(window.pedaGsCfg)).forEach(function (it) { if (it.step.range === n && !it.step.eq) { lo = lo == null ? it.step.lo : Math.min(lo, it.step.lo); hi = hi == null ? it.step.hi : Math.max(hi, it.step.hi); } });
+      if (D) D.calcPath(D.calcConfig(window.pedaGsCfg)).forEach(function (it) { if (it.step.range === n && !it.step.eq && it.comp !== "doigts") { lo = lo == null ? it.step.lo : Math.min(lo, it.step.lo); hi = hi == null ? it.step.hi : Math.max(hi, it.step.hi); } });
       return hi != null ? "nombres de " + lo + " à " + hi : "n° " + n;
     }
     return { grade: g, names: ALL, pals: pals, base: base,
