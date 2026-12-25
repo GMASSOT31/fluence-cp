@@ -1,6 +1,6 @@
 # Numération et premiers calculs en GS — passation
 
-**État (25/12/2026)** : fait sur la branche `claude/quirky-hawking-fg8c4f`, **PR #630 en brouillon à valider, rien de publié, aucune migration**. Essais dans Chromium seulement (WebKit absent de l’environnement, aucun appareil réel). Profils et données fictifs uniquement.
+**État (25/12/2026)** : **PR #630 publiée le 25/12/2026 avec l’accord de Gabriel (« ship it »), aucune migration**. Essais dans Chromium seulement (WebKit absent de l’environnement, aucun appareil réel). Profils et données fictifs uniquement.
 
 Demande de Gabriel : « Mission Fable : numération et premiers calculs en GS » + consigne prioritaire sur les illustrations des mains (deux planches validées).
 
