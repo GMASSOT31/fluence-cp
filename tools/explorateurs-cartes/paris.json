@@ -1,0 +1,23 @@
+{
+  "titre": "Paris",
+  "sousTitre": "autour de la tour Eiffel",
+  "lieu": "Paris",
+  "emoji": "🗼",
+  "acces": "publique",
+  "mention": "Rues réelles d’après OpenStreetMap, décor stylisé.",
+  "bbox": [2.2868, 48.8532, 2.3022, 48.8642],
+  "cadre": [2.2882, 48.8546, 2.3006, 48.8634],
+  "origine": ["nom", "Tour Eiffel"],
+  "sol": "#cfd3c2",
+  "hauteur": 21,
+  "ecrase": 0.5,
+  "hmax": 9.5,
+  "fleuve": {"nom": "La Seine", "largeur": 128},
+  "depart": {"ll": [48.85615, 2.2976], "vers": "tour"},
+  "reperes": [
+    {"id": "tour", "nom": "La tour Eiffel", "dit": "la tour Eiffel", "type": "tour-treillis", "osm": ["nom", "Tour Eiffel"], "oriente": true, "taille": 148, "degage": 34},
+    {"id": "fontaine", "nom": "La fontaine du Trocadéro", "dit": "la grande fontaine", "type": "fontaine", "osm": ["nom", "Fontaine de Varsovie"], "echelle": 2.2, "bord": 16},
+    {"id": "manege", "nom": "Le manège", "dit": "le manège", "type": "manege", "osm": ["nom", "Le Carrousel de la Tour Eiffel"], "degage": 6}
+  ],
+  "sans": ["Tour Eiffel 3e étage", "Pavillon Eiffel"]
+}

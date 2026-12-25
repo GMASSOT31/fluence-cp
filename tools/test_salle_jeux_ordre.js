@@ -16,7 +16,7 @@ const port=8895,url="http://127.0.0.1:"+port+"/";
    const tiles=p.locator(".gallery-grid .arcade-tile");
    await tiles.first().waitFor();
    const items=await tiles.evaluateAll(ns=>ns.map(n=>({id:n.dataset.game,left:n.getBoundingClientRect().left,top:n.getBoundingClientRect().top})));
-   A.deepEqual(items.map(x=>x.id),["flap","memory","safari","tiles","tiles_e","snake","order","simon","stack"]);
+   A.deepEqual(items.map(x=>x.id),["flap","memory","safari","tiles","tiles_e","snake","order","simon","stack","explo"]);
    A(items[0].top===items[1].top&&items[0].left<items[1].left,"les deux favoris côte à côte");
    A(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
    A.deepEqual(errors,[]);

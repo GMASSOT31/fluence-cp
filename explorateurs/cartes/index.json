@@ -1,0 +1,4 @@
+{"cartes":[
+{"id":"paris","titre":"Paris","sousTitre":"autour de la tour Eiffel","emoji":"🗼","acces":"publique","fichier":"cartes/paris/carte.json","version":1},
+{"id":"essai","titre":"Ville des essais","acces":"publique","fichier":"cartes/essai/carte.json","version":1,"essai":true}
+]}

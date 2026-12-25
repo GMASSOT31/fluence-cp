@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,follow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Les Explorateurs · Zoo des savoirs</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="explorateurs.css?v=1">
+</head>
+<body>
+<div id="ex-monde"></div>
+<div id="ex-hud">
+  <div class="ex-haut">
+    <div class="ex-mission">
+      <div class="ex-sur" id="ex-etape">Mission</div>
+      <h1 id="ex-but">Les Explorateurs</h1>
+      <p id="ex-ou"></p>
+      <div class="ex-points"><i class="ex-pip"></i><i class="ex-pip"></i><i class="ex-pip"></i><span id="ex-compte">0 / 3 au Zoo</span></div>
+      <div class="ex-outils"><button type="button" id="ex-voix" aria-label="Écouter la consigne">🔊</button><button type="button" id="ex-pause" aria-label="Pause">⏸</button></div>
+    </div>
+    <div class="ex-radar" id="ex-radar" role="button" tabindex="0" aria-label="Radar : toucher pour agrandir ou réduire"><canvas id="ex-plan" width="360" height="360"></canvas><strong>N ↑</strong><small>Radar</small></div>
+  </div>
+  <div class="ex-rue" id="ex-rue"></div>
+  <div class="ex-bas">
+    <div class="ex-manette-zone">
+      <div id="ex-manette" class="ex-manette" role="application" aria-label="Joystick : glisse le doigt dans la direction voulue"><span class="ex-m-h">▲</span><span class="ex-m-b">▼</span><span class="ex-m-g">◀</span><span class="ex-m-d">▶</span><div id="ex-pouce" class="ex-pouce"></div></div>
+      <div class="ex-manette-aide" id="ex-manette-aide">Glisse le pouce pour marcher</div>
+    </div>
+    <div class="ex-actions">
+      <button type="button" id="ex-aide" class="ex-pastille" hidden>🗺 Voir le radar</button>
+      <div class="ex-vues" role="group" aria-label="Choisir la vue">
+        <button type="button" id="ex-vue-yeux" class="ex-vue" aria-pressed="false">👁 Avec mes yeux</button>
+        <button type="button" id="ex-vue-trois" class="ex-vue" aria-pressed="true">🧍 De derrière</button>
+        <button type="button" id="ex-vue-haut" class="ex-vue" aria-pressed="false">🗺 Du haut</button>
+      </div>
+    </div>
+  </div>
+  <div id="ex-credit">Plan : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · décor stylisé</div>
+</div>
+<div id="ex-ici" hidden aria-hidden="true">●</div>
+<div id="ex-bravo" role="status"></div>
+<div id="ex-fete" aria-hidden="true"></div>
+
+<div id="ex-accueil" class="ex-voile">
+  <div class="ex-carte">
+    <div class="ex-icone">🧭</div>
+    <div class="ex-sur">Zoo des savoirs · Salle de jeux</div>
+    <h2>Les Explorateurs</h2>
+    <p id="ex-lieu"></p>
+    <p>Trois animaux se sont échappés ! Glisse ton pouce pour marcher, suis le radar et ramène-les au Zoo.</p>
+    <button type="button" class="ex-gros" id="ex-jouer" disabled>Chargement de la carte…</button>
+    <small id="ex-mention">Rues réelles d’après OpenStreetMap, décor stylisé.</small>
+  </div>
+</div>
+<div id="ex-choix" class="ex-voile" hidden>
+  <div class="ex-carte">
+    <div class="ex-icone">🧭</div>
+    <h2>Où veux-tu explorer ?</h2>
+    <div id="ex-choix-liste"></div>
+  </div>
+</div>
+<div id="ex-pause-ecran" class="ex-voile" hidden>
+  <div class="ex-carte">
+    <div class="ex-icone">⏸</div>
+    <h2>Pause</h2>
+    <button type="button" class="ex-gros" id="ex-reprendre">▶ Je continue</button>
+    <button type="button" class="ex-second" id="ex-quitter">Quitter la partie</button>
+  </div>
+</div>
+<div id="ex-fin" class="ex-voile" hidden>
+  <div class="ex-carte">
+    <div class="ex-icone">🏆</div>
+    <h2>Bravo, explorateur !</h2>
+    <p>Les trois animaux sont rentrés au Zoo.</p>
+    <div class="ex-temps" id="ex-fin-temps"></div>
+    <button type="button" class="ex-gros" id="ex-continuer">Continuer</button>
+  </div>
+</div>
+<div id="ex-erreur" class="ex-voile" hidden>
+  <div class="ex-carte">
+    <div class="ex-icone">🧭</div>
+    <h2>Oups…</h2>
+    <p id="ex-erreur-texte">Le jeu n’a pas pu démarrer.</p>
+    <button type="button" class="ex-gros" id="ex-retour">Retour</button>
+  </div>
+</div>
+
+<script src="formes.js?v=1"></script>
+<script src="moteur.js?v=1"></script>
+<script src="rendu-canvas.js?v=1"></script>
+<script src="acces.js?v=1"></script>
+<script src="jeu.js?v=1"></script>
+<script src="page.js?v=1"></script>
+<script nomodule>window.ZooExplo3DEchec = true;</script>
+<script type="module" src="rendu-3d.js?v=1" onerror="window.ZooExplo3DEchec=true;if(window.ZooExplo3DPret)window.ZooExplo3DPret()"></script>
+</body>
+</html>

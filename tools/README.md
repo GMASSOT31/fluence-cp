@@ -84,5 +84,11 @@ Puis ouvrir dans le navigateur :
 - `test_parcours_universel.js` : parcours visuel universel (Lecture GS, Maths CP / GS / CE1) : compare le simulateur de la fiche à la vraie page de l’élève du Zoo de Calcul (`window.__labFixture` du faux serveur du calcul). Voir `docs/parcours-visuel/avancement.md`.
 - `test_parcours_cp_visuel.js` : parcours CP visuel et simulateur pas à pas de la fiche élève (compare le simulateur au vrai « Ma mission » ; `window.__teacherSettingsFixture` du faux serveur élève). Voir `docs/parcours-cp-visuel/avancement.md`.
 
+## Les Explorateurs (jeu d’orientation de la salle de jeux)
+- `explorateurs_carte.py` : fabrique une carte du jeu à partir d’un extrait OpenStreetMap et d’une définition (`explorateurs-cartes/<id>.json`), puis la fait vérifier par `explorateurs_verifie.js` (le vrai moteur : départ, cachettes joignables). Une définition rangée dans `explorateurs-osm/` (dossier ignoré) reste locale, sa carte aussi. `explorateurs_essai.py` : la ville imaginaire des essais.
+- Essais : `test_explorateurs_moteur.js` (sans navigateur), `test_explorateurs_page.js` (`CAPTURES=dossier` pour des images), `test_explorateurs_zoo.js`, `test_explorateurs_photographe.js`, `test_explorateurs_enseignant.js`, `sql/run_explorateurs_acces.sh` (proposition d’accès privé, base locale, données inventées).
+- Faux serveur enseignant : `window.__reglagesFixture = {…}` avant le chargement = réglages déjà enregistrés.
+- Détail : `docs/explorateurs/avancement.md`.
+
 ## Icônes d’installation (`img/icon-*.png`, `img/apple-touch-icon.png`)
 Hibou violet et or sans le texte « Zoo de Lecture » (17/12/2026). Pour les refaire : `python3 -I tools/icones/fabriquer_icones.py tools/icones/source-hibou-avec-texte-512.png img` (la source est l’ancienne icône avec texte ; le script recompose le fond, puis recentre le hibou ; maskable dans la zone sûre de 80 %).
