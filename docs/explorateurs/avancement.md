@@ -1,0 +1,169 @@
+# Les Explorateurs — passation
+
+Jeu d’orientation de la salle de jeux : l’élève retrouve trois animaux dans une ville en 3D, d’abord sur le plan, puis avec ses
+yeux, puis sans radar grâce à un repère. Repris d’un prototype privé de Gabriel (25/12/2026).
+
+**État : sur la branche `claude/blissful-pasteur-gwl01o`, PR #629 en brouillon, rien de publié, rien de fusionné, aucune
+migration appliquée. Chromium seulement : aucun essai sur un vrai iPhone ou iPad, WebKit absent de l’environnement.**
+
+## Ce qui est fait
+
+| Demande | État |
+|---|---|
+| Moteur séparé des cartes | Fait : une carte = un fichier `carte.json` + une ligne du registre, aucun code à changer |
+| Carte publique Paris (tour Eiffel) | Fait, d’après OpenStreetMap, attribution affichée dans le jeu |
+| Carte de quartier pour des classes choisies | Fait : « Quartier Buffon » (centre de Colomiers), d’après OpenStreetMap, ajoutée au dépôt le 25/12/2026 **sur décision de Gabriel**. Carte `autorisee` : cachée tant que l’administrateur n’a coché aucune classe |
+| Carte familiale privée | Architecture seulement : refus par défaut côté jeu, proposition SQL essayée sur une base locale avec des données inventées. Aucune donnée réelle |
+| Trois vues, commandes tactiles | Fait et essayé (du haut, de derrière, avec mes yeux) |
+| Missions, radar, repères | Fait : trois missions par partie, toutes joignables à pied |
+| Mode Photographe (adulte) | Fait : page à part, administrateur connecté seulement, photos gardées sur l’appareil, export ZIP |
+| Salle de jeux | Fait : tuile, achat, partie, fin de partie, pièce de l’objectif, meilleur temps personnel |
+| Rendu de secours | Fait : dessin 2D si la 3D manque ou se perd en cours de partie |
+
+## Fichiers
+
+- `explorateurs/index.html`, `explorateurs.css`, `page.js` : page du jeu des élèves (aucune commande d’adulte).
+- `explorateurs/moteur.js` (`ZooExplo`) : monde, collisions, commandes, caméras, missions, zones joignables. Sans navigateur ni 3D : se charge aussi dans Node pour les essais.
+- `explorateurs/formes.js` (`ZooExploFormes`) : animaux, explorateur, repères dessinés (tour, clocher, fontaine, manège, statue, arche, mât…). Aucune photo.
+- `explorateurs/rendu-3d.js` : rendu Three.js (module, seul fichier à charger `vendor/three.module.min.js`, version 0.160.0, licence MIT dans `vendor/three.LICENSE.txt`).
+- `explorateurs/rendu-canvas.js` : rendu de secours.
+- `explorateurs/jeu.js` (`ZooExploJeu.lance`) : boucle de jeu, joystick, vues, missions, radar, pause, voix.
+- `explorateurs/acces.js` (`ZooExploAcces`) : quelles cartes peut-on ouvrir (voir plus bas).
+- `explorateurs/photographe.html`, `photographe.js`, `photographe.css` : mode adulte.
+- `explorateurs/cartes/index.json` : registre ; `cartes/paris/carte.json` ; `cartes/essai/carte.json` (ville imaginaire, jamais proposée aux élèves).
+- Zoo : `zoo-connecte.html` (`GAMES` entrée `explo`, `startExplo`, `exploMaps`, branche `local` de `finishScore`), `img/arcade/explo.jpg`.
+- Enseignant : `enseignants.html` (Réglages généraux › « Les Explorateurs » : `renderExplo`, `exploClean`, `window.pedaExplo`).
+- Outils : `tools/explorateurs_carte.py`, `tools/explorateurs-cartes/paris.json`, `tools/explorateurs_verifie.js`, `tools/explorateurs_essai.py`.
+
+Les scripts de la page des élèves sont écrits pour les anciens iPad (syntaxe de 2018, vérifiée par l’essai). Le rendu 3D,
+lui, demande un navigateur récent ; sinon le rendu de secours prend la suite.
+
+## Une carte
+
+`carte.json` (format 1) : `id`, `titre`, `sousTitre`, `lieu`, `version`, `mention`, `source` (nom, attribution, licence, lien,
+date), `projection`, `limites`, `sol`, `depart` (point et cap), `noms`, `voies`, `batiments`, `zones` (eau, parc, place, sable),
+`arbres`, `reperes`, `missions` (animaux, cachettes). Repère : x vers l’est, z vers le sud, 0,45 unité par mètre.
+
+On marche sur les voies (ponts compris), dans les parcs et les places, jamais dans l’eau ni dans un bâtiment.
+
+**Ajouter une carte publique** :
+1. écrire `tools/explorateurs-cartes/<id>.json` (cadre, origine, repères publics nommés dans OpenStreetMap, point de départ) ;
+2. `python3 -I tools/explorateurs_carte.py <id> --telecharge --ecrire` : télécharge l’extrait public, écrit la carte, l’inscrit au registre, puis la fait vérifier par le vrai moteur (départ posé sur une voie, cachettes injoignables retirées, refus si la carte n’est pas jouable) ;
+3. relancer `node tools/test_explorateurs_moteur.js`.
+
+Une définition rangée dans `tools/explorateurs-osm/<id>.definition.json` (dossier ignoré par git) reste locale : la carte
+produite va dans `tools/explorateurs-osm/cartes/` et n’est ni versionnée ni publiée. C’est la place d’une carte en attente
+d’une décision.
+
+**Carte « Quartier Buffon »** (`tools/explorateurs-cartes/buffon.json`, `explorateurs/cartes/buffon/carte.json`) : environ
+750 m sur 800 m autour de la place Firmin-Pons, 390 voies, 764 bâtiments, 17 cachettes. Cinq repères publics nommés dans
+OpenStreetMap : le clocher de l’église, le drapeau de la mairie, la fontaine, la statue, le vieux portail du château.
+Contrôle fait avant l’ajout : la carte ne contient que des voies, des contours de bâtiments tous semblables (hauteur
+seulement), des parcs et ces cinq repères ; le départ, les repères et les cachettes sont à plus de 100 m des points
+propres au prototype privé ; aucune photo, aucune façade, aucun nom de personne. Non placés : l’école elle-même et l’arbre
+de la place (absents des données publiques, géométrie de la place après travaux non vérifiée).
+
+Ce que l’outil reprend d’OpenStreetMap : voies publiques (sans tunnels, accès privés, allées de parking), contours de
+bâtiments, eau, parcs, places, arbres, et les seuls repères nommés dans la définition. Aucun nom de commerce, d’habitant ni
+d’adresse. Le serveur Overpass est coupé par le réseau de l’environnement : l’outil utilise l’API officielle
+`api.openstreetmap.org`.
+
+## Licences et sources
+
+- Plans : © OpenStreetMap contributors, licence ODbL 1.0. La carte du jeu est une base dérivée : elle reste sous ODbL.
+  L’attribution est écrite dans chaque `carte.json`, affichée en bas de l’écran du jeu (lien vers la page des droits) et dans le panneau enseignant.
+- Three.js 0.160.0 : licence MIT, fichier officiel non modifié.
+- Aucune image de Google Maps, Google Earth ou Street View. Aucune photographie : tout le décor est dessiné par le code.
+- Vignette `img/arcade/explo.jpg` : capture du jeu sur la carte de Paris.
+
+## Accès aux cartes
+
+Trois sortes, écrites dans le registre :
+
+- `publique` : fichier du site, pour tous (Paris).
+- `autorisee` : fichier du site fait de données publiques, proposé seulement aux classes cochées par l’enseignant
+  (`settings.explo = {cartes: {<id>: {classes: [ids]}}}`). **C’est un choix d’affichage, pas une protection** : qui connaît
+  l’adresse du fichier peut le lire. On n’y met donc rien de privé. Carte actuelle : Quartier Buffon.
+- `privee` : jamais un fichier du site. Le jeu refuse tant qu’aucun fournisseur serveur ne lui est donné, et aucun ne l’est
+  dans ce lot. Voir [acces-prive.md](acces-prive.md).
+
+Une carte absente du registre, un nom mal formé, une adresse forgée : refus, sans lire aucun fichier. `permis=` tapé dans
+l’adresse n’a d’effet que dans la fenêtre ouverte par le Zoo.
+
+Dans ce premier lot, seul l’administrateur voit le choix des classes pour une carte `autorisee`, et seulement pour ses
+propres classes (le réglage lu par l’élève est celui de l’enseignant de sa classe).
+
+## Dans la salle de jeux
+
+- Tuile « 🧭 Les Explorateurs », en dernier. Achat, prix, parties et limite quotidienne : ceux des autres jeux.
+- Le jeu s’ouvre dans une fenêtre intégrée (`explorateurs/index.html?integre=1&partie=<clé>`). Il renvoie son résultat par
+  message ; le Zoo ne l’accepte que de sa propre fenêtre, de la même origine, avec la clé de la partie, **une seule fois**, et
+  seulement pour trois animaux retrouvés.
+- Récompense : la pièce de l’objectif, par le circuit existant (`endGame` → `winCoin`). Aucun second système.
+- Meilleur temps : gardé dans `progress.hi.explo` par la sauvegarde habituelle. **Pas de record de classe** : le serveur ne
+  connaît pas ce jeu (`student_submit_score` n’est jamais appelé). Voir « Décisions attendues ».
+- Pas dans le mode hors classe (liste des jeux inchangée). En mode Maison, comme les autres jeux : rien n’est écrit.
+- Carte illisible, délai dépassé ou erreur : message clair et partie rendue.
+- Les touchers dans le jeu comptent pour la durée de session (`ZooSession.touch`).
+
+## Mode Photographe
+
+`explorateurs/photographe.html`, ouvert depuis Réglages généraux › Les Explorateurs (bouton montré à l’administrateur).
+La page vérifie auprès du serveur qu’une session d’administrateur est ouverte ; sinon elle n’affiche qu’un refus. Cette
+vérification protège une commande, pas un secret : la page ne contient aucune donnée privée.
+
+L’adulte se promène, puis archive une photo : 1) où il était, 2) ce qu’il a photographié, 3) la photo, choisie dans sa
+photothèque. La photo est redessinée (1 800 px au plus, JPEG), ce qui retire ses données cachées. Elle est rangée dans le
+navigateur de l’appareil (IndexedDB `explorateurs-photos-v1`). **Rien n’est envoyé** : seul « Exporter » (partage ou fichier
+ZIP : `coordonnees.json` + `photo.jpg` par repère) la fait sortir. « Supprimer » l’efface de l’appareil.
+
+La page des élèves ne charge ni ce script ni la bibliothèque de connexion, et n’a aucun champ de fichier (vérifié par l’essai).
+
+## Essais
+
+`python3 tools/build_test_pages.py` d’abord, puis (avec `NODE_PATH` vers Playwright) :
+
+| Essai | Contenu | Résultat le 25/12/2026 |
+|---|---|---|
+| `node tools/test_explorateurs_moteur.js` | commandes des trois vues, 90° et 180°, diagonales, relâchement, murs, caméra, cartes jouables | 6 parties |
+| `node tools/test_explorateurs_page.js` | trois vues sur six tailles (320 à 1280 px), vrai doigt sur le joystick, pause, partie complète, rendu de secours, perte de la 3D, refus d’accès, carte du quartier jouable seulement dans le Zoo pour une classe autorisée, rien gardé dans le navigateur | 6 parties |
+| `node tools/test_explorateurs_zoo.js` | tuile, achat, partie, messages forgés, récompense unique, quitter, carte de classe, partie rendue | 8 parties |
+| `node tools/test_explorateurs_photographe.js` | refus sans administrateur, archivage, ZIP, suppression, aucun envoi | 8 parties |
+| `node tools/test_explorateurs_enseignant.js` | panneau enseignant et administrateur, enregistrement | 3 parties |
+| `sh tools/sql/run_explorateurs_acces.sh` | proposition d’accès privé, base locale jetable, données inventées | 5 contrôles |
+
+`CAPTURES=dossier node tools/test_explorateurs_page.js` enregistre une image par vue. Exemples : [captures/](captures/).
+
+Non-régression relancée : ordre de la salle de jeux, Safari tactile, sessions, portes de l’élève, hors classe, parties
+hors classe, lionceau, cadeau, mode Simple, Catalogue, recette Simple / Expert, `python3 tools/check_syntax.py`.
+
+Démonstration : `python3 -m http.server 8766 --bind 127.0.0.1 --directory tools/test-site`, puis
+`explorateurs/index.html` (essai libre, Paris), `explorateurs/index.html?carte=essai` (ville imaginaire),
+`enseignants-test.html` › Réglages généraux › Les Explorateurs (cocher une classe pour le quartier),
+`&rendu=canvas` (rendu de secours), `zoo-test.html` › salle de jeux (jeu intégré).
+
+## Défaut trouvé et corrigé pendant la recette
+
+Près d’un pied de la tour Eiffel, la caméra « de derrière » pouvait se placer dans le pied. Elle se rapproche ou se relève
+maintenant (`socle` de `moteur.js`) ; l’essai du moteur le vérifie sur toutes les cartes.
+
+## Limites connues
+
+- Aucun essai sur un vrai appareil. Fluidité réelle sur un ancien iPad inconnue ; le jeu baisse seul sa finesse d’image s’il
+  rame, et passe au rendu de secours si la 3D se perd. Environ 0,9 Mo chargés la première fois.
+- Paris : les berges de la Seine sont approchées (largeur fixe autour de l’axe du fleuve) ; la tour, la fontaine et le manège
+  sont des formes dessinées, pas des modèles fidèles.
+- Vue « de derrière » : si un bâtiment cache encore l’explorateur malgré la caméra relevée, un point de repère s’affiche.
+- Le meilleur temps est personnel ; pas de record de classe ni de pièces de record.
+- Photographe : administrateur seulement ; une photo au format HEIC que le navigateur ne sait pas lire est refusée avec un message.
+- Voix : celle de l’appareil (aucun enregistrement).
+
+## Décisions attendues de Gabriel
+
+1. **Carte du quartier : décidé le 25/12/2026.** Gabriel a choisi de l’ajouter comme carte par classe, en sachant que
+   le nom de l’école et de la ville devient visible dans le dépôt public et que le fichier est lisible par qui connaît son
+   adresse. Reste à faire par lui après publication : cocher sa classe dans Réglages généraux › Les Explorateurs.
+2. **Record de classe : « pas maintenant » (25/12/2026).** Il demanderait une migration (ajouter `explo` à
+   `student_submit_score` et à `student_get_class_records`). Non écrite, non appliquée.
+3. **Accès privé de bout en bout** : voir [acces-prive.md](acces-prive.md).
+4. **Ouvrir le choix des classes aux enseignants**, et le jeu au mode hors classe.

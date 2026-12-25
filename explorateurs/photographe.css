@@ -1,0 +1,22 @@
+/* Mode Photographe (adulte) : fiche d’archivage et liste des archives. Chargé seulement par photographe.html. */
+.ph-fort{background:#ffb866;color:#3a2408}
+.ph-voile{z-index:60}
+.ph-carte{position:relative;max-width:560px;text-align:left}
+.ph-carte h2{text-align:center}
+.ph-fermer{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;background:#294f43;color:#e5f3d8;font-size:18px}
+.ph-etape{font-weight:800;color:#c9eb83;font-size:17px;text-align:center}
+.ph-plan{position:relative;margin:8px 0}
+.ph-plan canvas{display:block;width:100%;height:auto;border-radius:16px;background:#e6edda;touch-action:manipulation}
+.ph-outils{display:flex;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.ph-outils button{width:48px;height:48px;margin:3px;border-radius:14px;background:#294f43;color:#e5f3d8;font-size:18px}
+#ph-apercu{display:block;max-width:100%;max-height:220px;margin:10px auto 0;border-radius:12px}
+.ph-note{display:block;margin-top:12px;font-size:14px;color:#dbe8d5}
+.ph-note input{display:block;width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px solid #4d7a69;background:#0f2622;color:#fff;font:inherit;-webkit-box-sizing:border-box;box-sizing:border-box}
+.ph-message{min-height:20px;font-size:14px;color:#ffd9a3;text-align:center}
+.ph-item{display:flex;align-items:center;padding:10px 0;border-top:1px solid rgba(140,207,138,.3)}
+.ph-item img{width:72px;height:72px;object-fit:cover;border-radius:12px;margin-right:12px;flex:none}
+.ph-item div{flex:1;min-width:0}
+.ph-item strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-item small{display:block;margin:2px 0 0;font-size:12px;color:#b1ccba}
+.ph-item button{min-height:44px;margin-left:6px;padding:8px 12px;border-radius:12px;background:#294f43;color:#e5f3d8;font-size:14px}
+.ph-item button.ph-suppr{background:#5a2a2a;color:#ffd9d9}

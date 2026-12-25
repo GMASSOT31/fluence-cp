@@ -1180,6 +1180,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   @media (max-height: 760px) { .flap-wrap .muted, body.flapping #game-record, body.flapping #game-abs, body.flapping #game-msg { display: none; } }
   @media (min-height: 761px) { body.playing .flap-wrap { max-width: min(100%, calc((100dvh - 300px) * 0.833)); } }
   body.playing .safari-wrap { max-width: min(100%, calc((100vh - 230px) * 2.25)); }
+  /* Les Explorateurs : le cadre du jeu couvre tout l’écran pendant la partie (sous la fenêtre de fin et le bandeau de session) */
+  .explo-wrap { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 35; background: #bfe3f2; }
+  .explo-frame { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .explo-wait { position: absolute; top: 45%; left: 0; right: 0; margin: 0; text-align: center; font-family: Fredoka, Figtree, system-ui, sans-serif; font-size: 1.3rem; color: #17313d; }
   /* Fin de partie : fenêtre au milieu de l’écran */
   .game-result { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(15, 18, 28, .55); }
   .game-result-card { width: min(440px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px 20px 20px; text-align: center; color: var(--ink); background: var(--card); border-radius: 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
@@ -2407,6 +2411,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     lock: true,
     reward: true,
     sfx: true,
+    explo: null,   /* Les Explorateurs : cartes choisies par l’enseignant pour des classes (settings.explo), lu à la connexion */
     aideEcoute: false, /* essai de l’aide automatique à l’écoute (aide-ecoute.js), activé par l’admin seulement */
     pinChange: true,   /* l’élève peut changer son code secret : réglage du maître(sse), lu à la connexion */
     music: true,   /* musique de la salle de jeux : réglage du maître(sse), lu à la connexion */
@@ -4610,7 +4615,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     { id: "safari", name: "Safari des animaux", ico: "🦁", neon: "#ffcf4b", tag: "10 étoiles en moins de 30 secondes !", mode: "min", fmt: function (v) { return (v / 1000).toFixed(2).replace(".", ",") + " s"; } },
     { id: "stack", name: "Tour d’animaux", ico: "🦒", neon: "#f97316", tag: "Empile le plus haut possible", mode: "max", fmt: function (v) { return nb(v, "étage", "étages"); } },
     { id: "tiles", name: "Tuiles des sons", ico: "🎹", neon: "#ef4444", tag: "Distingue le d du b", mode: "max", fmt: function (v) { return nb(v, "tuile", "tuiles"); } },
-    { id: "tiles_e", name: "Tuiles du é", ico: "🚀", neon: "#fb923c", tag: "Touche les é de fusée !", mode: "max", fmt: function (v) { return nb(v, "tuile", "tuiles"); } }
+    { id: "tiles_e", name: "Tuiles du é", ico: "🚀", neon: "#fb923c", tag: "Touche les é de fusée !", mode: "max", fmt: function (v) { return nb(v, "tuile", "tuiles"); } },
+    /* local : le serveur ne connaît pas encore ce jeu (il faudrait une migration) → record personnel seulement, voir finishScore */
+    { id: "explo", name: "Les Explorateurs", ico: "🧭", neon: "#2dd4bf", tag: "Retrouve les animaux dans la ville", mode: "min", local: true, fmt: function (v) { return v < 60 ? v + " s" : Math.floor(v / 60) + " min " + (v % 60 < 10 ? "0" : "") + (v % 60) + " s"; } }
   ];
   function gameInfo(id) { return GAMES.filter(function (g) { return g.id === id; })[0] || GAMES[0]; }
   function gameName(id) { return gameInfo(id).name; }
@@ -4675,6 +4682,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (HOME) {   /* à la maison : score pour le plaisir, ni pièce ni record officiel, rien n’est envoyé */
       var rh = recordScore(sid, id, value);
       showScoreResult(sid, area, id, value, { record: rh.record, first: rh.first, prev: rh.prev, abs: false, gain: 0, prevAbs: null, obj: false, home: true }, extra);
+      return;
+    }
+    if (gameInfo(id).local) {   /* jeu que le serveur ne connaît pas : record personnel gardé avec la sauvegarde habituelle, ni record de classe ni pièces de record */
+      var rl = recordScore(sid, id, value); save();
+      showScoreResult(sid, area, id, value, { record: rl.record, first: rl.first, prev: rl.prev, abs: false, gain: 0, prevAbs: null, obj: obj }, extra);
       return;
     }
     if (cloudMode) { finishScoreCloud(sid, area, id, value, obj, extra); return; }
@@ -7908,7 +7920,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (HOME) room.appendChild(el("p", "gallery-hint", lim ? "Reviens demain pour jouer." : "Ici, tu joues pour le plaisir. Tes pièces et tes records t’attendent en classe."));
     else if (lim || !cr) room.appendChild(el("p", "gallery-hint", lim ? "Reviens demain pour jouer." : "Gagne une partie dans ta mission ou va à la boutique."));
     var floor = el("div", "gallery-grid");
-    ["flap", "memory", "safari", "tiles", "tiles_e", "snake", "order", "simon", "stack"].forEach(function (id) {
+    ["flap", "memory", "safari", "tiles", "tiles_e", "snake", "order", "simon", "stack", "explo"].forEach(function (id) {
       floor.appendChild(arcadeCard(gameInfo(id), sid, cr, lim));
     });
     room.appendChild(floor);
@@ -8388,7 +8400,57 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     else if (gameId === "safari") startSafari(sid);
     else if (gameId === "stack") startStack(sid);
     else if (gameId === "tiles" || gameId === "tiles_e") startTiles(sid, null, gameId);
+    else if (gameId === "explo") startExplo(sid);
     else startMemory(sid);
+  }
+  /* Les Explorateurs (jeu d’orientation, dossier explorateurs/) : le jeu tourne dans sa propre page, affichée dans un cadre
+     par-dessus l’écran de partie. Le Zoo garde la main sur tout le reste : la partie est déjà dépensée par playGame, et le
+     résultat du cadre n’est accepté qu’une seule fois, pour cette partie-là, s’il vient bien de ce cadre et de ce site.
+     Cartes : Paris pour tous ; une carte « autorisée » (quartier de l’école) seulement si l’enseignant a choisi la classe
+     de l’élève (settings.explo.cartes[carte].classes). Ce choix règle l’affichage ; il ne protège aucun secret. */
+  var EXPLO_N = 0;
+  function exploMaps() {
+    var c = data.explo && data.explo.cartes, out = [];
+    if (c && typeof c === "object" && cloudClassId) Object.keys(c).forEach(function (id) {
+      var k = c[id] && c[id].classes;
+      if (/^[a-z0-9][a-z0-9-]{0,39}$/.test(id) && Array.isArray(k) && k.indexOf(cloudClassId) >= 0 && out.length < 8) out.push(id);
+    });
+    return out;
+  }
+  function startExplo(sid) {
+    var area = $("game-area"), key = "e" + (++EXPLO_N) + "x" + Date.now().toString(36), done = false, ready = false, maps = exploMaps();
+    area.innerHTML = "";
+    $("game-msg").textContent = "Retrouve les trois animaux perdus et ramène-les au Zoo.";
+    var wrap = el("div", "explo-wrap"), wait = el("p", "explo-wait", "🧭 Le jeu se prépare…"), fr = document.createElement("iframe");
+    fr.className = "explo-frame"; fr.title = "Les Explorateurs"; fr.setAttribute("allow", "fullscreen");
+    fr.src = "explorateurs/index.html?integre=1&partie=" + key + (maps.length ? "&permis=" + maps.join(",") : "") + (data.sfx ? "" : "&son=0");
+    wrap.appendChild(wait); wrap.appendChild(fr); area.appendChild(wrap);
+    Music.sync("explo");   /* pas de musique par-dessus les consignes dites par la voix */
+    function fail(text) {
+      if (done) return; done = true; stopGame();
+      /* le jeu n’a pas pu s’ouvrir : la partie est rendue (rien n’a été joué) */
+      if (!HOME && !OUT) { data.credits[sid] = credits(sid) + 1; save(); renderPanels(); }
+      area.innerHTML = ""; $("game-msg").textContent = text + (HOME || OUT ? "" : " Ta partie t’est rendue.");
+    }
+    var slow = setTimeout(function () { if (!ready) fail("Le jeu ne s’ouvre pas sur cet appareil."); }, 25000);
+    function onMsg(ev) {
+      var m = ev.data;
+      if (ev.origin !== location.origin || ev.source !== fr.contentWindow || !m || m.zooExplo !== 1 || m.partie !== key) return;
+      if (m.type === "actif") { STAT_LAST = Date.now(); try { if (window.ZooSession) ZooSession.touch(); } catch (e) {} return; }
+      if (m.type === "pret") { ready = true; clearTimeout(slow); wait.hidden = true; return; }
+      if (done) return;   /* une seule fin par partie : un second message ne redonne rien */
+      if (m.type === "erreur") { fail(typeof m.texte === "string" && m.texte.length < 160 ? m.texte : "Le jeu n’a pas pu démarrer."); return; }
+      if (m.type === "quitte" || m.type === "ferme") { done = true; stopGame(); if (OUT) outLeaveGame(); else show("jeux"); return; }
+      if (m.type === "fin") {
+        var sec = Math.round(Number(m.secondes));
+        if (!(Number(m.animaux) >= 3) || !(sec >= 1)) return;
+        done = true;
+        endGame(sid, area, true, "Les trois animaux sont rentrés au Zoo.", "");
+        finishScore(sid, area, "explo", Math.min(sec, 3600));
+      }
+    }
+    window.addEventListener("message", onMsg);
+    G.cleanup = function () { clearTimeout(slow); window.removeEventListener("message", onMsg); if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
   }
   $("game-back").addEventListener("click", function () { if (OUT && !G.remed) outLeaveGame(); else if (G.remed) goTo("home"); else show("jeux"); });
 
@@ -10764,6 +10826,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(typeof teacherSettings.sfx==="boolean")data.sfx=teacherSettings.sfx;
       if(typeof teacherSettings.music==="boolean")data.music=teacherSettings.music;
       if(typeof teacherSettings.pinChange==="boolean")data.pinChange=teacherSettings.pinChange;
+      data.explo=teacherSettings.explo&&typeof teacherSettings.explo==="object"?teacherSettings.explo:null;   /* Les Explorateurs : cartes choisies pour des classes */
       data.aideEcoute=teacherSettings.aideEcoute===true;   /* essai de l’aide automatique à l’écoute (réglage admin) */
       if(typeof teacherSettings.allowRec==="boolean")data.allowRec=teacherSettings.allowRec;
       if(Number.isInteger(teacherSettings.maxPlays)&&teacherSettings.maxPlays>=0&&teacherSettings.maxPlays<=500)data.maxPlays=teacherSettings.maxPlays;

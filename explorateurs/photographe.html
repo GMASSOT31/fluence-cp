@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Mode Photographe · Les Explorateurs</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="explorateurs.css?v=1">
+<link rel="stylesheet" href="photographe.css?v=1">
+</head>
+<body class="ex-photographe">
+<!-- Page réservée à l’adulte (administrateur connecté). Les photos restent sur cet appareil : rien n’est envoyé au Zoo.
+     La page du jeu des élèves (index.html) ne contient aucune de ces commandes. -->
+<div id="ex-monde"></div>
+<div id="ex-hud" hidden>
+  <div class="ex-haut">
+    <div class="ex-mission">
+      <div class="ex-sur" id="ex-etape">Mode adulte</div>
+      <h1 id="ex-but">📸 Photographe</h1>
+      <p id="ex-ou"></p>
+      <div class="ex-points" hidden><i class="ex-pip"></i><i class="ex-pip"></i><i class="ex-pip"></i><span id="ex-compte"></span></div>
+      <div class="ex-outils"><button type="button" id="ex-voix" aria-label="Écouter la consigne" hidden>🔊</button><button type="button" id="ex-pause" aria-label="Pause">⏸</button></div>
+    </div>
+    <div class="ex-radar" id="ex-radar" role="button" tabindex="0" aria-label="Radar : toucher pour agrandir ou réduire"><canvas id="ex-plan" width="360" height="360"></canvas><strong>N ↑</strong><small>Radar</small></div>
+  </div>
+  <div class="ex-rue" id="ex-rue"></div>
+  <div class="ex-bas">
+    <div class="ex-manette-zone">
+      <div id="ex-manette" class="ex-manette" role="application" aria-label="Joystick : glisse le doigt dans la direction voulue"><span class="ex-m-h">▲</span><span class="ex-m-b">▼</span><span class="ex-m-g">◀</span><span class="ex-m-d">▶</span><div id="ex-pouce" class="ex-pouce"></div></div>
+      <div class="ex-manette-aide" id="ex-manette-aide">Glisse le pouce pour marcher</div>
+    </div>
+    <div class="ex-actions">
+      <button type="button" id="ex-aide" class="ex-pastille" hidden></button>
+      <button type="button" id="ph-archiver" class="ex-pastille ph-fort">📸 Archiver une photo</button>
+      <button type="button" id="ph-archives" class="ex-pastille">📁 Archives (0)</button>
+      <div class="ex-vues" role="group" aria-label="Choisir la vue">
+        <button type="button" id="ex-vue-yeux" class="ex-vue" aria-pressed="false">👁 Avec mes yeux</button>
+        <button type="button" id="ex-vue-trois" class="ex-vue" aria-pressed="true">🧍 De derrière</button>
+        <button type="button" id="ex-vue-haut" class="ex-vue" aria-pressed="false">🗺 Du haut</button>
+      </div>
+    </div>
+  </div>
+  <div id="ex-credit">Plan : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · décor stylisé</div>
+</div>
+<div id="ex-ici" hidden aria-hidden="true">●</div>
+<div id="ex-bravo" role="status"></div>
+<div id="ex-fete" aria-hidden="true"></div>
+
+<div id="ex-accueil" class="ex-voile">
+  <div class="ex-carte">
+    <div class="ex-icone">📸</div>
+    <div class="ex-sur">Les Explorateurs · réservé à l’adulte</div>
+    <h2>Mode Photographe</h2>
+    <p id="ex-lieu"></p>
+    <p>Promenez-vous sur la carte, puis archivez une photo en indiquant où vous étiez et ce que vous avez photographié. Les photos restent sur cet appareil.</p>
+    <button type="button" class="ex-gros" id="ex-jouer" disabled>Vérification…</button>
+    <small id="ex-mention"></small>
+  </div>
+</div>
+<div id="ex-choix" class="ex-voile" hidden>
+  <div class="ex-carte">
+    <div class="ex-icone">📸</div>
+    <h2>Quelle carte ?</h2>
+    <div id="ex-choix-liste"></div>
+  </div>
+</div>
+<div id="ex-pause-ecran" class="ex-voile" hidden>
+  <div class="ex-carte">
+    <div class="ex-icone">⏸</div>
+    <h2>Pause</h2>
+    <button type="button" class="ex-gros" id="ex-reprendre">▶ Je continue</button>
+    <button type="button" class="ex-second" id="ex-quitter">Fermer le mode Photographe</button>
+  </div>
+</div>
+<div id="ex-fin" class="ex-voile" hidden><div class="ex-carte"><div class="ex-temps" id="ex-fin-temps"></div><button type="button" class="ex-gros" id="ex-continuer">Continuer</button></div></div>
+<div id="ex-erreur" class="ex-voile" hidden>
+  <div class="ex-carte">
+    <div class="ex-icone">🔒</div>
+    <h2>Mode réservé à l’adulte</h2>
+    <p id="ex-erreur-texte"></p>
+    <button type="button" class="ex-gros" id="ex-retour">Aller à l’espace enseignant</button>
+  </div>
+</div>
+
+<div id="ph-fiche" class="ex-voile ph-voile" hidden>
+  <div class="ex-carte ph-carte ex-defile">
+    <button type="button" class="ph-fermer" id="ph-fermer" aria-label="Fermer">✕</button>
+    <h2>Archiver une photo</h2>
+    <p class="ph-etape" id="ph-etape"></p>
+    <div class="ph-plan"><canvas id="ph-plan" width="560" height="560" aria-label="Plan : touchez pour placer un point"></canvas>
+      <div class="ph-outils" role="group" aria-label="Déplacer et agrandir le plan"><button type="button" id="ph-n" aria-label="Vers le nord">▲</button><button type="button" id="ph-o" aria-label="Vers l’ouest">◀</button><button type="button" id="ph-e" aria-label="Vers l’est">▶</button><button type="button" id="ph-s" aria-label="Vers le sud">▼</button><button type="button" id="ph-plus" aria-label="Agrandir">＋</button><button type="button" id="ph-moins" aria-label="Réduire">－</button></div>
+    </div>
+    <button type="button" class="ex-second" id="ph-ici">📍 Utiliser la position de mon avatar</button>
+    <button type="button" class="ex-second" id="ph-choisir" hidden>🖼 Choisir la photo</button>
+    <input type="file" id="ph-fichier" accept="image/*" hidden>
+    <img id="ph-apercu" alt="Aperçu de la photo choisie" hidden>
+    <label class="ph-note">Note (facultative)<input type="text" id="ph-note" maxlength="120" autocomplete="off"></label>
+    <p class="ph-message" id="ph-message" role="status"></p>
+    <button type="button" class="ex-gros" id="ph-garder" hidden>✅ Archiver</button>
+    <button type="button" class="ex-second" id="ph-refaire" hidden>↩ Modifier les points</button>
+  </div>
+</div>
+<div id="ph-liste" class="ex-voile ph-voile" hidden>
+  <div class="ex-carte ph-carte ex-defile">
+    <button type="button" class="ph-fermer" id="ph-liste-fermer" aria-label="Fermer">✕</button>
+    <h2>Archives</h2>
+    <p class="ph-message" id="ph-info" role="status"></p>
+    <div id="ph-items"></div>
+    <button type="button" class="ex-gros" id="ph-tout">⬇ Exporter toutes les photos</button>
+  </div>
+</div>
+
+<script src="../vendor/supabase.js?v=2.118.0"></script>
+<script src="formes.js?v=1"></script>
+<script src="moteur.js?v=1"></script>
+<script src="rendu-canvas.js?v=1"></script>
+<script src="acces.js?v=1"></script>
+<script src="jeu.js?v=1"></script>
+<script src="photographe.js?v=1"></script>
+<script nomodule>window.ZooExplo3DEchec = true;</script>
+<script type="module" src="rendu-3d.js?v=1" onerror="window.ZooExplo3DEchec=true;if(window.ZooExplo3DPret)window.ZooExplo3DPret()"></script>
+</body>
+</html>

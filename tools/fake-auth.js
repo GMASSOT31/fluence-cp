@@ -100,6 +100,7 @@
       try { var kept = sessionStorage.getItem("fake-zoo-settings"); if (kept) st.zooSettings = JSON.parse(kept); } catch (e) {}
     }
   })();
+  if (window.__reglagesFixture) st.zooSettings = { settings: JSON.parse(JSON.stringify(window.__reglagesFixture)) };   /* essais : réglages enseignant déjà enregistrés au chargement */
   function fixCode(v, isUpdate, old) {
     var c = v == null ? null : norm(v); if (c === "") c = null;
     if (c === null) return isUpdate ? old : "AB12CD34EF";

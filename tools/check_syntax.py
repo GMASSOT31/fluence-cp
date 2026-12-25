@@ -17,7 +17,8 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT = ["zoo-connecte.html", "enseignants.html", "eleve.html", "index.html", "demo.js", "demo-tour.js", "install.js", "audio-lecture.js", "pedagogie.js", "inferences.js", "ductus.js", "ductus-data.js", "bilan-projet.js", "mes-sons.js", "gs-data.js", "gs-carte.js", "gs-revise.js", "gs-lecture.js", "hors-classe.js", "labo-calcul.html"]
+DEFAULT = ["zoo-connecte.html", "enseignants.html", "eleve.html", "index.html", "demo.js", "demo-tour.js", "install.js", "audio-lecture.js", "pedagogie.js", "inferences.js", "ductus.js", "ductus-data.js", "bilan-projet.js", "mes-sons.js", "gs-data.js", "gs-carte.js", "gs-revise.js", "gs-lecture.js", "hors-classe.js", "labo-calcul.html",
+           "explorateurs/formes.js", "explorateurs/moteur.js", "explorateurs/rendu-canvas.js", "explorateurs/acces.js", "explorateurs/jeu.js", "explorateurs/page.js", "explorateurs/photographe.js"]   # rendu-3d.js est un module : node --check sur une copie .mjs
 
 
 def source_of(path):
