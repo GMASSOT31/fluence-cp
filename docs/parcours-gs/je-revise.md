@@ -1,6 +1,6 @@
 # « Je révise » : rebrassage adaptatif des lettres et des sons en GS
 
-**État au 25/12/2026** : PR #628 (brouillon), branche `claude/happy-hopper-lxo56y`, **à valider par Gabriel, rien de publié, sans migration**.
+**État au 25/12/2026** : PR #628 **publiée sur `main` (`cf78937`) avec l’accord de Gabriel, vérifiée en ligne, sans migration**. Non vérifié sur un appareil réel ni sur Safari.
 Vérifié dans Chromium seulement (téléphone 320 / 375 / 430 px, tablette, ancien iPad **simulés**). Pas de WebKit dans l’environnement : **aucun vrai iPhone, iPad ni Safari essayé**.
 
 ## 1. Ce que c’est

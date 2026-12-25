@@ -97,7 +97,7 @@ Depuis « Ma classe → Pilotage du parcours FRANÇAIS », la frise n’affiche 
 
 Insertion d’activités autonomes dans la boucle d’un élève depuis sa fiche : voir [a-la-carte.md](a-la-carte.md).
 
-## « Je révise » : rebrassage adaptatif (25/12/2026, à valider, rien de publié)
+## « Je révise » : rebrassage adaptatif (25/12/2026, PR #628 publiée sur `main`)
 
 L’ancien « Je révise mes lettres » devient une série adaptée de lettres et de sons déjà travaillés, proposée par défaut à la fin de
 chaque étape du parcours habituel, jamais bloquante, sans migration : voir [je-revise.md](je-revise.md).

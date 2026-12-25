@@ -232,7 +232,7 @@ Demande : dans l’index, voir pour chaque activité non seulement son intitulé
 
 **Essai** : `python3 tools/build_test_pages.py && node tools/test_catalogue_index.js` (6 contrôles : phrases et commandes, 60 aperçus ouverts et jouables sans écriture, présélection, roue, réglages particuliers, téléphone 375 × 667).
 
-## « Je révise » dans le Catalogue (25/12/2026, à valider, rien de publié, sans migration)
+## « Je révise » dans le Catalogue (25/12/2026, PR #628 publiée sur `main`, sans migration)
 
 - Registre : `lec.revision` garde son identifiant, son titre devient **« Je révise »** (l’ancien intitulé « Je révise mes lettres » est un
   alias du registre : aucun doublon, toujours 77 lignes dans l’index).
