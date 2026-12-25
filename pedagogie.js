@@ -2051,7 +2051,34 @@
      pour cet élève seulement (settings.paths.gs.inserts.students[id]) ; l’aperçu « Ce que cet élève verra ensuite » est calculé avec les règles du Zoo
      avant l’enregistrement. Sous la boucle : la progression propre de chaque activité insérée (ses vrais paliers), puis « À poursuivre » une fois GS terminé. */
   var GSX_REP = ["Cette étape seulement", "À chaque étape, au même endroit", "Une étape sur deux, au même endroit"];
-  function gsxList(sid) { var K = window.ZooGSCarte, P = window.pedaPaths; return K ? K.listFor(P && P.gs && P.gs.inserts, sid) : []; }
+  /* perso = parcours des lettres personnalisé (classe ou élève) : les ajouts du parcours classique (« Je révise » en fin d’étape) n’y entrent pas */
+  function gsxList(sid, perso) { var K = window.ZooGSCarte, P = window.pedaPaths; return K ? K.listFor(P && P.gs && P.gs.inserts, sid, !!perso) : []; }
+  /* « Je révise » (gs-revise.js) : cibles réellement travaillées par l’élève, lues dans sa progression brute avec les règles du Zoo (revInput de
+     gs-lecture.js) ; rien n’est écrit. null = module absent. */
+  function gsRevise(r, route) {
+    var Rv = window.ZooGSRevise, D = window.ZooGSData, X = exo();
+    if (!Rv || !D || !route) return null;
+    var p = r.p || {}, g = p.gs || {}, order = soundsOrder(), ph = p.phono && typeof p.phono === "object" ? p.phono : {};
+    var items = D.lecturePlanItems(D.path(route.cfg, r.s.nickname, null, route.chosen), route.from); if (route.et) items = D.etapesView(items, route.et, route.st);
+    var sounds = order.filter(function (s) { return X.phonoOffered && X.phonoOffered(s.id, order) && (!X.phonoKey || X.phonoKey(s.id)); }).map(function (s) { return { id: s.id, label: s.label }; });
+    return Rv.targets({ rev: Rv.stateOf(g, p.stats && p.stats.snd, Date.now()), items: items, st: route.st, diag: route.chosen ? null : route.diagnostic.answers, capN: route.cfg.cap.props[0], sounds: sounds, phono: ph });
+  }
+  /* Bloc compact de la fiche : notions travaillées, maîtrisées, à consolider (faits observés : erreurs sur réponses), dernière révision */
+  function gsReviseBox(r, g, route) {
+    var Rv = window.ZooGSRevise, all = gsRevise(r, route);
+    if (!all || !all.length) return null;
+    var S = Rv.summary(all), box = mk("div", "pb-rv"), runs = Rv.clean(g.rev).runs, last = runs[runs.length - 1];
+    box.setAttribute("data-rv", String(S.frag.length));
+    box.append(mk("p", "pb-rv-h", Rv.ICON + " " + Rv.NAME + " · " + S.worked + (S.worked > 1 ? " notions travaillées" : " notion travaillée") + " · " + S.mastered + (S.mastered > 1 ? " maîtrisées" : " maîtrisée") + (S.few ? " · " + S.few + " encore peu vues" : "")));
+    if (S.frag.length) {
+      var row = mk("div", "pb-rv-l"); row.append(mk("b", "", "À consolider (" + S.frag.length + ") : "));
+      S.frag.slice(0, 6).forEach(function (t) { var c = mk("span", "pb-rv-c", t.label); c.title = Rv.fact(t); c.setAttribute("aria-label", Rv.fact(t)); row.append(c); });
+      if (S.frag.length > 6) row.append(mk("span", "pb-rv-m", "+" + (S.frag.length - 6)));
+      box.append(row);
+    } else box.append(mk("p", "pb-rv-l", "Rien à consolider d’après ses réponses."));
+    box.append(mk("p", "pb-rv-s", last ? "Dernière révision le " + shortDate(last.ts) + " : " + last.g + " sur " + last.q + (last.f ? " (" + last.f + (last.f > 1 ? " questions" : " question") + " sur des notions à consolider)" : "") + "." : "Pas encore de révision faite."));
+    return box;
+  }
   function gsxSave(sid, list) {
     var G = window.pedaPaths && window.pedaPaths.gs; if (!G) return;
     if (!G.inserts || !G.inserts.students) G.inserts = { students: {} };
@@ -2063,7 +2090,7 @@
   /* Liste AFFICHÉE dans « Son parcours » = celle que joue l’élève (même règle que zoo-connecte.html) : sans parcours personnalisé (classe ou élève),
      la liste d’un groupe réglé dans le Catalogue remplace, pour ce groupe, les activités habituelles. gsxList reste la liste ENREGISTRABLE de l’élève. */
   function gsxShown(r, route) {
-    var K = window.ZooGSCarte, D = window.ZooGSData, base = gsxList(r.s.id), out = base;
+    var K = window.ZooGSCarte, D = window.ZooGSData, base = gsxList(r.s.id, !!route.chosen), out = base;
     if (K && D && D.etapeList && !route.chosen && !gsxCustom(r.s.id)) { try { out = D.etapeList(route.cfg, r.s.nickname, base); } catch (e) { out = base; } }
     return { list: out, plan: out !== base && JSON.stringify(out) !== JSON.stringify(base) };
   }
@@ -2150,8 +2177,9 @@
     W.maths = !calcOn ? "pas d’accès au Zoo de Calcul" : "rien à jouer en maths aujourd’hui";
     W.listen = W.write = W.read = W.compr = W.decomp = "aucun son de la progression n’a cet exercice";
     W.vocab = "aucun imagier dans la progression du vocabulaire";
-    U.lettres = route && K && K.lettresUnits && window.ZooGSData ? K.lettresUnits(route.items, route.st, window.ZooGSData.COMP, did.lettres || {}) : [];
-    W.lettres = "aucun palier de lettres validé à réviser pour le moment";
+    var Rv = window.ZooGSRevise, rvT = Rv && route ? gsRevise(r, route) : null;
+    if (rvT) { U.lettres = rvT.length >= Rv.MIN_T ? [{ k: "mix", name: "série adaptée (" + rvT.length + " notions travaillées)", done: false }] : []; W.lettres = "pas encore assez de lettres ou de sons travaillés à réviser"; }
+    else { U.lettres = route && K && K.lettresUnits && window.ZooGSData ? K.lettresUnits(route.items, route.st, window.ZooGSData.COMP, did.lettres || {}) : []; W.lettres = "aucun palier de lettres validé à réviser pour le moment"; }
     /* activités GS du cahier (mêmes règles que gsUnits du Zoo de l’élève) */
     var H = window.ZooGSCahier;
     if (H) {
@@ -2228,7 +2256,7 @@
   function gsCarteView(r, g, route, own, again) {
     var K = window.ZooGSCarte, D = window.ZooGSData, box = mk("div", "gsx");
     if (!K || !route.items.length) return box;
-    var sid = r.s.id, uiK = "gsx:" + sid, ui = state.folded[uiK] || (state.folded[uiK] = {}), env = gsxEnv(r, route), list = gsxList(sid), shown = gsxShown(r, route);
+    var sid = r.s.id, uiK = "gsx:" + sid, ui = state.folded[uiK] || (state.folded[uiK] = {}), env = gsxEnv(r, route), list = gsxList(sid, !!route.chosen), shown = gsxShown(r, route);
     var tp = gsxPlace(sid), RP = K.resolve(tp, g.place, route.items, route.st, env.P, env.cfg, env.E);
     var R = K.route(route.items, route.st, shown.list, env.P, env.cfg, env.E, RP), groups = R.groups, cfg = route.cfg, name = r.s.nickname;
     var series = Array.isArray(g.series) ? g.series : [], custom = !!route.chosen, diag = route.diagnostic || {};
@@ -2245,7 +2273,7 @@
     /* parcours GS par défaut (gs-carte.js › DEFAULT) ou liste enregistrée pour cet élève */
     var isCustom = gsxCustom(sid), dp = mk("p", "gsx-default"); dp.setAttribute("data-gsx-default", isCustom ? "0" : "1");
     if (shown.plan) dp.setAttribute("data-gsx-plan", "1");
-    dp.append(mk("span", null, isCustom ? "Parcours personnalisé pour " + name + " : ses activités insérées sont celles que vous avez enregistrées (les listes de groupes réglées dans le Catalogue ne s’appliquent pas à lui)." : shown.plan ? "Parcours de base de la classe : au moins un groupe a sa liste réglée dans le Catalogue (« Je découvre les lettres · GS »). Les activités marquées « Catalogue » se règlent là-bas, pour tous. Si vous ajoutez ou retirez une activité ici, le parcours de " + name + " devient personnalisé et ne suit plus ces listes." : "Parcours GS par défaut : « Je compte les syllabes », « J’entends un son dans un mot », « Je trouve le son » et l’évaluation « Les trois écritures » sont dans la boucle. Dès que vous ajoutez ou retirez une activité, le parcours de " + name + " devient personnalisé."));
+    dp.append(mk("span", null, isCustom ? "Parcours personnalisé pour " + name + " : ses activités insérées sont celles que vous avez enregistrées (les listes de groupes réglées dans le Catalogue ne s’appliquent pas à lui)." : shown.plan ? "Parcours de base de la classe : au moins un groupe a sa liste réglée dans le Catalogue (« Je découvre les lettres · GS »). Les activités marquées « Catalogue » se règlent là-bas, pour tous. Si vous ajoutez ou retirez une activité ici, le parcours de " + name + " devient personnalisé et ne suit plus ces listes." : "Parcours GS par défaut : « Je compte les syllabes », « J’entends un son dans un mot », « Je trouve le son »" + (custom ? "" : ", « Je révise »") + " et l’évaluation « Les trois écritures » sont dans la boucle. Dès que vous ajoutez ou retirez une activité, le parcours de " + name + " devient personnalisé."));
     if (isCustom && own) {
       var rb = mk("button", "secondary gsx-reset", "↩ Revenir au parcours GS par défaut"); rb.type = "button";
       rb.onclick = function () { gsxSave(sid, null); ui.draft = null; ui.note = name + " suit de nouveau le parcours GS par défaut. Sa progression dans chaque activité est gardée."; ui.focus = "note"; again(); };
@@ -2354,7 +2382,7 @@
             [0, 5, 10, 15, 23].concat([0, 5, 10, 15, 23].indexOf(fromV) < 0 ? [fromV] : []).sort(function (a, b) { return a - b; }).forEach(function (v) { var fo = document.createElement("option"); fo.value = String(v); fo.textContent = v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite"; if (v === fromV) fo.selected = true; fs0.append(fo); });
             fs0.onchange = function () {
               var v = Number(fs0.value);
-              gsxSave(sid, gsxList(sid).map(function (x) { if (x.id === n.ins.id) x.from = v; return x; }));
+              gsxSave(sid, gsxList(sid, !!route.chosen).map(function (x) { if (x.id === n.ins.id) x.from = v; return x; }));
               ui.note = "« " + gsxTitle("trouve", "Je trouve le son") + " » : " + (v ? "ouvert après l’étape " + v + " de « J’entends un son dans un mot »" : "ouvert tout de suite") + " pour " + name + ". Enregistré."; ui.focus = "note"; again();
             };
             fl.append(fs0); li.append(fl);
@@ -2368,7 +2396,7 @@
             for (var qn = 1; qn <= K.MAXN; qn++) { var qo = document.createElement("option"); qo.value = String(qn); qo.textContent = qn + " " + plw(qn, "exercice", "exercices") + " par tour"; if ((n.ins.n || 1) === qn) qo.selected = true; qs.append(qo); }
             qs.onchange = function () {
               var v = Number(qs.value);
-              gsxSave(sid, gsxList(sid).map(function (x) { if (x.id === n.ins.id) { if (v > 1) x.n = v; else delete x.n; } return x; }));
+              gsxSave(sid, gsxList(sid, !!route.chosen).map(function (x) { if (x.id === n.ins.id) { if (v > 1) x.n = v; else delete x.n; } return x; }));
               ui.note = "« " + I.name + " » : " + v + " " + plw(v, "exercice", "exercices") + " à chaque tour pour " + name + ". Enregistré. Sa progression dans l’activité est gardée."; ui.focus = "note"; again();
             };
             ql.append(qs); li.append(ql);
@@ -2472,7 +2500,7 @@
       var row = mk("div", "gsx-row"), ok = mk("button", "primary", "✅ Enregistrer pour " + name), no = mk("button", "secondary", "Annuler"); ok.type = no.type = "button";
       ok.disabled = !dr.act;
       ok.onclick = function () {
-        var fresh = gsxList(sid), item = { id: K.newId(fresh), act: dr.act, at: dr.at, after: dr.after, rep: dr.rep }, at = -1; if (dr.act === "ductus") item.mode = dr.mode;
+        var fresh = gsxList(sid, !!route.chosen), item = { id: K.newId(fresh), act: dr.act, at: dr.at, after: dr.after, rep: dr.rep }, at = -1; if (dr.act === "ductus") item.mode = dr.mode;
         if (dr.n > 1 && !(dr.act === "ductus" && dr.mode === "etape")) item.n = dr.n;
         fresh.forEach(function (x, k) { if (x.id === dr.before) at = k; }); if (at >= 0) fresh.splice(at, 0, item); else fresh.push(item);
         gsxSave(sid, fresh);
@@ -3092,6 +3120,7 @@
       /* placement manuel (gs-carte.js) : « En cours » suit l’endroit choisi ; le compteur d’étapes validées reste celui de l’historique */
       if (window.ZooGSCarte && ZooGSCarte.resolve) { var tp0 = gsxPlace(r.s.id), rp0 = tp0 && tp0.path ? ZooGSCarte.resolve({ path: tp0.path }, g.place, gl, gst, {}, {}, {}) : null; if (rp0 && rp0.path) { var pv0 = ZooGSCarte.pathView(gl, gst, rp0.path); gst = pv0.st; gc = D.pathSummary(pv0.st, pv0.items, g.series || []).item; } }
       fr.body.append(mk("p", "pb-c1sel", gc ? "En cours : " + D.COMP[gc.comp].court + " · " + gc.step.targets.join(" ") + (gst[gc.comp].aid ? " (avec aide)" : "") : "🎉 Toutes les lettres sont faites"));
+      var rvBox = gsReviseBox(r, g, route); if (rvBox) fr.body.append(rvBox);
       if (window.ZooGSCarte) fr.body.append(gsCarteView(r, g, route, own, again));
     } else {
       var so = soundsOrder(), ids = so.map(function (x) { return x.id; }), curId = r.next ? r.next.id : r.cur ? r.cur.id : null, ci = ids.indexOf(curId), ei = Math.min(ids.length - 1, expected(r.total, nowT));

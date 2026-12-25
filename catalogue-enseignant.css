@@ -531,3 +531,6 @@ dialog.cat-dialog .cat-fold[open] > summary::after { content: "▴"; }
 #pedaCatalogue .cat-row .cat-ix-help[aria-expanded="true"] { background: #3a3b44; border-color: #c9a45c; }
 #pedaCatalogue .cat-row .cat-ix-warn { position: relative; border-color: #f0c674; }
 #pedaCatalogue .cat-row .cat-ix-warn::after { content: "⚠️"; position: absolute; top: -7px; right: -6px; font-size: .72rem; line-height: 1; }
+
+/* roue de l’index : un nombre réglé sur place (« Je révise ») */
+.cat-ix-num{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}.cat-ix-step{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;white-space:nowrap}.cat-ix-num b{min-width:1.6em;text-align:center;font-size:1.2rem}.cat-ix-num .cat-chip{min-width:44px;min-height:44px;font-size:1.2rem}
