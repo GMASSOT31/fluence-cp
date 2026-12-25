@@ -485,13 +485,13 @@ def main(argv):
         with open(dest, "w", encoding="utf-8") as f:
             f.write(txt + "\n")
         if not cfg["local"]:
-            # inscription au registre du site (accès, titre) sans toucher aux autres cartes ; les cartes d'essai restent en dernier
+            # inscription au registre du site (accès, titre) sans toucher aux autres cartes ; cartes publiques d'abord, cartes d'essai en dernier
             reg = os.path.join(ROOT, "explorateurs", "cartes", "index.json")
             with open(reg, encoding="utf-8") as f:
                 idx = json.load(f)
             ligne = {"id": nom, "titre": cfg["titre"], "sousTitre": cfg["sousTitre"], "emoji": cfg["emoji"], "acces": cfg["acces"], "fichier": "cartes/%s/carte.json" % nom, "version": carte["version"]}
             idx["cartes"] = [ligne if c["id"] == nom else c for c in idx["cartes"]] if any(c["id"] == nom for c in idx["cartes"]) else [ligne] + idx["cartes"]
-            idx["cartes"].sort(key=lambda c: 1 if c.get("essai") else 0)
+            idx["cartes"].sort(key=lambda c: 3 if c.get("essai") else {"publique": 0, "autorisee": 1}.get(c.get("acces"), 2))
             with open(reg, "w", encoding="utf-8") as f:
                 f.write('{"cartes":[\n' + ",\n".join(json.dumps(c, ensure_ascii=False, separators=(",", ":")) for c in idx["cartes"]) + "\n]}\n")
         print("écrit :", dest, "(carte locale, hors du dépôt)" if cfg["local"] else "")

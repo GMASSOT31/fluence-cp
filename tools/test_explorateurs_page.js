@@ -156,8 +156,30 @@ const boite = (p, s) => p.locator(s).boundingBox();
       A.deepEqual(await refus("index.html?carte=../../zoo-connecte", /n’existe pas/), []); A.deepEqual(await refus("index.html?carte=https%3A%2F%2Fexemple.invalid%2Fcarte.json", /n’existe pas/), []);
       /* le registre du site n’annonce aucune carte privée, et aucun fichier de carte privée n’existe sur le site */
       const reg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "explorateurs", "cartes", "index.json"), "utf8")).cartes;
-      A.ok(reg.every(x => x.acces === "publique" || x.acces === "autorisee")); A.deepEqual(fs.readdirSync(path.join(__dirname, "..", "explorateurs", "cartes")).sort(), ["essai", "index.json", "paris"]);
+      A.ok(reg.every(x => x.acces === "publique" || x.acces === "autorisee")); A.deepEqual(fs.readdirSync(path.join(__dirname, "..", "explorateurs", "cartes")).sort(), ["buffon", "essai", "index.json", "paris"]);
       for (const f of ["cartes/famille-essai/carte.json", "cartes/famille/carte.json", "cartes/privee/carte.json", "reperes/photos.json", "map.json"]) { const r = await fetch(url + f); A.equal(r.status, 404, f + " absent du site"); }
+      /* la vraie carte de quartier du site : refusée hors du Zoo ; ouverte dans le Zoo seulement pour une classe autorisée */
+      {
+        const q = await ouvre(b, 375, 667, "index.html?carte=buffon&permis=buffon&son=0");
+        await q.p.locator("#ex-erreur").waitFor(); A.match(await q.p.locator("#ex-erreur-texte").textContent(), /réservée/);
+        A.ok(!q.demandes.some(u => /cartes\/buffon\//.test(u)), "carte de quartier : aucun fichier demandé sans autorisation"); await q.c.close();
+        const cadre = adr => "<!doctype html><meta charset=utf-8><style>html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block}</style><iframe id=jeu src=\"" + adr + "\"></iframe>";
+        for (const [permis, attendu] of [["", "refus"], ["buffon", "jeu"]]) {
+          const c = await b.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, reducedMotion: "reduce" }), p = await c.newPage(), errors = [], lus = [];
+          p.on("pageerror", e => errors.push(e.message)); p.setDefaultTimeout(25000);
+          await p.route("**/*", r => { const u = r.request().url(); lus.push(u); return u.startsWith("http://127.0.0.1:" + port + "/") ? r.continue() : r.abort(); });
+          await p.route("**/explorateurs/cadre-essai.html", r => r.fulfill({ contentType: "text/html", body: cadre("index.html?carte=buffon&integre=1&partie=essai&son=0&graine=5" + (permis ? "&permis=" + permis : "")) }));
+          await p.goto(url + "cadre-essai.html"); const f = p.frameLocator("#jeu"), fr = () => p.frames().find(x => /index\.html/.test(x.url()));
+          if (attendu === "refus") { await f.locator("#ex-erreur").waitFor(); A.match(await f.locator("#ex-erreur-texte").textContent(), /réservée/); A.ok(!lus.some(u => /cartes\/buffon\//.test(u)), "classe non autorisée : carte non demandée"); }
+          else {
+            await fr().waitForFunction(() => window.ZooExploPartie && !document.getElementById("ex-jouer").disabled);
+            A.equal(await fr().evaluate(() => ZooExploPartie.E.carte.id), "buffon"); A.equal(await fr().evaluate(() => ZooExploPartie.secours()), false, "carte de quartier : rendu 3D");
+            A.match(await f.locator("#ex-credit").textContent(), /OpenStreetMap/, "carte de quartier : crédit visible"); await f.locator("#ex-jouer").click();
+            for (const v of ["haut", "trois", "yeux"]) { await f.locator("#ex-vue-" + v).click(); await p.waitForTimeout(700); A.equal(await fr().evaluate(() => ZooExploPartie.E.vue), v); if (CAP) await p.screenshot({ path: path.join(CAP, "quartier-ipad-paysage-" + v + ".png") }); }
+          }
+          A.deepEqual(errors, []); await c.close();
+        }
+      }
       /* sans choix de carte : seules les cartes publiques sont proposées (ici Paris seul → ouvert directement) */
       const { p, c, errors, demandes } = await ouvre(b, 375, 667, "index.html?son=0", { registre: REGISTRE });
       await pret(p); A.equal(await p.evaluate(() => ZooExploPartie.E.carte.id), "paris"); A.equal(await p.locator("#ex-choix").isVisible(), false);
@@ -166,7 +188,7 @@ const boite = (p, s) => p.locator(s).boundingBox();
       const g = await ouvre(b, 375, 667, "index.html?carte=paris&son=0"); await pret(g.p);
       const garde = await g.p.evaluate(async () => ({ sw: (await navigator.serviceWorker.getRegistrations()).length, caches: (await caches.keys()).length, ls: Object.keys(localStorage).length, ss: Object.keys(sessionStorage).length, idb: indexedDB.databases ? (await indexedDB.databases()).length : 0 }));
       A.deepEqual(garde, { sw: 0, caches: 0, ls: 0, ss: 0, idb: 0 }, "aucune carte gardée dans le navigateur"); await g.c.close();
-      ok("accès : carte privée, carte de classe non autorisée, adresse forgée = refus sans lire aucun fichier ; aucune carte privée sur le site ; rien gardé dans le navigateur");
+      ok("accès : carte privée, carte de classe non autorisée, adresse forgée = refus sans lire aucun fichier ; carte du quartier jouable seulement dans le Zoo pour une classe autorisée ; aucune carte privée sur le site ; rien gardé dans le navigateur");
     }
 
     /* 6. la page des élèves : aucune commande d’adulte, lisible par un ancien iPad */

@@ -66,7 +66,7 @@ function marche(M, J, jx, jz, vue, s) { for (let i = 0; i < Math.round(s * 60); 
 }
 /* 5. caméra de derrière : jamais dans un bâtiment, se relève et se rapproche quand un bâtiment gêne */
 {
-  for (const id of ["essai", "paris"]) {
+  for (const id of ["essai", "paris", "buffon"]) {
     const c = lit(id), M = X.monde(c), R = X.joignables(M); let vus = 0, gene = 0, s = 11; const alea = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let e = 0; e < 4000 && vus < 600; e++) {
       const x = c.limites[0] + alea() * (c.limites[2] - c.limites[0]), z = c.limites[1] + alea() * (c.limites[3] - c.limites[1]);
@@ -84,7 +84,7 @@ function marche(M, J, jx, jz, vue, s) { for (let i = 0; i < Math.round(s * 60); 
 /* 6. chaque carte du registre est jouable, et ses missions tombent sur des endroits joignables */
 {
   const reg = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8")).cartes;
-  A.deepEqual(reg.map(c => c.id + ":" + c.acces), ["paris:publique", "essai:publique"]); A.ok(reg[1].essai && !reg.some(c => c.acces === "privee"), "aucune carte privée au registre du site");
+  A.deepEqual(reg.map(c => c.id + ":" + c.acces), ["paris:publique", "buffon:autorisee", "essai:publique"]); A.ok(reg[2].essai && !reg.some(c => c.acces === "privee"), "aucune carte privée au registre du site");
   for (const e of reg) {
     const r = verifie(e.id, false); A.ok(r.ok, e.id + " jouable : " + JSON.stringify(r.notes));
     const c = lit(e.id), M = X.monde(c), R = X.joignables(M);

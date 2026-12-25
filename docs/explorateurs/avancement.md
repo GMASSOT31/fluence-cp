@@ -12,7 +12,7 @@ migration appliquée. Chromium seulement : aucun essai sur un vrai iPhone ou iPa
 |---|---|
 | Moteur séparé des cartes | Fait : une carte = un fichier `carte.json` + une ligne du registre, aucun code à changer |
 | Carte publique Paris (tour Eiffel) | Fait, d’après OpenStreetMap, attribution affichée dans le jeu |
-| Carte de quartier pour des classes choisies | Mécanisme fait et essayé avec une carte inventée. La vraie carte a été construite et vérifiée **hors du dépôt** : voir « Décisions attendues » |
+| Carte de quartier pour des classes choisies | Fait : « Quartier Buffon » (centre de Colomiers), d’après OpenStreetMap, ajoutée au dépôt le 25/12/2026 **sur décision de Gabriel**. Carte `autorisee` : cachée tant que l’administrateur n’a coché aucune classe |
 | Carte familiale privée | Architecture seulement : refus par défaut côté jeu, proposition SQL essayée sur une base locale avec des données inventées. Aucune donnée réelle |
 | Trois vues, commandes tactiles | Fait et essayé (du haut, de derrière, avec mes yeux) |
 | Missions, radar, repères | Fait : trois missions par partie, toutes joignables à pied |
@@ -52,7 +52,16 @@ On marche sur les voies (ponts compris), dans les parcs et les places, jamais da
 3. relancer `node tools/test_explorateurs_moteur.js`.
 
 Une définition rangée dans `tools/explorateurs-osm/<id>.definition.json` (dossier ignoré par git) reste locale : la carte
-produite va dans `tools/explorateurs-osm/cartes/` et n’est ni versionnée ni publiée.
+produite va dans `tools/explorateurs-osm/cartes/` et n’est ni versionnée ni publiée. C’est la place d’une carte en attente
+d’une décision.
+
+**Carte « Quartier Buffon »** (`tools/explorateurs-cartes/buffon.json`, `explorateurs/cartes/buffon/carte.json`) : environ
+750 m sur 800 m autour de la place Firmin-Pons, 390 voies, 764 bâtiments, 17 cachettes. Cinq repères publics nommés dans
+OpenStreetMap : le clocher de l’église, le drapeau de la mairie, la fontaine, la statue, le vieux portail du château.
+Contrôle fait avant l’ajout : la carte ne contient que des voies, des contours de bâtiments tous semblables (hauteur
+seulement), des parcs et ces cinq repères ; le départ, les repères et les cachettes sont à plus de 100 m des points
+propres au prototype privé ; aucune photo, aucune façade, aucun nom de personne. Non placés : l’école elle-même et l’arbre
+de la place (absents des données publiques, géométrie de la place après travaux non vérifiée).
 
 Ce que l’outil reprend d’OpenStreetMap : voies publiques (sans tunnels, accès privés, allées de parking), contours de
 bâtiments, eau, parcs, places, arbres, et les seuls repères nommés dans la définition. Aucun nom de commerce, d’habitant ni
@@ -74,7 +83,7 @@ Trois sortes, écrites dans le registre :
 - `publique` : fichier du site, pour tous (Paris).
 - `autorisee` : fichier du site fait de données publiques, proposé seulement aux classes cochées par l’enseignant
   (`settings.explo = {cartes: {<id>: {classes: [ids]}}}`). **C’est un choix d’affichage, pas une protection** : qui connaît
-  l’adresse du fichier peut le lire. On n’y met donc rien de privé.
+  l’adresse du fichier peut le lire. On n’y met donc rien de privé. Carte actuelle : Quartier Buffon.
 - `privee` : jamais un fichier du site. Le jeu refuse tant qu’aucun fournisseur serveur ne lui est donné, et aucun ne l’est
   dans ce lot. Voir [acces-prive.md](acces-prive.md).
 
@@ -117,7 +126,7 @@ La page des élèves ne charge ni ce script ni la bibliothèque de connexion, et
 | Essai | Contenu | Résultat le 25/12/2026 |
 |---|---|---|
 | `node tools/test_explorateurs_moteur.js` | commandes des trois vues, 90° et 180°, diagonales, relâchement, murs, caméra, cartes jouables | 6 parties |
-| `node tools/test_explorateurs_page.js` | trois vues sur six tailles (320 à 1280 px), vrai doigt sur le joystick, pause, partie complète, rendu de secours, perte de la 3D, refus d’accès, rien gardé dans le navigateur | 6 parties |
+| `node tools/test_explorateurs_page.js` | trois vues sur six tailles (320 à 1280 px), vrai doigt sur le joystick, pause, partie complète, rendu de secours, perte de la 3D, refus d’accès, carte du quartier jouable seulement dans le Zoo pour une classe autorisée, rien gardé dans le navigateur | 6 parties |
 | `node tools/test_explorateurs_zoo.js` | tuile, achat, partie, messages forgés, récompense unique, quitter, carte de classe, partie rendue | 8 parties |
 | `node tools/test_explorateurs_photographe.js` | refus sans administrateur, archivage, ZIP, suppression, aucun envoi | 8 parties |
 | `node tools/test_explorateurs_enseignant.js` | panneau enseignant et administrateur, enregistrement | 3 parties |
@@ -130,6 +139,7 @@ hors classe, lionceau, cadeau, mode Simple, Catalogue, recette Simple / Expert, 
 
 Démonstration : `python3 -m http.server 8766 --bind 127.0.0.1 --directory tools/test-site`, puis
 `explorateurs/index.html` (essai libre, Paris), `explorateurs/index.html?carte=essai` (ville imaginaire),
+`enseignants-test.html` › Réglages généraux › Les Explorateurs (cocher une classe pour le quartier),
 `&rendu=canvas` (rendu de secours), `zoo-test.html` › salle de jeux (jeu intégré).
 
 ## Défaut trouvé et corrigé pendant la recette
@@ -150,13 +160,10 @@ maintenant (`socle` de `moteur.js`) ; l’essai du moteur le vérifie sur toutes
 
 ## Décisions attendues de Gabriel
 
-1. **Carte du quartier de l’école.** Elle est construite d’après les seules données publiques (rues, bâtiments, cinq
-   repères publics) et jouable, mais elle n’est **pas dans le dépôt** : le dépôt est public, et y mettre cette carte écrirait
-   pour la première fois le nom de l’école et de la ville dans le projet. Elle disparaîtra avec la session ; l’outil la
-   refait en une commande. Choix : la laisser hors du projet, la publier comme carte « autorisée », ou attendre l’accès privé.
-   Deux repères demandés n’ont pas été placés : l’école elle-même et l’arbre de la place ne figurent pas dans les données
-   publiques, et la géométrie actuelle de la place n’a pas pu être vérifiée.
-2. **Record de classe.** Il demande une migration (ajouter `explo` à `student_submit_score` et à
-   `student_get_class_records`). Non écrite, non appliquée.
+1. **Carte du quartier : décidé le 25/12/2026.** Gabriel a choisi de l’ajouter comme carte par classe, en sachant que
+   le nom de l’école et de la ville devient visible dans le dépôt public et que le fichier est lisible par qui connaît son
+   adresse. Reste à faire par lui après publication : cocher sa classe dans Réglages généraux › Les Explorateurs.
+2. **Record de classe : « pas maintenant » (25/12/2026).** Il demanderait une migration (ajouter `explo` à
+   `student_submit_score` et à `student_get_class_records`). Non écrite, non appliquée.
 3. **Accès privé de bout en bout** : voir [acces-prive.md](acces-prive.md).
 4. **Ouvrir le choix des classes aux enseignants**, et le jeu au mode hors classe.
