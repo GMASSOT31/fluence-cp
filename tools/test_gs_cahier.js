@@ -108,7 +108,8 @@ const phonoDone = k => { const o = { done: {}, passes: {} }; SOUNDS.slice(0, k).
 {
   /* parcours GS par défaut et parcours personnalisés */
   const def = K.listFor(null, "x");
-  assert.deepEqual(def.map(x => x.act), ["syll", "phonogs", "trouve", "trois"]); assert.equal(def[2].from, 10);
+  assert.deepEqual(def.map(x => x.act), ["syll", "phonogs", "trouve", "lettres", "trois"]); assert.equal(def[2].from, 10);
+  assert.deepEqual(K.listFor(null, "x", true).map(x => x.act), ["syll", "phonogs", "trouve", "trois"], "parcours des lettres personnalisé : « Je révise » (25/12/2026) n’est pas ajouté");
   assert.deepEqual(K.listFor({ students: { x: [] } }, "x"), [], "liste vide enregistrée : parcours personnalisé sans activité (le défaut ne revient pas)");
   const old = [{ id: "x1", act: "debut", at: "g1", after: "cap", rep: 1 }];
   assert.deepEqual(K.listFor({ students: { x: old } }, "x"), old, "une liste déjà enregistrée ne reçoit aucune activité par défaut");
@@ -117,8 +118,8 @@ const phonoDone = k => { const o = { done: {}, passes: {} }; SOUNDS.slice(0, k).
   /* boucle par défaut : syllabes et J’entends un son dans un mot au départ, Je trouve le son et l’évaluation à la fin */
   const its = items("Moi"), R = K.route(its, D.lecState(null), def, { carte: {} }, {}, { units: {}, why: {}, gate: H.gate });
   const loop = R.groups[0].loop.map(x => x.t === "ins" ? x.ins.act : x.comp);
-  assert.deepEqual(loop.slice(0, 2), ["syll", "phonogs"]); assert.deepEqual(loop.slice(-2), ["trouve", "trois"]);
-  ok("parcours GS par défaut : les quatre activités ; une liste enregistrée (même vide) gagne et reste inchangée");
+  assert.deepEqual(loop.slice(0, 2), ["syll", "phonogs"]); assert.deepEqual(loop.slice(-3), ["trouve", "lettres", "trois"]);
+  ok("parcours GS par défaut : les quatre activités du cahier et « Je révise » ; une liste enregistrée (même vide) gagne et reste inchangée");
 }
 {
   /* évaluation « Les trois écritures » */
@@ -214,9 +215,9 @@ function audioFor() {
     assert.equal(await t.locator(".gsx-default").getAttribute("data-gsx-default"), "1");
     assert.match(await t.locator(".gsx-default").innerText(), /Parcours GS par défaut/);
     let ns = await nodes(t);
-    assert.equal(ns.length, 4, "les quatre activités par défaut sont dans la boucle : " + ns.join(" | "));
+    assert.equal(ns.length, 5, "les quatre activités par défaut et « Je révise » sont dans la boucle : " + ns.join(" | "));
     assert.match(ns[0], /Je compte les syllabes.*sautée : aucun mot validé à l’écoute par un adulte/); assert.match(ns[1], /J’entends un son dans un mot.*étape 1 sur 23/);
-    assert.match(ns[2], /Je repère le son dans la bonne syllabe.*sautée/); assert.match(ns[3], /Évaluation : les trois écritures des lettres.*📋 Évaluation.*sautée : aucun groupe de lettres terminé à évaluer/);
+    assert.match(ns[2], /Je repère le son dans la bonne syllabe.*sautée/); assert.match(ns[3], /Je révise/); assert.match(ns[4], /Évaluation : les trois écritures des lettres.*📋 Évaluation.*sautée : aucun groupe de lettres terminé à évaluer/);
     assert.equal((await settings(t)).paths && (await settings(t)).paths.gs && (await settings(t)).paths.gs.inserts, undefined, "afficher le parcours par défaut n’enregistre rien");
     await shot(t, "1-enseignant-parcours-defaut", ".gsx");
     /* 🎧 Mots à écouter : rien n’est validé ; « Valider » reste fermé tant que le mot n’a pas été écouté jusqu’au bout */
@@ -250,11 +251,11 @@ function audioFor() {
     t = await teacher({ viewport: { width: 1280, height: 900 } }, { settings: seedAll });
     await kid(t, "Alya");
     ns = await nodes(t);
-    assert.match(ns[0], /Je compte les syllabes/); assert.match(ns[1], /J’entends un son dans un mot/); assert.match(ns[3], /Évaluation : les trois écritures des lettres.*📋 Évaluation/); assert.doesNotMatch(ns[3], /sautée/, "lettres du prénom validées : l’évaluation est à faire");
+    assert.match(ns[0], /Je compte les syllabes/); assert.match(ns[1], /J’entends un son dans un mot/); assert.match(ns[3], /Je révise/); assert.match(ns[4], /Évaluation : les trois écritures des lettres.*📋 Évaluation/); assert.doesNotMatch(ns[3], /sautée/, "lettres du prénom validées : l’évaluation est à faire");
     /* étape 1 d’Alya terminée (lettres du prénom) : la boucle affichée est celle de l’étape en cours ; on regarde l’étape 1 */
     await t.locator(".gsx .pb-c1dot, .gsx [data-step]").first().waitFor({ state: "attached" }).catch(() => {});
     const cat0 = await t.evaluate(() => Array.prototype.map.call(document.querySelectorAll(".gsx-loop li.gsx-node.ins"), x => x.getAttribute("data-ins")));
-    assert.deepEqual(cat0, ["d1", "d2", "d3", "d4"]);
+    assert.deepEqual(cat0, ["d1", "d2", "d3", "d5", "d4"]);
     /* le vrai « + » : les quatre nouvelles entrées, l’évaluation reconnaissable par son texte */
     await t.locator(".gsx-add:not([disabled])").first().click();
     await t.locator(".gsx-ed").waitFor();
@@ -270,7 +271,7 @@ function audioFor() {
     await t.locator(".gsx-ed button.primary", { hasText: "Enregistrer" }).click();
     await t.waitForFunction(() => { const s = window.__auth.zooSettings.settings.paths; return s && s.gs && s.gs.inserts && Array.isArray(s.gs.inserts.students.p4); });
     let saved = (await settings(t)).paths.gs.inserts.students;
-    assert.deepEqual(Object.keys(saved), ["p4"], "aucun autre élève touché"); assert.equal(saved.p4.length, 5); assert.deepEqual(saved.p4.filter(x => /^d\d$/.test(x.id)).map(x => x.act), ["syll", "phonogs", "trouve", "trois"]);
+    assert.deepEqual(Object.keys(saved), ["p4"], "aucun autre élève touché"); assert.equal(saved.p4.length, 6); assert.deepEqual(saved.p4.filter(x => /^d\d$/.test(x.id)).map(x => x.act), ["syll", "phonogs", "trouve", "lettres", "trois"]);
     assert.equal(await t.locator(".gsx-default").getAttribute("data-gsx-default"), "0");
     /* seuil de « Je trouve le son » : réglage de l’insertion */
     await t.locator('li[data-ins="d3"] select[data-from]').selectOption("5");
@@ -463,7 +464,8 @@ function audioFor() {
     ok("élève, Je trouve le son : fermé avant l’étape 10 de « J’entends un son dans un mot », ouvert après (ou tout de suite au seuil 0) ; une case par syllabe, mot jamais écrit, son et mot réécoutables, une erreur permise");
 
     /* --- Évaluation « Les trois écritures » : fin d’étape, 100 % exigé, autre tirage à chaque passation --- */
-    const endOfStep1 = extra => Object.assign({ gs: gsProgress("Moi", x => x.step.groupId === "prenom", extra), phono: phonoDone(23) });
+    /* « Je révise » (25/12/2026) précède l’évaluation à la fin de l’étape : ici elle est déjà faite (tools/test_gs_revise.js l’essaie à part) */
+    const endOfStep1 = extra => Object.assign({ gs: gsProgress("Moi", x => x.step.groupId === "prenom", Object.assign({ carte: { loop: { "gs:prenom:d5": true } } }, extra)), phono: phonoDone(23) });
     p = await pupil({ progress: endOfStep1() });
     assert.match(await hero(p), /📋 Évaluation · Les trois écritures/, "l’évaluation se reconnaît à son texte");
     await shot(p, "7-eleve-accueil-evaluation");
@@ -523,7 +525,7 @@ function audioFor() {
     await p.context().close();
     /* nouvelle passation (étape suivante terminée) : autre tirage, réussie à 100 % */
     const st2 = lecture(stWith("Moi", x => x.step.groupId === "prenom" || x.step.groupId === "g1"));
-    p = await pupil({ progress: { gs: Object.assign({}, afterFail, { lecture: st2 }), phono: phonoDone(23) } });
+    p = await pupil({ progress: { gs: Object.assign({}, afterFail, { lecture: st2, carte: Object.assign({}, afterFail.carte, { loop: Object.assign({}, (afterFail.carte || {}).loop, { "gs:g1:d5": true }) }) }), phono: phonoDone(23) } });
     assert.match(await hero(p), /📋 Évaluation · Les trois écritures/);
     await go(p); await p.locator('#gs-body [data-gc="trois"]').waitFor();
     c = await cur(p); assert.equal(c.unit, "prenom", "l’évaluation ratée revient d’abord");

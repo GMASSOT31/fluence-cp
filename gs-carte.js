@@ -30,7 +30,7 @@
    Lot du 18/12/2026 (familles raccordées), sans migration :
    8) GEN = les activités raccordées par leurs vrais lanceurs du Zoo (aucun moteur copié) : « read » Je lis, « write » J’écris, « maths »,
       « listen » J’écoute, « compr » Je comprends, « decomp » Je décompose, « vocab » J’apprends des mots, « tuiles » Tuiles des sons,
-      « lettres » Je révise mes lettres. Leurs unités sont calculées par l’appelant (le Zoo de l’élève et la fiche enseignant, mêmes règles) :
+      « lettres » Je révise (ancien « Je révise mes lettres » ; depuis le 25/12/2026 série adaptée de gs-revise.js). Leurs unités sont calculées par l’appelant (le Zoo de l’élève et la fiche enseignant, mêmes règles) :
         E.units[act] = [ { k, name, done } ] dans l’ordre ; E.why[act] = pourquoi l’activité n’a rien à proposer (liste vide).
       Une unité se rejoue tant qu’elle n’est pas réussie (comme « J’entends ») ; les tours sont rangés dans progress.gs.carte (loop / pass).
       Réussite : celle du moteur (progress.listen, .dictee, .compr, .decomp, .readOnce, .remed.vocabCompleted) ; Tuiles et révision des lettres
@@ -63,18 +63,20 @@
     decomp: { icon: "✂️", name: "Je décompose", unit: "son", units: "sons" },
     vocab: { icon: "🗂️", name: "J’apprends des mots", unit: "imagier", units: "imagiers" },
     tuiles: { icon: "🎹", name: "Tuiles des sons", unit: "paire", units: "paires" },
-    lettres: { icon: "🔤", name: "Je révise mes lettres", unit: "révision", units: "révisions" },
+    lettres: { icon: "🔄", name: "Je révise", unit: "révision", units: "révisions" },
     phonogs: { icon: "🖼️", name: "J’entends un son dans un mot", unit: "étape", units: "étapes" },
     syll: { icon: "👏", name: "Je compte les syllabes", unit: "niveau", units: "niveaux" },
     trouve: { icon: "🔎", name: "Je trouve le son", unit: "son", units: "sons" },
     trois: { icon: "📋", name: "Les trois écritures", unit: "groupe de lettres", units: "groupes de lettres", badge: "Évaluation" }
   };
   /* parcours GS par défaut (voir 11) : au départ de chaque étape « Je compte les syllabes » puis « J’entends un son dans un mot » ; à la fin « Je trouve le son »
-     (après l’étape 10 de « J’entends un son dans un mot ») puis l’évaluation « Les trois écritures » (2 par tour : une évaluation ratée ne retarde pas la suivante) */
+     (après l’étape 10 de « J’entends un son dans un mot ») puis « Je révise » et l’évaluation « Les trois écritures » (2 par tour : une évaluation ratée ne retarde pas la suivante) */
   var DEFAULT = [
     { id: "d1", act: "syll", at: "prenom", after: "", rep: 1 },
     { id: "d2", act: "phonogs", at: "prenom", after: "", rep: 1 },
     { id: "d3", act: "trouve", at: "prenom", after: "zfin", rep: 1, from: 10 },
+    /* 25/12/2026 : « Je révise » à la fin de chaque étape du parcours classique (std) : jamais ajouté à un parcours des lettres personnalisé (listFor) */
+    { id: "d5", act: "lettres", at: "prenom", after: "zfin", rep: 1, std: 1 },
     { id: "d4", act: "trois", at: "prenom", after: "zfin", rep: 1, n: 2 }
   ];
   /* ce que l’enseignant lit sous chaque activité raccordée : ce qu’un exercice du tour fait vraiment, et ce qui le fait réussir */
@@ -86,7 +88,7 @@
     decomp: { what: "deux mots du son à découper en syllabes, en sons puis en lettres", rule: "Son gagné quand ses mots sont décomposés", ok: "Mots décomposés : le son est gagné", ko: "Exercice quitté : le même son reviendra" },
     vocab: { what: "un bloc de six mots d’un imagier (découverte puis test)", rule: "Bloc réussi à 4 sur 6 ; imagier terminé quand tous ses blocs sont réussis", ok: "Bloc réussi : le bloc suivant au prochain exercice", ko: "Bloc pas réussi : le même bloc reviendra" },
     tuiles: { what: "une partie de Tuiles des sons sur deux écritures qui se ressemblent (ni partie de jeu dépensée, ni record)", rule: "Paire gagnée avec 20 bonnes tuiles", ok: "20 bonnes tuiles : la paire est gagnée", ko: "Moins de 20 : la même paire reviendra" },
-    lettres: { what: "une série d’entraînement sur un palier de lettres déjà validé (rien n’est validé ni retiré dans le parcours des lettres)", rule: "Révision réussie au seuil habituel des lettres", ok: "Série réussie : la révision est faite", ko: "Série pas réussie : la même révision reviendra" },
+    lettres: { what: "une série adaptée à l’élève : surtout les lettres et les sons où il s’est trompé, et quelques notions plus anciennes qu’il réussit (rien n’est validé ni retiré dans le parcours)", rule: "Seulement des lettres et des sons déjà travaillés par l’élève ; les résultats sont gardés à part, pour le suivi", ok: "Série terminée : la suite du parcours, quel que soit le score", ko: "Une lettre ou un son raté reviendra en priorité à la prochaine révision ; rien n’est bloqué" },
     phonogs: { what: "les images où l’on entend le son, comme « J’entends » (8 images, mêmes mots, mêmes règles)", rule: "Étape gagnée avec une erreur permise ; 23 étapes, jamais la 24e", ok: "Exercice réussi : l’étape est gagnée (elle le reste pour « J’entends » au CP)", ko: "Exercice pas réussi : la même étape reviendra" },
     syll: { what: "8 mots à écouter un par un (ni texte, ni article, ni découpage) : toucher 1, 2, 3 ou 4 syllabes", rule: "Niveau gagné avec une erreur permise sur 8 mots", ok: "Série réussie : le niveau est gagné", ko: "Série pas réussie : le même niveau reviendra" },
     trouve: { what: "6 mots à écouter : une case par syllabe, toucher la case où l’on entend le son", rule: "Son gagné avec une erreur permise sur 6 mots", ok: "Série réussie : le son est gagné", ko: "Série pas réussie : le même son reviendra" },
@@ -114,7 +116,7 @@
     { id: "tuiles", icon: "🎹", name: "Tuiles des sons", in: ["tuiles"], out: [
       { name: "Tuiles du d et Tuiles du é de la salle de jeux", why: "ce sont des jeux (partie dépensée, record) : ils restent dans la salle de jeux" } ] },
     { id: "lettres", icon: "🔤", name: "Activités des lettres GS", in: ["lettres"], out: [
-      { name: "Les six activités des lettres (capitales, scriptes, cursives, associations, ordre…)", why: "elles sont déjà les étapes de la boucle : le « + » ajoute seulement une révision d’un palier déjà validé" },
+      { name: "Les six activités des lettres (capitales, scriptes, cursives, associations, ordre…)", why: "elles sont déjà les étapes de la boucle : le « + » ajoute seulement « Je révise », une série adaptée sur ce que l’élève a déjà travaillé" },
       { name: "Le défi des lettres et la comptine", why: "ce sont des étapes uniques du début du parcours, pas des activités à répéter" } ] }
   ];
   var OFF = [];   /* gardé pour les anciens appels : plus aucune famille n’est exclue en bloc (voir FAMILIES) */
@@ -128,7 +130,8 @@
     if (x.act === "trouve") { var f = Math.floor(Number(x.from)); o.from = f >= 0 && f <= 23 ? f : 10; }
     /* série réglée dans une étape du Catalogue (gs-data.js › SERIE) : nombre de mots (ou d’images) et bonnes réponses exigées */
     var w = Math.floor(Number(x.words)), g = Math.floor(Number(x.good));
-    if ((x.act === "syll" || x.act === "phonogs" || x.act === "trouve") && w >= 4 && w <= 12 && g >= 1 && g <= w) { o.words = w; o.good = g; }
+    if ((x.act === "syll" || x.act === "phonogs" || x.act === "trouve" || x.act === "lettres") && w >= 4 && w <= 12 && g >= 1 && g <= w) { o.words = w; o.good = g; }
+    if (x.std === 1) o.std = 1;   /* ajout du parcours classique (voir DEFAULT) */
     return o;
   }
   function listClean(a) {
@@ -144,7 +147,8 @@
   }
   /* personnalisé = une liste est enregistrée pour cet élève (même vide) ; sinon il suit le parcours GS par défaut */
   function custom(inserts, sid) { return isObj(inserts) && isObj(inserts.students) && Array.isArray(inserts.students[sid]); }
-  function listFor(inserts, sid) { return custom(inserts, sid) ? listClean(inserts.students[sid]) : listClean(DEFAULT); }
+  /* perso = l’élève (ou sa classe) a un parcours des lettres personnalisé : les ajouts réservés au parcours classique (std) n’y entrent pas */
+  function listFor(inserts, sid, perso) { return custom(inserts, sid) ? listClean(inserts.students[sid]) : listClean(DEFAULT).filter(function (x) { return !(perso && x.std); }); }
   /* ----- placement manuel ----- */
   function unitOK(k) { return typeof k === "string" && /^[a-zA-Z0-9àâçéèêëîïôöûùüœ_:\-]{1,40}$/.test(k); }
   function tsOK(t) { return typeof t === "number" && isFinite(t) && t > 0; }

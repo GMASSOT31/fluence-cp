@@ -181,7 +181,7 @@
     out.push(mk(reg[1], reg[1].id, reg[1].name, { kind: "prenom", key: "prenom", title: "Les lettres du prénom", off: !cfg.prenom }));
     cfg.groups.forEach(function (g, i) { out.push(mk(reg[2], "lire.gs.g" + cfg.ids[g], "Groupe " + (i + 1) + " · " + spaced(g), { kind: "group", key: g, n: i + 1, title: "Groupe " + (i + 1) + " · " + spaced(g) })); });
     if (rest.length > 1) out.push(mk(reg[2], "lire.gs.fin", "Dernières lettres · " + rest.join(" "), { kind: "fin", key: "fin", title: "Dernières lettres · " + rest.join(" ") }));
-    out.push(reg[reg.length - 1]);
+    reg.slice(2).forEach(function (s) { if (!/^Groupe /.test(s.name)) out.push(s); });   /* les lignes qui ne sont pas des groupes (révision, évaluation) gardent leur place à la fin */
     return out;
   }
   function cpSteps(m, b) {
@@ -322,7 +322,7 @@
     var SRC = {
       ductus: [here, here + ", à retracer (3 au plus par révision)"],
       trois: [here + ", dès que toutes leurs écritures sont validées (sinon l’évaluation attend, sans bloquer)", "l’évaluation de ce groupe, avec un autre tirage (seulement quand ses écritures sont validées)"],
-      lettres: ["un palier de lettres déjà validé par l’élève (rien tant qu’aucun palier n’est validé)", "un palier déjà validé de ce groupe"],
+      lettres: ["les lettres et les sons que l’élève a déjà travaillés : surtout ceux où il s’est trompé, et quelques anciens qu’il réussit (rien tant qu’il n’en a pas travaillé trois)", "une série adaptée sur les lettres de ce groupe (si l’élève en a travaillé assez)"],
       syll: ["ses niveaux de mots à écouter (cahier GS), dans l’ordre"], phonogs: ["ses 23 étapes de sons, dans l’ordre"], trouve: ["ses sons, dans l’ordre"],
       debut: ["ses paliers, dans l’ordre"], fin: ["ses paliers, dans l’ordre"], infer: ["ses séries d’histoires, dans l’ordre"],
       phono: [SONS], read: [SONS], write: [SONS], listen: [SONS], compr: [SONS], decomp: [SONS],
@@ -334,15 +334,17 @@
       syll: [8, "mot à écouter", "mots à écouter"], trouve: [6, "mot à écouter", "mots à écouter"], phonogs: [8, "image à écouter", "images à écouter"], phono: [8, "image à écouter", "images à écouter"],
       decomp: [2, "mot à décomposer", "mots à décomposer"], vocab: [6, "mot d’imagier", "mots d’imagier"], compr: [8, "mot à relier à son image", "mots à relier à leur image"], tuiles: [20, "bonne tuile", "bonnes tuiles"],
       read: [1, "lecture d’une minute", "lectures d’une minute"], write: [1, "dictée du son", "dictées du son"], listen: [1, "série d’écoute", "séries d’écoute"],
-      debut: [1, "série d’images", "séries d’images"], fin: [1, "série d’images", "séries d’images"], infer: [1, "série d’histoires", "séries d’histoires"], lettres: [1, "série de révision", "séries de révision"]
+      debut: [1, "série d’images", "séries d’images"], fin: [1, "série d’images", "séries d’images"], infer: [1, "série d’histoires", "séries d’histoires"], lettres: [8, "lettre ou son à retrouver", "lettres ou sons à retrouver"]
     };
     var SERIES = G.SERIE || {};
     /* série réglable (gs-data.js › SERIE) : sans réglage enregistré, les règles du jeu (8 mots, 7 bonnes réponses pour les syllabes) */
-    function serieOf(act, it) { var S = SERIES[act], c = cc(it); return c.words ? { words: c.words, good: c.good } : { words: S.n, good: S.n - S.err }; }
+    function serieOf(act, it) { var S = SERIES[act], c = cc(it);
+      if (act === "lettres" && !c.words && window.ZooGSRevise) { var rq = ((gsCfg() || {}).revise || { q: S.n }).q; return { words: rq, good: window.ZooGSRevise.needOf(rq, 0) }; }   /* sans réglage de la ligne : le réglage général de « Je révise » */
+      return c.words ? { words: c.words, good: c.good } : { words: S.n, good: S.n - S.err }; }
     /* d’où vient ce que l’élève reçoit, en quelques mots (ligne de la liste) */
     function source(act) {
       if (act === "ductus" || act === "trois" || !G.ETAPE.bank[act]) return mine ? "Lettres du groupe" : "Lettres du prénom de l’élève";
-      if (act === "lettres") return "Paliers de lettres déjà validés par l’élève";
+      if (act === "lettres") return "Lettres et sons déjà travaillés par l’élève";
       return "Progression : propre à l’activité";
     }
     function bank(act) {
@@ -356,11 +358,11 @@
           return { n: n, unit: "u", key: L[2], one: L[1], many: L[2], label: n > 1 ? L[2] : L[1], detail: passes > 1 ? passes + " passages de l’activité × " + per : "" };
         } };
       if (S) {
-        o.serie = { label: act === "phonogs" ? "Nombre d’images à écouter" : "Nombre de mots à écouter", lo: S.lo, hi: S.hi,
+        o.serie = { label: act === "lettres" ? "Nombre de questions" : act === "phonogs" ? "Nombre d’images à écouter" : "Nombre de mots à écouter", lo: S.lo, hi: S.hi,
           get: function (it) { return serieOf(act, it); },
           set: function (it, w, g) { var c = cc(it); c.words = w; c.good = g; it.c = G.ETAPE.content(act, c); } };
-        o.whatOf = function (it) { var v = serieOf(act, it); return act === "syll" ? v.words + " mots à écouter un par un (ni texte, ni article, ni découpage) : toucher 1, 2, 3 ou 4 syllabes" : act === "trouve" ? v.words + " mots à écouter : une case par syllabe, toucher la case où l’on entend le son" : "les images où l’on entend le son, comme « J’entends » (" + v.words + " images, mêmes mots)"; };
-        o.ruleOf = function (it) { var v = serieOf(act, it); return (act === "syll" ? "Niveau gagné" : act === "trouve" ? "Son gagné" : "Étape gagnée") + " avec " + v.good + (v.good > 1 ? " bonnes réponses" : " bonne réponse") + " sur " + v.words + (act === "phonogs" ? " ; 23 étapes, jamais la 24e" : ""); };
+        o.whatOf = function (it) { var v = serieOf(act, it); return act === "lettres" ? v.words + " questions sur des lettres et des sons déjà travaillés par l’élève : surtout ceux où il s’est trompé, et quelques anciens qu’il réussit" : act === "syll" ? v.words + " mots à écouter un par un (ni texte, ni article, ni découpage) : toucher 1, 2, 3 ou 4 syllabes" : act === "trouve" ? v.words + " mots à écouter : une case par syllabe, toucher la case où l’on entend le son" : "les images où l’on entend le son, comme « J’entends » (" + v.words + " images, mêmes mots)"; };
+        o.ruleOf = function (it) { var v = serieOf(act, it); if (act === "lettres") return "« Bravo » avec " + v.good + (v.good > 1 ? " bonnes réponses" : " bonne réponse") + " sur " + v.words + " ; la suite s’ouvre quel que soit le score, les résultats sont gardés à part pour le suivi"; return (act === "syll" ? "Niveau gagné" : act === "trouve" ? "Son gagné" : "Étape gagnée") + " avec " + v.good + (v.good > 1 ? " bonnes réponses" : " bonne réponse") + " sur " + v.words + (act === "phonogs" ? " ; 23 étapes, jamais la 24e" : ""); };
       }
       return o;
     }
@@ -441,8 +443,7 @@
     read: "la lecture d’une minute utilise le micro et le chronomètre",
     compr: "ses images sont relues sur le serveur",
     vocab: "les imagiers sont chargés depuis le serveur",
-    tuiles: "la partie de Tuiles n’est pas encore prouvée sans écriture",
-    lettres: "elle rejoue un palier déjà validé par un élève : il n’y en a pas dans un aperçu"
+    tuiles: "la partie de Tuiles n’est pas encore prouvée sans écriture"
   };
   function gsLetterActs(A, rows) { var X = window.ZooEtapesEditor, out = []; rows.forEach(function (r) { if (!A.bank(r.act) && r.musts.length && !X.off(r) && out.indexOf(r.act) < 0) out.push(r.act); }); return out; }
   function gsTryWhy(act, A, rows, letters) {
@@ -468,7 +469,7 @@
       note = (info.kind === "prenom" ? "Prénom de démonstration : " + demo + " (lettres " + letters.join(" ") + ")" : "Lettres " + letters.join(" ")) + " · " + A.level.get(it) + " " + A.level.range(r.act).unit + " · " + it.q + " questions, réussite à " + it.seuil + " %" + (r.musts.length > 1 ? " · premier palier de la ligne" : "");
     } else if (B.serie) {
       var v = B.serie.get(it); et.words = v.words; et.good = v.good;
-      note = "Niveau de démonstration (le premier de l’activité, pas celui d’un élève) · " + v.words + (r.act === "phonogs" ? " images" : " mots") + ", " + v.good + (v.good > 1 ? " bonnes réponses nécessaires" : " bonne réponse nécessaire");
+      note = (r.act === "lettres" ? "Élève de démonstration fictif (deux groupes de lettres, deux sons, quelques erreurs inventées)" : "Niveau de démonstration (le premier de l’activité, pas celui d’un élève)") + " · " + v.words + (r.act === "lettres" ? " questions" : r.act === "phonogs" ? " images" : " mots") + ", " + v.good + (v.good > 1 ? " bonnes réponses nécessaires" : " bonne réponse nécessaire");
     } else if (r.act === "ductus" || r.act === "trois") note = (info.kind === "prenom" ? "Prénom de démonstration : " + demo + " · lettres " : "Lettres du groupe : ") + letters.join(" ");
     else note = "Niveau de démonstration (le premier de l’activité, pas celui d’un élève)";
     payload.etape = et;
@@ -933,11 +934,9 @@
       case "gs.comptine":
         return { note: "La comptine dure environ 25 secondes.", run: function () { return ixGs(ixFr("gsetape", "", { etape: { act: "comptine" } })); } };
       case "lec.revision":
-        var GD = window.ZooGSData, rc = gsCfg(), rcomps = GD ? R.COMP.filter(function (kk) { return GD.COMP[kk] && (!rc || !rc[kk] || rc[kk].on !== false); }) : [];
-        if (!rcomps.length) return { off: "L’aperçu n’est pas disponible sur cette page." };
-        return { picks: [{ label: "Écriture révisée", list: function () { return rcomps.map(function (kk) { return { v: kk, label: GD.COMP[kk].nom }; }); } }],
-          note: "Série de démonstration : le premier palier de cette écriture. L’élève, lui, revoit un palier qu’il a déjà validé.",
-          run: function (v) { return ixGs(ixFr("gs", v[0])); } };
+        if (!window.ZooGSData || !window.ZooGSRevise) return { off: "L’aperçu n’est pas disponible sur cette page." };
+        return { note: "Élève de démonstration fictif : deux groupes de lettres, deux sons et quelques erreurs inventées, pour montrer le mélange. Un vrai élève ne revoit que ce qu’il a lui-même travaillé.",
+          run: function () { return ixGs(ixFr("gsetape", "", { etape: { act: "lettres" } })); } };
       case "gs.trois":
         var G = window.ZooGSData, cfg = gsCfg(), grp = cfg && cfg.groups && cfg.groups[0], comps = cfg ? R.COMP.filter(function (kk) { return cfg[kk] && cfg[kk].on; }) : [];
         if (!G || !grp || G.evalWritings(comps).length < 2) return { off: "Pas d’aperçu : l’évaluation demande au moins deux écritures actives dans vos réglages de GS." };
@@ -1060,7 +1059,14 @@
       "lec.ductus": { links: [ixSub("Lettres à tracer", "ductus")] },
       "lec.graphies": { links: [ixSub("Tuiles des sons", "tiles")] },
       "lec.motifs": { none: "Rien à régler : les motifs sont fixes. L’activité se donne à un élève dans Pilotage › « Insérer un exercice »." },
-      "lec.revision": { links: [ixSub("Réglages communs des lettres de GS", "gslettres")] },
+      "lec.revision": (function () {
+        var rc = gsCfg(), Rv = window.ZooGSRevise;
+        if (!rc || !Rv || gsOff()) return { text: "La place de « Je révise » et son nombre de questions se règlent dans la liste de chaque groupe de lettres.", links: [{ label: "Ouvrir « Je découvre les lettres · GS »", go: function () { open("lettres"); } }] };
+        return { text: "Une série mélange surtout les lettres et les sons où l’élève s’est trompé, et quelques notions plus anciennes qu’il réussit. Pour la retirer ou la déplacer, ouvrez la liste d’un groupe de lettres.",
+          num: { label: "Nombre de questions d’une série", min: Rv.Q_MIN, max: Rv.Q_MAX, get: function () { return (gsCfg() || rc).revise.q; },
+            set: function (n) { var cf = JSON.parse(JSON.stringify(gsCfg() || rc)); cf.revise = { q: n }; return Promise.resolve(c.setGsLecture(cf)); } },
+          links: [{ label: "Ouvrir « Je découvre les lettres · GS »", go: function () { open("lettres"); } }] };
+      })(),
       "gs.positionnement": { links: [ixSub("Réglages communs des lettres de GS", "gslettres")] },
       "gs.comptine": { links: [ixSub("Réglages communs des lettres de GS", "gslettres")] },
       "gs.syllabes": { text: GSLIST, links: [{ label: "Ouvrir « Je découvre les lettres · GS »", go: function () { open("lettres"); } }] },
@@ -1094,7 +1100,19 @@
       d.append(el("p", "cat-note cat-scope", "Ce sont vos réglages généraux : ils valent pour toutes vos classes, avant tout réglage particulier du parcours d’une classe ou d’un élève."));
       var sp = el("p", "cat-note" + (spec.length ? " cat-ix-spec" : ""), ixScopeText(spec)); sp.dataset.catIxSpec = String(spec.length); d.append(sp);
       if (plan.text || plan.none) d.append(el("p", "cat-note", plan.text || plan.none));
-      var row = el("div", "cat-dactions"); row.append(btn(plan.links ? "Annuler" : "Fermer", "cat-chip", close));
+      if (plan.num) {   /* un nombre réglé ici même, enregistré à chaque geste (réglage général réel) */
+        var N = plan.num, nr = el("div", "cat-ix-num"), val = el("b", "", String(N.get())), stt = el("span", "cat-note", ""), busy = false;
+        nr.dataset.catIxNum = e.id; val.dataset.catIxNumVal = ""; stt.setAttribute("role", "status");
+        var step = function (dv) { return function () {
+          var cur = Number(val.textContent), nx = Math.max(N.min, Math.min(N.max, cur + dv)); if (busy || nx === cur) return;
+          busy = true; val.textContent = String(nx); stt.textContent = "Enregistrement…";
+          N.set(nx).then(function (r) { busy = false; if (r && r.ok) stt.textContent = "Enregistré"; else { val.textContent = String(cur); stt.textContent = "⚠️ Non enregistré : " + ((r && r.msg) || "vérifiez la connexion"); } }, function () { busy = false; val.textContent = String(cur); stt.textContent = "⚠️ Non enregistré : vérifiez la connexion"; });
+        }; };
+        var bm = btn("−", "cat-chip", step(-1)), bp = btn("+", "cat-chip", step(1)); bm.setAttribute("aria-label", "Une question de moins"); bp.setAttribute("aria-label", "Une question de plus");
+        var stp = el("span", "cat-ix-step"); stp.append(bm, val, bp);   /* − valeur + restent ensemble, même sur téléphone */
+        nr.append(el("span", "", N.label + " (" + N.min + " à " + N.max + ")"), stp, stt); d.append(nr);
+      }
+      var row = el("div", "cat-dactions"); row.append(btn(plan.links ? (plan.num ? "Fermer" : "Annuler") : "Fermer", "cat-chip", close));
       (plan.links || []).forEach(function (l, i) {
         var b = btn(l.label + " ›", i ? "cat-chip" : "cat-primary", function () { close(); if (l.home) { reset(); draw(); } l.go(); }   /* l’index reste la page du Catalogue : « ← » y ramène */); b.dataset.catIxOpen = String(i); row.append(b);
       });

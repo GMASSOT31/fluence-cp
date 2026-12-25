@@ -121,7 +121,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert.ok(rl && rl[2] >= 1 && rl[0] > 1, "Je lis reprend à sa propre lecture, pas à la première : " + cat.read.txt);
     assert.ok(wl && wl[0] >= 1 && wl[1] > 10, "J’écris reprend à son propre son : " + cat.write.txt);
     assert.match(cat.listen.txt, /J’associe ce que j’entends à son écriture son \d+ sur \d+/); assert.match(cat.compr.txt, /Je lis et je comprends son \d+ sur \d+/); assert.match(cat.decomp.txt, /Je décompose son \d+ sur \d+/);
-    assert.match(cat.tuiles.txt, /Je distingue des graphies proches paire \d+ sur 10/); assert.match(cat.lettres.txt, /Je révise mes lettres révision \d+ sur \d+/);
+    assert.match(cat.tuiles.txt, /Je distingue des graphies proches paire \d+ sur 10/); assert.match(cat.lettres.txt, /Je révise révision \d+ sur \d+/);
     ["read", "write", "listen", "compr", "decomp", "tuiles", "lettres"].forEach(a => assert.equal(cat[a].off, false, a + " : bouton actif"));
     /* un bouton n’est jamais inopérant : désactivé avec la raison écrite quand l’activité n’a rien à proposer */
     assert.equal(cat.vocab.off, true); assert.match(cat.vocab.txt, /indisponible : aucun imagier dans la progression du vocabulaire/);
@@ -407,27 +407,27 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.context().close();
     ok("élève « Tuiles des sons » : paire propre, moins de 20 = comptée sans réussite, 20 = paire gagnée ; ni partie dépensée, ni pièce, retour à l’accueil GS");
 
-    /* --- Je révise mes lettres : rien à réviser = sautée ; un palier validé = série libre, rien de validé ni de retiré --- */
+    /* --- Je révise (25/12/2026, ancien « Je révise mes lettres ») : rien à réviser = sautée ; des lettres travaillées = série adaptée, rien de validé ni de retiré.
+       Détail des règles et des écrans : tools/test_gs_revise_moteur.js et tools/test_gs_revise.js --- */
     p = await pupil(one("lettres"), { gs: gsProgress("Moi", () => false) });
-    assert.match(await hero(p), /Ma mission : les lettres capitales/, "aucun palier validé : la révision est sautée, les lettres arrivent");
+    assert.match(await hero(p), /Ma mission : les lettres capitales/, "aucune lettre travaillée : la révision est sautée, les lettres arrivent");
     await p.context().close();
     const revIns = [{ id: "aa", act: "lettres", at: "prenom", after: "cap", rep: 1 }];
     p = await pupil(revIns, { gs: gsProgress("Moi", x => x.comp === "cap" && x.step.groupId === "prenom") });
-    assert.match(await hero(p), /Ma mission : je révise mes lettres/);
+    assert.match(await hero(p), /Ma mission : je révise/);
     const lec0 = await p.evaluate(() => JSON.stringify(__t.getData().gs[__t.getSes().sid].lecture));
     await go(p); await p.locator("#v-gs").waitFor({ state: "visible" });
-    const rr = await p.evaluate(() => { const R = ZooGS._run(); return { free: R.free, carte: R.carte, comp: R.comp, n: R.qs.length }; });
-    assert.deepEqual([rr.free, rr.carte, rr.comp], [true, "gs:prenom:aa", "cap"]);
-    await p.evaluate(() => { const R = ZooGS._run(); R.good = R.qs.length; R.n = R.qs.length; ZooGS._end(); });
+    const rr = await p.evaluate(() => { const R = ZooGS._run(); return { free: R.free, carte: R.carte, revise: R.revise, n: R.qs.length }; });
+    assert.deepEqual([rr.free, rr.carte, rr.revise, rr.n], [true, "gs:prenom:aa", true, 6], "3 lettres travaillées : série adaptée de 6 questions");
+    await p.evaluate(() => { const R = ZooGS._run(); R.good = R.qs.length; R.n = R.qs.length; R.res = R.qs.map(() => true); ZooGS._end(); });
     const lnames = await p.locator("#gs-body button").evaluateAll(a => a.map(b => b.textContent.trim()));
     assert.deepEqual(lnames, ["Continuer ➜"]);
     s = await prog(p);
-    assert.equal(Object.keys(s.gs.carte.did.lettres).length, 1); assert.equal(s.gs.carte.loop["gs:prenom:aa"], true); assert.equal(s.wheels, 0, "ni roue"); assert.equal(s.coins, p.__c0, "ni pièce");
+    assert.equal(s.gs.rev.runs.length, 1, "la révision est rangée à part"); assert.equal(s.gs.carte.loop["gs:prenom:aa"], true); assert.equal(s.wheels, 1, "série réussie : une roue, comme les autres activités GS"); assert.equal(s.coins, p.__c0, "aucune pièce");
     assert.equal(await p.evaluate(() => JSON.stringify(__t.getData().gs[__t.getSes().sid].lecture)), lec0, "le parcours des lettres n’est pas modifié");
-    await p.locator("#gs-body button").click(); await p.locator("#home-body .home-hero .go-next").waitFor();
-    assert.doesNotMatch(await hero(p), /je révise/, "révision faite : la suite du parcours");
+    assert.doesNotMatch(await home(p), /je révise/, "révision faite : la suite du parcours");
     await p.context().close();
-    ok("élève « Je révise mes lettres » : sautée sans palier validé ; sinon série libre d’un palier validé, réussite notée, parcours des lettres intact, ni roue ni pièce");
+    ok("élève « Je révise » : sautée sans lettre travaillée ; sinon série adaptée, révision rangée à part, parcours des lettres intact, une roue, aucune pièce");
 
     /* --- Maths : aller au Zoo de Calcul, une série, retour à l’accueil GS ; sans accès = sautée --- */
     p = await pupil(one("maths"), { gs: gsProgress("Moi", () => false) });

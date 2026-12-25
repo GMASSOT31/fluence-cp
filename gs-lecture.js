@@ -8,7 +8,7 @@
    Écran : vue « gs » (#gs-body). Voir docs/parcours-gs/avancement.md. */
 (function () {
   "use strict";
-  var D = window.ZooGSData, K = window.ZooGSCarte, E = window.ZooEtapes, X = null, R = null, timers = [], GS_AUDIO_V = "3";
+  var D = window.ZooGSData, K = window.ZooGSCarte, E = window.ZooEtapes, Rv = window.ZooGSRevise, X = null, R = null, timers = [], GS_AUDIO_V = "3";
   function ctx() { if (!X) X = window.ZooGSCtx(); return X; }
   function clear() { timers.forEach(clearTimeout); timers = []; }
   function later(f, ms) { timers.push(setTimeout(f, ms)); }
@@ -129,6 +129,8 @@
     if (K && K.ackClean && p.place) { var ak = K.ackClean(p.place); if (ak.path || ak.acts) out.place = ak; }
     /* réglage des étapes (etapes.js) : séances, sorties d’étape et état de chaque élément (jamais effacé quand le réglage change) */
     if (E) out.etapes = E.stateClean(p.etapes);
+    /* « Je révise » (gs-revise.js) : mémoire par cible (lettre dans une écriture, son), révisions rangées à part des validations */
+    if (Rv && p.rev) { var rv = Rv.clean(p.rev); if (rv.at || rv.runs.length || Object.keys(rv.t).length) out.rev = rv; }
     return out;
   }
   function mine(sid) { var d = ctx().data; d.gs = d.gs || {}; if (!d.gs[sid]) d.gs[sid] = clean(null); return d.gs[sid]; }
@@ -246,10 +248,10 @@
       t.unit = tu.k; t.trois = tu; t.ev = (carteMine(sid).ev || {})[tu.k] || null; return t;
     }
     if (act === "lettres") {
-      var mine0 = {}, lu = null; P.items.forEach(function (x) { mine0[x.comp + ":" + x.step.key] = 1; });
-      (Eg.units.lettres || []).forEach(function (u) { if (mine0[u.k] && (!lu || (lu.done && !u.done))) lu = u; });
+      /* série adaptée, sur les lettres de l’étape d’origine si l’élève en a travaillé assez (sinon sur tout ce qu’il a travaillé) */
+      var lu = (Eg.units.lettres || [])[0];
       if (!lu) return null;
-      t.unit = lu.k; return t;
+      t.unit = lu.k; t.focus = P.letters.slice(); if (it.c && it.c.words) { t.words = it.c.words; t.good = it.c.good; } return t;
     }
     var rp = placeOf(sid), pal = K.paliers(act, carteProg(sid), C.carte.cfg(), Eg, rp && rp.acts ? rp.acts[act] : null);
     if (!pal.ready || pal.next < 0) return null;
@@ -289,6 +291,7 @@
     var redo = G.place && G.place.path && G.place.path.redo && G.place.path.redo[run.comp], j = redo ? redo.indexOf(run.step.key) : -1;
     if (ok && j >= 0) { redo.splice(j, 1); if (!redo.length) delete G.place.path.redo[run.comp]; }   /* placement : palier « à refaire » rejoué avec succès */
     G.series.push({ id: run.id, c: run.comp, k: run.step.key, q: run.qs.length, g: run.good, th: it.seuil, aid: run.aid, ts: now, ok: ok, a: run.answers.join(" "), e: p.step, r: it.kind === "rev" ? 1 : 0 });
+    revFeed(sid);   /* avant que le journal n’oublie ses séries les plus anciennes */
     G.series = G.series.slice(-60);
     if (G.diagnostic.done && !selected(sid)) G.diagnostic.check = true;
     res.need = it.need; res.have = res.validated ? it.need : (x ? x.ok : 0); res.aidNow = !!(x && x.aid); res.rev = it.kind === "rev";
@@ -306,13 +309,25 @@
   function carteE(sid) {
     var E = ctx().carte.engines(sid), G = mine(sid), did = carteDid(sid).lettres || {};
     E.units = E.units || {}; E.why = E.why || {};
-    E.units.lettres = K.lettresUnits(pathFull(sid), G.lecture, D.COMP, did);
-    E.why.lettres = "aucun palier de lettres validé à réviser pour le moment";
+    /* « Je révise » : une série adaptée dès que trois notions au moins ont été travaillées ; jamais « faite » pour de bon (elle revient à chaque tour) */
+    if (Rv) { var nt = revTargets(sid, E).length; E.units.lettres = nt >= Rv.MIN_T ? [{ k: "mix", name: "série adaptée (" + nt + " notions travaillées)", done: false }] : []; E.why.lettres = "pas encore assez de lettres ou de sons travaillés à réviser"; }
+    else { E.units.lettres = K.lettresUnits(pathFull(sid), G.lecture, D.COMP, did); E.why.lettres = "aucun palier de lettres validé à réviser pour le moment"; }
     /* évaluation « Les trois écritures » : les groupes de lettres dont les écritures sont validées (gs-carte.js) */
     E.units.trois = K.troisUnits ? K.troisUnits(pathFull(sid), G.lecture, D, carteDid(sid).trois || {}) : [];
     E.why.trois = "aucun groupe de lettres terminé à évaluer pour le moment";
     return E;
   }
+  /* ---------- « Je révise » (gs-revise.js) : cibles réellement travaillées par l’élève, d’après les faits enregistrés ----------
+     revTargets ne modifie rien (calcul des unités, à chaque affichage) ; revFeed range dans progress.gs.rev les réponses pas encore comptées. */
+  function revSnd(sid) { var C = ctx(); try { return C.statsSnd ? C.statsSnd(sid) : null; } catch (e) { return null; } }
+  function revInput(sid, Eg, rev) {
+    var G = mine(sid), st = ctx().studentById(sid), c = cfg();
+    /* parcours complet de l’élève, sans la dispense du défi (les capitales reconnues sont ajoutées par leur réponse au défi) */
+    return { rev: rev, items: D.etapesView(D.lecturePlanItems(D.path(c, st ? st.name : "", null, selected(sid)), G.pathPlan && G.pathPlan.from), G.etapes, G.lecture), st: G.lecture,
+      diag: selected(sid) ? null : G.diagnostic.answers, capN: c.cap.props[0], sounds: (Eg || ctx().carte.engines()).sounds || [], phono: ctx().carte.prog(sid).phono };
+  }
+  function revTargets(sid, Eg) { var G = mine(sid); return Rv.targets(revInput(sid, Eg, Rv.stateOf(G, revSnd(sid), Date.now()))); }
+  function revFeed(sid) { var G = mine(sid); if (!Rv) return null; if (!G.rev) G.rev = Rv.clean(null); Rv.absorb(G.rev, G.series, revSnd(sid), Date.now()); return G.rev; }
   function placeOf(sid) {
     var C = ctx(), G = mine(sid), tp = K && K.sync && C.carte && C.carte.place ? C.carte.place(sid) : null;
     if (!tp) return null;   /* placement retiré (ou réglages pas reçus) : la liste gardée est ignorée, jamais effacée ici */
@@ -330,7 +345,7 @@
     infer: "Tu vas écouter des petites histoires et répondre à une question.", phono: "Tu vas trouver les images où tu entends le son.", ductus: "Tu vas apprendre à tracer une lettre en écriture attachée.",
     read: "Tu vas lire pendant une minute.", write: "Tu vas écouter et écrire avec les lettres.", maths: "Tu vas faire un exercice de maths, puis tu reviendras ici.", listen: "Tu vas écouter et retrouver ce que tu entends.",
     phonogs: "Tu vas trouver les images où tu entends le son.", syll: "Tu vas écouter des mots et compter leurs syllabes.", trouve: "Tu vas écouter un mot et trouver où tu entends le son.", trois: "Tu vas retrouver une lettre dans toutes ses écritures.",
-    compr: "Tu vas lire des mots et trouver leur image.", decomp: "Tu vas découper un mot et l’écrire.", vocab: "Tu vas apprendre des mots avec des images.", tuiles: "Tu vas toucher les bonnes tuiles.", lettres: "Tu vas rejouer avec des lettres que tu connais déjà." };
+    compr: "Tu vas lire des mots et trouver leur image.", decomp: "Tu vas découper un mot et l’écrire.", vocab: "Tu vas apprendre des mots avec des images.", tuiles: "Tu vas toucher les bonnes tuiles.", lettres: "Tu vas revoir des lettres et des sons que tu connais déjà." };
   function carteNow(sid) {
     var C = ctx(), list = K && C.carte ? C.carte.list(sid) : [];
     if (!list.length) return null;
@@ -372,7 +387,7 @@
     list.forEach(function (x) { if (x.id === id && x.act === act) n = x.n || 1; });
     if (act === "phono" || K.gen(act)) M = carteMine(sid); else M = K.passM(act, P);
     /* Tuiles et révision des lettres : la réussite n’a pas d’autre mémoire que celle-ci (jamais notée sans série réussie) */
-    if (ok && (act === "tuiles" || act === "lettres" || act === "syll" || act === "trouve" || act === "trois") && carteRun && carteRun.sid === sid && carteRun.act === act && carteRun.key === key && carteRun.unit) {
+    if (ok && (act === "tuiles" || (act === "lettres" && !Rv) || act === "syll" || act === "trouve" || act === "trois") && carteRun && carteRun.sid === sid && carteRun.act === act && carteRun.key === key && carteRun.unit) {
       M.did = M.did || {}; M.did[act] = M.did[act] || {}; if (!M.did[act][carteRun.unit]) M.did[act][carteRun.unit] = Date.now();
     }
     if (carteRun && carteRun.sid === sid && carteRun.act === act && carteRun.key === key && carteRun.unit && G.place && (ok || act === "infer" || act === "ductus")) K.unitCommit(G.place, act, carteRun.unit);
@@ -406,6 +421,7 @@
     if (E) E.tick(G.etapes, etToday());   /* toute série de lettres terminée fait exister la séance du jour (repère des révisions programmées) */
     if (V.placed && !run.free) K.pathCommit(G.lecture, V.st, comp, G.place && G.place.path);   /* placement : compteurs et validations reportés dans l’état réel ; étape « à refaire » revalidée = sortie de la liste */
     G.series.push({ id: run.id, c: comp, k: run.step.key, q: run.qs.length, g: run.good, th: c[comp].seuil, aid: run.aid, ts: now, ok: res.ok, a: run.answers.join(" ") });
+    revFeed(sid);   /* « Je révise » : les réponses de la série sont comptées par cible avant que le journal n’oublie les plus anciennes */
     G.series = G.series.slice(-60);
     if (G.diagnostic.done && !selected(sid)) G.diagnostic.check = true;
     return res;
@@ -585,7 +601,7 @@
       text = "Ton maître ou ta maîtresse t’a donné un motif à tracer.";
       go = assignedGraph.go;
     }
-    card.appendChild(C.el("p", "instruction", assignedGraph ? "Ma mission : tracer des motifs" : testing ? "Ma mission : le défi des lettres" : N.rev && !wheels && !first ? (N.rev.bank ? "Ma mission : revoir « " + K.INFO[N.rev.bank.act].name + " »" : "Ma mission : revoir mes lettres") : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
+    card.appendChild(C.el("p", "instruction", assignedGraph ? "Ma mission : tracer des motifs" : testing ? "Ma mission : le défi des lettres" : N.rev && !wheels && !first ? (N.rev.bank ? (N.rev.bank.act === "lettres" ? "Ma mission : je révise" : "Ma mission : revoir « " + K.INFO[N.rev.bank.act].name + " »") : "Ma mission : revoir mes lettres") : now && now.ins ? "Ma mission : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : now ? "⭐ À poursuivre : " + info.name.charAt(0).toLowerCase() + info.name.slice(1) : i < 0 ? "Tu connais toutes les lettres ! ⭐" : "Ma mission : " + D.COMP[items[i].comp].mission));
     var b = C.el("button", "primary big-btn go-next" + (assignedGraph ? " home-next" : ""), btn); b.type = "button";
     b.addEventListener("click", function () { C.listenStopVoice(); audioStop(); go(); });
     var hear = C.el("button", "listen-play", "🔊"); hear.type = "button"; hear.setAttribute("aria-label", "Écouter la consigne");
@@ -683,14 +699,18 @@
     R = { sid: sid, comp: comp, K: D.COMP[comp], step: step, free: true, out: true, aid: false, qs: s.qs, n: 0, good: 0, answers: [], id: ctx().uid() };
     audioLoad(); ctx().goTo("gs");
   }
-  /* Révision d’un palier déjà validé, lancée par un tour de la boucle (« Je révise mes lettres ») : série d’entraînement libre ;
-     rien n’est validé ni retiré dans le parcours des lettres, ni roue ni pièce ; la fin compte l’exercice dans le tour (carteEnd). */
+  /* « Je révise » (25/12/2026) : série adaptée à CET élève (gs-revise.js), lancée par un tour de la boucle ou par une révision programmée.
+     Entraînement libre : rien n’est validé ni retiré dans le parcours ; les réponses sont rangées à part (progress.gs.rev) ; la fin compte
+     l’exercice dans le tour, réussi ou non (carteEnd) : la révision ne bloque jamais la suite. t.words / t.good = série réglée dans une étape. */
   function carteRevise(sid, t) {
-    var u = String(t.unit || "").split(":"), step = outStep(sid, u[0], u[1]);
-    if (!step) { ctx().goTo("home"); return; }
-    var s = D.buildSeries(step, cfg(), u[0], false);
-    R = { sid: sid, comp: u[0], K: D.COMP[u[0]], step: step, free: true, carte: t.key, aid: false, qs: s.qs, n: 0, good: 0, answers: [], id: ctx().uid() };
-    audioLoad(); ctx().goTo("gs");
+    var C = ctx(), c = cfg();
+    if (!Rv) { C.goTo("home"); return; }
+    revFeed(sid);
+    var G = mine(sid), all = Rv.targets(revInput(sid, null, G.rev)), q = t.words ? Rv.qClean(t.words) : c.revise.q;
+    var P = Rv.pick(all, { q: q, day: Rv.dayOf(Date.now()), focus: t.focus }), qs = Rv.build(P.list, D, c, C.carte.engines().exo);
+    if (qs.length < Rv.MIN_T) { C.goTo("home"); return; }
+    R = { sid: sid, revise: true, free: true, carte: t.key, aid: false, qs: qs, need: Rv.needOf(qs.length, t.words && qs.length === q ? t.good : 0), n: 0, good: 0, answers: [], res: [], id: C.uid() };
+    audioLoad(); C.goTo("gs");
   }
   /* Aperçu enseignant (Pédagogie › Visualiser) : une série de la 1re étape de l'activité, en entraînement libre (rien n'est validé ni enregistré) */
   function preview(sid, comp) {
@@ -713,9 +733,15 @@
   }
   /* Aperçu enseignant du défi des lettres ou de la comptine (Catalogue › index › « ▶ Essayer ») : élève de démonstration sans progression,
      le vrai écran ; rien n’est enregistré (page d’aperçu sans compte), la fin ramène au message de fin d’aperçu. */
-  function previewSpecial(sid, kind) {
+  function previewSpecial(sid, kind, opt) {
     if (kind === "comptine") { R = { rituel: true, sid: sid, pv: true }; audioLoad(); ctx().goTo("gs"); return true; }
     if (kind === "defi") return diagnostic(sid, false, false);
+    if (kind === "revise" && Rv) {   /* « Je révise » : élève de démonstration fictif (gs-revise.js › demo), vraies questions, rien n’est gardé */
+      var c = cfg(), eg = ctx().carte.engines(), pq = opt && opt.words ? Rv.qClean(opt.words) : c.revise.q, P = Rv.pick(Rv.demo(D, c, eg.sounds), { q: pq }), qs = Rv.build(P.list, D, c, eg.exo);
+      if (qs.length < Rv.MIN_T) return false;
+      R = { sid: sid, revise: true, free: true, pv: true, carte: "gs:apercu:0", aid: false, qs: qs, need: Rv.needOf(qs.length, opt && qs.length === pq ? opt.good : 0), n: 0, good: 0, answers: [], res: [], id: ctx().uid() };
+      audioLoad(); ctx().goTo("gs"); return true;
+    }
     return false;
   }
   function render() {
@@ -755,15 +781,17 @@
     say("c:aide", "Je vais t’aider. Regarde bien les lettres et écoute leur nom.", function () { later(next, 400); });
   }
   function sayLetter(Q) {
-    if (R.K.act === "assoc") say("c:meme", "Touche la même lettre.");
-    else if (R.K.act === "ordre") say("c:ordre", "Range les lettres dans l’ordre de l’alphabet.");
+    var K = Q.comp ? D.COMP[Q.comp] : R.K;
+    if (K.act === "assoc") say("c:meme", "Touche la même lettre.");
+    else if (K.act === "ordre") say("c:ordre", "Range les lettres dans l’ordre de l’alphabet.");
     else sayAll([["c:touche", "Touche la lettre"], letterPart(Q.t)]);
   }
   function question() {
     var C = ctx(), body = C.$("gs-body");
     if (R.n >= R.qs.length) { end(); return; }
-    if (R.K.act === "ordre") { orderQuestion(); return; }
-    var Q = R.qs[R.n], total = R.qs.length, over = false, btns = [];
+    if (R.qs[R.n].son) { soundQuestion(); return; }
+    if (!R.revise && R.K.act === "ordre") { orderQuestion(); return; }
+    var Q = R.qs[R.n], total = R.qs.length, over = false, btns = [], born = Date.now();
     R.n++;
     body.innerHTML = "";
     var card = C.el("div", "card listen-card");
@@ -779,17 +807,18 @@
     var again = C.el("button", "listen-play", "🔊 Écouter"); again.type = "button";
     again.addEventListener("click", function () { sayLetter(Q); });
     card.appendChild(again);
-    var K = R.K, wOpt = K.act === "assoc" ? (Q.dir ? K.a : K.b) : K.w;
+    var K = Q.comp ? D.COMP[Q.comp] : R.K, wOpt = K.act === "assoc" ? (Q.dir ? K.a : K.b) : K.w;   /* « Je révise » : chaque question a sa compétence */
     if (K.act === "assoc") { var model = C.el("div", "gs-model"), mb = letBtn(Q.t, Q.dir ? K.b : K.a); mb.disabled = true; model.appendChild(mb); card.appendChild(model); }
     var grid = C.el("div", "gs-grid" + (Q.opts.length >= 5 ? " many" : ""));   /* 5 à 8 choix : boutons plus petits, 4 par ligne au plus */
     Q.opts.forEach(function (L) {
       var b = letBtn(L, wOpt);
       if (K.act === "assoc") b.setAttribute("aria-label", "Choix " + (Q.opts.indexOf(L) + 1));
       b.addEventListener("click", function () {
-        if (over) return; over = true; clear(); sayAll.tok = null; audioStop(); C.listenStopVoice();
+        if (over || (R.revise && Date.now() - born < 350)) return;   /* « Je révise » : le second toucher d’un double toucher sur le bouton de la mission ne répond pas à la place de l’élève */
+        over = true; clear(); sayAll.tok = null; audioStop(); C.listenStopVoice();
         btns.forEach(function (x) { x.disabled = true; });
         var good = L === Q.t;
-        R.answers.push(Q.t + (good ? "" : ">" + L));
+        R.answers.push(Q.t + (good ? "" : ">" + L)); if (R.res) R.res.push(good);
         if (good) { R.good++; b.classList.add("good"); if (C.data.sfx) C.sfxGood(); later(question, 900); }
         else { b.classList.add("bad"); if (C.data.sfx) C.sfxBad(); say("c:pas", "Ce n’est pas celle-là."); later(question, 1500); }   /* la bonne lettre n'est pas montrée */
       });
@@ -798,6 +827,64 @@
     card.appendChild(grid);
     body.appendChild(card);
     later(function () { sayLetter(Q); }, 300);
+  }
+  /* « Je révise » : question sur un son déjà travaillé. Mêmes images, mêmes pièges et même consigne que « J’entends un son dans un mot »
+     (ZooExo.phonoBuild) ; comme dans « J’entends », la bonne image est montrée après une erreur. */
+  function soundQuestion() {
+    var C = ctx(), body = C.$("gs-body"), Q = R.qs[R.n], it = Q.item, total = R.qs.length, over = false, btns = [], run = R, tok = 0, born = Date.now();
+    R.n++;
+    body.innerHTML = "";
+    var card = C.el("div", "card listen-card"), top = C.el("div", "listen-top");
+    top.appendChild(C.el("span", "listen-count", R.n + " sur " + total));
+    var quit = C.el("button", "secondary", "Arrêter"); quit.type = "button";
+    quit.addEventListener("click", function () { C.quitAsk(card, R.n > 1, function () { stop(); C.goTo("home"); }); });
+    top.appendChild(quit); card.appendChild(top);
+    var bar = C.el("div", "listen-dots"); bar.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < total; i++) bar.appendChild(C.el("span", i < R.n - 1 ? "done" : (i === R.n - 1 ? "now" : ""), ""));
+    card.appendChild(bar);
+    function lit(k) { btns.forEach(function (b, j) { b.classList.toggle("lit", j === k); }); }
+    function sound(done) { if (window.ZooAudio && ZooAudio.play(it.say, done)) return; C.listenSpeak(it.say, done); }
+    /* « Écoute bien : on. Touche l’image où tu entends on. » puis le nom des trois images, chacune allumée à son tour */
+    function speak() {
+      var my = ++tok, k = 0, seq = [["Écoute bien", 0, -1, 550], [it.say, 1, -1, 350], ["Touche l’image où tu entends", 0, -1, 550], [it.say, 1, -1, 700]];
+      it.opts.forEach(function (o, j) { seq.push([o[1], 0, j, 250]); });
+      clear(); C.listenStopVoice();
+      (function step() {
+        if (R !== run || over || my !== tok || k >= seq.length) { if (my === tok) lit(-1); return; }
+        var s = seq[k++], fin = false; lit(s[2]);
+        function next() { if (fin) return; fin = true; if (my === tok) later(step, s[3]); }
+        if (s[1]) sound(next); else C.listenSpeak(s[0], next);
+      })();
+    }
+    var again = C.el("button", "listen-play", "🔊 Écouter"); again.type = "button";
+    again.addEventListener("click", speak);
+    card.appendChild(again);
+    var msg = C.el("p", "instruction listen-msg", ""); msg.setAttribute("role", "status");
+    msg.appendChild(document.createTextNode("Touche l’image où tu entends ")); msg.appendChild(C.el("b", "ph-son", it.show));
+    card.appendChild(msg);
+    var grid = C.el("div", "ph-grid");
+    it.opts.forEach(function (o) {
+      var cell = C.el("div", "ph-cell"), b = C.el("button", "ph-pic", o[0]), hear = C.el("button", "ph-hear", "🔊");
+      b.type = "button"; b.setAttribute("aria-label", o[1]); hear.type = "button"; hear.setAttribute("aria-label", "Écouter : " + o[1]);
+      hear.addEventListener("click", function () { if (!over) { tok++; lit(-1); C.listenSpeak(o[1]); } });
+      b.addEventListener("click", function () {
+        if (over || Date.now() - born < 350) return;
+        over = true; tok++; clear(); C.listenStopVoice();
+        var good = o === it.good;
+        btns.forEach(function (x) { x.classList.remove("lit"); x.disabled = true; });
+        R.answers.push("~" + Q.son + (good ? "" : ">" + o[1])); R.res.push(good);
+        btns[it.opts.indexOf(it.good)].classList.add("good");
+        if (good) { R.good++; if (C.data.sfx) C.sfxGood(); msg.textContent = "Oui ! On entend " + it.show + " dans « " + o[1] + " »."; later(question, 1300); return; }
+        b.classList.add("bad"); if (C.data.sfx) C.sfxBad();
+        msg.textContent = "On entend " + it.show + " dans « " + it.good[1] + " ».";
+        var gone = false, go = function () { if (gone || R !== run) return; gone = true; later(question, 900); };
+        C.listenSpeak("On entend " + it.say + " dans " + it.good[1] + ".", go); later(go, 5000);
+      });
+      btns.push(b); cell.appendChild(b); cell.appendChild(hear); grid.appendChild(cell);
+    });
+    card.appendChild(grid); body.appendChild(card);
+    if (window.innerWidth <= 880 && card.scrollIntoView) card.scrollIntoView({ block: "start" });
+    later(speak, 300);
   }
   /* Ordre alphabétique : toucher les lettres dans l'ordre ; une erreur fait rater la question (la lettre reste à sa place, on continue) */
   function orderQuestion() {
@@ -864,6 +951,26 @@
       say(okO ? "c:bravo" : "", okO ? "Bravo !" : "Merci d’avoir bien cherché !");
       R = null; return;
     }
+    if (R.revise) {   /* « Je révise » : réponses rangées par cible, à part des validations ; le tour est compté, réussi ou non ; aperçu : rien n’est gardé */
+      var runV = R, okV = R.good >= R.need, wheelV = false, cardV = C.el("div", "card listen-card");
+      R = null;
+      if (!runV.pv) {
+        Rv.record(revFeed(sid), runV.qs, runV.res, now, runV.need);
+        carteEnd(sid, "lettres", runV.carte, okV);
+        wheelV = C.awardGSCahierWheel(sid, "rv:" + runV.id, okV);   /* une roue par série réussie, comme les autres activités GS ; une seule série par tour */
+        C.statDay(sid, 1); C.statExercise(sid, okV); C.save(); C.renderPanels();
+      }
+      C.listenFocus(false); body.innerHTML = "";
+      cardV.setAttribute("data-rv-end", okV ? "1" : "0");
+      cardV.appendChild(C.el("h2", "", okV ? "Bravo ! 👏" : "Presque !"));
+      cardV.appendChild(C.el("p", "instruction", okV ? "Tu as bien révisé : " + runV.good + " sur " + runV.qs.length + "." : "Tu en as trouvé " + runV.good + " sur " + runV.qs.length + ". On les reverra une autre fois."));
+      var rowV = C.el("div", "row"), bV = C.el("button", "primary big-btn go-next", "Continuer ➜"); bV.type = "button";
+      bV.addEventListener("click", function () { C.listenStopVoice(); C.goTo("home"); }); rowV.appendChild(bV); cardV.appendChild(rowV); body.appendChild(cardV);
+      if (C.showEarnedWheel(sid, wheelV, "Bravo, tu as bien révisé !")) return;
+      if (okV && C.confetti) C.confetti(40, false);
+      say(okV ? "c:bravo" : "c:presque", okV ? "Bravo !" : "Presque ! On les reverra.");
+      return;
+    }
     if (R.carte) {   /* révision d’un tour de la boucle : seule la réussite de la révision est notée (carteEnd) */
       var okC = R.good * 100 >= c[comp].seuil * R.qs.length, cardC = C.el("div", "card listen-card");
       carteEnd(sid, "lettres", R.carte, okC); C.statDay(sid, 1); C.statExercise(sid, okC); C.save(); C.renderPanels();
@@ -924,5 +1031,5 @@
   /* évaluation « Les trois écritures » : une passation commence (empreinte du tirage gardée, compteur) */
   function evalMark(sid, k, sig) { var M = carteMine(sid); M.ev = M.ev || {}; var e = M.ev[k] || { n: 0, sig: "" }; e.n = Math.min(99, e.n + 1); e.sig = String(sig || "").slice(0, 400); M.ev[k] = e; }
   function stop() { clear(); sayAll.tok = null; audioStop(); if (window.ZooGSCahierUI) ZooGSCahierUI.stop(); R = null; if (X) { X.listenStopVoice(); X.listenFocus(false); } }
-  window.ZooGS = { previewItem: previewItem, say: say, css: css, letBtn: letBtn, audioLoad: audioLoad, evalMark: evalMark, out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, previewSpecial: previewSpecial, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A, _now: nowOf, _mine: mine };
+  window.ZooGS = { previewItem: previewItem, say: say, css: css, letBtn: letBtn, audioLoad: audioLoad, evalMark: evalMark, out: out, outHas: outHas, applyPath: applyPath, clean: clean, track: track, home: home, simState: simState, simStep: simStep, revTargets: function (sid) { return Rv ? revTargets(sid) : []; }, carteEnd: carteEnd, carteDid: carteDid, carteNone: carteNone, start: start, preview: preview, previewSpecial: previewSpecial, rituel: rituel, render: render, stop: stop, _run: function () { return R; }, _end: end, _audio: A, _now: nowOf, _mine: mine };
 })();

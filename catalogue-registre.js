@@ -38,7 +38,8 @@
   one("lec.fin", "J’entends la fin", { lecture: ["fin"], gs: ["fin"] });
   one("lec.ductus", "Je trace la ou les lettres", { lecture: ["ductus"], gs: ["ductus"] });
   one("lec.graphies", "Je distingue des graphies proches", { lecture: ["tuiles"], gs: ["tuiles"] });
-  one("lec.revision", "Je révise mes lettres", { gs: ["lettres"] });
+  one("lec.revision", "Je révise", { gs: ["lettres"] });
+  map("Je révise mes lettres", "lec.revision");   /* ancien intitulé (avant le 25/12/2026) : même activité, même identifiant */
   /* Indices grammaticaux : AUCUN moteur dédié ; la fiche renvoie, sur demande, vers J’infère (thème « Comprendre la phrase ») */
   one("lec.indices", "Je comprends grâce aux indices grammaticaux", {});
   ACTIVITIES["lec.indices"].via = { id: "lec.infer", theme: "phrase", label: "J’infère · thème « Comprendre la phrase »" };
@@ -179,6 +180,7 @@
         step("Groupe 2 · E U M T F B", LETTRES.slice(0, 5), LETTRES_NOTE),
         step("Groupe 3 · P N C V J Z", LETTRES.slice(0, 5), LETTRES_NOTE),
         step("Groupe 4 · D G Q K H Y X W", LETTRES.slice(0, 5), LETTRES_NOTE),
+        step("Réviser à la fin de chaque groupe", ["Je révise"], "Ce n’est pas une étape à part : « Je révise » est joué à la fin de chaque groupe. La série mélange surtout les lettres et les sons où l’élève s’est trompé, et quelques notions plus anciennes qu’il réussit. Elle ne bloque jamais la suite. Elle figure dans la liste du groupe, où elle se déplace, se règle ou se désactive."),
         step("Évaluer les trois écritures de chaque groupe", ["Évaluation : les trois écritures des lettres"], "Ce n’est pas une étape à part : l’évaluation (capitale, script et cursive) est jouée dans chaque groupe. Elle figure dans la liste du groupe, où elle se déplace, se règle ou se désactive.")] }] },
     { id: "graphisme", title: "Découvrir le graphisme · Maternelle", icon: "pen", desc: "Tracer des formes et des motifs sans former de lettres.", group: "Français", branches: [
       { name: "Gestes et motifs", kind: "Étapes de la progression", note: "À attribuer dans la fiche d’un élève : Insérer un exercice → Je trace des motifs.", steps: [
@@ -378,7 +380,7 @@
         });
       });
     });
-    [T.L, "Je distingue des graphies proches", "Je révise mes lettres", "Je connais l’ordre alphabétique",
+    [T.L, "Je distingue des graphies proches", "Je révise", "Je connais l’ordre alphabétique",
       "Je range les lettres dans l’ordre", "Je distingue les sons proches"].forEach(function (t) {
       if (!found[t]) { found[t] = { title: t, id: BY_TITLE[t].id, where: {}, order: [] }; order.push(t); }
     });
@@ -415,7 +417,7 @@
     "lec.fin": "L’élève entend un mot, puis touche, parmi quatre images, celle dont le mot finit par le même son.",
     "lec.ductus": "L’élève regarde le geste de la lettre en cursive, puis la trace avec le doigt sur des lignes de cahier.",
     "lec.graphies": "Des tuiles descendent : l’élève touche celles qui portent la bonne écriture et évite celles qui lui ressemblent (b et d, é et è…).",
-    "lec.revision": "L’élève rejoue une série de lettres qu’il a déjà validée, pour ne pas l’oublier.",
+    "lec.revision": "L’élève revoit des lettres et des sons qu’il a déjà travaillés : surtout ceux où il s’est trompé, et quelques anciens qu’il réussit. Rien n’est bloqué.",
     "lec.motifs": "L’élève trace avec le doigt des lignes, des ponts, des boucles… pour préparer l’écriture des lettres.",
     "gs.positionnement": "« Le défi des lettres » : l’élève entend le nom de chaque capitale et la touche parmi quatre (une question par lettre). Les lettres reconnues sont retirées de ses séries de capitales.",
     "gs.comptine": "L’élève écoute et suit l’alphabet dans l’ordre, comme une comptine.",

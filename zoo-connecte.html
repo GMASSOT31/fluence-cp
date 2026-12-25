@@ -1951,10 +1951,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="ductus-data.js?v=2"></script>
 <script src="ductus.js?v=3"></script>
 <script src="etapes.js?v=3"></script>
-<script src="gs-data.js?v=17"></script>
+<script src="gs-data.js?v=18"></script>
 <script src="gs-cahier.js?v=3"></script>
-<script src="gs-carte.js?v=6"></script>
-<script src="gs-lecture.js?v=24"></script>
+<script src="gs-revise.js?v=1"></script><script src="gs-carte.js?v=7"></script>
+<script src="gs-lecture.js?v=25"></script>
 <script src="gs-cahier-ui.js?v=4"></script>
 <script src="vocabulaire.js?v=5"></script>
 <script src="vendor/howler.core.min.js?v=2.2.4"></script>
@@ -3055,7 +3055,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var chosen = ZooExo.pathFor(settings.paths && settings.paths.gs, sid, cloudClassId, ZooGSData.LECTURE_ACTS, null);
       if (JSON.stringify(gsActivities[sid] || null) !== JSON.stringify(chosen)) changed = true;
       gsActivities[sid] = chosen;
-      var ins = window.ZooGSCarte ? ZooGSCarte.listFor(settings.paths && settings.paths.gs && settings.paths.gs.inserts, sid) : [];
+      var ins = window.ZooGSCarte ? ZooGSCarte.listFor(settings.paths && settings.paths.gs && settings.paths.gs.inserts, sid, !!chosen) : [];
       /* étape réglée dans le Catalogue : sa liste d’activités remplace, pour cette étape seulement, les activités habituelles ; un parcours personnalisé (classe ou élève) garde le sien */
       if (window.ZooGSCarte && ZooGSData.etapeList && gsCfg && !chosen && !ZooGSCarte.custom(settings.paths && settings.paths.gs && settings.paths.gs.inserts, sid)) { try { var gst = studentById(sid); ins = ZooGSData.etapeList(ZooGSData.config(gsCfg), gst ? gst.name : "", ins); } catch (e) {} }
       if (JSON.stringify(gsInserts[sid] || []) !== JSON.stringify(ins)) changed = true;
@@ -10736,7 +10736,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return { get data() { return data; }, el: el, $: $, save: save, renderPanels: renderPanels, listenSpeak: listenSpeak, listenStopVoice: listenStopVoice,
       diagnosticPop: function () { tone(245, 0, .07, "sine", .15); tone(760, .035, .10, "sine", .07); },
       get home() { return !!HOME; }, awardGSCahierWheel: awardGSCahierWheel, homeCheer: homeCheer, sfxGood: sfxGood, sfxBad: sfxBad, confetti: confetti, openWheel: openWheel, showEarnedWheel: showEarnedWheel, pendingWheels: pendingWheels, uid: uid, goTo: goTo, quitAsk: quitAsk,
-      listenFocus: listenFocus, studentById: studentById, gsActivities: function (sid) { return gsActivities[sid] || null; }, gsMots: function () { return gsMots; }, statDay: statDay, statExercise: statExercise,
+      listenFocus: listenFocus, studentById: studentById, gsActivities: function (sid) { return gsActivities[sid] || null; }, gsMots: function () { return gsMots; }, statDay: statDay, statExercise: statExercise, statsSnd: function (sid) { return statsMine(sid).snd; },
       /* activités insérées dans la boucle GS : réglage, progression propre de chaque moteur, lancement par le moteur existant (aucune copie) */
       outMark: function (sid, step) { return OUT ? remedMark(sid, "gs", step, true) : null; }, outShow: function (card, res, sid) { return remedShow(card, res, sid); },
       carte: { list: function (sid) { return gsInserts[sid] || []; },
@@ -10973,6 +10973,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (window.ZooGS && window.ZooGSData && preview.etape && typeof preview.etape === "object") {
           var ge = preview.etape, gopt = ge.words ? { words: Number(ge.words), good: Number(ge.good) } : {}, gFirst = function (test) { var h = null; data.sounds.forEach(function (x) { if (!h && x && !x.retired && test(x.id)) h = x.id; }); return h; };
           data.tracks = {}; data.tracks[sid] = {lecture:"gs"}; data.gsCfg = cfg.gs && typeof cfg.gs === "object" ? cfg.gs : null;
+          if (ge.act === "lettres") { if (ZooGS.previewSpecial && ZooGS.previewSpecial(sid, "revise", gopt)) return; break; }   /* « Je révise » : élève de démonstration fictif */
           if (ge.act === "defi" || ge.act === "comptine") { if (ZooGS.previewSpecial && ZooGS.previewSpecial(sid, ge.act)) return; break; }   /* index du Catalogue : défi des lettres, comptine */
           if (ge.id) { if (ZooGS.previewItem(sid, String(ge.key), String(ge.id), String(ge.prenom || ""))) return; break; }
           if ((ge.act === "syll" || ge.act === "trouve") && window.ZooGSCahierUI && window.ZooGSCahier) {

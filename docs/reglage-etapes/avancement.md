@@ -33,7 +33,7 @@ Un mot = une question. Rien n’est écrit tant que l’enseignant ne touche pas
 | Je comprends | 4 mots / 4 images | progression des sons | une erreur permise | exercices à ce passage | non (images relues au serveur) |
 | J’apprends des mots | imagier | progression du vocabulaire | 4 sur 6 par bloc | exercices à ce passage | non (imagiers sur le serveur) |
 | Tuiles des sons | 20 bonnes tuiles | paire réglée | 20 tuiles | exercices à ce passage | non (pas prouvé sans écriture) |
-| Je révise mes lettres | rejoue un palier déjà validé | paliers validés par l’élève | série du palier | exercices à ce passage | non (aucun palier validé en aperçu) |
+| Je révise (ancien « Je révise mes lettres », série adaptée depuis le 25/12/2026 : voir docs/parcours-gs/je-revise.md) | rejoue un palier déjà validé | paliers validés par l’élève | série du palier | exercices à ce passage | non (aucun palier validé en aperçu) |
 
 **Reste à raccorder** : longueur et seuil propres pour les 14 autres activités (leurs séries gardent les règles du jeu ou les « Critères de réussite » communs du CP) ; la fréquence (« une fois sur N ») n’existe que pour les révisions de lettres, elle n’est donc pas affichée pour la banque ; les cinq activités « non » du tableau ne sont pas essayables et le disent sur leur ligne.
 
