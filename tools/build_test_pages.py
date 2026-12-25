@@ -84,7 +84,7 @@ def main():
     if zoo.count(CAH) != 1:
         raise SystemExit("gs-cahier.js introuvable dans zoo-connecte.html")
     zoo = zoo.replace(CAH, CAH + GS_ECO, 1)
-    for tag in ['<script src="gs-carte.js?v=6"></script>']:
+    for tag in ['<script src="gs-carte.js?v=7"></script>']:
         if zoo.count(tag) != 1:
             raise SystemExit("gs-carte.js introuvable dans zoo-connecte.html")
         zoo = zoo.replace(tag, tag + GS_DEF, 1)
@@ -92,9 +92,9 @@ def main():
     zoo = zoo.replace('<script src="audio-lecture.js', '<script>window.ZOO_VOICES={map:/[?&]voix=1/.test(location.search)?{"on":"on-test.wav"}:{},base:"audio/test-voix/"};</script><script src="audio-lecture.js', 1)
     write("zoo-test.html", zoo)
     ens = swap_backend(read("enseignants.html"), "fake-auth.js")
-    if ens.count('<script src="gs-carte.js?v=6"></script>') != 1:
+    if ens.count('<script src="gs-carte.js?v=7"></script>') != 1:
         raise SystemExit("gs-carte.js introuvable dans enseignants.html")
-    ens = ens.replace('<script src="gs-carte.js?v=6"></script>', '<script src="gs-carte.js?v=6"></script>' + GS_DEF, 1)
+    ens = ens.replace('<script src="gs-carte.js?v=7"></script>', '<script src="gs-carte.js?v=7"></script>' + GS_DEF, 1)
     if ens.count(CAH) != 1:
         raise SystemExit("gs-cahier.js introuvable dans enseignants.html")
     ens = ens.replace(CAH, CAH + GS_ECO, 1)
@@ -102,13 +102,13 @@ def main():
     ens = ens.replace('<script src="labo-config.js?v=1" defer></script>', '<script>window.__labNoClient=1</script><script src="fake-labo.js"></script><script src="fake-labo-fetch.js"></script>\n<script src="labo-config.js?v=1" defer></script>', 1)
     write("enseignants-test.html", ens)
     write("eleve-test.html", swap_backend(read("eleve.html"), "fake-auth.js"))
-    for name in ["zoo-connecte.html", "enseignants.html", "eleve.html", "index.html", "mentions-legales.html", "confidentialite.html", "demo.js", "demo-tour.js", "share.js", "zoo-embed.js", "exo-data.js", "ductus.js", "ductus-data.js", "inferences.js", "progressions.js", "diagnostic-banque.js", "diagnostic-lecture.js", "diagnostic-ui.js", "positionnement-banque.js", "positionnement.js", "positionnement-ui.js", "vocabulaire.js", "vocabulaire-import.js", "profils.js", "install.js", "session-eleve.js", "pedagogie.js", "mes-sons.js", "compr-admin.js", "gs-data.js", "etapes.js", "etapes-editeur.js", "gs-cahier.js", "gs-cahier-ui.js", "gs-carte.js", "gs-lecture.js", "modules-pedagogie.js", "modules-pedagogie.css", "catalogue-registre.js", "catalogue-enseignant.js", "catalogue-enseignant.css", "mode-simple.js", "mode-simple.css", "placement.js"]:
+    for name in ["zoo-connecte.html", "enseignants.html", "eleve.html", "index.html", "mentions-legales.html", "confidentialite.html", "demo.js", "demo-tour.js", "share.js", "zoo-embed.js", "exo-data.js", "gs-revise.js", "ductus.js", "ductus-data.js", "inferences.js", "progressions.js", "diagnostic-banque.js", "diagnostic-lecture.js", "diagnostic-ui.js", "positionnement-banque.js", "positionnement.js", "positionnement-ui.js", "vocabulaire.js", "vocabulaire-import.js", "profils.js", "install.js", "session-eleve.js", "pedagogie.js", "mes-sons.js", "compr-admin.js", "gs-data.js", "etapes.js", "etapes-editeur.js", "gs-cahier.js", "gs-cahier-ui.js", "gs-carte.js", "gs-lecture.js", "modules-pedagogie.js", "modules-pedagogie.css", "catalogue-registre.js", "catalogue-enseignant.js", "catalogue-enseignant.css", "mode-simple.js", "mode-simple.css", "placement.js"]:
         shutil.copy(os.path.join(ROOT, name), os.path.join(OUT, name))
     # la copie du Zoo ouverte en aperçu par l'espace enseignant (« Simuler ») suit la même règle du parcours GS par défaut que les pages d'essai
     with open(os.path.join(OUT, "zoo-connecte.html"), encoding="utf-8") as f:
         raw_zoo = f.read()
     with open(os.path.join(OUT, "zoo-connecte.html"), "w", encoding="utf-8") as f:
-        f.write(raw_zoo.replace('<script src="gs-carte.js?v=6"></script>', '<script src="gs-carte.js?v=6"></script>' + GS_DEF, 1))
+        f.write(raw_zoo.replace('<script src="gs-carte.js?v=7"></script>', '<script src="gs-carte.js?v=7"></script>' + GS_DEF, 1))
     shutil.copytree(os.path.join(ROOT, "img"), os.path.join(OUT, "img"), dirs_exist_ok=True)
     os.makedirs(os.path.join(OUT, "vendor"), exist_ok=True)   # client de secours pour anciens appareils (sans la vraie bibliothèque Supabase, remplacée par les faux serveurs)
     shutil.copy(os.path.join(ROOT, "vendor", "supabase-lite.js"), os.path.join(OUT, "vendor", "supabase-lite.js"))
