@@ -231,3 +231,15 @@ Demande : dans l’index, voir pour chaque activité non seulement son intitulé
 - « J’ajoute des dizaines entières » et « J’ajoute des unités sans changer de dizaine » sont une seule étape du moteur (a8, qui mélange les deux).
 
 **Essai** : `python3 tools/build_test_pages.py && node tools/test_catalogue_index.js` (6 contrôles : phrases et commandes, 60 aperçus ouverts et jouables sans écriture, présélection, roue, réglages particuliers, téléphone 375 × 667).
+
+## « Je révise » dans le Catalogue (25/12/2026, à valider, rien de publié, sans migration)
+
+- Registre : `lec.revision` garde son identifiant, son titre devient **« Je révise »** (l’ancien intitulé « Je révise mes lettres » est un
+  alias du registre : aucun doublon, toujours 77 lignes dans l’index).
+- Module « Je découvre les lettres · GS » : nouvelle étape « Réviser à la fin de chaque groupe », avant « Évaluer les trois écritures… ».
+- Index : ❓ phrase, **▶ Essayer** (vraie série sur un élève de démonstration fictif, rien n’est écrit ; avant : « non essayable »),
+  **⚙** = un vrai réglage, « Nombre de questions d’une série » de 4 à 12 (boutons − / +, `settings.gs.lecture.revise.q`, enregistrement
+  habituel des réglages des lettres de GS).
+- Liste d’un groupe sans réglage : « Je révise » y figure à la fin, avant l’évaluation (elle vient de `ZooGSCarte.DEFAULT`). Un groupe
+  déjà réglé garde sa liste : on l’y ajoute par « + Ajouter une activité ».
+- Détail : [passation « Je révise »](../parcours-gs/je-revise.md). Essai : `node tools/test_gs_revise.js` (partie 9).

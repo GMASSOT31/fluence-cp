@@ -63,7 +63,7 @@ Total : 9 familles raccordées par 9 activités ; **11 entrées restent**, toute
 1. **Rien n’a été essayé sur une vraie tablette ni un vrai iPad** : tout est simulé dans un navigateur de test.
 2. **Maths** : le parcours joue « la prochaine série de la mission de maths ». Choisir l’activité de maths ou la placer d’ici demanderait de toucher à la base (décision et migration à part).
 3. **Je lis** : c’est la lecture en un passage. Chaque lecture crée une « fluence à mesurer » dans « À faire aujourd’hui », comme pour un élève de CP : à réserver aux élèves de GS déjà lecteurs. La médaille (lecture enregistrée) reste hors du parcours.
-4. **Je révise mes lettres** : choix pédagogique = réviser seulement des paliers déjà validés, sans effet sur le parcours. À confirmer.
+4. **Je révise mes lettres** : choix pédagogique = réviser seulement des paliers déjà validés, sans effet sur le parcours. À confirmer. **Remplacé le 25/12/2026 par « Je révise » (série adaptée de lettres et de sons travaillés) : voir [je-revise.md](je-revise.md).**
 5. **J’apprends des mots** : si un exercice donné par l’enseignant passe entre deux blocs d’un même imagier, les blocs déjà réussis de cet imagier peuvent être redemandés (mémoire des blocs partagée avec les exercices donnés).
 6. **Tuiles** : les 10 paires sont proposées dans l’ordre du registre, sans tenir compte des sons retirés de la progression.
 7. **Accès au Zoo de Calcul** : connu du Zoo de Lecture seulement après la première réponse du serveur ; d’ici là l’activité « Maths » est sautée (quelques secondes à la première connexion sur un appareil).
