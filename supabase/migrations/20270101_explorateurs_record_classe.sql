@@ -14,7 +14,8 @@ create table public.zoo_explo_runs (
   started_at timestamptz not null default clock_timestamp(),
   result jsonb,                      -- null = partie en cours ; sinon la réponse donnée, rendue telle quelle si l'appel est répété
   value_ms integer,
-  credited_at timestamptz            -- pièces versées
+  credited_at timestamptz,           -- prime versée
+  forfeited text                     -- prime refusée au moment du versement (motif) : définitif, même si la situation redevient normale
 );
 create index zoo_explo_runs_student on public.zoo_explo_runs(student_id, started_at);
 -- Le meilleur temps vérifié d'un élève, par carte et par règle. Le record de la classe se lit ici (l'élève qui change de classe garde son temps).
@@ -39,20 +40,25 @@ language sql immutable set search_path = '' as $$
    where e.map = p_map and e.rules = p_rules
 $$;
 
--- Pourquoi cet élève ne peut pas jouer cette épreuve pour le record (null = il peut).
+-- Pourquoi cet élève ne peut pas jouer cette épreuve pour le record (null = il peut). Mêmes protections au départ, à la fin ET au versement.
+-- 'eleve' = élève, classe ou enseignant suspendu (les trois refus de student_sign_in) ; 'maison' = gel, vacances, hors horaires, hors classe
+-- (zoo__student_mode, comme student_submit_score) ; 'recompenses' = réglage lu par le Zoo de l'élève. L'heure est celle de l'instant
+-- (clock_timestamp), pas celle du début de l'appel : un appel qui a attendu son tour est jugé quand il agit.
 create function public.zoo__explo_refus(p_student uuid, p_map text, p_rules text) returns text
 language plpgsql stable security definer set search_path = '' as $$
 declare v_class uuid; v_teacher uuid; v_set jsonb; v_ep record;
 begin
-  select s.class_id, s.teacher_id into v_class, v_teacher from public.students s where s.id = p_student and s.ghosted_at is null;
+  select s.class_id, s.teacher_id into v_class, v_teacher from public.students s
+    join public.classes c on c.id = s.class_id join public.teachers t on t.id = s.teacher_id
+   where s.id = p_student and s.ghosted_at is null and c.ghosted_at is null and t.ghosted_at is null;
   if v_class is null then return 'eleve'; end if;
   select * into v_ep from public.zoo__explo_epreuve(p_map, p_rules);
   if v_ep.mini is null then return 'epreuve'; end if;
-  if public.zoo__student_mode(p_student, now()) = 'home' then return 'maison'; end if;      -- Mode Maison et hors classe : jamais de record officiel
   select t.settings into v_set from public.teacher_zoo_settings t where t.teacher_id = v_teacher;
-  if v_set->>'reward' = 'false' then return 'recompenses'; end if;                           -- récompenses coupées : la salle de jeux est fermée
   if v_ep.classe and not coalesce(jsonb_typeof(v_set->'explo'->'cartes'->p_map->'classes') = 'array'
        and v_set->'explo'->'cartes'->p_map->'classes' ? v_class::text, false) then return 'carte'; end if;
+  if public.zoo__student_mode(p_student, clock_timestamp()) = 'home' then return 'maison'; end if;   -- jamais de record officiel
+  if v_set->>'reward' = 'false' then return 'recompenses'; end if;                           -- récompenses coupées : la salle de jeux est fermée
   return null;
 end $$;
 
@@ -96,7 +102,10 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'partie');
   end if;
   v_ecart := p_ms - extract(epoch from clock_timestamp() - r.started_at) * 1000;
-  select s.class_id into v_class from public.students s where s.id = v_student;
+  -- D'abord les verrous, ensuite les vérifications : deux élèves de la classe passent l'un après l'autre, et la fiche de l'élève
+  -- (classe, suspension) ne peut plus changer avant la fin de l'enregistrement.
+  select s.class_id into v_class from public.students s where s.id = v_student for share;
+  perform pg_advisory_xact_lock(hashtextextended(r.class_id || ':explo:' || r.map || ':' || r.rules, 0));
   v_refus := public.zoo__explo_refus(v_student, r.map, r.rules);
   if v_refus is null and v_class is distinct from r.class_id then v_refus := 'classe'; end if;
   if v_refus is null and (p_ms is null or p_ms <= 0 or p_ms >= 120000 or p_ms % 100 <> 0
@@ -107,9 +116,7 @@ begin
     return v_res;
   end if;
 
-  -- deux élèves de la classe qui finissent en même temps passent l'un après l'autre
-  perform pg_advisory_xact_lock(hashtextextended(v_class || ':explo:' || r.map || ':' || r.rules, 0));
-  select count(*) into v_count from public.students where class_id = v_class;
+  select count(*) into v_count from public.students where class_id = v_class and ghosted_at is null;
   select b.sid, b.val, b.nickname, b.avatar into v_abs from public.zoo__explo_best(v_class, r.map, r.rules) b;
   select e.best_ms into v_prev from public.zoo_explo_records e where e.student_id = v_student and e.map = r.map and e.rules = r.rules for update;
   v_better := v_prev is null or p_ms < v_prev;
@@ -126,26 +133,36 @@ begin
   return v_res;
 end $$;
 
--- Le meilleur de la classe sur une épreuve ; à égalité, le premier arrivé.
+-- Le meilleur de la classe sur une épreuve ; à égalité, le premier arrivé. Un élève suspendu garde son temps mais n'est ni montré ni compté :
+-- il retrouve sa place s'il est réactivé.
 create function public.zoo__explo_best(p_class uuid, p_map text, p_rules text, out sid uuid, out val integer, out nickname text, out avatar text)
 language sql stable security definer set search_path = '' as $$
   select e.student_id, e.best_ms, s.nickname, coalesce(nullif(p.progress->>'avatar', ''), s.avatar)
     from public.zoo_explo_records e join public.students s on s.id = e.student_id left join public.student_progress p on p.student_id = s.id
-   where s.class_id = p_class and e.map = p_map and e.rules = p_rules
+   where s.class_id = p_class and s.ghosted_at is null and e.map = p_map and e.rules = p_rules
    order by e.best_ms, e.best_at, e.student_id limit 1
 $$;
 
--- Verse les pièces d'une partie réussie, une seule fois, avec le contrôle de version habituel de la sauvegarde.
+-- Verse la prime d'une partie réussie, une seule fois, avec le contrôle de version habituel de la sauvegarde.
+-- Tout est revérifié à cet instant : élève, classe et enseignant non suspendus, même classe qu'au départ, carte toujours permise, ni gel ni
+-- Mode Maison, récompenses actives. Un refus est définitif : comme pour student_submit_score, une prime refusée n'est pas gardée pour plus tard
+-- (à la différence des cadeaux de l'enseignant). Le temps, vérifié à la fin de la partie, reste acquis.
 create function public.student_explo_reward(p_token text, p_run uuid, p_version bigint) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare v_student uuid := public.zoo__explo_session(p_token); r public.zoo_explo_runs; v_gain int := 0; v_version bigint; v_progress jsonb; v_coins int;
+declare v_student uuid := public.zoo__explo_session(p_token); r public.zoo_explo_runs; v_class uuid; v_refus text; v_gain int := 0; v_version bigint; v_progress jsonb; v_coins int;
 begin
   select * into r from public.zoo_explo_runs where id = p_run and student_id = v_student for update;
-  if found and r.credited_at is null and r.result->>'ok' = 'true' and public.zoo__student_mode(v_student, now()) <> 'home' then v_gain := (r.result->>'gain')::int; end if;
+  if found and r.credited_at is null and r.forfeited is null and r.result->>'ok' = 'true' then v_gain := (r.result->>'gain')::int; end if;
+  select s.class_id into v_class from public.students s where s.id = v_student for share;   -- même ordre de verrous que admin_move_student
   select progress, sync_version into v_progress, v_version from public.student_progress where student_id = v_student for update;
   if not found then return jsonb_build_object('gain', 0, 'coins', 0, 'version', 0); end if;
   v_coins := case when jsonb_typeof(v_progress->'coins') = 'number' then floor((v_progress->>'coins')::numeric)::int else 0 end;
-  if v_gain > 0 then
+  if v_gain > 0 then   -- une fois tous les verrous tenus
+    v_refus := case when v_class is distinct from r.class_id then 'classe' else public.zoo__explo_refus(v_student, r.map, r.rules) end;
+    if v_refus is not null then
+      update public.zoo_explo_runs set forfeited = v_refus where id = r.id;
+      return jsonb_build_object('gain', 0, 'coins', v_coins, 'version', v_version, 'reason', v_refus);
+    end if;
     if v_version is distinct from p_version then raise exception 'SYNC_CONFLICT'; end if;
     v_coins := v_coins + v_gain;
     update public.student_progress set progress = progress || jsonb_build_object('coins', v_coins), sync_version = sync_version + 1
@@ -161,7 +178,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare v_student uuid := public.zoo__explo_session(p_token); v_class uuid; v_count int; v_cl jsonb := '{}'; v_mes jsonb := '{}'; m text; b record; v_mine int;
 begin
   select s.class_id into v_class from public.students s where s.id = v_student;
-  select count(*) into v_count from public.students where class_id = v_class;
+  select count(*) into v_count from public.students where class_id = v_class and ghosted_at is null;
   foreach m in array array['paris', 'buffon'] loop
     if coalesce(public.zoo__explo_refus(v_student, m, 'e1'), '') in ('carte', 'eleve') then continue; end if;
     select e.best_ms into v_mine from public.zoo_explo_records e where e.student_id = v_student and e.map = m and e.rules = 'e1';

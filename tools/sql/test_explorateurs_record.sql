@@ -111,3 +111,87 @@ do $$ declare p uuid; r jsonb; begin
  perform pg_temp.ok((select bool_and(progress->'hi'='{"explo":{"best":3,"n":9,"cartes":{"paris":{"r":"e1","best":3000}}}}') from public.student_progress), 'progress.hi modifié');
 end $$;
 select 'OK         : autre classe, élève seul, Mode Maison, récompenses coupées, suspension, changement de classe ; progress.hi intact' as controle;
+
+-- 6. Situation changée ENTRE la fin de la partie et le versement de la prime. Règle : tout est revérifié au versement ; un refus est définitif
+--    (la situation redevenue normale ne rend pas la prime), rien n’est écrit dans la sauvegarde, le temps vérifié reste acquis.
+--    prime(qui, carte) = partie gagnée qui vaut +3 (record personnel battu), pas encore versée. Chaque élève part de 5 pièces, version 1.
+create function pg_temp.prime(qui text, carte text) returns uuid language plpgsql as $$ declare p uuid; r jsonb; s uuid := (select id from public.students where nickname=qui); begin
+ delete from public.zoo_explo_records where student_id=s; insert into public.zoo_explo_records(student_id,map,rules,best_ms) values (s,carte,'e1',100000);
+ update public.student_progress set progress=progress||'{"coins":5}', sync_version=1 where student_id=s;
+ p := pg_temp.partie(qui,carte,90); r := public.student_explo_finish('jeton-'||qui,p,90000); if r->>'gain' <> '3' then raise exception 'prime attendue : %', r; end if; return p; end $$;
+create function pg_temp.solde(qui text) returns text language sql as $$ select (progress->>'coins')||' v'||sync_version from public.student_progress p join public.students s on s.id=p.student_id where nickname=qui $$;
+create function pg_temp.refusee(qui text, p uuid, motif text) returns void language plpgsql as $$ declare r jsonb; begin
+ r := public.student_explo_reward('jeton-'||qui,p,1); perform pg_temp.ok((r->>'gain')::int=0 and r->>'reason'=motif and pg_temp.solde(qui)='5 v1', motif||' : prime versée à tort '||r::text||' '||pg_temp.solde(qui));
+ perform pg_temp.ok((select forfeited=motif and credited_at is null and result->>'ok'='true' from public.zoo_explo_runs where id=p), motif||' : refus non gardé'); end $$;
+create function pg_temp.jamais(qui text, p uuid, t text) returns void language plpgsql as $$ declare i int; begin
+ for i in 1..2 loop perform pg_temp.ok((public.student_explo_reward('jeton-'||qui,p,1)->>'gain')::int=0 and pg_temp.solde(qui)='5 v1', t||' : prime rendue après coup'); end loop; end $$;
+do $$ declare p uuid; q uuid; r jsonb; c uuid := 'cccccccc-0000-0000-0000-000000000001'; prof uuid := 'bbbbbbbb-0000-0000-0000-000000000002';
+ oui jsonb := '{"explo":{"cartes":{"buffon":{"classes":["cccccccc-0000-0000-0000-000000000001"]}}}}'; begin
+ update public.teacher_zoo_settings set settings=oui where teacher_id=prof;
+ -- témoin : rien n’a changé, la prime est versée une fois
+ p := pg_temp.prime('lea','buffon'); r := public.student_explo_reward('jeton-lea',p,1); perform pg_temp.ok((r->>'gain')::int=3 and pg_temp.solde('lea')='8 v2' and (public.student_explo_reward('jeton-lea',p,2)->>'gain')::int=0 and pg_temp.solde('lea')='8 v2', 'témoin '||r::text);
+ -- carte Quartier Buffon retirée à la classe, puis remise
+ p := pg_temp.prime('lea','buffon'); update public.teacher_zoo_settings set settings='{"explo":{"cartes":{"buffon":{"classes":[]}}}}' where teacher_id=prof; perform pg_temp.refusee('lea',p,'carte');
+ perform pg_temp.ok(not public.student_explo_records('jeton-lea')->'mine' ? 'buffon:e1', 'record d’une carte retirée encore montré');
+ update public.teacher_zoo_settings set settings=oui where teacher_id=prof; perform pg_temp.jamais('lea',p,'carte remise');
+ perform pg_temp.ok((public.student_explo_records('jeton-lea')->'mine'->>'buffon:e1')::int=90000, 'temps vérifié perdu');
+ -- récompenses coupées, puis rallumées
+ p := pg_temp.prime('lea','paris'); update public.teacher_zoo_settings set settings=oui||'{"reward":false}' where teacher_id=prof; perform pg_temp.refusee('lea',p,'recompenses');
+ update public.teacher_zoo_settings set settings=oui||'{"reward":true}' where teacher_id=prof; perform pg_temp.jamais('lea',p,'récompenses rallumées');
+ -- gel, vacances, hors horaires, élève absent de la séance, exception manuelle : tout ce que zoo__student_mode appelle « home »
+ for r in select * from jsonb_array_elements('[{"frozen":true},{"protection":"auto","holidays":[{"from":"2000-01-01","to":"2999-01-01","label":"Vacances"}]},{"protection":"auto","schedule":{}},{"protection":"strict"},{"protection":"auto","override":"home","override_until":"2999-01-01"}]') loop
+  p := pg_temp.prime('lea','paris'); delete from public.zoo_class_mode where class_id=c;
+  insert into public.zoo_class_mode(class_id,protection,frozen,schedule,holidays,override,override_until) values (c, coalesce(r->>'protection','auto'), coalesce((r->>'frozen')::boolean,false), coalesce(r->'schedule','{"1":[["00:00","24:00"]],"2":[["00:00","24:00"]],"3":[["00:00","24:00"]],"4":[["00:00","24:00"]],"5":[["00:00","24:00"]],"6":[["00:00","24:00"]],"7":[["00:00","24:00"]]}'), coalesce(r->'holidays','[]'), r->>'override', (r->>'override_until')::timestamptz);
+  perform pg_temp.refusee('lea',p,'maison'); delete from public.zoo_class_mode where class_id=c; perform pg_temp.jamais('lea',p,'retour en classe '||r::text); end loop;
+ -- gel entre le départ et la fin : ni temps, ni prime ; le dégel ne rend rien
+ p := pg_temp.partie('ali','paris',45); insert into public.zoo_class_mode(class_id,frozen) values (c,true); r := public.student_explo_finish('jeton-ali',p,45000); delete from public.zoo_class_mode where class_id=c;
+ perform pg_temp.ok(r->>'reason'='maison' and public.student_explo_finish('jeton-ali',p,45000)=r and (public.student_explo_reward('jeton-ali',p,1)->>'gain')::int=0 and not exists(select 1 from public.zoo_explo_records where student_id='50000000-0000-0000-0000-000000000007'), 'gel entre départ et fin '||r::text);
+ -- élève, enseignant ou classe suspendus : session encore ouverte (suspension en cours), puis réactivation
+ p := pg_temp.prime('lea','paris'); update public.students set ghosted_at=now() where nickname='lea'; perform pg_temp.refusee('lea',p,'eleve'); update public.students set ghosted_at=null where nickname='lea'; perform pg_temp.jamais('lea',p,'élève réactivé');
+ p := pg_temp.prime('lea','paris'); update public.teachers set ghosted_at=now() where id=prof; perform pg_temp.refusee('lea',p,'eleve'); update public.teachers set ghosted_at=null where id=prof; perform pg_temp.jamais('lea',p,'enseignant réactivé');
+ p := pg_temp.prime('lea','paris'); q := pg_temp.partie('max','paris',50); update public.classes set ghosted_at=now() where id=c; perform pg_temp.refusee('lea',p,'eleve');
+ perform pg_temp.ok(public.student_explo_finish('jeton-max',q,50000)->>'reason'='eleve' and public.student_explo_start('jeton-lea','paris','e1')->>'reason'='eleve' and public.student_explo_records('jeton-lea')->'records'='{}', 'classe suspendue');
+ update public.classes set ghosted_at=null where id=c; perform pg_temp.jamais('lea',p,'classe réactivée');
+ -- suspension habituelle : manage_student ferme aussi les sessions ; l’appel échoue sans rien écrire
+ p := pg_temp.prime('lea','paris'); delete from public.student_sessions where student_id=(select id from public.students where nickname='lea'); perform pg_temp.ok(pg_temp.refuse(format('select public.student_explo_reward(%L,%L,1)','jeton-lea',p)) and pg_temp.solde('lea')='5 v1', 'session fermée');
+ insert into public.student_sessions(token_hash,student_id,expires_at) select encode(extensions.digest('jeton-lea','sha256'),'hex'), id, now()+interval '1 hour' from public.students where nickname='lea';
+ -- changement de classe : la prime appartenait à l’ancienne ; le retour ne la rend pas
+ p := pg_temp.prime('lea','paris'); update public.students set class_id='cccccccc-0000-0000-0000-000000000002', teacher_id='bbbbbbbb-0000-0000-0000-000000000003' where nickname='lea'; perform pg_temp.refusee('lea',p,'classe');
+ update public.students set class_id=c, teacher_id=prof where nickname='lea'; perform pg_temp.jamais('lea',p,'retour dans la classe');
+ -- mauvaise version : rien de versé ni de perdu ; la prime reste due une fois
+ p := pg_temp.prime('lea','paris'); perform pg_temp.ok(pg_temp.refuse(format('select public.student_explo_reward(%L,%L,7)','jeton-lea',p)) and pg_temp.solde('lea')='5 v1', 'mauvaise version'); perform pg_temp.ok((public.student_explo_reward('jeton-lea',p,1)->>'gain')::int=3 and pg_temp.solde('lea')='8 v2', 'reprise après conflit');
+end $$;
+select 'OK         : entre la fin et le versement : carte retirée, récompenses coupées, gel, vacances, horaires, suspension, classe changée : prime refusée pour toujours, sauvegarde intacte' as controle;
+
+-- 7. Élève suspendu : son temps est gardé, mais il n’est ni montré, ni compté, ni un camarade à battre ; il revient avec son temps
+do $$ declare p uuid; r jsonb; c uuid := 'cccccccc-0000-0000-0000-000000000002'; begin
+ delete from public.zoo_explo_records; insert into public.zoo_explo_records(student_id,map,rules,best_ms) select id,'paris','e1',case nickname when 'tom' then 40000 when 'zoe' then 70000 end from public.students where class_id=c;
+ insert into public.zoo_explo_records(student_id,map,rules,best_ms) values ('50000000-0000-0000-0000-000000000004','paris','e0',30000);   -- autre règle : non comparable
+ r := public.student_explo_records('jeton-zoe'); perform pg_temp.ok((r->>'classSize')::int=2 and r->'records'->'paris:e1'->>'nickname'='tom' and (r->'records'->'paris:e1'->>'value')::int=40000, 'avant suspension '||r::text);
+ update public.students set ghosted_at=now() where nickname='tom'; r := public.student_explo_records('jeton-zoe');
+ perform pg_temp.ok((r->>'classSize')::int=1 and r->'records'='{}' and (r->'mine'->>'paris:e1')::int=70000 and r::text not like '%tom%', 'élève suspendu montré '||r::text);
+ perform pg_temp.ok(public.student_explo_records('jeton-tom')->'mine'='{}' and public.student_explo_records('jeton-tom')->'records'='{}', 'l’élève suspendu voit encore la classe');
+ p := pg_temp.partie('zoe','paris',35); r := public.student_explo_finish('jeton-zoe',p,35000); perform pg_temp.ok((r->>'gain')::int=3 and r->>'absolute'='false' and r->'prevAbs'='null', 'record « pris » à un élève suspendu '||r::text);
+ update public.students set ghosted_at=null where nickname='tom'; r := public.student_explo_records('jeton-tom'); perform pg_temp.ok((r->>'classSize')::int=2 and r->'records'->'paris:e1'->>'nickname'='zoe' and (r->'mine'->>'paris:e1')::int=40000, 'réactivé '||r::text);
+ -- l’élève change de classe : l’ancienne ne le voit plus, il ne voit que la nouvelle
+ update public.students set class_id='cccccccc-0000-0000-0000-000000000003', teacher_id='bbbbbbbb-0000-0000-0000-000000000002' where nickname='zoe';
+ perform pg_temp.ok(public.student_explo_records('jeton-tom')::text not like '%zoe%' and public.student_explo_records('jeton-zoe')::text not like '%tom%', 'visibilité d’un autre groupe');
+ update public.students set class_id=c, teacher_id='bbbbbbbb-0000-0000-0000-000000000003' where nickname='zoe';
+ -- carte retirée ET gel : la carte retirée ne réapparaît pas
+ insert into public.zoo_explo_records(student_id,map,rules,best_ms) values ('50000000-0000-0000-0000-000000000004','buffon','e1',50000); insert into public.zoo_class_mode(class_id,frozen) values (c,true);
+ perform pg_temp.ok(public.student_explo_records('jeton-tom')::text not like '%buffon%', 'carte non permise montrée pendant un gel'); delete from public.zoo_class_mode where class_id=c;
+ perform pg_temp.ok((select bool_and(progress->'hi'='{"explo":{"best":3,"n":9,"cartes":{"paris":{"r":"e1","best":3000}}}}') from public.student_progress), 'progress.hi modifié');
+end $$;
+select 'OK         : élève suspendu ni montré ni compté, puis de retour avec son temps ; jamais un autre groupe, une autre règle ou une carte retirée' as controle;
+
+-- 8. La pièce de l’objectif passe par la sauvegarde habituelle (student_save_progress_v2, inchangée) : un gel arrivé pendant la partie la retire,
+--    et la page ouverte pendant le gel ne peut pas la faire passer après le dégel. Même chose que pour les neuf autres jeux.
+do $$ declare c uuid := 'cccccccc-0000-0000-0000-000000000001'; v bigint; a jsonb; begin
+ update public.student_progress set progress=progress||'{"coins":5}', sync_version=1, practice=null where student_id='50000000-0000-0000-0000-000000000008'; select progress into a from public.student_progress where student_id='50000000-0000-0000-0000-000000000008';
+ insert into public.zoo_class_mode(class_id,frozen) values (c,true);
+ v := public.student_save_progress_v2('jeton-eva', a||'{"coins":6}', 1);
+ perform pg_temp.ok((select progress=a and not coalesce(practice ? 'coins',false) from public.student_progress where student_id='50000000-0000-0000-0000-000000000008'), 'pièce de l’objectif gardée pendant un gel');
+ delete from public.zoo_class_mode where class_id=c;
+ perform pg_temp.ok(pg_temp.refuse(format('select public.student_save_progress_v2(%L,%L::jsonb,%s)','jeton-eva',a||'{"coins":6}',v)) and (select progress=a from public.student_progress where student_id='50000000-0000-0000-0000-000000000008'), 'pièce passée après le dégel');
+end $$;
+select 'OK         : pièce de l’objectif : protections habituelles de la sauvegarde, gel pendant la partie = aucune pièce, même après le dégel' as controle;

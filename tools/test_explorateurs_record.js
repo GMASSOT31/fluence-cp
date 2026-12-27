@@ -56,7 +56,7 @@ const HORLOGE = () => { window.__saut = 0; const d = Date.now.bind(Date), p = pe
       ok("record de la classe : affiché avant de jouer, pris à Léa (+10), amélioré (+3), plus petit = meilleur ; ancien record personnel gardé mais jamais compté");
     }
     async function refus() {   /* temps incohérent, réseau absent, course entre la sortie et l’enregistrement */
-      const z = await ouvre({ serveur: true }); await z.lance(); await z.p.evaluate(() => { __srv.explo.tolerance = 500; window.__saut += 20000; });   /* pour le serveur, 20 s de plus ont passé */
+      const z = await ouvre({ serveur: true }); await z.lance(); await z.p.waitForFunction(() => Object.keys(__srv.explo.runs).length === 1); await z.p.evaluate(() => { __srv.explo.tolerance = 500; window.__saut += 20000; });   /* pour le serveur, 20 s de plus ont passé */
       await z.gagne(60); let t = await z.resultat(), e = await z.etat(); A.match(t, /n’a pas pu être vérifié pour le record de la classe/); A.equal(e.best["s-moi|paris:e1"], undefined); A.equal(e.coins, 21); A.ok(e.hi.cartes["paris:e1"].best >= 60000, "record personnel gardé");
       await z.p.evaluate(() => { __srv.explo.tolerance = 5000; }); await z.lance(); await z.attrape(0); await z.attrape(1); await z.p.evaluate(() => { __srv.offline = true; }); await z.attrape(2, 58); t = await z.resultat(); await z.p.waitForTimeout(200); A.match(t, /Pas de réseau/); A.equal((await z.etat()).best["s-moi|paris:e1"], undefined);
       await z.p.evaluate(() => { __srv.offline = false; }); await z.p.waitForTimeout(300); await z.lance(); await z.gagne(52); await z.p.evaluate(() => __t.show("jeux"));   /* l’élève part pendant l’animation : le résultat est gardé, rien ne s’affiche ailleurs */
@@ -78,7 +78,22 @@ const HORLOGE = () => { window.__saut = 0; const d = Date.now.bind(Date), p = pe
       const z = await ouvre({ serveur: true, adresse: "&maison=1" }); await z.p.locator(".home-welcome .go-next").click(); await z.lance(); await z.gagne(40); const t = await z.resultat(), e = await z.etat(); A.doesNotMatch(t, /pièce|classe/); A.deepEqual(e.best, { "s-lea|paris:e1": 70000 }); A.deepEqual(e.appels, []); A.equal(e.hi, null, "rien dans les résultats officiels"); A.equal(e.srv, 20); await z.fin();
       ok("Mode Maison : la partie se joue, sans pièce, sans record officiel, sans aucun appel au serveur");
     }
-    const LOTS = { perdu, classe, refus, cartes, sansMigration, maison }, choix = process.argv.slice(2), noms = Object.keys(LOTS).filter(x => !choix.length || choix.includes(x));
+    async function entreDeux() {   /* la situation change pendant la partie, ou entre la fin et le versement de la prime (+10 pris à Léa) */
+      const CAS = { carte: () => { __teacherSettingsFixture.explo.cartes.buffon.classes = []; }, recompenses: () => { __teacherSettingsFixture.reward = false; }, maison: () => { __srv.mode = "home"; }, eleve: () => { __srv.explo.suspendu[__srv.me.id] = true; }, classe: () => { __srv.me.class_id = "c2"; } };
+      const NORMAL = () => { __teacherSettingsFixture.explo.cartes.buffon.classes = ["c1"]; delete __teacherSettingsFixture.reward; __srv.mode = "legacy"; __srv.explo.suspendu = {}; __srv.me.class_id = "c1"; };
+      await Promise.all([0, 1].map(async k => { for (const motif of Object.keys(CAS).filter((x, i) => i % 2 === k)) {
+        const carte = motif === "carte" ? "Quartier" : "Paris", cle = (motif === "carte" ? "buffon" : "paris") + ":e1", z = await ouvre({ serveur: true, classe: true }), change = "(" + CAS[motif] + ")()", normal = "(" + NORMAL + ")()";
+        await z.p.evaluate(([c, k]) => { __srv.explo.best = { ["s-lea|" + k]: 70000 }; const vrai = __api.student_explo_reward; window.__rep = []; __api.student_explo_reward = a => { if (__rep.length === 0) eval(c); const r = vrai(a); __rep.push([a.p_run, r]); return r; }; }, [change, cle]);
+        await z.lance(carte); await z.gagne(50); const t = await z.resultat(); await z.p.waitForTimeout(300); let e = await z.etat(); const rep = await z.p.evaluate(() => __rep);
+        A.deepEqual([rep.length, rep[0][1].gain, rep[0][1].reason], [1, 0, motif]); A.match(t, /Record absolu/); A.doesNotMatch(t, /\+10/, motif); A.equal(e.srv, 21, motif + " : seulement la pièce de l’objectif, gagnée avant"); A.equal(e.best["s-moi|" + cle] < 51000, true, "temps vérifié gardé");
+        const apres = await z.p.evaluate(([n, run]) => { eval(n); return [1, 2].map(() => __api.student_explo_reward({ p_run: run, p_version: __srv.version }).gain).concat(__srv.me.progress.coins); }, [normal, rep[0][0]]); A.deepEqual(apres, [0, 0, 21], motif + " : retour à la normale, prime toujours refusée"); await z.fin();
+      } }));
+      const z = await ouvre({ serveur: true }); await z.lance(); await z.attrape(0); await z.attrape(1); await z.p.evaluate(() => { __srv.mode = "home"; }); await z.attrape(2, 50); const t = await z.resultat(); await z.p.waitForTimeout(1200); let e = await z.etat();
+      A.match(t, /n’a pas pu être vérifié/); A.equal(e.srv, 20, "gel pendant la partie : aucune pièce officielle"); A.equal(e.best["s-moi|paris:e1"], undefined); A.ok(!e.appels.includes("student_explo_reward")); A.equal(await z.p.evaluate(() => (__srv.me.progress.hi || {}).explo), undefined);
+      await z.p.evaluate(() => { __srv.mode = "class"; const d = __t.getData(); d.coins["s-moi"] = 99; __t.save && __t.save(); }); await z.p.waitForTimeout(1200); A.equal((await z.etat()).srv, 20, "dégel : la page ouverte pendant le gel ne rend rien"); await z.fin();
+      ok("carte retirée, récompenses coupées, gel, suspension, classe changée entre la fin et le versement : pas de prime, même après retour à la normale ; gel pendant la partie : ni pièce ni record");
+    }
+    const LOTS = { entreDeux, perdu, classe, refus, cartes, sansMigration, maison }, choix = process.argv.slice(2), noms = Object.keys(LOTS).filter(x => !choix.length || choix.includes(x));
     /* trois lots à la fois : pages indépendantes, même navigateur */
     const file = noms.slice(); let echec = null; await Promise.all([0, 1, 2].map(async () => { while (file.length && !echec) { const x = file.shift(); try { await LOTS[x](); } catch (e) { echec = echec || e; console.error("lot " + x); } } })); if (echec) throw echec;
     console.log(n + " parties réussies");

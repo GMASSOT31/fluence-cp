@@ -2,7 +2,7 @@
    premier score, score moins bon, record battu, record de la classe pris ; en ligne et en Mode Maison. python3 tools/build_test_pages.py avant.
    SITE=dossier : pages d’une autre version, pour comparer. */
 const A = require("node:assert/strict"), { chromium } = require("playwright"), { spawn } = require("node:child_process"), { once } = require("node:events"), path = require("node:path");
-const port = 8000 + (process.pid % 700) + 100, url = "http://127.0.0.1:" + port + "/", JEUX = { memory: [30, 40, 20, 5], snake: [5, 3, 9, 90], flap: [20, 10, 30, 149], order: [30, 40, 20, 5], simon: [3, 2, 5, 24], safari: [5, 3, 9, 60], stack: [5, 3, 9, 60], tiles: [30, 20, 40, 390], tiles_e: [30, 20, 40, 390] };
+const port = 8000 + (process.pid % 700) + 100, url = "http://127.0.0.1:" + port + "/", JEUX = { memory: [30, 40, 20, 5], snake: [5, 3, 9, 90], flap: [20, 10, 30, 149], order: [30, 40, 20, 5], simon: [3, 2, 5, 24], safari: [30000, 40000, 20000, 1000], stack: [5, 3, 9, 60], tiles: [30, 20, 40, 390], tiles_e: [30, 20, 40, 390] };
 (async () => {
   const srv = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", process.env.SITE || path.join(__dirname, "test-site")]); let b;
   try {

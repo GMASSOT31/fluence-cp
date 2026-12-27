@@ -27,6 +27,12 @@ migration appliquée. Chromium seulement : aucun essai sur un vrai iPhone ou iPa
 - Circuit à part, et non `student_submit_score` : ce jeu a besoin d’une partie ouverte et chronométrée par le serveur. Les autres jeux ne changent pas.
 - Le serveur ouvre la partie (`student_explo_start`), puis vérifie à la fin (`student_explo_finish`) : session, élève, classe, carte permise, partie unique,
   temps entre 25 et 120 s, écart de 5 s au plus avec sa propre horloge. La prime est versée une seule fois (`student_explo_reward`).
+- **Tout est revérifié au moment du versement** (correction du 27/12/2026, relecture ; avant, seulement le Mode Maison) : élève, classe et enseignant non suspendus, même
+  classe qu’au départ, carte toujours permise, ni gel ni Mode Maison, récompenses actives. Un refus est **définitif** (`zoo_explo_runs.forfeited`), même si tout
+  redevient normal ensuite : c’est la règle de `student_submit_score`, qui ne verse jamais plus tard, et non celle des cadeaux de l’enseignant, qui attendent.
+  Le temps, lui, reste acquis : il a été vérifié à la fin de la partie. La pièce de l’objectif suit la sauvegarde habituelle, comme dans les autres jeux.
+- **Un élève suspendu n’est ni montré ni compté** ; réactivé, il retrouve son temps. Différence voulue avec les neuf autres jeux, qui comptent encore les
+  élèves suspendus dans leur classement (non modifiés ici).
 - Un record par carte et par règle (`paris:e1`, `buffon:e1`), au dixième de seconde ; à égalité, le premier garde le record. Primes habituelles : +10 si on prend
   le record à un camarade, +3 pour son propre record, pièce de l’objectif comprise. Affiché avant de jouer et à la fin, avec prénom et avatar.
 - Ne comptent jamais : partie perdue ou quittée, Mode Maison, hors classe, récompenses désactivées, élève suspendu, carte non permise.
@@ -38,6 +44,11 @@ migration appliquée. Chromium seulement : aucun essai sur un vrai iPhone ou iPa
 
 - **Ce que le serveur ne peut pas garantir** : il sait combien de temps a passé, pas que l’élève a joué. Une personne qui détourne la session d’un élève pourrait
   ouvrir une partie, attendre et annoncer un temps plausible. Les bornes et l’horloge du serveur empêchent les temps impossibles, pas celui-là.
+- Un gel qui commence **et** finit pendant la même partie n’est pas vu : le serveur juge la situation au départ, à la fin et au versement.
+- Si la suspension d’un élève ferme sa session avant l’appel de versement, rien n’est écrit : la prime n’est ni versée ni refusée, et resterait
+  réclamable une seule fois après réactivation, avec l’identifiant de cette partie. Le Zoo, rechargé à la reconnexion, ne l’a plus.
+- Récompenses coupées pendant qu’une page est déjà ouverte : la prime est refusée par le serveur, mais la pièce de l’objectif reste donnée par la page, comme dans
+  les neuf autres jeux, jusqu’au prochain chargement.
 - Les parties se ressemblent sans être identiques (31 à 66 s de marche selon le tirage).
 - Une tablette très lente marche moins vite dans le jeu. Un réseau qui répond en plus de 5 s ne compte pas pour le record de classe (dit à l’élève).
 
@@ -167,9 +178,10 @@ La page des élèves ne charge ni ce script ni la bibliothèque de connexion, et
 |---|---|---|
 | `node tools/test_explorateurs_moteur.js` | commandes des trois vues, 90° et 180°, diagonales, relâchement, murs, caméra, cartes jouables | 7 parties (27/12) |
 | `node tools/test_explorateurs_chrono.js` | deux minutes, limite, pause, veille, sortie | 6 parties (27/12) |
-| `node tools/test_explorateurs_record.js` | défaite, record personnel et de classe, migration absente, Maison | 6 parties (27/12) |
+| `node tools/test_explorateurs_record.js` | défaite, record personnel et de classe, migration absente, Maison, changements avant le versement | 7 parties (27/12) |
+| `node tools/test_explorateurs_webkit.js` | WebKit, formats iPhone et iPad (demande WebKitGTK) | 8 parties (27/12) |
 | `node tools/test_records_autres_jeux.js` | neuf autres jeux inchangés | réussi (27/12) |
-| `sh tools/sql/run_explorateurs_record.sh` | règles du record, base locale | 8 contrôles (27/12) |
+| `sh tools/sql/run_explorateurs_record.sh` | règles du record, base locale | 12 contrôles (27/12) |
 | `node tools/test_explorateurs_import.js`, `test_explorateurs_prive.js` | export, écran administrateur, élève autorisé ou non | 5 et 7 parties (27/12) |
 | `node tools/test_explorateurs_page.js` | trois vues sur six tailles (320 à 1280 px), vrai doigt sur le joystick, pause, partie complète, rendu de secours, perte de la 3D, refus d’accès, carte du quartier jouable seulement dans le Zoo pour une classe autorisée, rien gardé dans le navigateur | 6 parties |
 | `node tools/test_explorateurs_zoo.js` | tuile, achat, partie, messages forgés, récompense unique, quitter, carte de classe, partie rendue | 8 parties |

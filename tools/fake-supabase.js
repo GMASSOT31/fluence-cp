@@ -192,26 +192,30 @@
     }
   };
   /* Les Explorateurs : record de la classe (migration 20270101, mêmes règles). Absent par défaut = migration non appliquée ;
-     window.__exploServeur = true avant le chargement l’allume. srv.explo = { runs, best:{ "élève|carte:règle": ms }, refus, horloge } */
+     window.__exploServeur = true avant le chargement l’allume. srv.explo = { runs, best:{ "élève|carte:règle": ms }, suspendu:{ id:true } } ;
+     tout est revérifié au versement de la prime, et un refus est définitif, comme sur le vrai serveur */
   if (window.__exploServeur) (function () {
-    var X = srv.explo = { runs: {}, best: { "s-lea|paris:e1": 70000 }, n: 0, tolerance: 5000 };
+    var X = srv.explo = { runs: {}, best: { "s-lea|paris:e1": 70000 }, n: 0, tolerance: 5000, suspendu: {} };
     function refus(map, rules) {
-      var c = ((window.__teacherSettingsFixture || {}).explo || {}).cartes || {};
-      if (["paris:e1", "buffon:e1"].indexOf(map + ":" + rules) < 0) return "epreuve"; if (srv.mode === "home") return "maison";
-      return map === "buffon" && !((c.buffon || {}).classes || []).includes(srv.me.class_id || "c1") ? "carte" : "";
+      var t = window.__teacherSettingsFixture || {}, c = (t.explo || {}).cartes || {};
+      if (X.suspendu[srv.me.id]) return "eleve"; if (["paris:e1", "buffon:e1"].indexOf(map + ":" + rules) < 0) return "epreuve";
+      if (map === "buffon" && !((c.buffon || {}).classes || []).includes(classe())) return "carte";
+      return srv.mode === "home" ? "maison" : t.reward === false ? "recompenses" : "";
     }
-    function meilleur(k) { var b = null; all().forEach(function (s) { var v = X.best[s.id + "|" + k]; if (v && (!b || v < b.value)) b = { value: v, nickname: s.nickname, avatar: s.avatar, mine: s.id === srv.me.id }; }); return b; }
-    api.student_explo_start = function (a) { var r = refus(a.p_map, a.p_rules), id; if (r) return { ok: false, reason: r }; Object.keys(X.runs).forEach(function (k) { X.runs[k].res = X.runs[k].res || { ok: false, reason: "remplacee" }; }); id = "run-" + (++X.n); X.runs[id] = { k: a.p_map + ":" + a.p_rules, t: Date.now() }; return { ok: true, run: id }; };
+    function classe() { return srv.me.class_id || "c1"; }
+    function actifs() { return all().filter(function (s) { return !X.suspendu[s.id]; }); }
+    function meilleur(k) { var b = null; actifs().forEach(function (s) { var v = X.best[s.id + "|" + k]; if (v && (!b || v < b.value)) b = { value: v, nickname: s.nickname, avatar: s.avatar, mine: s.id === srv.me.id }; }); return b; }
+    api.student_explo_start = function (a) { var r = refus(a.p_map, a.p_rules), id; if (r) return { ok: false, reason: r }; Object.keys(X.runs).forEach(function (k) { X.runs[k].res = X.runs[k].res || { ok: false, reason: "remplacee" }; }); id = "run-" + (++X.n); X.runs[id] = { k: a.p_map + ":" + a.p_rules, t: Date.now(), classe: classe() }; return { ok: true, run: id }; };
     api.student_explo_finish = function (a) {
-      var r = X.runs[a.p_run], me = srv.me.id, prev, abs, better, absolute; if (!r) return { ok: false, reason: "partie" };
+      var r = X.runs[a.p_run], me = srv.me.id, prev, abs, better, absolute, non; if (!r) return { ok: false, reason: "partie" };
       if (r.res) return r.ms === a.p_ms ? r.res : { ok: false, reason: "partie" };
-      r.ms = a.p_ms; if (srv.mode === "home") return r.res = { ok: false, reason: "maison" };
+      r.ms = a.p_ms; non = refus.apply(null, r.k.split(":")) || (r.classe !== classe() ? "classe" : ""); if (non) return r.res = { ok: false, reason: non };
       if (!(a.p_ms >= (X.mini == null ? 25000 : X.mini) && a.p_ms < 120000) || a.p_ms % 100 || Math.abs(a.p_ms - (Date.now() - r.t)) > X.tolerance) return r.res = { ok: false, reason: "temps" };
       prev = X.best[me + "|" + r.k] || null; abs = meilleur(r.k); better = !prev || a.p_ms < prev; absolute = !!(better && abs && a.p_ms < abs.value); if (better) X.best[me + "|" + r.k] = a.p_ms;
       return r.res = { ok: true, value: a.p_ms, record: better, first: !prev, prev: prev, absolute: absolute, gain: absolute && !abs.mine ? 10 : better && prev ? 3 : 0, prevAbs: abs };
     };
-    api.student_explo_reward = function (a) { var r = X.runs[a.p_run], p = srv.me.progress, g = r && r.res && r.res.ok && !r.paye ? r.res.gain : 0; if (g) { if (a.p_version !== srv.version) throw { message: "SYNC_CONFLICT" }; p.coins = (p.coins || 0) + g; srv.version++; r.paye = true; } return { gain: g, coins: p.coins || 0, version: srv.version }; };
-    api.student_explo_records = function () { var o = {}; ["paris:e1", "buffon:e1"].forEach(function (k) { var b = meilleur(k); if (b && !/carte/.test(refus(k.split(":")[0], "e1"))) o[k] = b; }); return { classSize: all().length, records: all().length < 2 ? {} : o, mine: {} }; };
+    api.student_explo_reward = function (a) { var r = X.runs[a.p_run], p = srv.me.progress, g = r && r.res && r.res.ok && !r.paye && !r.perdue ? r.res.gain : 0; if (g) { r.perdue = r.classe !== classe() ? "classe" : refus.apply(null, r.k.split(":")); if (r.perdue) return { gain: 0, coins: p.coins || 0, version: srv.version, reason: r.perdue }; if (a.p_version !== srv.version) throw { message: "SYNC_CONFLICT" }; p.coins = (p.coins || 0) + g; srv.version++; r.paye = true; } return { gain: g, coins: p.coins || 0, version: srv.version }; };
+    api.student_explo_records = function () { var o = {}; ["paris:e1", "buffon:e1"].forEach(function (k) { var b = meilleur(k); if (b && !/carte|eleve/.test(refus(k.split(":")[0], "e1"))) o[k] = b; }); return { classSize: actifs().length, records: actifs().length < 2 ? {} : o, mine: {} }; };
   })();
   window.__api = api;   /* pour les essais qui ajoutent une fonction du serveur */
   api.get_comprehension_exercises = function () { return srv.comprehension || {}; };
