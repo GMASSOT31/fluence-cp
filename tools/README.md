@@ -93,7 +93,8 @@ Puis ouvrir dans le navigateur :
 - Essais : `test_explorateurs_moteur.js` (sans navigateur), `test_explorateurs_page.js` (`CAPTURES=dossier` pour des images), `test_explorateurs_zoo.js`, `test_explorateurs_photographe.js`, `test_explorateurs_enseignant.js`, `sql/run_explorateurs_acces.sh` (proposition d’accès privé, base locale, données inventées).
 - Lot du 27/12/2026 : `test_explorateurs_chrono.js`, `test_explorateurs_record.js`, `test_records_autres_jeux.js` (non-régression ; `SITE=dossier` compare une autre version), `test_explorateurs_import.js` (sans navigateur), `test_explorateurs_prive.js`, `sql/run_explorateurs_record.sh`. Faux serveur élève : `window.__exploServeur = true` avant le chargement = migration du record appliquée ; `window.__api` = fonctions du faux serveur.
 - Faux serveur enseignant : `window.__reglagesFixture = {…}` avant le chargement = réglages déjà enregistrés.
-- `test_explorateurs_webkit.js [format|issues|zoo]` : le jeu dans WebKit aux formats iPhone et iPad (`apt-get install webkit2gtk-driver libwebkit2gtk-4.1-0 xvfb`, `CAPTURES=dossier`) ; ne remplace pas un vrai appareil.
+- `test_explorateurs_webkit.js [format|issues|zoo]` : le jeu dans WebKit aux formats iPhone et iPad (`apt-get install webkit2gtk-driver libwebkit2gtk-4.1-0 xvfb`, `CAPTURES=dossier`) ; ne remplace pas un vrai appareil. Lot `sanswebgl` : vieil iPad simulé.
+- `test_explorateurs_sans_webgl.js` : le même vieil iPad simulé dans Chromium (WebGL refusé, puis module 3D illisible). `window.__exploGarde = true` : le faux serveur se souvient d’un chargement à l’autre.
 - Détail : `docs/explorateurs/avancement.md`.
 
 ## Icônes d’installation (`img/icon-*.png`, `img/apple-touch-icon.png`)

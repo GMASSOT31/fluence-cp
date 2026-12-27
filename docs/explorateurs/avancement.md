@@ -26,11 +26,21 @@ migration appliquée. Chromium seulement : aucun essai sur un vrai iPhone ou iPa
   Retour arrière : [record-classe-retour-arriere.sql](record-classe-retour-arriere.sql).
 - Circuit à part, et non `student_submit_score` : ce jeu a besoin d’une partie ouverte et chronométrée par le serveur. Les autres jeux ne changent pas.
 - Le serveur ouvre la partie (`student_explo_start`), puis vérifie à la fin (`student_explo_finish`) : session, élève, classe, carte permise, partie unique,
-  temps entre 25 et 120 s, écart de 5 s au plus avec sa propre horloge. La prime est versée une seule fois (`student_explo_reward`).
+  temps entre 25 et 120 s, écart de 5 s au plus avec sa propre horloge. Les pièces sont versées une seule fois (`student_explo_reward`).
+- **Toutes les pièces sont décidées par le serveur au moment du gain, celle de l’objectif comprise** (27/12/2026, seconde relecture ; avant, la page la donnait et
+  l’annonçait avant la réponse). `gain` = total de la partie : 1 objectif, 3 record battu, 10 record pris. La page ne crédite et n’affiche rien avant la réponse.
+  Refus (gel, Mode Maison, récompenses coupées, suspension, classe changée, carte retirée) : aucune pièce, « Cette partie ne compte pas pour le record de la classe ».
+  Temps que le serveur ne peut pas vérifier (réponse arrivée trop tard) : pas de record, la pièce de l’objectif seule.
+- **Sans la migration** (état actuel de la base) : la page relit au moment du gain le mode, la classe et les réglages, avec les fonctions déjà en ligne (`student_mode`,
+  `student_session_profile`, `student_get_teacher_settings`), puis donne la pièce avec la sauvegarde habituelle, ou rien.
+- **Pas de réponse, ou page quittée pendant l’attente** : la partie gagnée reste notée sur la tablette (`zoo_explo_attente`, un jour au plus : identifiant interne de
+  l’élève, partie, temps) et elle est présentée de nouveau à l’ouverture du Zoo, à l’accueil, dans la salle de jeux, au retour du réseau. Le serveur ne paie qu’une fois la même partie ; à l’appel
+  répété, `deja` dit ce qui a été versé. À l’écran : « Pas de réseau : ta partie sera vérifiée plus tard », puis un message quand la pièce arrive.
+- Démo, aperçus, Mode Maison et hors classe : inchangés (`exploJuge` faux, `winCoin` comme les autres jeux).
 - **Tout est revérifié au moment du versement** (correction du 27/12/2026, relecture ; avant, seulement le Mode Maison) : élève, classe et enseignant non suspendus, même
   classe qu’au départ, carte toujours permise, ni gel ni Mode Maison, récompenses actives. Un refus est **définitif** (`zoo_explo_runs.forfeited`), même si tout
   redevient normal ensuite : c’est la règle de `student_submit_score`, qui ne verse jamais plus tard, et non celle des cadeaux de l’enseignant, qui attendent.
-  Le temps, lui, reste acquis : il a été vérifié à la fin de la partie. La pièce de l’objectif suit la sauvegarde habituelle, comme dans les autres jeux.
+  Le temps, lui, reste acquis : il a été vérifié à la fin de la partie.
 - **Un élève suspendu n’est ni montré ni compté** ; réactivé, il retrouve son temps. Différence voulue avec les neuf autres jeux, qui comptent encore les
   élèves suspendus dans leur classement (non modifiés ici).
 - Un record par carte et par règle (`paris:e1`, `buffon:e1`), au dixième de seconde ; à égalité, le premier garde le record. Primes habituelles : +10 si on prend
@@ -45,16 +55,21 @@ migration appliquée. Chromium seulement : aucun essai sur un vrai iPhone ou iPa
 - **Ce que le serveur ne peut pas garantir** : il sait combien de temps a passé, pas que l’élève a joué. Une personne qui détourne la session d’un élève pourrait
   ouvrir une partie, attendre et annoncer un temps plausible. Les bornes et l’horloge du serveur empêchent les temps impossibles, pas celui-là.
 - Un gel qui commence **et** finit pendant la même partie n’est pas vu : le serveur juge la situation au départ, à la fin et au versement.
-- Si la suspension d’un élève ferme sa session avant l’appel de versement, rien n’est écrit : la prime n’est ni versée ni refusée, et resterait
-  réclamable une seule fois après réactivation, avec l’identifiant de cette partie. Le Zoo, rechargé à la reconnexion, ne l’a plus.
-- Récompenses coupées pendant qu’une page est déjà ouverte : la prime est refusée par le serveur, mais la pièce de l’objectif reste donnée par la page, comme dans
-  les neuf autres jeux, jusqu’au prochain chargement.
+- Partie restée sans réponse (réseau coupé, page fermée) : elle est jugée quand le réseau revient, pas à l’instant où elle a été gagnée. Une suspension ou un gel
+  commencé et terminé pendant la coupure n’est donc pas vu, et la partie est alors payée, une fois, dans la journée.
+- Les neuf autres jeux donnent encore la pièce de l’objectif sans relire les réglages (non modifiés, hors périmètre).
+- Une nouvelle `REGLE` sans sa ligne dans la migration est refusée par le serveur, donc sans pièce : toujours changer les deux ensemble (l’essai du moteur le rappelle).
 - Les parties se ressemblent sans être identiques (31 à 66 s de marche selon le tirage).
 - Une tablette très lente marche moins vite dans le jeu. Un réseau qui répond en plus de 5 s ne compte pas pour le record de classe (dit à l’élève).
 
+### Vieil iPad (iOS 12) : simulé, jamais essayé en vrai
+
+Sans WebGL, le jeu passe au rendu 2D (vue du haut, vue de derrière et vue « yeux » dessinées simplement). Corrigé le 27/12/2026 : quand le module 3D échouait avant que le jeu
+l’attende (syntaxe ou fonction inconnue de Safari 12), « Jouer ! » restait gris 10 secondes ; c’est maintenant immédiat (`page.js`). Essai : `node tools/test_explorateurs_sans_webgl.js`.
+
 ### Ce qui reste à Gabriel
 
-1. Essayer sur un vrai iPhone et un vrai iPad (chrono lisible, difficulté des deux minutes).
+1. Essayer sur un vrai iPhone, un vrai iPad et un vieil iPad de l’école (chrono lisible, difficulté des deux minutes).
 2. Donner son accord pour la migration du record, puis pour la fusion (dans cet ordre).
 3. Pour la carte privée : exporter les photos dès maintenant, puis suivre [acces-prive.md](acces-prive.md).
 
@@ -151,7 +166,7 @@ propres classes (le réglage lu par l’élève est celui de l’enseignant de s
 - Le jeu s’ouvre dans une fenêtre intégrée (`explorateurs/index.html?integre=1&partie=<clé>`). Il renvoie son résultat par
   message ; le Zoo ne l’accepte que de sa propre fenêtre, de la même origine, avec la clé de la partie, **une seule fois**, et
   seulement pour trois animaux retrouvés.
-- Récompense : la pièce de l’objectif, par le circuit existant (`winCoin`), donnée à l’instant du troisième animal.
+- Récompense : la pièce de l’objectif, donnée après la décision du serveur (voir le lot du 27/12/2026).
 - Meilleur temps et record de classe : voir le lot du 27/12/2026.
 - Pas dans le mode hors classe (liste des jeux inchangée). En mode Maison, comme les autres jeux : rien n’est écrit.
 - Carte illisible, délai dépassé ou erreur : message clair et partie rendue.
@@ -178,10 +193,11 @@ La page des élèves ne charge ni ce script ni la bibliothèque de connexion, et
 |---|---|---|
 | `node tools/test_explorateurs_moteur.js` | commandes des trois vues, 90° et 180°, diagonales, relâchement, murs, caméra, cartes jouables | 7 parties (27/12) |
 | `node tools/test_explorateurs_chrono.js` | deux minutes, limite, pause, veille, sortie | 6 parties (27/12) |
-| `node tools/test_explorateurs_record.js` | défaite, record personnel et de classe, migration absente, Maison, changements avant le versement | 7 parties (27/12) |
-| `node tools/test_explorateurs_webkit.js` | WebKit, formats iPhone et iPad (demande WebKitGTK) | 8 parties (27/12) |
+| `node tools/test_explorateurs_record.js` | défaite, record personnel et de classe, migration absente, Maison, démo, changements pendant la partie et avant le versement, page quittée, réseau coupé | 11 parties (27/12) |
+| `node tools/test_explorateurs_sans_webgl.js` | vieil iPad simulé : WebGL refusé ou module 3D illisible, rendu 2D | 5 parties (27/12) |
+| `node tools/test_explorateurs_webkit.js` | WebKit, formats iPhone et iPad et vieil iPad simulé (demande WebKitGTK) | 9 parties (27/12) |
 | `node tools/test_records_autres_jeux.js` | neuf autres jeux inchangés | réussi (27/12) |
-| `sh tools/sql/run_explorateurs_record.sh` | règles du record, base locale | 12 contrôles (27/12) |
+| `sh tools/sql/run_explorateurs_record.sh` | règles du record, base locale | 13 contrôles (27/12) |
 | `node tools/test_explorateurs_import.js`, `test_explorateurs_prive.js` | export, écran administrateur, élève autorisé ou non | 5 et 7 parties (27/12) |
 | `node tools/test_explorateurs_page.js` | trois vues sur six tailles (320 à 1280 px), vrai doigt sur le joystick, pause, partie complète, rendu de secours, perte de la 3D, refus d’accès, carte du quartier jouable seulement dans le Zoo pour une classe autorisée, rien gardé dans le navigateur | 6 parties |
 | `node tools/test_explorateurs_zoo.js` | tuile, achat, partie, messages forgés, récompense unique, quitter, carte de classe, partie rendue | 8 parties |

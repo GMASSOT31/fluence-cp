@@ -43,13 +43,13 @@ select 'OK         : tables fermées, fonctions internes fermées, session fauss
 do $$ declare p uuid; r jsonb; begin
  perform pg_temp.ok(public.student_explo_records('jeton-lea')->'records' = '{}' and public.student_explo_records('jeton-lea')->'mine' = '{}', 'ancien record pris en compte');
  p := pg_temp.partie('lea','paris',70); r := public.student_explo_finish('jeton-lea',p,70000);
- perform pg_temp.ok(r->>'ok'='true' and r->>'first'='true' and r->>'absolute'='false' and (r->>'gain')::int=0, 'premier temps '||r::text);
+ perform pg_temp.ok(r->>'ok'='true' and r->>'first'='true' and r->>'absolute'='false' and (r->>'gain')::int=1, 'premier temps : pièce de l’objectif '||r::text);
  p := pg_temp.partie('max','paris',60.4); r := public.student_explo_finish('jeton-max',p,60300);
  perform pg_temp.ok(r->>'absolute'='true' and (r->>'gain')::int=10 and r->'prevAbs'->>'nickname'='lea' and (r->'prevAbs'->>'value')::int=70000, 'record pris '||r::text);
  r := public.student_explo_records('jeton-lea');
  perform pg_temp.ok((r->'records'->'paris:e1'->>'value')::int=60300 and r->'records'->'paris:e1'->>'nickname'='max' and r->'records'->'paris:e1'->>'avatar'='🦊' and r->'records'->'paris:e1'->>'mine'='false' and (r->'mine'->>'paris:e1')::int=70000, 'affichage '||r::text);
  -- plus lent : rien ne change ; à égalité, le premier arrivé garde le record
- p := pg_temp.partie('lea','paris',80); r := public.student_explo_finish('jeton-lea',p,80000); perform pg_temp.ok(r->>'record'='false' and (r->>'gain')::int=0, 'plus lent '||r::text);
+ p := pg_temp.partie('lea','paris',80); r := public.student_explo_finish('jeton-lea',p,80000); perform pg_temp.ok(r->>'record'='false' and (r->>'gain')::int=1, 'plus lent : pièce de l’objectif '||r::text);
  p := pg_temp.partie('lea','paris',60.3); r := public.student_explo_finish('jeton-lea',p,60300); perform pg_temp.ok(r->>'record'='true' and r->>'absolute'='false' and (r->>'gain')::int=3, 'égalité '||r::text);
  perform pg_temp.ok(public.student_explo_records('jeton-lea')->'records'->'paris:e1'->>'nickname'='max', 'égalité : premier arrivé');
 end $$;
@@ -66,11 +66,11 @@ do $$ declare p uuid; q uuid; r jsonb; s jsonb; n int; v bigint; begin
  perform pg_temp.ok(pg_temp.refuse(format('select public.student_explo_reward(%L,%L,0)','jeton-max',p)), 'mauvaise version');
  perform pg_temp.ok((public.student_explo_reward('jeton-lea',p,1)->>'gain')::int=0, 'récompense volée');
  r := public.student_explo_reward('jeton-max',p,1); perform pg_temp.ok((r->>'gain')::int=3 and (r->>'coins')::int=8 and (r->>'version')::int=2, 'pièces '||r::text);
- r := public.student_explo_reward('jeton-max',p,2); perform pg_temp.ok((r->>'gain')::int=0 and (r->>'coins')::int=8 and (r->>'version')::int=2, 'pièces versées deux fois '||r::text);
+ r := public.student_explo_reward('jeton-max',p,2); perform pg_temp.ok((r->>'gain')::int=0 and (r->>'deja')::int=3 and (r->>'coins')::int=8 and (r->>'version')::int=2, 'pièces versées deux fois '||r::text);
  -- 20 s réelles mais 40 s annoncées ; 90 s réelles mais 40 s annoncées : écart avec l’horloge du serveur
  for n in select unnest(array[20,90]) loop p := pg_temp.partie('max','paris',n); perform pg_temp.ok(public.student_explo_finish('jeton-max',p,40000)->>'reason'='temps', 'écart '||n);
   perform pg_temp.ok(public.student_explo_finish('jeton-max',p,n*1000)->>'ok'='false', 'seconde chance après un refus'); end loop;
- for n in select unnest(array[0,-100,120000,125000,24900,40050]) loop p := pg_temp.partie('max','paris',n/1000.0); perform pg_temp.ok(public.student_explo_finish('jeton-max',p,n)->>'reason'='temps', 'borne '||n); end loop;
+ for n in select unnest(array[0,-100,120000,125000,24900,40050]) loop p := pg_temp.partie('max','paris',n/1000.0); r := public.student_explo_finish('jeton-max',p,n); perform pg_temp.ok(r->>'reason'='temps' and not r ? 'gain', 'borne '||n); end loop;
  p := pg_temp.partie('max','paris',40); perform pg_temp.ok(public.student_explo_finish('jeton-max',p,null)->>'reason'='temps', 'sans temps');
  p := pg_temp.partie('eva','paris',119.9); perform pg_temp.ok(public.student_explo_finish('jeton-eva',p,119900)->>'ok'='true', '119,9 s accepté');
  -- quitter ou recommencer : l’ancienne partie ne vaut plus rien
@@ -184,7 +184,38 @@ do $$ declare p uuid; r jsonb; c uuid := 'cccccccc-0000-0000-0000-000000000002';
 end $$;
 select 'OK         : élève suspendu ni montré ni compté, puis de retour avec son temps ; jamais un autre groupe, une autre règle ou une carte retirée' as controle;
 
--- 8. La pièce de l’objectif passe par la sauvegarde habituelle (student_save_progress_v2, inchangée) : un gel arrivé pendant la partie la retire,
+-- 8. La pièce de l’objectif est décidée et versée par le serveur, comme les autres : avant, la tablette la donnait et l’annonçait elle-même.
+--    a) récompenses coupées, carte retirée, gel, suspension ou classe changée pendant la partie : refusée à la fin, jamais rendue ensuite ;
+--    b) la même chose entre la fin et le versement ; c) versée une fois, « deja » le redit ; d) temps invérifiable : objectif seul, sans record.
+do $$ declare p uuid; r jsonb; m text; fait text; defait text; n int; c uuid := 'cccccccc-0000-0000-0000-000000000001'; s uuid := '50000000-0000-0000-0000-000000000008'; begin
+ update public.teacher_zoo_settings set settings='{"explo":{"cartes":{"buffon":{"classes":["cccccccc-0000-0000-0000-000000000001"]}}}}' where teacher_id='bbbbbbbb-0000-0000-0000-000000000002';
+ for m, fait, defait in select * from (values
+  ('recompenses', $q$update public.teacher_zoo_settings set settings=settings||'{"reward":false}'$q$, $q$update public.teacher_zoo_settings set settings=settings-'reward'$q$),
+  ('carte', $q$update public.teacher_zoo_settings set settings=settings||'{"garde":true}'||jsonb_build_object('explo','{"cartes":{"buffon":{"classes":[]}}}'::jsonb)$q$, $q$update public.teacher_zoo_settings set settings='{"explo":{"cartes":{"buffon":{"classes":["cccccccc-0000-0000-0000-000000000001"]}}}}'$q$),
+  ('maison', $q$insert into public.zoo_class_mode(class_id,frozen) values ('cccccccc-0000-0000-0000-000000000001',true)$q$, $q$delete from public.zoo_class_mode where class_id='cccccccc-0000-0000-0000-000000000001'$q$),
+  ('eleve', $q$update public.students set ghosted_at=now() where nickname='eva'$q$, $q$update public.students set ghosted_at=null where nickname='eva'$q$),
+  ('classe', $q$update public.students set class_id='cccccccc-0000-0000-0000-000000000003' where nickname='eva'$q$, $q$update public.students set class_id='cccccccc-0000-0000-0000-000000000001' where nickname='eva'$q$)) v loop
+  for n in 1..2 loop   -- 1 = avant la fin, 2 = entre la fin et le versement
+   delete from public.zoo_explo_records where student_id=s; update public.student_progress set progress=progress||'{"coins":5}', sync_version=1 where student_id=s;
+   p := pg_temp.partie('eva', case m when 'carte' then 'buffon' else 'paris' end, 70);
+   if n=1 then execute fait; r := public.student_explo_finish('jeton-eva',p,70000); perform pg_temp.ok(r->>'reason'=m and not r ? 'gain', m||' pendant la partie '||r::text); perform pg_temp.ok((public.student_explo_reward('jeton-eva',p,1)->>'gain')::int=0 and pg_temp.solde('eva')='5 v1', m||' : pièce versée');
+   else r := public.student_explo_finish('jeton-eva',p,70000); perform pg_temp.ok((r->>'gain')::int=1, 'objectif dû '||r::text); execute fait; perform pg_temp.refusee('eva',p,m); end if;
+   execute defait; perform pg_temp.jamais('eva',p,m||' : retour à la normale'); perform pg_temp.ok(public.student_explo_finish('jeton-eva',p,70000)=r, m||' : la réponse a changé');
+  end loop; end loop;
+ -- situation normale : une pièce, une fois, même si la première réponse s’est perdue
+ delete from public.zoo_explo_records where student_id=s; p := pg_temp.partie('eva','paris',70); perform public.student_explo_finish('jeton-eva',p,70000);
+ r := public.student_explo_reward('jeton-eva',p,1); perform pg_temp.ok((r->>'gain')::int=1 and (r->>'deja')::int=0 and pg_temp.solde('eva')='6 v2', 'objectif '||r::text);
+ r := public.student_explo_reward('jeton-eva',p,1); perform pg_temp.ok((r->>'gain')::int=0 and (r->>'deja')::int=1 and (r->>'version')::int=2 and pg_temp.solde('eva')='6 v2', 'objectif deux fois '||r::text);
+ -- réponse arrivée dix minutes trop tard (réseau coupé, page quittée) : pas de record, la pièce de l’objectif reste due, une fois
+ delete from public.zoo_explo_records where student_id=s; p := pg_temp.partie('eva','paris',600); r := public.student_explo_finish('jeton-eva',p,70000);
+ perform pg_temp.ok(r='{"ok":false,"reason":"temps","gain":1}' and not exists(select 1 from public.zoo_explo_records where student_id=s), 'reprise tardive '||r::text);
+ perform pg_temp.ok((public.student_explo_reward('jeton-eva',p,2)->>'gain')::int=1 and (public.student_explo_reward('jeton-eva',p,3)->>'gain')::int=0 and pg_temp.solde('eva')='7 v3', 'reprise payée '||pg_temp.solde('eva'));
+ -- mais pas en ouvrant et finissant des parties à la chaîne : le serveur doit avoir vu passer au moins le temps minimum
+ p := pg_temp.partie('eva','paris',2); r := public.student_explo_finish('jeton-eva',p,70000); perform pg_temp.ok(r->>'reason'='temps' and not r ? 'gain' and (public.student_explo_reward('jeton-eva',p,3)->>'gain')::int=0, 'partie de deux secondes payée '||r::text);
+end $$;
+select 'OK         : pièce de l’objectif : refusée dans les cinq situations, avant comme après la fin, pour toujours ; sinon versée une seule fois, même après une coupure' as controle;
+
+-- 9. Sans la migration, la pièce de l’objectif passe par la sauvegarde habituelle (student_save_progress_v2, inchangée) : un gel arrivé pendant la partie la retire,
 --    et la page ouverte pendant le gel ne peut pas la faire passer après le dégel. Même chose que pour les neuf autres jeux.
 do $$ declare c uuid := 'cccccccc-0000-0000-0000-000000000001'; v bigint; a jsonb; begin
  update public.student_progress set progress=progress||'{"coins":5}', sync_version=1, practice=null where student_id='50000000-0000-0000-0000-000000000008'; select progress into a from public.student_progress where student_id='50000000-0000-0000-0000-000000000008';
@@ -194,4 +225,4 @@ do $$ declare c uuid := 'cccccccc-0000-0000-0000-000000000001'; v bigint; a json
  delete from public.zoo_class_mode where class_id=c;
  perform pg_temp.ok(pg_temp.refuse(format('select public.student_save_progress_v2(%L,%L::jsonb,%s)','jeton-eva',a||'{"coins":6}',v)) and (select progress=a from public.student_progress where student_id='50000000-0000-0000-0000-000000000008'), 'pièce passée après le dégel');
 end $$;
-select 'OK         : pièce de l’objectif : protections habituelles de la sauvegarde, gel pendant la partie = aucune pièce, même après le dégel' as controle;
+select 'OK         : pièce de l’objectif sans migration : protections habituelles de la sauvegarde, gel pendant la partie = aucune pièce, même après le dégel' as controle;

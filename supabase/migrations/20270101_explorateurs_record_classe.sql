@@ -14,8 +14,8 @@ create table public.zoo_explo_runs (
   started_at timestamptz not null default clock_timestamp(),
   result jsonb,                      -- null = partie en cours ; sinon la réponse donnée, rendue telle quelle si l'appel est répété
   value_ms integer,
-  credited_at timestamptz,           -- prime versée
-  forfeited text                     -- prime refusée au moment du versement (motif) : définitif, même si la situation redevient normale
+  credited_at timestamptz,           -- pièces versées
+  forfeited text                     -- pièces refusées au moment du versement (motif) : définitif, même si la situation redevient normale
 );
 create index zoo_explo_runs_student on public.zoo_explo_runs(student_id, started_at);
 -- Le meilleur temps vérifié d'un élève, par carte et par règle. Le record de la classe se lit ici (l'élève qui change de classe garde son temps).
@@ -89,11 +89,14 @@ end $$;
 
 -- Le troisième animal est retrouvé : p_ms = temps mesuré par la tablette, au dixième (comme affiché).
 -- Le serveur le compare à sa propre horloge (5 s d'écart au plus, pour le réseau). Appel répété = même réponse, rien de plus.
+-- « gain » = TOUTES les pièces de la partie, celle de l'objectif comprise (la tablette n'en donne aucune d'elle-même) :
+-- 10 = record de la classe pris à un camarade, 3 = record personnel battu, 1 = objectif réussi. Aucun « gain » = refusé, aucune pièce.
+-- Temps impossible à vérifier (réponse arrivée trop tard, coupure de réseau) : pas de record, mais la pièce de l'objectif reste due.
 create function public.student_explo_finish(p_token text, p_run uuid, p_ms integer) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   v_student uuid := public.zoo__explo_session(p_token); r public.zoo_explo_runs; v_refus text; v_class uuid; v_count int; v_ecart numeric;
-  v_prev int; v_better boolean; v_abs record; v_absolute boolean := false; v_gain int := 0; v_res jsonb;
+  v_prev int; v_better boolean; v_abs record; v_absolute boolean := false; v_gain int; v_mini int; v_ecoule numeric; v_res jsonb;
 begin
   select * into r from public.zoo_explo_runs where id = p_run and student_id = v_student for update;
   if not found then return jsonb_build_object('ok', false, 'reason', 'partie'); end if;
@@ -101,17 +104,20 @@ begin
     if r.value_ms is not distinct from p_ms then return r.result; end if;
     return jsonb_build_object('ok', false, 'reason', 'partie');
   end if;
-  v_ecart := p_ms - extract(epoch from clock_timestamp() - r.started_at) * 1000;
+  v_ecoule := extract(epoch from clock_timestamp() - r.started_at) * 1000; v_ecart := p_ms - v_ecoule;
   -- D'abord les verrous, ensuite les vérifications : deux élèves de la classe passent l'un après l'autre, et la fiche de l'élève
   -- (classe, suspension) ne peut plus changer avant la fin de l'enregistrement.
   select s.class_id into v_class from public.students s where s.id = v_student for share;
   perform pg_advisory_xact_lock(hashtextextended(r.class_id || ':explo:' || r.map || ':' || r.rules, 0));
   v_refus := public.zoo__explo_refus(v_student, r.map, r.rules);
   if v_refus is null and v_class is distinct from r.class_id then v_refus := 'classe'; end if;
-  if v_refus is null and (p_ms is null or p_ms <= 0 or p_ms >= 120000 or p_ms % 100 <> 0
-       or p_ms < (public.zoo__explo_epreuve(r.map, r.rules)).mini or abs(v_ecart) > 5000) then v_refus := 'temps'; end if;
+  if v_refus is null then
+    v_mini := (public.zoo__explo_epreuve(r.map, r.rules)).mini;
+    if p_ms is null or p_ms < v_mini or p_ms >= 120000 or p_ms % 100 <> 0 then v_refus := 'temps';            -- temps impossible : rien
+    elsif abs(v_ecart) > 5000 then v_refus := 'temps'; if v_ecoule >= v_mini then v_gain := 1; end if; end if;   -- temps invérifiable : objectif seul
+  end if;
   if v_refus is not null then
-    v_res := jsonb_build_object('ok', false, 'reason', v_refus);
+    v_res := jsonb_strip_nulls(jsonb_build_object('ok', false, 'reason', v_refus, 'gain', v_gain));
     update public.zoo_explo_runs set result = v_res, value_ms = p_ms where id = r.id;
     return v_res;
   end if;
@@ -123,9 +129,9 @@ begin
   insert into public.zoo_explo_records as e (student_id, map, rules, best_ms) values (v_student, r.map, r.rules, p_ms)
     on conflict (student_id, map, rules) do update set n = e.n + 1,
       best_ms = least(e.best_ms, excluded.best_ms), best_at = case when excluded.best_ms < e.best_ms then clock_timestamp() else e.best_at end;
-  -- mêmes pièces que les autres jeux : 10 = record de la classe pris à un camarade, 3 = record personnel battu (jamais additionnées)
+  -- mêmes pièces que les autres jeux, jamais additionnées : la plus haute seulement
   v_absolute := v_count >= 2 and v_better and v_abs.val is not null and p_ms < v_abs.val;
-  v_gain := case when v_absolute and v_abs.sid <> v_student then 10 when v_better and v_prev is not null then 3 else 0 end;
+  v_gain := case when v_absolute and v_abs.sid <> v_student then 10 when v_better and v_prev is not null then 3 else 1 end;
   v_res := jsonb_build_object('ok', true, 'value', p_ms, 'record', v_better, 'first', v_prev is null, 'prev', v_prev,
     'absolute', v_absolute, 'gain', v_gain,
     'prevAbs', case when v_count >= 2 and v_abs.val is not null then jsonb_build_object('value', v_abs.val, 'nickname', v_abs.nickname, 'avatar', v_abs.avatar, 'mine', v_abs.sid = v_student) end);
@@ -143,16 +149,18 @@ language sql stable security definer set search_path = '' as $$
    order by e.best_ms, e.best_at, e.student_id limit 1
 $$;
 
--- Verse la prime d'une partie réussie, une seule fois, avec le contrôle de version habituel de la sauvegarde.
+-- Verse les pièces d'une partie réussie, une seule fois, avec le contrôle de version habituel de la sauvegarde.
 -- Tout est revérifié à cet instant : élève, classe et enseignant non suspendus, même classe qu'au départ, carte toujours permise, ni gel ni
--- Mode Maison, récompenses actives. Un refus est définitif : comme pour student_submit_score, une prime refusée n'est pas gardée pour plus tard
+-- Mode Maison, récompenses actives. Un refus est définitif : comme pour student_submit_score, des pièces refusées ne sont pas gardées pour plus tard
 -- (à la différence des cadeaux de l'enseignant). Le temps, vérifié à la fin de la partie, reste acquis.
+-- Appel répété : gain 0 et « deja » = ce qui a déjà été versé (la tablette n'avait pas reçu la première réponse, ou la page a été quittée).
 create function public.student_explo_reward(p_token text, p_run uuid, p_version bigint) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare v_student uuid := public.zoo__explo_session(p_token); r public.zoo_explo_runs; v_class uuid; v_refus text; v_gain int := 0; v_version bigint; v_progress jsonb; v_coins int;
+declare v_student uuid := public.zoo__explo_session(p_token); r public.zoo_explo_runs; v_class uuid; v_refus text; v_gain int := 0; v_deja int := 0; v_version bigint; v_progress jsonb; v_coins int;
 begin
   select * into r from public.zoo_explo_runs where id = p_run and student_id = v_student for update;
-  if found and r.credited_at is null and r.forfeited is null and r.result->>'ok' = 'true' then v_gain := (r.result->>'gain')::int; end if;
+  if found and r.forfeited is null then v_gain := coalesce((r.result->>'gain')::int, 0); end if;
+  if r.credited_at is not null then v_deja := v_gain; v_gain := 0; end if;
   select s.class_id into v_class from public.students s where s.id = v_student for share;   -- même ordre de verrous que admin_move_student
   select progress, sync_version into v_progress, v_version from public.student_progress where student_id = v_student for update;
   if not found then return jsonb_build_object('gain', 0, 'coins', 0, 'version', 0); end if;
@@ -169,7 +177,7 @@ begin
      where student_id = v_student returning sync_version into v_version;
     update public.zoo_explo_runs set credited_at = clock_timestamp() where id = r.id;
   end if;
-  return jsonb_build_object('gain', v_gain, 'coins', v_coins, 'version', v_version);
+  return jsonb_build_object('gain', v_gain, 'deja', v_deja, 'coins', v_coins, 'version', v_version);
 end $$;
 
 -- Records affichés à l'élève : ceux de sa classe (deux élèves au moins) et les siens, clé « carte:règle », seulement pour les cartes qu'il peut ouvrir.

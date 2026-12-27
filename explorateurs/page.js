@@ -58,6 +58,8 @@
   });
 
   // On attend le rendu 3D ; s’il ne vient pas (ancien appareil, fichier illisible), le rendu de secours prend la suite.
+  // Le module peut échouer avant qu’on l’attende (syntaxe ou fonction inconnue d’un vieil iPad) : on le note, sinon « Jouer ! » resterait gris 10 s.
+  window.addEventListener("error", function (e) { if (/rendu-3d|three\.module/.test(String(e.filename || ""))) window.ZooExplo3DEchec = true; });
   function quand3D(fn) {
     var fait = false, t;
     function va() { if (fait) return; fait = true; clearTimeout(t); window.removeEventListener("error", va); fn(); }

@@ -193,9 +193,14 @@
   };
   /* Les Explorateurs : record de la classe (migration 20270101, mêmes règles). Absent par défaut = migration non appliquée ;
      window.__exploServeur = true avant le chargement l’allume. srv.explo = { runs, best:{ "élève|carte:règle": ms }, suspendu:{ id:true } } ;
-     tout est revérifié au versement de la prime, et un refus est définitif, comme sur le vrai serveur */
+     gain = toutes les pièces de la partie (objectif compris) ; tout est revérifié au versement, et un refus est définitif, comme sur le vrai serveur */
   if (window.__exploServeur) (function () {
     var X = srv.explo = { runs: {}, best: { "s-lea|paris:e1": 70000 }, n: 0, tolerance: 5000, suspendu: {} };
+    /* window.__exploGarde = true : le serveur se souvient d’un chargement de la page à l’autre (page quittée ou rechargée pendant l’attente) */
+    if (window.__exploGarde) {
+      try { var vu = JSON.parse(sessionStorage.getItem("zoo_faux_explo") || "null"); if (vu) { srv.me.progress = vu.progress; srv.version = vu.version; X.runs = vu.runs; X.best = vu.best; X.n = vu.n; srv.pending = vu.pending; } } catch (e) {}
+      window.addEventListener("pagehide", X.garde = function () { sessionStorage.setItem("zoo_faux_explo", JSON.stringify({ progress: srv.me.progress, version: srv.version, runs: X.runs, best: X.best, n: X.n, pending: srv.pending })); });
+    }
     function refus(map, rules) {
       var t = window.__teacherSettingsFixture || {}, c = (t.explo || {}).cartes || {};
       if (X.suspendu[srv.me.id]) return "eleve"; if (["paris:e1", "buffon:e1"].indexOf(map + ":" + rules) < 0) return "epreuve";
@@ -210,11 +215,18 @@
       var r = X.runs[a.p_run], me = srv.me.id, prev, abs, better, absolute, non; if (!r) return { ok: false, reason: "partie" };
       if (r.res) return r.ms === a.p_ms ? r.res : { ok: false, reason: "partie" };
       r.ms = a.p_ms; non = refus.apply(null, r.k.split(":")) || (r.classe !== classe() ? "classe" : ""); if (non) return r.res = { ok: false, reason: non };
-      if (!(a.p_ms >= (X.mini == null ? 25000 : X.mini) && a.p_ms < 120000) || a.p_ms % 100 || Math.abs(a.p_ms - (Date.now() - r.t)) > X.tolerance) return r.res = { ok: false, reason: "temps" };
+      var mini = X.mini == null ? 25000 : X.mini, ecoule = Date.now() - r.t; if (!(a.p_ms >= mini && a.p_ms < 120000) || a.p_ms % 100) return r.res = { ok: false, reason: "temps" };
+      if (Math.abs(a.p_ms - ecoule) > X.tolerance) return r.res = ecoule >= mini ? { ok: false, reason: "temps", gain: 1 } : { ok: false, reason: "temps" };
       prev = X.best[me + "|" + r.k] || null; abs = meilleur(r.k); better = !prev || a.p_ms < prev; absolute = !!(better && abs && a.p_ms < abs.value); if (better) X.best[me + "|" + r.k] = a.p_ms;
-      return r.res = { ok: true, value: a.p_ms, record: better, first: !prev, prev: prev, absolute: absolute, gain: absolute && !abs.mine ? 10 : better && prev ? 3 : 0, prevAbs: abs };
+      return r.res = { ok: true, value: a.p_ms, record: better, first: !prev, prev: prev, absolute: absolute, gain: absolute && !abs.mine ? 10 : better && prev ? 3 : 1, prevAbs: abs };
     };
-    api.student_explo_reward = function (a) { var r = X.runs[a.p_run], p = srv.me.progress, g = r && r.res && r.res.ok && !r.paye && !r.perdue ? r.res.gain : 0; if (g) { r.perdue = r.classe !== classe() ? "classe" : refus.apply(null, r.k.split(":")); if (r.perdue) return { gain: 0, coins: p.coins || 0, version: srv.version, reason: r.perdue }; if (a.p_version !== srv.version) throw { message: "SYNC_CONFLICT" }; p.coins = (p.coins || 0) + g; srv.version++; r.paye = true; } return { gain: g, coins: p.coins || 0, version: srv.version }; };
+    api.student_explo_reward = function (a) {
+      var r = X.runs[a.p_run], p = srv.me.progress, g = r && r.res && !r.perdue ? r.res.gain || 0 : 0;
+      function rend(gain, plus) { return Object.assign({ gain: gain, deja: 0, coins: p.coins || 0, version: srv.version }, plus); }
+      if (r && r.paye) return rend(0, { deja: g }); if (!g) return rend(0);
+      r.perdue = r.classe !== classe() ? "classe" : refus.apply(null, r.k.split(":")); if (r.perdue) return rend(0, { reason: r.perdue });
+      if (a.p_version !== srv.version) throw { message: "SYNC_CONFLICT", code: "P0001" }; p.coins = (p.coins || 0) + g; srv.version++; r.paye = true; return rend(g);
+    };
     api.student_explo_records = function () { var o = {}; ["paris:e1", "buffon:e1"].forEach(function (k) { var b = meilleur(k); if (b && !/carte|eleve/.test(refus(k.split(":")[0], "e1"))) o[k] = b; }); return { classSize: actifs().length, records: actifs().length < 2 ? {} : o, mine: {} }; };
   })();
   window.__api = api;   /* pour les essais qui ajoutent une fonction du serveur */

@@ -7635,7 +7635,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function renderHome() {
     if (cloudToken) {
       modeCheck();
-      claimGifts();
+      claimGifts(); exploReprend();
       refreshPhonemeOrder(false).then(function (changed) { if (changed && !$("v-home").hidden) renderHome(); });
     }
     var body = $("home-body");
@@ -7899,7 +7899,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     return b;
   }
   function renderJeux() {
-    if (cloudToken) { claimGifts(); refreshShopSettings(); }
+    if (cloudToken) { claimGifts(); exploReprend(); refreshShopSettings(); }
     var body = $("jeux-body"), sid = ses.sid;
     body.innerHTML = "";
     if (!studentById(sid)) return;
@@ -8450,36 +8450,105 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function exploLoad() {
     return exploRpc("student_explo_records", {}).then(function (d) { if (d) { EXPLO.size = Number(d.classSize) || 0; EXPLO.records = d.records && typeof d.records === "object" ? d.records : {}; } }).catch(function (e) { console.warn("Records des Explorateurs", e); });
   }
-  function exploSend(run, ms) {
-    var args = { p_run: run, p_ms: ms };
-    /* un second essai si le réseau a manqué : le serveur rend la même réponse pour la même partie, sans rien compter deux fois */
-    return exploRpc("student_explo_finish", args).catch(function () { return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return exploRpc("student_explo_finish", args); }); });
+  /* PIÈCES : ici, aucune n’est donnée ni annoncée par la tablette avant la décision du serveur, prise au moment du gain (gel, Mode Maison,
+     récompenses coupées, élève suspendu, classe changée, carte retirée). Avec la migration, le serveur verse tout, une seule fois : 1 objectif,
+     3 record battu, 10 record de la classe pris. Sans elle, la tablette relit le mode, la classe et les réglages avant de donner la pièce de
+     l’objectif, avec la sauvegarde habituelle. Pas de réponse (réseau, page quittée) : la partie gagnée attend ici, un jour au plus, et elle est
+     présentée de nouveau ; la même partie ne peut pas être payée deux fois. Démo, essais et Mode Maison : comme les autres jeux (winCoin). */
+  var EXPLO_LS = "zoo_explo_attente", EXPLO_PARTIE = "Cette partie ne compte pas pour le record de la classe.";
+  EXPLO.file = []; EXPLO.cours = {}; EXPLO.reprise = null;
+  function exploJuge() { return cloudMode && !!cloudToken && !HOME && !OUT && !window.ZOO_DEMO; }
+  /* parties en attente ; f = changement à ranger. Sans stockage, la liste vit le temps de la page. */
+  function exploFile(f) {
+    var l = EXPLO.file;
+    try { l = JSON.parse(localStorage.getItem(EXPLO_LS) || "[]"); } catch (e) {}
+    l = (Array.isArray(l) ? l : []).filter(function (x) { return x && typeof x.id === "string" && Math.abs(Date.now() - x.t) < 86400000; });
+    if (f) { l = EXPLO.file = f(l).slice(-12); try { if (l.length) localStorage.setItem(EXPLO_LS, JSON.stringify(l)); else localStorage.removeItem(EXPLO_LS); } catch (e) {} }
+    return l;
   }
+  function exploOublie(g) { exploFile(function (l) { return l.filter(function (x) { return x.id !== g.id; }); }); }
+  function exploGarde(g) { exploFile(function (l) { return l.filter(function (x) { return x.id !== g.id; }).concat([g]); }); }
+  /* le serveur a répondu « non » (session fermée, élève suspendu) : ce n’est pas une panne de réseau */
+  function exploNon(e) { return /^(P0001|42501|28\w{3})$/.test(String(e && e.code || "")) && !exploConflit(e); }
+  function exploConflit(e) { return String(e && e.message || "").indexOf("SYNC_CONFLICT") >= 0; }
+  function exploPause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  /* un second essai si le réseau a manqué : le serveur rend la même réponse pour la même partie, sans rien compter deux fois */
+  function exploDeux(nom, args) { return exploRpc(nom, args).catch(function (e) { if (exploNon(e) || exploConflit(e)) throw e; return exploPause(1200).then(function () { return exploRpc(nom, args); }); }); }
   async function exploPay(sid, run) {
-    if (!(await cloudSettle())) throw new Error("OFFLINE");
-    var r = await exploRpc("student_explo_reward", { p_run: run, p_version: cloudVersion }), n = r ? Number(r.gain) || 0 : 0;
-    if (n > 0) { cloudVersion = Number(r.version); data.coins[sid] = Number(r.coins) || 0; }
-    return n;
-  }
-  /* Partie gagnée : tout est gardé tout de suite (même si l’élève quitte pendant l’animation) ; rend ce qu’il faudra afficher.
-     runP = promesse de la partie ouverte par le serveur (null : pas de record de classe pour cette partie). */
-  async function exploWin(sid, ep, ms, runP) {
-    if (ep.prive) { save(); renderPanels(); return { record: false, first: false, prev: null, best: null, abs: false, gain: 0, prevAbs: null, obj: !HOME, home: !!HOME }; }   /* carte privée : ni record ni trace */
-    var p = exploRecord(sid, ep, ms), out = { record: p.record, first: p.first, prev: p.prev, best: p.best, abs: false, gain: 0, prevAbs: null, obj: !HOME, home: !!HOME }, r, run;
+    for (var i = 0; ; i++) {   /* une seule écriture à la fois : ni sauvegarde ni cadeau en cours */
+      if (i > 40 || !(await cloudSettle())) throw new Error("OFFLINE");
+      if (!cloudBusy && !giftsChecking) break;
+      await exploPause(150);
+    }
+    cloudBusy = true;
     try {
-      run = await runP; if (!run) return out;
-      if (typeof run !== "string") { out.note = EXPLO_REFUS; return out; }
-      r = await exploSend(run, ms); if (!r) return out;
-      if (r.ok !== true) { out.note = EXPLO_REFUS; return out; }
+      var v = cloudVersion, r = await exploDeux("student_explo_reward", { p_run: run, p_version: v }) || {}, n = Number(r.gain) || 0;
+      if (!n && Number(r.deja) > 0 && Number(r.version) === v + 1) n = Number(r.deja);   /* versé juste avant, mais la réponse s’était perdue */
+      if (n > 0) { cloudVersion = Number(r.version); data.coins[sid] = coins(sid) + n; }
+      return n;
+    } finally { cloudBusy = false; if (cloudDirty && !cloudConflict) { clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudFlush, 150); } }
+  }
+  /* Sans la migration : les mêmes protections, relues à l’instant avec les fonctions déjà en ligne. "" = permis, sinon le motif ; erreur = pas de réponse */
+  async function exploPermis(g) {
+    var r = await Promise.all(["student_mode", "student_session_profile", "student_get_teacher_settings"].map(function (nom) { return Promise.resolve(cloudClient.rpc(nom, { p_token: cloudToken })); }));
+    r.forEach(function (x) { if (x.error && !/^(PGRST202|42883)$/.test(String(x.error.code || ""))) throw x.error; });
+    var m = r[0].data || {}, p = r[1].data, t = r[2].data || {}, c = t.explo && t.explo.cartes && t.explo.cartes[g.carte];
+    if (!p || p.student_id !== g.sid) return "eleve";
+    if ((p.class_id || null) !== g.classe) return "classe";
+    if (m.mode === "home") return "maison";
+    if (g.choisie && !(c && Array.isArray(c.classes) && c.classes.indexOf(g.classe) >= 0)) return "carte";
+    return t.reward === false ? "recompenses" : "";
+  }
+  async function exploDecide(g) {
+    if (g.refus) return { gain: 0, r: null };
+    var r = g.run ? await exploDeux("student_explo_finish", { p_run: g.run, p_ms: g.ms }) : null;
+    if (r) return { gain: Number(r.gain) > 0 ? await exploPay(g.sid, g.run) : 0, r: r };
+    if (await exploPermis(g) || !exploFile().some(function (x) { return x.id === g.id; })) return { gain: 0, r: null };
+    exploOublie(g); data.coins[g.sid] = coins(g.sid) + COIN_GOAL; saveNow();   /* oubliée avant d’être donnée : jamais deux fois */
+    return { gain: COIN_GOAL, r: null };
+  }
+  /* Règle une partie gagnée, jamais deux fois en même temps ; erreur = pas de réponse, la partie reste en attente. avant : ce qu’il faut attendre d’abord */
+  function exploRegle(g, avant) {
+    if (!EXPLO.cours[g.id]) EXPLO.cours[g.id] = Promise.resolve(avant).then(function () { return exploDecide(g); }).catch(function (e) { if (exploNon(e)) return { gain: 0, r: null }; throw e; })
+      .then(function (d) { exploOublie(g); delete EXPLO.cours[g.id]; return d; }, function (e) { delete EXPLO.cours[g.id]; throw e; });
+    return EXPLO.cours[g.id];
+  }
+  function exploArrive(n) { renderPanels(); if (n > 0) toast("🧭 Les Explorateurs : " + (n > 1 ? "tes " + n + " pièces d’or sont arrivées !" : "ta pièce d’or est arrivée !")); }
+  /* Parties gagnées restées sans réponse : à l’ouverture du Zoo, à l’accueil, dans la salle de jeux, au retour du réseau, avant une nouvelle partie */
+  function exploReprend() {
+    if (!exploJuge() || cloudConflict) return Promise.resolve();
+    return EXPLO.reprise || (EXPLO.reprise = (async function () {
+      var l = exploFile().filter(function (g) { return g.sid === cloudStudentId; }), i, d;
+      try { for (i = 0; i < l.length; i++) if (!EXPLO.cours[l[i].id]) { d = await exploRegle(l[i]); if (d.gain) exploArrive(d.gain); } }
+      catch (e) { if (exploConflit(e)) showSyncConflict(cloudSnapshot()); }
+    })().then(function () { EXPLO.reprise = null; }));
+  }
+  window.addEventListener("online", function () { if (ses.role === "student") exploReprend(); });
+  /* Partie gagnée : le temps et la partie sont gardés tout de suite (même si l’élève quitte pendant l’animation) ; rend ce qu’il faudra afficher.
+     ep.run = partie ouverte par le serveur ; ep.refus = il a refusé de l’ouvrir ; ep.panne = il n’a pas répondu. runP : cette réponse est arrivée. */
+  async function exploWin(sid, ep, ms, runP) {
+    var p = ep.prive ? { record: false, first: false, prev: null, best: null } : exploRecord(sid, ep, ms);   /* carte privée : ni record ni trace */
+    var out = { record: p.record, first: p.first, prev: p.prev, best: p.best, abs: false, gain: 0, prevAbs: null, obj: false, home: !!HOME }, g, q, d, r;
+    if (!exploJuge()) { save(); renderPanels(); out.obj = !HOME; return out; }
+    g = { id: uid(), sid: sid, run: ep.run || null, ms: ms, carte: ep.prive ? null : ep.carte, choisie: !ep.prive && exploMaps().indexOf(ep.carte) >= 0, classe: cloudClassId || null, t: Date.now() };
+    exploGarde(g);
+    q = exploRegle(g, Promise.resolve(runP).then(function () { if (ep.refus) g.refus = true; else if (ep.run && !g.run) { g.run = ep.run; exploGarde(g); } }));
+    try {
+      d = await Promise.race([q, exploPause(8000)]);
+      if (!d) { q.then(function (x) { exploArrive(x.gain); }, function () {}); throw new Error("OFFLINE"); }   /* réponse très lente : on n’attend plus à l’écran */
+    } catch (e) {
+      if (exploConflit(e)) { showSyncConflict(cloudSnapshot()); return null; }
+      out.note = "Pas de réseau : ta partie sera vérifiée plus tard."; renderPanels(); return out;
+    }
+    r = d.r; out.obj = d.gain > 0; out.gain = d.gain > COIN_GOAL ? d.gain : 0;
+    if (r && r.ok === true) {
       out.abs = !!r.absolute;
       if (r.prevAbs) out.prevAbs = { sid: r.prevAbs.mine ? sid : null, name: r.prevAbs.nickname, avatar: r.prevAbs.avatar || "", value: Number(r.prevAbs.value) };
-      if (Number(r.gain) > 0) { out.gain = await exploPay(sid, run); settleCoins(sid, out.gain, true); }
       if (!out.record && (out.abs || out.gain)) { out.record = true; out.first = false; out.prev = Number(r.prev); }
       await exploLoad();
-    } catch (e) {
-      if (String(e.message || "").includes("SYNC_CONFLICT")) { showSyncConflict(cloudSnapshot()); return null; }
-      if (!r) out.note = "Pas de réseau : ce temps ne compte pas pour le record de la classe.";
-    }
+    } else if (r) out.note = r.reason === "temps" || r.reason === "partie" ? EXPLO_REFUS : EXPLO_PARTIE;
+    else if (ep.refus) out.note = EXPLO_PARTIE;
+    else if (ep.panne && !EXPLO.off) out.note = EXPLO_REFUS;
     renderPanels();
     return out;
   }
@@ -8515,10 +8584,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     /* fin de l’animation : on retire le jeu, puis on montre le résultat dès que le serveur a répondu */
     function montre() {
       if (!won) return; var w = won; won = null; clearTimeout(late); stopGame();
-      $("game-msg").textContent = praise() + " ! Les trois animaux sont rentrés au Zoo." + (HOME ? "" : " Tu gagnes une pièce d’or !");
-      area.innerHTML = ""; area.appendChild(coinBox);
-      var att = el("p", "score-line", "Enregistrement du score…"); area.appendChild(att);
-      w.p.then(function (res) { att.remove(); if (res && ici()) showScoreResult(sid, area, "explo", w.ms, res); });
+      var bravo = praise() + " ! Les trois animaux sont rentrés au Zoo.", att = el("p", "score-line", "Enregistrement du score…");
+      $("game-msg").textContent = bravo; area.innerHTML = ""; area.appendChild(coinBox); area.appendChild(att);
+      w.p.then(function (res) {   /* la pièce n’est annoncée qu’une fois donnée */
+        att.remove(); if (!res) return; var n = res.gain || (res.obj ? COIN_GOAL : 0);
+        if (!ici()) { if (n && exploJuge()) exploArrive(n); return; }
+        $("game-msg").textContent = bravo + (n ? " Tu gagnes " + (n > 1 ? n + " pièces d’or !" : "une pièce d’or !") : "");
+        showScoreResult(sid, area, "explo", w.ms, res);
+      });
     }
     function onMsg(ev) {
       var m = ev.data;
@@ -8544,14 +8617,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (m.type === "quitte" || m.type === "ferme") { done = true; stopGame(); if (OUT) outLeaveGame(); else show("jeux"); return; }
       if (m.type === "debut") {
         if (begun || !(ep = epreuve(m))) return; begun = true; if (prives[ep.carte]) { ep.prive = true; return; } EXPLO.ep = ep;
-        runP = exploRpc("student_explo_start", { p_map: ep.carte, p_rules: ep.regle }).then(function (r) { return r && r.ok === true ? String(r.run) : null; }).catch(function () { return { panne: true }; });
+        runP = exploReprend().then(function () { return exploRpc("student_explo_start", { p_map: ep.carte, p_rules: ep.regle }); }).then(function (r) { if (r && r.ok === true) ep.run = String(r.run); else if (r) ep.refus = true; }).catch(function (e) { if (exploNon(e)) ep.refus = true; else ep.panne = true; });
         return;
       }
       if (m.type === "gagne") {
         var ms = m.ms;
         if (!begun || m.animaux !== 3 || typeof ms !== "number" || !(ms > 0 && ms < 120000) || ms % 100 !== 0) return;
         done = true; exploPlayed(sid);
-        coinBox = el("div"); winCoin(sid, coinBox);
+        coinBox = el("div"); if (!exploJuge()) winCoin(sid, coinBox);
         won = { ms: ms, p: exploWin(sid, ep, ms, runP) };
         late = setTimeout(montre, 4000);          /* animation coupée (page cachée, rendu perdu) : le résultat s’affiche quand même */
         return;
