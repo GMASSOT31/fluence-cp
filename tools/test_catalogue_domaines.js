@@ -4,7 +4,7 @@ const A = require("node:assert/strict"), { chromium } = require("playwright"), {
 const R = require("../catalogue-registre.js"), port = 8884, url = "http://127.0.0.1:" + port + "/";
 const counts = Object.create(null);
 for (const e of R.index()) { const key = R.domain(e.id); A(key && R.DOMAINS[key], e.title); counts[key] = (counts[key] || 0) + 1; }
-A.deepEqual({...counts}, {phonologie:6,lettres:12,decodage:2,encodage:3,oral:3,ecrit:1,evaluation:1,numeration:12,calcul:22,problemes:1,echecs:14});
+A.deepEqual({...counts}, {phonologie:6,lettres:12,decodage:2,encodage:3,oral:3,ecrit:1,orthographe:1,evaluation:1,numeration:12,calcul:22,problemes:1,echecs:14});
 const expectedGs = {syll:"phonologie",phonogs:"phonologie",trouve:"phonologie",trois:"lettres",cap:"lettres",capscript:"lettres",script:"lettres",scriptcurs:"lettres",curs:"lettres",ordre:"lettres",debut:"phonologie",fin:"phonologie",phono:"phonologie",infer:"oral",ductus:"lettres",read:"decodage",write:"encodage",maths:"maths",listen:"encodage",compr:"ecrit",decomp:"encodage",vocab:"oral",tuiles:"decodage",lettres:"lettres"};
 for (const [k,v] of Object.entries(expectedGs)) A.equal(R.gsDomain(k),v,k);
 (async () => {
@@ -20,7 +20,7 @@ for (const [k,v] of Object.entries(expectedGs)) A.equal(R.gsDomain(k),v,k);
       await p.locator('.teacher-nav [data-tab="reglages"]').click();
       const cat=p.locator("#pedaCatalogue"), initial=await p.evaluate(()=>JSON.stringify(window.__auth.zooSettings));
       await cat.getByRole("button",{name:"Index des activités"}).click();
-      A.equal(await cat.locator(".cat-row").count(),77);
+      A.equal(await cat.locator(".cat-row").count(),78);
       await cat.getByRole("button",{name:"Français",exact:true}).click();
       A.equal(await cat.locator("[data-cat-domain-block]").count(),7);
       A.equal(await cat.locator(".cat-row").count(),28);

@@ -27,6 +27,7 @@
     encodage: "m5 15 10-10 4 4-10 10-5 1 1-5zm8-8 4 4",
     oral: "M15 10a5 5 0 0 1-5 5H7l-4 3v-6a5 5 0 0 1 5-7h2a5 5 0 0 1 5 5zM17.5 8a3.5 3.5 0 0 1 0 5m2-7a6.5 6.5 0 0 1 0 9",
     ecrit: "M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v13",
+    orthographe: "M3 13l4-9 4 9m-6-3h4m4 5 3 3 5-6",   /* « A » et une coche */
     evaluation: "M9 5H5v15h14V5h-4m-6 0V3h6v4H9zm-1 9 2 2 5-5",
     calcul: "M5 4v7M2 7.5h6M14 7.5h7M3 15l5 5m0-5-5 5m11-4h7m-7 4h7",
     problemes: "M5 4h10l4 4v12H5zm9 0v5h5m-9 3a2 2 0 1 1 3 2c-1 1-1 1-1 2m0 1.8v.2",
@@ -861,7 +862,7 @@
   function ixCopy(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
   function ixFr(type, sound, more) {   /* charge utile d’un aperçu de français : copie des réglages du compte, jamais de jeton élève */
     var p = ctx().preview(type, sound || "");
-    p.settings.infer = ixCopy(window.pedaInfer); p.settings.xact = ixCopy(window.pedaXact); p.settings.ductus = ixCopy(window.pedaDuctus);
+    p.settings.infer = ixCopy(window.pedaInfer); p.settings.homo = ixCopy(window.pedaHomo); p.settings.xact = ixCopy(window.pedaXact); p.settings.ductus = ixCopy(window.pedaDuctus);
     if (more) Object.keys(more).forEach(function (k) { p[k] = more[k]; });
     return { payload: p };
   }
@@ -884,6 +885,10 @@
     function sons(test) { return { label: "Son", list: function () { var l = stages.filter(test || function () { return true; }); return (l.length ? l : stages).map(function (x) { return { v: x.id, label: x.label }; }); } }; }
     function lecture(type, test, more) { return stages.length ? { picks: [sons(test)], run: function (v) { return ixFr(type, v[0], more); } } : { off: "Aucun son dans votre progression." }; }
     switch (id) {
+      case "ort.homophones":   /* une série d’entraînement de la famille choisie (astuce puis phrases), avec le contenu du compte */
+        if (!window.ZooHomo) return { off: "L’aperçu n’est pas disponible sur cette page." };
+        return { note: "L’élève, lui, ne choisit jamais la famille : le Zoo la choisit à chaque passage.", picks: [{ label: "Famille", list: function () { return window.ZooHomo.fams().map(function (f) { return { v: f.id, label: f.name }; }); } }],
+          run: function (v) { return ixFr("homo", "", { fam: v[0], mode: "train"}); } };
       case "lec.phono": return lecture("phono", function (x) { return x.phono; });
       case "lec.listen": return lecture("exoecoute");
       case "lec.write": return lecture("dictee");
@@ -1058,6 +1063,7 @@
   function ixGearPlan(e) {
     var a = e.id && R.ACTIVITIES[e.id], c = ctx(), id = e.id;
     if (!a || a.status || !c) return null;
+    if (id === "ort.homophones") return window.ZooHomoTeacher ? { page: "homo" } : null;   /* page de réglage complète (familles, contenu, critères) */
     if (EDIT[id]) { var es = editState(a, ""); return es ? (es.ok ? { edit: true } : { off: es.off }) : null; }
     var GSLIST = "Le nombre de mots, le seuil et la place de cette activité se règlent dans la liste de chaque groupe de lettres.";
     var FR = {
@@ -1108,6 +1114,7 @@
   }
   function ixGear(e, plan) {
     var a = R.ACTIVITIES[e.id], spec = ixSpecifics(e);
+    if (plan.page) { go({ page: plan.page, m: "", b: 0, s: 0 }); return; }
     if (plan.edit) { editDialog({ id: e.id, title: e.title }, null, ixScopeText(spec)); return; }
     modal("Réglages généraux de « " + e.title + " »", function (d, close) {
       d.dataset.catIxGear = e.id;
@@ -1633,7 +1640,8 @@
     if (!R || !R.MODULES) { host.hidden = true; showContent(host); home.classList.remove("cat-on", "cat-detail"); return; }
     try {
       var root = document.createDocumentFragment();
-      if (state.page === "index") drawIndex(root); else if (state.page === "module") drawModule(root, stepChanged); else drawHome(root);
+      if (state.page === "homo" && window.ZooHomoTeacher) window.ZooHomoTeacher.page(root, { crumbs: crumbs, intro: intro, foot: foot, redraw: function () { draw(false); } });
+      else if (state.page === "index") drawIndex(root); else if (state.page === "module") drawModule(root, stepChanged); else drawHome(root);
       showContent(host, root);
       host.hidden = false; home.classList.add("cat-on"); home.classList.toggle("cat-detail", state.page !== "home");
       host.dataset.catPage = state.page;
@@ -1663,7 +1671,7 @@
 
   window.ZooCatalogue = {
     draw: function () { watch(); draw(false); },
-    open: open, reset: reset,
+    open: open, reset: reset, go: function (page) { go({ page: page, m: "", b: 0, s: 0 }); },
     state: function () { return { page: state.page, m: state.m, b: state.b, s: state.s }; }
   };
 })();

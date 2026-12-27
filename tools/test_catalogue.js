@@ -206,7 +206,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
 
     /* --- 2.4 index : nom puis « Dans », bouton → bonne fiche --- */
     await cat(p).getByRole("button", {name: "Index des activités"}).click();
-    A.equal(await cat(p).locator(".cat-row").count(), 77);
+    A.equal(await cat(p).locator(".cat-row").count(), 78);   /* 78 depuis « Je distingue les homophones » (27/12/2026) */
     await cat(p).getByLabel("Rechercher une activité").fill("decompose");
     A.deepEqual(await cat(p).locator(".cat-row strong").allInnerTexts(), ["Je décompose", "Je décompose un nombre"]);
     const rowNum = cat(p).locator(".cat-row").filter({hasText: "Je décompose un nombre"});
@@ -223,7 +223,7 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.deepEqual(await cat(p).locator(".cat-row").filter({hasText: /^J’encode/}).locator(".cat-locations button").allTextContents(), ["Apprendre à encoder"]);
     await cat(p).getByLabel("Rechercher une activité").fill("zzz");
     A.match(await cat(p).innerText(), /Aucune activité trouvée/);
-    ok("index : 77 activités ; recherche sans accents ; « Dans » + boutons vers la bonne fiche et la bonne étape ; retour garde la recherche");
+    ok("index : 78 activités ; recherche sans accents ; « Dans » + boutons vers la bonne fiche et la bonne étape ; retour garde la recherche");
     await cat(p).getByLabel("Rechercher une activité").fill(""); await shot(p, "index-1280");
 
     /* --- 2.5 indices grammaticaux : fiche visible, lien nommé vers J’infère (thème phrase), pas de redirection --- */

@@ -1,0 +1,137 @@
+/* « Je distingue les homophones » : écran de l’élève (homophones-jeu.js). Couleurs de la maquette validée, posées sur les cartes du Zoo.
+   Safari 12 : ni gap, ni clamp, ni inset, ni :has. Cibles tactiles d’au moins 44 px, une seule colonne sous 520 px, aucun défilement horizontal. */
+.hm-card{max-width:680px;text-align:center;border:2px solid #714acb;background:#f7f5ef;color:#242044;overflow:hidden}
+.hm-card .instruction{color:#242044}
+.hm-h{color:#3e267c;margin:6px 0 8px;font-size:1.5rem}
+.hm-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:.92rem;font-weight:700;color:#5d5578}
+.hm-top span{margin:2px 4px}
+.hm-fam{background:#f0eafa;color:#452e82;border:1px solid #d7ccef;border-radius:999px;padding:3px 12px}
+.hm-mode{background:#fff;border:1px dashed #714acb;color:#3e267c;border-radius:999px;padding:3px 10px}
+.hm-bar{height:10px;border-radius:999px;background:#e4dcf5;overflow:hidden;margin:0 0 10px}
+.hm-fill{height:100%;background:#714acb;border-radius:999px;transition:width .3s}
+.hm-title{display:flex;align-items:center;justify-content:center}
+.hm-title .hm-h{margin:6px 8px}
+.hm-say{min-width:48px;min-height:48px;border-radius:14px;font-size:1.3rem;padding:4px 10px}
+.hm-sent{font:700 1.55rem/1.5 Figtree,sans-serif;margin:14px 4px 6px;color:#242044;word-wrap:break-word;overflow-wrap:break-word}
+.hm-gap{display:inline-block;min-width:3.2em;border-bottom:4px dotted #714acb;color:#714acb;text-align:center;margin:0 2px;padding:0 4px;line-height:1.25;vertical-align:baseline}
+.hm-gap.hm-in{min-width:0;border-bottom-style:solid}
+.hm-done .hm-gap{color:#388940;border-bottom-color:#388940}
+.hm-shown .hm-gap{color:#8a5200;border-bottom-color:#e0a23a}
+.hm-fb{min-height:2.9em;margin:6px 4px;font:700 1.05rem/1.35 Figtree,sans-serif;color:#242044}
+.hm-fb.hm-ok{color:#2c6f33}
+.hm-fb.hm-warn{color:#5a3a00;background:#fff4e0;border:2px solid #f0b95a;border-radius:14px;padding:8px 12px}
+.hm-fb.hm-noted{color:#5d5578}
+.hm-tiles{display:flex;flex-wrap:wrap;justify-content:center;margin:6px -6px 10px}
+.hm-tile{flex:1 1 40%;max-width:290px;min-height:80px;margin:6px;padding:10px 12px;border-radius:18px;border:3px solid #d7ccef;background:#f0eafa;color:#452e82;font:700 24px/1.2 Fredoka,Figtree,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.hm-n3 .hm-tile,.hm-n4 .hm-tile{flex-basis:28%}
+.hm-n4 .hm-tile{flex-basis:40%}
+.hm-tile:focus{outline:3px solid #714acb;outline-offset:2px}
+.hm-tile:disabled{cursor:default}
+.hm-tile.hm-good{background:#dff3e1;border-color:#388940;color:#1f5a26}
+.hm-tile.hm-bad{background:#fff4e0;border-color:#f0b95a;color:#8a5200;opacity:.8}
+.hm-tile.hm-picked{background:#e1d6f7;border-color:#714acb}
+.hm-mark{font-weight:800}
+.hm-row{margin-top:4px}
+.hm-row .secondary,.hm-hear{min-height:44px;border-radius:14px;padding:8px 14px;font-weight:700;color:#3e267c;border-color:#d7ccef;background:#fff}
+.hm-stop{opacity:.85}
+.hm-box{background:#fff;border:2px solid #d7ccef;border-radius:18px;padding:12px 14px;margin:8px 0;text-align:left}
+.hm-famname{font:700 1.5rem Fredoka,Figtree,sans-serif;color:#3e267c;margin:0 0 6px;text-align:center}
+.hm-rule{font-weight:700;margin:6px 0;line-height:1.4}
+.hm-form{margin:6px 0;line-height:1.4}
+.hm-form b{display:inline-block;background:#f0eafa;color:#452e82;border:1px solid #d7ccef;border-radius:10px;padding:1px 10px;margin-right:4px;font:700 1.15rem Fredoka,Figtree,sans-serif}
+.hm-box .hm-hear{display:block;margin:10px auto 2px}
+.hm-exs{background:#fff;border:2px solid #d7ccef;border-radius:18px;padding:8px 14px;margin:8px 0}
+.hm-exh{margin:2px 0 4px;font-weight:800;color:#3e267c}
+.hm-ex{font:600 1.15rem/1.5 Figtree,sans-serif;margin:4px 0;color:#242044}
+.hm-ex .hm-gap{color:#388940;border-bottom:3px solid #388940;font-weight:800}
+.hm-score{font:700 2.4rem Fredoka,Figtree,sans-serif;color:#3e267c;margin:4px 0}
+.hm-line{margin:6px 0;font-weight:600;line-height:1.4}
+.hm-end .coin-win{color:#242044}
+@media (max-width:520px){
+  .hm-tiles{margin:6px 0 10px}
+  .hm-tile,.hm-n3 .hm-tile,.hm-n4 .hm-tile{flex:1 1 100%;max-width:none;margin:5px 0;min-height:64px}
+  .hm-sent{font-size:1.3rem}
+  .hm-h{font-size:1.3rem}
+  .hm-top{font-size:.85rem}
+}
+@media (prefers-reduced-motion:reduce){.hm-fill{transition:none}}
+
+/* ===== Espace enseignant : page de réglage du Catalogue (homophones-enseignant.js) et « Suivi des homophones » de la fiche ===== */
+.hmt{max-width:980px;margin:0 auto;color:#222}
+.hmt-scope{background:#fff;border:1px solid #e3ddd0;border-radius:14px;padding:12px 14px;margin:10px 0}
+.hmt-lab{font-weight:700;display:flex;flex-wrap:wrap;align-items:center}
+.hmt-lab select{font:inherit;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid #cfc8b8;margin:4px 0 4px 8px;flex:1 1 200px;width:100%;min-width:0;max-width:420px}
+.hmt-note{margin:6px 0;font-size:.92rem;line-height:1.4;color:#3a362f}
+.hmt-note.muted{color:#706a60}
+.hmt-status{min-height:1.3em;margin:6px 2px;font-weight:700;color:#2c6f33}
+.hmt-status.err{color:#a3261c}
+.hmt-card{background:#fff;border:1px solid #e3ddd0;border-radius:14px;padding:14px;margin:12px 0}
+.hmt-h{margin:0 0 6px;font-size:1.15rem;color:#3e267c}
+.hmt-count{font-weight:700;margin:6px 0}
+.hmt-count.warn,.hmt-bank.warn{color:#8a4b00}
+.hmt-fams{list-style:none;margin:8px 0 0;padding:0;counter-reset:hm}
+.hmt-fam{display:flex;flex-wrap:wrap;align-items:center;border-top:1px solid #eee8da;padding:6px 2px;counter-increment:hm}
+.hmt-fam.sel{background:#f6f1fd}
+.hmt-fam.off .hmt-fname b{color:#8b857a;text-decoration:line-through}
+.hmt-fam input[type=checkbox]{width:24px;height:24px;margin:10px 10px 10px 4px;flex:0 0 auto}
+.hmt-fname{flex:1 1 150px;min-width:0}
+.hmt-fname b:before{content:counter(hm) ". ";color:#706a60;font-weight:600}
+.hmt-lvl{margin-left:8px;font-size:.72rem;font-weight:800;color:#5b5570;background:#f0eafa;border-radius:8px;padding:2px 6px}
+.hmt-bank{flex:1 1 150px;color:#706a60;font-size:.85rem;padding:0 8px}
+.hmt-tools{flex:0 0 auto;white-space:nowrap}
+.hmt-mv{min-width:44px;min-height:44px;margin-left:4px;font-size:1.05rem}
+.hmt-tip{background:#f7f5ef;border-radius:12px;padding:8px 12px;margin:6px 0}
+.hmt-rule{font-weight:700;margin:4px 0}
+.hmt-tip .hmt-form{margin:4px 0}
+.hmt-tip .hmt-form b{display:inline-block;background:#f0eafa;color:#452e82;border-radius:8px;padding:0 8px;margin-right:4px}
+.hmt-items{margin:8px 0}
+.hmt-item{border-top:1px solid #eee8da;padding:6px 0}
+.hmt-item.own .hmt-line input{border-color:#714acb;background:#fbf9ff}
+.hmt-item.bad .hmt-line input{border-color:#c0392b}
+.hmt-line{display:flex;flex-wrap:wrap;align-items:center}
+.hmt-line input{flex:1 1 260px;min-width:0;min-height:44px;font:inherit;padding:6px 10px;border-radius:10px;border:1px solid #cfc8b8;margin:3px 6px 3px 0}
+.hmt-line select{flex:0 1 150px;min-height:44px;font:inherit;padding:6px 8px;border-radius:10px;border:1px solid #cfc8b8;margin:3px 6px 3px 0;max-width:100%}
+.hmt-del{min-height:44px}
+.hmt-prev{display:block;color:#2c6f33;font-size:.88rem;margin:0 2px}
+.hmt-err{display:block;color:#a3261c;font-weight:700;font-size:.88rem;margin:0 2px}
+.hmt-acts{display:flex;flex-wrap:wrap;margin:10px -4px 0}
+.hmt-acts button{margin:4px;min-height:44px}
+.hmt-ask{margin:10px 0 0}
+.hmt-ask.on{background:#fff4e0;border:2px solid #f0b95a;border-radius:12px;padding:8px 12px}
+.hmt-ask button{min-height:44px;margin:4px 6px 4px 0}
+.hmt-field{display:block;margin:10px 0;font-weight:700}
+.hmt-field input{display:block;font:inherit;min-height:44px;width:140px;max-width:100%;padding:6px 10px;border-radius:10px;border:1px solid #cfc8b8;margin:4px 0}
+.hmt-field small{display:block;font-weight:400}
+.hmt-check{display:flex;align-items:center;font-weight:700;margin:12px 0 4px;min-height:44px}
+.hmt-check input{width:24px;height:24px;margin-right:10px;flex:0 0 auto}
+.hmt-suivi .hmt-filters{display:flex;flex-wrap:wrap;margin:6px -3px}
+.hmt-suivi .hmt-filters button{margin:3px;min-height:40px}
+.hmt-tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.hmt-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.hmt-table th,.hmt-table td{text-align:left;padding:6px 8px;border-top:1px solid #eee8da;vertical-align:middle}
+.hmt-table tr.off th,.hmt-table tr.off td{color:#8b857a}
+.hmt-badge{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:800;font-size:.82rem;background:#eef1f5;color:#4a5567;white-space:nowrap}
+.hmt-badge.st-work{background:#fde3e0;color:#99271c}
+.hmt-badge.st-consol{background:#fff0d6;color:#8a4b00}
+.hmt-badge.st-confirm{background:#e6ecfb;color:#2a4a9b}
+.hmt-badge.st-ok{background:#dff3e1;color:#1f5a26}
+/* icône « A + coche » de l’Orthographe dans l’index du Catalogue : carré arrondi de 30 px */
+#pedaCatalogue .cat-domain-icon[data-cat-icon="orthographe"]{width:30px;height:30px;border-radius:8px}
+@media (max-width:520px){
+  .hmt-card{padding:10px}
+  .hmt-bank{flex-basis:100%;padding:0 0 0 38px;order:5}
+  .hmt-line select{flex:1 1 120px}
+}
+/* le Catalogue a un fond sombre et un texte clair : sur les cartes blanches de cette page, le texte reste foncé */
+#pedaCatalogue .hmt,#pedaCatalogue .hmt p,#pedaCatalogue .hmt label,#pedaCatalogue .hmt li,#pedaCatalogue .hmt b{color:#222}
+#pedaCatalogue .hmt .hmt-h{color:#3e267c}
+#pedaCatalogue .hmt .hmt-note{color:#3a362f}
+#pedaCatalogue .hmt .hmt-note.muted,#pedaCatalogue .hmt .hmt-bank{color:#706a60}
+#pedaCatalogue .hmt .hmt-count.warn,#pedaCatalogue .hmt .hmt-bank.warn{color:#8a4b00}
+#pedaCatalogue .hmt .hmt-prev{color:#2c6f33}
+#pedaCatalogue .hmt .hmt-err,#pedaCatalogue .hmt .hmt-status.err{color:#a3261c}
+#pedaCatalogue .hmt .hmt-status{color:#2c6f33}
+#pedaCatalogue .hmt .hmt-tip b,#pedaCatalogue .hmt .hmt-lvl{color:#452e82}
+#pedaCatalogue .hmt .hmt-fam.off .hmt-fname b{color:#8b857a}
+/* cibles tactiles : 44 px au moins (le Catalogue fixe une hauteur plus petite à ses pastilles) */
+#pedaCatalogue .hmt .hmt-mv,#pedaCatalogue .hmt .hmt-del,#pedaCatalogue .hmt .cat-chip,#pedaCatalogue .hmt button{min-height:44px;min-width:44px;height:auto}

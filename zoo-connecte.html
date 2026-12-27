@@ -1431,7 +1431,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <style>
 .exercise-preview-mode header,.exercise-preview-mode #panel-left,.exercise-preview-mode #panel-right,.exercise-preview-mode #bottom-nav,.exercise-preview-mode #nav{display:none!important}
 .exercise-preview-mode #layout{grid-template-columns:minmax(0,1fr)!important}
-</style><link rel="stylesheet" href="reward-wheel.css?v=1">
+</style><link rel="stylesheet" href="reward-wheel.css?v=1"><link rel="stylesheet" href="homophones.css?v=1">
 <script src="reward-wheel.js?v=1"></script>
 </head>
 <body>
@@ -1673,6 +1673,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   <section id="v-decomp" hidden><div id="decomp-body"></div></section>
   <section id="v-ductus" hidden><div id="ductus-body"></div></section>
   <section id="v-infer" hidden><div id="infer-body"></div></section>
+  <section id="v-homo" hidden><div id="homo-body"></div></section>
   <section id="v-posit" hidden><div id="posit-body"></div></section>
   <section id="v-xact" hidden><div id="xact-body"></div></section>
   <section id="v-gs" hidden><div id="gs-body"></div></section>
@@ -1945,11 +1946,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }catch(e){}
 })();
 </script>
-<script src="exo-data.js?v=23"></script>
+<script src="exo-data.js?v=24"></script>
 <script src="progressions.js?v=1"></script>
 <script src="diagnostic-lecture.js?v=1"></script>
 <script src="session-eleve.js?v=1"></script>
 <script src="inferences.js?v=4"></script>
+<script src="homophones-banque.js?v=1"></script>
+<script src="homophones.js?v=1"></script>
+<script src="homophones-jeu.js?v=1"></script>
 <script src="positionnement-banque.js?v=1"></script>
 <script src="positionnement.js?v=1"></script>
 <script src="ductus-data.js?v=2"></script>
@@ -2442,6 +2446,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     mult: {},   /* tables de multiplication du Zoo de Calcul (puzzle de Pythagore) : mémoire de l’élève, seulement transportée ici (jamais lue ni modifiée) */
     place: {},   /* positionnements des modes Simple et Expert (progress.place) : « lire » écrit ici, « nombres » et « calcul » écrits par le Zoo de Calcul et gardés tels quels */
     posit: {}, positAsg: {},   /* positionnement autonome en décodage : passations par élève (progress.posit) ; attribution de l’enseignant (settings.posit) */
+    homo: {}, homoCfg: null,   /* « Je distingue les homophones » : mémoire par élève (homophones.js) ; réglages de l’enseignant (settings.homo) */
     infer: {}, inferCfg: { items: {} },   /* « J’infère » : { res, loop, tries } par élève ; textes modifiés par l’enseignant */
     ductus: {}, ductusCfg: { items: {} },   /* « Je trace la lettre » : { done, loop, tries, miss } par élève ; lettres choisies par l’enseignant pour un son */
     decomp: {}, decompCfg: { items: {} },   /* « Je décompose » : { done, err, tries, intro } par élève ; mots réglés par l’enseignant */
@@ -2499,7 +2504,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     return o;
   }
-  var HOME_KEYS = ["readOnce", "phonemeStarted", "phonemePlan", "pathPlan", "loopx", "listen", "dictee", "phono", "decomp", "ductus", "infer", "xact", "gs", "compr", "stats"];
+  var HOME_KEYS = ["readOnce", "phonemeStarted", "phonemePlan", "pathPlan", "loopx", "listen", "dictee", "phono", "decomp", "ductus", "infer", "homo", "xact", "gs", "compr", "stats"];
   function homeMerge(off, pra) {
     var out = {}, k;
     for (k in off) if (Object.prototype.hasOwnProperty.call(off, k)) out[k] = off[k];
@@ -2589,6 +2594,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (d.decomp && typeof d.decomp === "object") Object.keys(d.decomp).forEach(function (k) { data.decomp[k] = decompClean(d.decomp[k]); });
         if (d.ductus && typeof d.ductus === "object") Object.keys(d.ductus).forEach(function (k) { data.ductus[k] = ZooDuctus.progressClean(d.ductus[k]); });
         if (d.infer && typeof d.infer === "object") Object.keys(d.infer).forEach(function (k) { data.infer[k] = ZooInfer.progressClean(d.infer[k]); });
+        if (d.homo && typeof d.homo === "object") Object.keys(d.homo).forEach(function (k) { data.homo[k] = ZooHomo.progressClean(d.homo[k]); });
         if (d.posit && typeof d.posit === "object") Object.keys(d.posit).forEach(function (k) { data.posit[k] = ZooPosit.progClean(d.posit[k]); });
         if (d.xact && typeof d.xact === "object") Object.keys(d.xact).forEach(function (k) { data.xact[k] = ZooExo.xaProgClean(d.xact[k]); });
         if (d.compr && typeof d.compr === "object") Object.keys(d.compr).forEach(function (k) { data.compr[k] = listenClean(d.compr[k]); });
@@ -2649,6 +2655,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       decomp:data.decomp[sid]||undefined,
       ductus:data.ductus[sid]||undefined,
       infer:data.infer[sid]||undefined,
+      homo:data.homo[sid]&&(ZooHomo.started(data.homo[sid])||Object.keys(data.homo[sid].loop).length)?data.homo[sid]:undefined,
       posit:data.posit[sid]&&data.posit[sid].runs.length?data.posit[sid]:undefined,
       xact:data.xact[sid]||undefined,
       mult:data.mult[sid]||undefined,
@@ -3075,6 +3082,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     /* positionnement autonome attribué par l’enseignant (settings.posit) : relu avec le parcours, à la connexion et à chaque actualisation des réglages */
     var po = ZooPosit.cfgClean(settings && settings.posit)[sid]; data.positAsg[sid] = po && po.asg ? po.asg : placeAuto(settings, sid);
     simpleGoals[sid] = simpleOf(settings, "goals", sid);
+    data.homoCfg = ZooHomo.clean(settings && settings.homo);   /* réglages des homophones : relus avec le parcours (connexion et actualisation) */
     var steps = ZooExo.pathFor(settings && settings.paths, sid, cloudClassId), plan = data.pathPlan[sid] || null;
     /* parcours réglé par l’enseignant (pour l’élève ou sa classe) sans « J’apprends des mots » : les anciens imagiers donnés à toute la classe ne sont plus proposés (11/12/2026) */
     var ps = settings && settings.paths, own = !!(ps && ((ps.students && ps.students[sid]) || (ps.classes && cloudClassId && ps.classes[cloudClassId])));
@@ -3131,9 +3139,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function porteSet(on) { porteMem = !!on; try { if (on) sessionStorage.setItem("zoo_porte", porteTag()); else sessionStorage.removeItem("zoo_porte"); } catch (e) {} }
   function porteState(sid) {
     if (!cloudToken || previewMode || window.ZOO_DEMO || ses.role !== "student" || /[?&]integre=1(&|$)/.test(location.search)) return null;
-    var g = simpleGoals[sid] || {}, any = !!(g.lettres || g.lire || g.nombres || g.calcul), calc = calcOK();
+    var g = simpleGoals[sid] || {}, any = !!(g.lettres || g.lire || g.homophones || g.nombres || g.calcul), calc = calcOK();
     if (!calc && !any) return null;
-    var P = { fr: any ? !!(g.lettres || g.lire) : true, math: calc && (any ? !!(g.nombres || g.calcul) : true) };
+    var P = { fr: any ? !!(g.lettres || g.lire || g.homophones) : true, math: calc && (any ? !!(g.nombres || g.calcul) : true) };
     try { document.body.classList[P.math ? "remove" : "add"]("zp-nomath"); } catch (e) {}   /* porte fermée : la bascule du bandeau ne mène pas non plus aux maths */
     return P;
   }
@@ -3545,7 +3553,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
 
   /* ---------- Navigation ---------- */
-  var STUDENT_VIEWS = ["home", "lecture", "audition", "dictee", "phono", "decomp", "ductus", "infer", "posit", "xact", "gs", "compr", "vocabulaire", "cartes", "reconnues", "ecrites", "boutique", "jeux", "progres", "roue", "jeu"];
+  var STUDENT_VIEWS = ["home", "lecture", "audition", "dictee", "phono", "decomp", "ductus", "infer", "homo", "posit", "xact", "gs", "compr", "vocabulaire", "cartes", "reconnues", "ecrites", "boutique", "jeux", "progres", "roue", "jeu"];
   var TEACHER_VIEWS = ["eleves", "ecoute", "progression", "reglages"];
   var VIEWS = ["login"].concat(STUDENT_VIEWS, TEACHER_VIEWS);
   var GO_GROUP = { lecture: "lecture", audition: "audition", jeux: "jeux", jeu: "jeux", roue: "jeux", boutique: "boutique", cartes: "cartes", reconnues: "reconnues", ecrites: "ecrites", dictee: "dictee", progres: "progres" };
@@ -3577,6 +3585,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (v !== "decomp") decompStop();
     if (v !== "ductus") ductusStop();
     if (v !== "infer") inferStop();
+    if (v !== "homo" && window.ZooHomoJeu) ZooHomoJeu.stop();
     if (v !== "posit") positStop();
     if (v !== "xact") xaStop();
     if (v !== "gs" && window.ZooGS) ZooGS.stop();
@@ -3603,6 +3612,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (v === "decomp") renderDecomp();
     if (v === "ductus") renderDuctus();
     if (v === "infer") renderInfer();
+    if (v === "homo") ZooHomoJeu.render();
     if (v === "posit") renderPosit();
     if (v === "xact") renderXact();
     if (v === "gs" && window.ZooGS) ZooGS.render();
@@ -5968,7 +5978,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      ou tiles = « Tuiles des sons » sur deux écritures confondues (pair = [à toucher, piège], 20 bonnes tuiles, sans partie de jeu ni record).
      Résultat dans progress.remed = { ts, done: { son | "tiles": 1 }, ok: date de réussite, tries, hist: [10 derniers exercices réussis] } : lu par le tableau de bord. */
   var REMED_COINS = 3;
-  var REMED_NAMES = { graphisme: "✏️ Je trace des motifs", phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons", vocabulaire: "🖼️ Corpus de vocabulaire", gs: "🔤 Je joue avec les lettres" };
+  var REMED_NAMES = { graphisme: "✏️ Je trace des motifs", phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", homo: "📝 Je distingue les homophones", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", tiles: "🎹 Tuiles des sons", vocabulaire: "🖼️ Corpus de vocabulaire", gs: "🔤 Je joue avec les lettres" };
   /* « Insérer un exercice précis » (10/12/2026, demandé par Gabriel) : toutes les activités peuvent être données, trois exercices au plus par élève.
      settings.assign[élève] = un exercice (ancien format) ou une liste de 1 à 3 exercices, faits dans l’ordre. Types ajoutés :
      read (sons + kind s | m | t), decomp (sons), infer (theme = thème de ZooInfer, trois histoires), debut / fin (lvl = clé du niveau de ZooExo.XACTS). */
@@ -5987,6 +5997,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (a.type === "ductus") { var dl = ZooDuctus.listClean(a.letters).slice(0, 3); return dl.length ? { type: "ductus", sons: [], pair: null, letters: dl, ts: Number(a.ts) } : null; }   /* « Tracer le d » : lettres choisies par l’enseignant, sans lien avec le son en cours */
     /* lettres du parcours GS (hors classe seulement, 15/12/2026) : une activité (ZooGSData.COMP) et un palier précis ; aucune étape GS n’est validée */
     if (a.type === "gs") return window.ZooGS && ZooGS.outHas && window.ZooGSData.COMP[a.comp] && typeof a.step === "string" && /^[a-z0-9-]{1,24}$/.test(a.step) ? { type: "gs", sons: [], pair: null, comp: a.comp, step: a.step, ts: Number(a.ts) } : null;
+    /* homophones : une série ; fam = une famille choisie par l’enseignant, ou "auto" (la série que le moteur choisit) */
+    if (a.type === "homo") return a.fam === "auto" || ZooHomo.fam(a.fam) ? { type: "homo", sons: [], pair: null, fam: a.fam, ts: Number(a.ts) } : null;
     if (a.type === "infer") return remedThemeIds(a.theme).length ? { type: "infer", sons: [], pair: null, theme: a.theme, ts: Number(a.ts) } : null;
     if (a.type === "debut" || a.type === "fin") return remedXaLevel(a.type, a.lvl) >= 0 ? { type: a.type, sons: [], pair: null, lvl: a.lvl, ts: Number(a.ts) } : null;
     var sons = Array.isArray(a.sons) ? a.sons.filter(remedStr).slice(0, 3) : [];
@@ -6023,6 +6035,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (a.type === "vocabulaire") return "🖼️ " + ZooVocabulary.get(a.corpus).title + " · Bloc " + k.slice(1);
     if (a.type === "tiles") return REMED_NAMES.tiles + " " + q(a.pair[0]) + " et " + q(a.pair[1]);
     if (a.type === "infer") return "🧠 J’infère : j’écoute des histoires";
+    if (a.type === "homo") return REMED_NAMES.homo;
     if (a.type === "gs") return REMED_NAMES.gs;
     if (a.type === "graphisme") return REMED_NAMES.graphisme + " · " + ZooDuctus.graphSteps(a.graph)[Number(k)][0];
     if (a.type === "ductus") return "✍️ Je trace la lettre " + q(k);
@@ -6036,6 +6049,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (a.type === "tiles") return a.pair.some(function (id) { return data.phonemeCatalog.some(function (sound) { return sound.id === id && sound.retired; }); }) ? [] : ["tiles"];
     if (a.type === "vocabulaire") return ZooVocabulary.blocks(ZooVocabulary.get(a.corpus)).map(function (_, i) { return "v" + (i + 1); });
     if (a.type === "infer") return ["infer"];
+    if (a.type === "homo") return (a.fam === "auto" ? homoPlan(ses.sid) : ZooHomo.pick(homoMine(ses.sid), homoCfgOf(ses.sid), homoNow(), { fam: a.fam })) ? ["homo"] : [];
     if (a.type === "gs") return ZooGS.outHas(ses.sid, a.comp, a.step) ? [a.step] : [];
     if (a.type === "graphisme") return ZooDuctus.graphSteps(a.graph).map(function (_, i) { return String(i); });
     if (a.type === "ductus") return a.letters.filter(ZooDuctus.has);
@@ -6156,7 +6170,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (cur.a.loop) { var LX = loopMine(sid); LX.vocab[cur.a.loop] = corpus; LX.cur = null; data.loopVocab[sid] = null; }
         cur.R.vocabReview[corpus] = { count: Math.min(4, history ? history.count + 1 : 1), last: cur.R.ok };
       }
-      cur.R.hist.unshift({ type: cur.a.type, sons: cur.a.sons, pair: cur.a.pair, corpus: cur.a.corpus, kind: cur.a.kind, theme: cur.a.theme, lvl: cur.a.lvl, letters: cur.a.letters, graph: cur.a.graph, ts: cur.a.ts, ok: cur.R.ok, tries: cur.R.tries });
+      cur.R.hist.unshift({ type: cur.a.type, sons: cur.a.sons, pair: cur.a.pair, corpus: cur.a.corpus, kind: cur.a.kind, theme: cur.a.theme, fam: cur.a.fam, lvl: cur.a.lvl, letters: cur.a.letters, graph: cur.a.graph, ts: cur.a.ts, ok: cur.R.ok, tries: cur.R.tries });
       cur.R.hist = cur.R.hist.slice(0, 10);
       if (data.reward && type !== "vocabulaire") { data.coins[sid] = coins(sid) + REMED_COINS; gained = REMED_COINS; }
     }
@@ -6206,6 +6220,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     else if (a.type === "graphisme") { setPath("write"); DU.pick = { graph: a.graph, motif: Number(k) }; goTo("ductus"); }
     else if (a.type === "ductus") { setPath("write"); DU.pick = { letters: [k] }; goTo("ductus"); }
     else if (a.type === "gs") { setPath("listen"); ZooGS.out(sid, a.comp, k); }
+    else if (a.type === "homo") { setPath("write"); ZooHomoJeu.pick({ fam: a.fam === "auto" ? null : a.fam, remed: true }); goTo("homo"); }
     else if (a.type === "infer") {
       /* trois histoires du thème choisi : d’abord celles que l’élève n’a pas encore écoutées */
       var res = inferMine(sid).res, ids = remedThemeIds(a.theme), fresh = ids.filter(function (id) { return res[id] == null; });
@@ -6339,7 +6354,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Couleur du gros bouton d’une étape : vert = écoute, jaune = écriture, bleu = lecture */
   function actCls(a) {
     var k = a.kind === "remed" ? a.rk : a.kind;
-    return k === "read" || k === "compr" || k === "tiles" || k === "infer" || k === "posit" ? "go-blue" : (k === "write" || k === "decomp" || k === "ductus" ? "go-yellow" : (k === "listen" || k === "phono" || k === "debut" || k === "fin" ? "go-green" : (k === "resous" || k === "compare" || k === "place" ? "go-blue" : "")));
+    return k === "read" || k === "compr" || k === "tiles" || k === "infer" || k === "posit" ? "go-blue" : (k === "write" || k === "decomp" || k === "ductus" || k === "homo" ? "go-yellow" : (k === "listen" || k === "phono" || k === "debut" || k === "fin" ? "go-green" : (k === "resous" || k === "compare" || k === "place" ? "go-blue" : "")));
   }
   /* Tuiles des sons sur les écritures confondues par l’élève : pas de partie de jeu dépensée, pas de record ; 20 bonnes tuiles = étape réussie */
   function tilesRemed(sid, pair) {
@@ -6407,7 +6422,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function readOnceWin(sid, soundId, kind) { var done = data.readOnce[sid] || (data.readOnce[sid] = {}); done[soundId + ":" + kind] = true; }   /* une lecture terminée ouvre la suite, quel que soit le score */
   /* Mission : les entraînements ouvrent la suite. L’écoute et la dictée peuvent avancer de deux sons. */
   var MISSION_AHEAD = 2;
-  var MS_NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", vocab: "🖼️ Mes mots", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place", posit: "🔎 Je montre ce que je sais lire" };
+  var MS_NAMES = { phono: "🖼️ J’entends", listen: "👂 J’écoute", write: "✏️ J’écris", read: "📖 Je lis", compr: "🧩 Je comprends", vocab: "🖼️ Mes mots", decomp: "✂️ Je décompose", ductus: "✍️ Je trace la lettre", infer: "🧠 J’infère", homo: "📝 Je distingue les homophones", debut: "🚀 J’entends le début", fin: "🏁 J’entends la fin", resous: "🧩 Je résous", compare: "⚖️ Je compare", place: "📏 Je place", posit: "🔎 Je montre ce que je sais lire" };
   function aheadOK(sid, id) {
     if (!data.lock) return true;
     var av = availSounds(), idx = -1, front = av.length, i;
@@ -6437,6 +6452,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
      Sans réglage, ce sont les cinq activités dans l’ordre habituel et rien ne change. */
   function missionBase(sid) {
     var out = { sound: null, kind: null, level: null, steps: [], medal: null, capped: false };
+    /* « Je distingue les homophones » : seule mission (solo), une série par jour avant la lecture (day), ou une série par son de la boucle (loop) */
+    var hw = homoWhere(sid), hp = hw ? homoPlan(sid) : null, hM = hw ? homoMine(sid) : null;
+    if (hw === "solo") { out.solo = true; if (hp) { out.sound = data.sounds[0] || null; out.kind = "homo"; out.steps = [{ k: "homo", st: "go" }]; } else out.rest = true; return out; }
+    if (hw === "day" && hp && !hM.loop[homoDay()]) { out.daily = true; out.sound = data.sounds[0] || null; out.kind = "homo"; out.steps = [{ k: "homo", st: "go" }]; return out; }
     for (var i = 0; i < data.sounds.length; i++) {
       var s = data.sounds[i], inL = !LISTEN_SKIP[s.id], loop = pathSteps(sid, s.id);
       var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen");
@@ -6462,6 +6481,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var XS = xaState(sid, s.id);
       /* « Je trace la lettre » (activité ajoutée dans la boucle) : la ou les lettres du son (ZooDuctus.forSound) ; un son sans lettre évidente n’a pas cette étape */
       var Udone = ductusDone(sid, s.id), hasU = pathNeeds(sid, s.id, "ductus") && ductusHas(s.id);
+      /* homophones dans la boucle : une série par son (réussie ou non), tant que le moteur a une série à proposer */
+      var Hdone = hw === "loop" && !!hM.loop[s.id], hasH = hw === "loop" && pathNeeds(sid, s.id, "homo") && (Hdone || !!hp);
       var kind = null, oralShut = false;
       for (var j = 0; j < loop.length && !kind; j++) {
         var a = loop[j];
@@ -6476,6 +6497,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         else if (a === "vocab") { if (hasV && !V) kind = "vocab"; }
         else if (a === "infer") { if (hasI && !Idone) kind = "infer"; }
         else if (a === "ductus") { if (hasU && !Udone) kind = "ductus"; }
+        else if (a === "homo") { if (hasH && !Hdone) kind = "homo"; }
         else if (XS[a]) { if (XS[a].has && !XS[a].done) kind = a; }
         else if (a === "decomp") { if (D || oralShut) continue; if (aheadOK(sid, s.id)) kind = "decomp"; else { out.capped = true; oralShut = true; } }
       }
@@ -6486,6 +6508,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         if (a === "infer" && hasI) { var ips = inferPassState(sid, s.id); out.steps.push({ k: "infer", st: Idone ? "done" : (kind === "infer" ? "go" : "wait"), n: ips.count + 1, of: ips.need }); if (kind === "infer") out.pass = ips; }
         if (XS[a] && XS[a].has) out.steps.push({ k: a, st: XS[a].done ? "done" : (kind === a ? "go" : "wait") });
         if (a === "ductus" && hasU) out.steps.push({ k: "ductus", st: Udone ? "done" : (kind === "ductus" ? "go" : "wait") });
+        if (a === "homo" && hasH) out.steps.push({ k: "homo", st: Hdone ? "done" : (kind === "homo" ? "go" : "wait") });
         if (a === "decomp" && hasD) out.steps.push({ k: "decomp", st: D ? "done" : (kind === "decomp" ? "go" : "wait") });
         if (a === "phono" && hasP) out.steps.push({ k: "phono", st: P ? "done" : (kind === "phono" ? "go" : "wait") });
         if (a === "listen" && hasL) out.steps.push({ k: "listen", st: L ? "done" : (kind === "listen" ? "go" : "wait") });
@@ -6498,11 +6521,15 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (!out.kind && data.sounds.length) {
       var su = suiteNow(sid);
       if (su) { out.sound = data.sounds[data.sounds.length - 1]; out.kind = su.act; out.suite = su; out.steps = [{ k: su.act, st: "go", n: su.card.next + 1, of: su.card.total, suite: true }]; }
+      /* les sons sont finis : les homophones de la boucle continuent seuls (« À poursuivre »), tant qu’il reste une série à faire */
+      else if (hw === "loop" && hp) { out.sound = data.sounds[data.sounds.length - 1]; out.kind = "homo"; out.suite = { act: "homo", key: null }; out.steps = [{ k: "homo", st: "go", suite: true }]; }
     }
     return out;
   }
   /* Le gros bouton de l'étape en cours (texte, consigne lue, action) */
   function missionAct(sid, ms) {
+    if (ms && ms.kind === "homo") { var hLoop = !ms.solo && !ms.daily && !ms.suite && ms.sound ? ms.sound.id : null;
+      return { pet: hLoop, emoji: "📝", kind: "homo", cls: " write-go", btn: "📝 Je distingue les homophones", say: "Tu vas compléter des phrases avec le bon mot. Touche le gros bouton pour commencer.", go: function () { setPath("write"); ZooHomoJeu.pick({ sound: hLoop, day: !!ms.daily }); goTo("homo"); } }; }
     if (!ms || !ms.sound) return null;
     var s = ms.sound, KW = { s: "les syllabes", m: "les mots", t: "le texte" };
     if (ms.kind === "remed") { var rm = ms.remed; return { pet: soundById(rm.next) ? rm.next : (s ? s.id : null), kind: "remed", rk: rm.a.type, btn: remedLabel(rm.a, rm.next), say: rm.a.loop ? "Tu vas apprendre des mots avec des images. Touche le gros bouton pour commencer." : "Ton maître ou ta maîtresse t’a donné un exercice. Touche le gros bouton pour commencer.", go: function () { remedGo(sid, rm.a, rm.next); } }; }
@@ -6521,6 +6548,52 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (ms.kind === "compr") return { pet: s.id, kind: "compr", btn: "🧩 Je comprends les mots du son " + q(s.label), say: "Tu vas lire des mots et trouver leurs images. Touche le gros bouton pour commencer.", go: function () { setPath("read"); CP.pick = s.id; goTo("compr"); } };
     return { pet: s.id, kind: "read", btn: "📖 Je lis le son " + q(s.label), sub: "Je lis " + KW[ms.level], say: "Tu vas lire à voix haute " + KW[ms.level] + " du son " + s.label + ". Touche le gros bouton pour commencer.", go: function () { setPath("read"); openStep(sid, s.id, ms.level, "mission"); } };
   }
+  /* ===== « Je distingue les homophones » (27/12/2026) : une activité, 19 familles indépendantes. Règles : homophones.js (ZooHomo) ;
+     phrases : homophones-banque.js ; écran : homophones-jeu.js (ZooHomoJeu, par le pont ZooHomoCtx). Mémoire : progress.homo ; réglages : settings.homo
+     (aucune migration). L’élève ne choisit jamais de famille. Où l’activité apparaît (homoWhere) :
+       solo = seule mission (apprentissage « homophones » du mode Simple sans lecture, ou parcours réglé sur cette seule activité) ;
+       day  = une série par jour avant la lecture (mode Simple : homophones + lecture, sans réglage de parcours) ;
+       loop = activité de la boucle du parcours : une série par son, puis « À poursuivre ».
+     Récompense : 2 pièces et un tour de roue par série réussie (entraînement, évaluation, révision), jamais pour un diagnostic ni une série ratée,
+     rien si les récompenses sont coupées (réglage général, mode Maison, case de l’activité) ; une série ne se termine qu’une fois (ZooHomo.finish). */
+  var HOMO_COINS = 2, homoPrev = {};
+  function homoMine(sid) { if (!data.homo[sid]) data.homo[sid] = ZooHomo.progressClean(null); return data.homo[sid]; }
+  function homoCfgOf(sid) { return previewMode ? ZooHomo.scope(data.homoCfg, homoPrev.cid, homoPrev.sid) : ZooHomo.scope(data.homoCfg, cloudClassId, sid); }
+  function homoNow() { return typeof window.__homoNow === "number" ? window.__homoNow : Date.now(); }
+  function homoDay() { var d = new Date(homoNow()); return "j:" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  /* la série que le moteur propose maintenant (une série quittée est reprise), ou null s’il n’y a rien à faire */
+  function homoPlan(sid) { var P = homoMine(sid), S = homoCfgOf(sid), now = homoNow(); return ZooHomo.runOk(P, S, now) && !P.run.fx ? { mode: P.run.m, fams: P.run.f } : ZooHomo.pick(P, S, now); }
+  function homoInPath(sid) { return pathSteps(sid).indexOf("homo") >= 0 || Object.keys(moduleBySound[sid] || {}).some(function (k) { return moduleBySound[sid][k].indexOf("homo") >= 0; }); }
+  function homoWhere(sid) {
+    if (OUT) return null;
+    var st = data.path[sid], g = simpleGoals[sid] || {};
+    if (Array.isArray(st) && st.length === 1 && st[0] === "homo") return "solo";
+    if (homoInPath(sid)) return "loop";
+    if (!g.homophones) return null;
+    return g.lire || g.lettres ? "day" : "solo";
+  }
+  /* fin d’une série (appelée une seule fois par l’écran) : passage noté, mesures, récompense, exercice donné, sauvegarde */
+  function homoEnd(sid, res, o) {
+    var out = { gained: 0, wheel: false, rmd: null }, S = homoCfgOf(sid), done = res.mode === "diag" || res.win;
+    if (o.test) return out;
+    var M = homoMine(sid);
+    if (o.sound) M.loop[o.sound] = homoNow();
+    if (o.day) { Object.keys(M.loop).forEach(function (k) { if (k.indexOf("j:") === 0) delete M.loop[k]; }); M.loop[homoDay()] = homoNow(); }
+    statDay(sid, 2); statExercise(sid, done);
+    if (res.win && data.reward && S.reward) {
+      data.coins[sid] = coins(sid) + HOMO_COINS; out.gained = HOMO_COINS;
+      data.wheels.push({ id: uid(), sid: sid, ts: Date.now() }); out.wheel = true;
+    }
+    if (o.remed) out.rmd = remedMark(sid, "homo", "homo", done);
+    saveNow(); renderPanels();
+    return out;
+  }
+  window.ZooHomoCtx = function () {
+    return { el: el, $: $, speak: listenSpeak, stopVoice: listenStopVoice, focus: listenFocus, goTo: goTo, confetti: confetti, sfxGood: sfxGood, sfxBad: sfxBad, tone: tone,
+      coinBox: listenCoinBox, remedShow: remedShow, showWheel: showEarnedWheel, actCls: actCls, get sfx() { return !!data.sfx; }, get preview() { return previewMode; },
+      sid: function () { return ses.sid; }, mine: homoMine, cfg: homoCfgOf, now: homoNow, save: save, end: homoEnd,
+      follow: function (sid) { return missionAct(sid, mission(sid)); } };
+  };
   /* ===== « J’infère » (08/12/2026, demandé par Gabriel) : l’élève écoute une petite histoire, puis une question et trois réponses lues et illustrées ;
      il touche la réponse qu’il a devinée. C’est un test : une seule réponse par histoire (la bonne est montrée après une erreur). Trois histoires à chaque son de la boucle.
      Textes : inferences.js (ZooInfer, 120 histoires ; ceux de l’enseignant : settings.infer). Progression : progress.infer = { res:{id: 1 juste | 0 faux}, loop:{son:true}, tries } (aucune migration). */
@@ -7652,7 +7725,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var portes = porteState(sid);
     if (portes && !(portes.fr && porteIn())) { portesHome(body, sid, st, portes); return; }
     /* Parcours GS choisi par l’enseignant : accueil propre au GS (gs-lecture.js), une seule grande action */
-    if (!OUT && window.ZooGS && ZooGS.track(sid, "lecture") === "gs") {
+    if (!OUT && window.ZooGS && ZooGS.track(sid, "lecture") === "gs" && homoWhere(sid) !== "solo") {
       ZooGS.applyPath(sid);
       /* Seul le graphisme nouvellement attribué prend la place du bouton de mission, sans activer d’autres exercices CP. */
       var gsGiven = data.assign[sid] || [], gsTask = null;
@@ -7676,11 +7749,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     var card = el("div", "card home-hero");
     card.appendChild(el("h2", "", "Bonjour " + st.name + " !"));
     var outNone = OUT ? (outList().length ? "Bravo ! Tu as fait tes exercices. Ta mission t’attend en classe." : "Pas d’exercice pour le moment. Ta mission t’attend en classe.") : "";
-    var say = act ? "Bonjour " + st.name + " ! " + act.say : OUT ? "Bonjour " + st.name + " ! " + outNone : "Bravo " + st.name + " ! Tu as terminé tes missions.";
+    var restTxt = ms.rest ? "Tu as tout fait pour le moment. Reviens bientôt pour réviser !" : "";   /* homophones seuls : tout est acquis, aucune révision due */
+    var say = act ? "Bonjour " + st.name + " ! " + act.say : OUT ? "Bonjour " + st.name + " ! " + outNone : ms.rest ? "Bravo " + st.name + " ! " + restTxt : "Bravo " + st.name + " ! Tu as terminé tes missions.";
     var row = el("div", "home-step");
     var petWrap = el("button", "home-pet"); petWrap.type = "button"; petWrap.setAttribute("aria-label", "Écouter la consigne");
-    var pid = act && act.pet ? act.pet : (nx ? nx.sound : null);
-    if (pid) petWrap.appendChild(buildPet(petState(sid, pid), charFor(pid))); else petWrap.appendChild(el("span", "home-pet-emoji", OUT ? "🦉" : "🏆"));
+    var pid = act && act.pet ? act.pet : (act && act.emoji || ms.solo ? null : (nx ? nx.sound : null));
+    if (pid) petWrap.appendChild(buildPet(petState(sid, pid), charFor(pid))); else petWrap.appendChild(el("span", "home-pet-emoji", act && act.emoji ? act.emoji : OUT ? "🦉" : "🏆"));
     petWrap.addEventListener("click", function () { listenSpeak(say); });
     row.appendChild(petWrap);
     var col = el("div", "home-col");
@@ -7718,7 +7792,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
     if (wheels) col.appendChild(bigRow(act, 0, false));
     if (step) {
-      col.appendChild(el("p", "ms-title", ms.kind === "remed" ? (ms.remed.a.loop ? "🖼️ Mes mots : " + ZooVocabulary.get(ms.remed.a.corpus).title : "🎯 L’exercice de ton maître(sse)") : ms.suite ? "⭐ À poursuivre" : ms.kind === "posit" ? "Ma mission : un moment pour toi" : "Ma mission : le son " + q(ms.sound.label)));
+      col.appendChild(el("p", "ms-title", ms.kind === "remed" ? (ms.remed.a.loop ? "🖼️ Mes mots : " + ZooVocabulary.get(ms.remed.a.corpus).title : "🎯 L’exercice de ton maître(sse)") : ms.kind === "homo" && (ms.solo || ms.daily) ? "Ma mission : les homophones" : ms.suite ? "⭐ À poursuivre" : ms.kind === "posit" ? "Ma mission : un moment pour toi" : "Ma mission : le son " + q(ms.sound.label)));
       var NAMES = MS_NAMES;
       ms.steps.forEach(function (x, i) {
         if (x.st === "go") col.appendChild(bigRow(step, i + 1, !!wheels));
@@ -7731,7 +7805,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       col.appendChild(bigRow(act, 0, false));
     } else if (!wheels) {
       var doneRow = el("div", "home-act-row");
-      doneRow.appendChild(el("p", "home-done", OUT ? "🏠 " + outNone : "Tu as terminé tes missions. Bravo ! 🎉"));
+      doneRow.appendChild(el("p", "home-done", OUT ? "🏠 " + outNone : ms.rest ? "🎉 Bravo ! " + restTxt : "Tu as terminé tes missions. Bravo ! 🎉"));
       doneRow.appendChild(sayBtn(say, "Écouter"));
       col.appendChild(doneRow);
     }
@@ -10856,6 +10930,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.decomp={};data.decomp[st.student_id]=decompClean(p.decomp);data.decompCfg=ZooExo.decompCfgClean(teacherSettings.decomp);
       data.ductus={};data.ductus[st.student_id]=ZooDuctus.progressClean(p.ductus);data.ductusCfg=ZooDuctus.cfgClean(teacherSettings.ductus);
       data.infer={};data.infer[st.student_id]=ZooInfer.progressClean(p.infer);data.inferCfg=ZooInfer.clean(teacherSettings.infer);
+      data.homo={};data.homo[st.student_id]=ZooHomo.progressClean(p.homo);data.homoCfg=ZooHomo.clean(teacherSettings.homo);
       data.posit={};data.posit[st.student_id]=ZooPosit.progClean(p.posit);
       data.xact={};data.xact[st.student_id]=ZooExo.xaProgClean(p.xact);data.xactCfg=ZooExo.xaCfgClean(teacherSettings.xact);
       data.place={};if(p.place&&typeof p.place==="object"&&!Array.isArray(p.place))data.place[st.student_id]=p.place;
@@ -10988,6 +11063,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     data.decompCfg = ZooExo.decompCfgClean(cfg.decomp); data.decomp = {};
     data.ductusCfg = ZooDuctus.cfgClean(cfg.ductus); data.ductus = {};
     data.inferCfg = ZooInfer.clean(cfg.infer); data.infer = {}; data.posit = {}; data.positAsg = {};
+    data.homoCfg = ZooHomo.clean(cfg.homo); data.homo = {}; homoPrev = preview.scope && typeof preview.scope === "object" ? preview.scope : {};
     data.xactCfg = ZooExo.xaCfgClean(cfg.xact); data.xact = {};
     comprCustom = preview.comprehension || {};
     ses.role = "student"; ses.sid = sid; data.sel.sid = sid;
@@ -11004,6 +11080,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
         show("dictee"); dicteeStart(sid,sound); return;
       case "debut": case "fin": case "resous": case "compare": case "place":
         show("xact"); xaStart(sid, preview.type, null, Math.max(0, Math.min(Number(preview.level) || 0, ZooExo.XACTS[preview.type].levels.length - 1))); return;
+      case "homo":   /* aperçu : une série de la famille choisie (découverte puis phrases), rien n’est gardé */
+        if (ZooHomo.fam(preview.fam)) { ZooHomoJeu.pick({ fam: preview.fam, mode: ZooHomo.MODE_NAMES[preview.mode] ? preview.mode : "train", test: true }); show("homo"); return; }
+        break;
       case "infer":
         if (ZooInfer.get(preview.id, data.inferCfg)) {   /* aperçu = un vrai cycle : l’histoire choisie puis les deux suivantes */
           var ifAll = ZooInfer.ITEMS.map(function (x) { return x.id; }), ifAt = Math.max(0, Math.min(ifAll.indexOf(preview.id), ifAll.length - ZooInfer.PER));
@@ -11089,6 +11168,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.vocabQueue = [];
       comprCustom = pv.comprehension && typeof pv.comprehension === "object" ? pv.comprehension : {};
       if (cfg.comprehension && typeof cfg.comprehension === "object") comprCustom = cfg.comprehension;
+      homoPrev = { cid: st.class_id, sid: sid };   /* simulation : les réglages des homophones de cet élève (élève, sinon classe, sinon généraux) */
       loadStudent(st, p, cfg, null, "");
       ses.role = "student"; ses.sid = sid;
       return state();
@@ -11127,7 +11207,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     function state() {
       if (gsOn()) return gsState();
       var ms = mission(sid), a = missionAct(sid, ms), k = ms.kind || null, rm = k === "remed" ? ms.remed : null;
-      var fail = !k ? null : k === "posit" ? "eval" : rm || k === "phono" || k === "listen" || k === "write" || k === "compr" ? "again" : k === "infer" || ZooExo.XACTS[k] ? "pass" : "quit";
+      var fail = !k ? null : k === "posit" ? "eval" : rm || k === "phono" || k === "listen" || k === "write" || k === "compr" ? "again" : k === "infer" || k === "homo" || ZooExo.XACTS[k] ? "pass" : "quit";
       return {
         sound: ms.sound ? { id: ms.sound.id, label: ms.sound.label } : null, step: ms.sound && !rm && !ms.suite ? ms.sound.id : null, kind: k, suite: !!ms.suite, title: ms.suite ? "⭐ À poursuivre" : null, level: ms.level || null, capped: !!ms.capped, medal: ms.medal ? ms.medal.label : null,
         remed: rm ? { type: rm.a.type, loop: !!rm.a.loop } : null, btn: a ? a.btn : null, sub: a && a.sub ? a.sub : null, fail: fail,
@@ -11150,6 +11230,11 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       else if (k === "decomp") { if (ok) decompWin(sid, id); }
       else if (k === "ductus") { if (ok) ductusWin(sid, ductusLetters(id), id); }
       else if (k === "infer") { ZooInfer.next(inferMine(sid).res, ZooInfer.PER).forEach(function (story) { inferAnswer(sid, story, ok); }); inferPass(sid, ms.suite ? ms.suite.key : id); }
+      else if (k === "homo") {   /* une série des homophones : toutes les premières réponses justes (ou fausses), même fin que le vrai écran */
+        var hP = homoMine(sid), hS = homoCfgOf(sid), hpl = ZooHomo.pick(hP, hS, homoNow()), hr = hpl ? ZooHomo.build(hP, hS, hpl, homoNow()) : null;
+        if (hr) { hr.q.forEach(function () { ZooHomo.answer(hP, ok, homoNow()); }); ZooHomo.finish(hP, hS, homoNow()); }
+        if (!ms.solo && !ms.daily && !ms.suite && id) hP.loop[id] = homoNow(); else if (ms.daily) hP.loop[homoDay()] = homoNow();
+      }
       else if (ZooExo.XACTS[k]) { var lv = xaTodo(sid, k); if (lv >= 0) xaPass(sid, k, id, ZooExo.XACTS[k].levels[lv].k, ok); }
       return state();
     }
@@ -11162,6 +11247,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       out.decomp = decompHas(id); out.words = decompWords(id).map(function (x) { return x.w; }).slice(0, 4);
       out.infer = !!inferMine(sid).loop[id] || ZooInfer.next(inferMine(sid).res, 1).length > 0;
       out.ductus = ductusHas(id); out.letters = ductusLetters(id);
+      out.homo = !!homoMine(sid).loop[id] || !!homoPlan(sid);
       Object.keys(ZooExo.XACTS).forEach(function (a) { out[a] = !!xaMine(sid)[a].loop[id] || xaTodo(sid, a) >= 0; });
       out.need = { listen: listenNeed(id), write: data.dicteeCfg.passes };
       return out;
