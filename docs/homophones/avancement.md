@@ -1,6 +1,6 @@
 # « Je distingue les homophones » — passation
 
-**État (27/12/2026)** : **PR en brouillon à valider, rien de publié, aucune migration, aucune écriture en production.** Essais dans Chromium seulement (WebKit absent de l’environnement, aucun appareil réel : à essayer sur une vraie tablette et un vrai iPhone). Comptes et élèves fictifs uniquement (faux serveurs de `tools/`).
+**État (27/12/2026)** : **PR #634 en brouillon à valider, rien de publié, aucune migration, aucune écriture en production.** Essais dans Chromium seulement (WebKit absent de l’environnement, aucun appareil réel : à essayer sur une vraie tablette et un vrai iPhone). Comptes et élèves fictifs uniquement (faux serveurs de `tools/`).
 
 Demande : cahier des charges « Je distingue les homophones » et maquette validée (référence visuelle seulement : les boutons « Autre famille », « Démarrer le diagnostic », la liste « Mes familles » et le menu de vues étaient des contrôles de démonstration et ne sont pas dans l’interface de l’élève ; 10 questions et 19 familles comme au cahier des charges).
 
