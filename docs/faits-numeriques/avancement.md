@@ -1,6 +1,6 @@
 # Faits numériques — passation
 
-**État au 27/12/2026 : PR en brouillon à valider. Rien n’est publié, aucune migration, aucune écriture en base, aucun élève réel.**
+**État au 27/12/2026 : PR #635 en brouillon à valider. Rien n’est publié, aucune migration, aucune écriture en base, aucun élève réel.**
 Essais sur faux serveurs et comptes fictifs, dans Chromium seulement (aucun vrai iPhone, iPad ni Safari).
 
 Le cahier et la maquette validés sont sur une page ChatGPT que cet environnement ne peut pas ouvrir (adresse refusée par le réseau).
@@ -140,4 +140,10 @@ Captures : [captures/](captures/) (téléphone 375 × 667, tablette 1024 × 768,
 
 ## Conflits attendus avec la PR #634 (Homophones, non fusionnée, non touchée)
 
-Les deux branches partent de `main` et modifient les mêmes fichiers : `CLAUDE.md`, `catalogue-registre.js`, `catalogue-enseignant.js`, `enseignants.html` (numéros de version, scripts chargés), `mode-simple.js` et `mode-simple.css` (niveaux CE2, CM1, CM2 : mêmes identifiants et mêmes noms, choisis pour que la réunion soit simple), `pedagogie.js`, `labo-calcul.html`, `zoo-connecte.html`, `tools/test_catalogue.js`, `tools/README.md`. La seconde fusionnée devra reprendre `main` : garder les deux ajouts, un seul jeu de niveaux, et reprendre les numéros de version les plus hauts. `tools/fixtures/catalogue-reference.json` n’est modifié qu’ici (module « faits »).
+Simulation faite le 27/12/2026 dans une copie jetable (le correctif de #634 tel que lu ce jour-là, posé sur cette branche ; #634 n’a pas été touchée) :
+
+- **Conflits à régler à la main (6 fichiers)** : `CLAUDE.md`, `catalogue-enseignant.js`, `enseignants.html` (scripts chargés et numéros de version), `mode-simple.js` (niveaux CE2, CM1, CM2 et liste des apprentissages : mêmes identifiants et mêmes noms des deux côtés, choisis pour que la réunion soit simple), `tools/README.md`, `zoo-connecte.html`.
+- **Réunis sans conflit** : `catalogue-registre.js`, `labo-calcul.html`, `mode-simple.css`, `pedagogie.js`, `tools/test_catalogue.js`, `tools/build_test_pages.py`.
+- À surveiller même sans conflit : les décomptes de `tools/test_catalogue.js` et la référence `tools/fixtures/catalogue-reference.json` (modifiée ici pour le module « faits » seulement), à relancer après la réunion.
+
+La seconde des deux PR fusionnée devra reprendre `main` : garder les deux ajouts, un seul jeu de niveaux, les numéros de version les plus hauts, puis relancer `test_catalogue`, `test_mode_simple`, `test_faits_enseignant` et les essais des homophones.
