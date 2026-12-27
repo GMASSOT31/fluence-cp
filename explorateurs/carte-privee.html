@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carte privée · Les Explorateurs</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="carte-privee.css?v=1">
+</head>
+<body>
+<!-- Page réservée à l’administrateur connecté. Elle ne contient aucune carte ni photo ; les fichiers choisis restent sur l’appareil
+     tant que « Déposer » n’est pas touché, et « Déposer » n’existe que si le serveur a été préparé et allumé. -->
+<main>
+  <a class="retour" href="../enseignants.html">← Espace enseignant</a>
+  <h1>🔒 Carte privée</h1>
+  <p id="cp-refus" class="carte" hidden></p>
+  <div id="cp-tout" hidden>
+    <p id="cp-etat" class="etat" role="status"></p>
+    <section class="carte" id="cp-mes" hidden><h2>Mes cartes</h2><div id="cp-liste"></div></section>
+    <section class="carte">
+      <h2>1. La carte</h2>
+      <button type="button" class="second" id="cp-carte-b">Choisir le fichier de la carte</button><input type="file" id="cp-carte" accept=".json,application/json" hidden>
+      <p id="cp-carte-m" class="message" role="status"></p>
+    </section>
+    <section class="carte">
+      <h2>2. Les photos</h2>
+      <p>Le fichier « Explorateurs-photos-(date).zip » exporté par le mode Photographe. Rien à ressaisir.</p>
+      <button type="button" class="second" id="cp-zip-b" disabled>Choisir l’export des photos</button><input type="file" id="cp-zip" accept=".zip,application/zip" hidden>
+      <p id="cp-zip-m" class="message" role="status"></p>
+      <button type="button" class="second" id="cp-autre" hidden></button>
+      <div id="cp-photos"></div>
+    </section>
+    <button type="button" class="gros" id="cp-depose" disabled>Déposer</button>
+    <p id="cp-depose-m" class="message" role="status"></p>
+    <section class="carte" id="cp-qui" hidden><h2>3. Qui peut la voir ?</h2><p id="cp-qui-t"></p><div id="cp-eleves"></div><p id="cp-qui-m" class="message" role="status"></p></section>
+  </div>
+</main>
+<script src="../vendor/supabase.js?v=2.118.0"></script>
+<script src="formes.js?v=1"></script>
+<script src="moteur.js?v=2"></script>
+<script src="adulte.js?v=1"></script>
+<script src="import-prive.js?v=1"></script>
+<script src="carte-privee.js?v=1"></script>
+</body>
+</html>

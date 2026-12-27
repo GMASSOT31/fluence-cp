@@ -16,15 +16,19 @@
   function liste(base) { if (!registre) registre = lit((base || "") + "cartes/index.json").then(function (j) { return j.cartes || []; }); return registre; }
   function propre(id) { return typeof id === "string" && /^[a-z0-9][a-z0-9-]{0,39}$/.test(id); }
 
+  function duServeur(id, ctx) { if (typeof ctx.serveur !== "function") return Promise.reject(refus("refusee", "Tu n’as pas accès à cette carte.")); return ctx.serveur(id).then(function (carte) { if (!carte || carte.id !== id) throw 0; return carte; }).catch(function () { throw refus("refusee", "Tu n’as pas accès à cette carte."); }); }
+
   /* ctx : {base, autorise: [ids permis par l’enseignant], serveur: function(id) → Promise(carte)} */
   function charge(id, ctx) {
     ctx = ctx || {};
     if (!propre(id)) return Promise.reject(refus("inconnue", "Cette carte n’existe pas."));
+    /* carte privée annoncée par le Zoo : on ne lit même pas le registre du site */
+    if (ctx.prives && ctx.prives.indexOf(id) >= 0) return duServeur(id, ctx);
     return liste(ctx.base).then(function (cartes) {
       var c = null, i; for (i = 0; i < cartes.length; i++) if (cartes[i].id === id) c = cartes[i];
       if (!c) {
         // Carte absente du registre public : seul le serveur peut la donner, s’il reconnaît la personne.
-        if (typeof ctx.serveur === "function") return ctx.serveur(id).then(function (carte) { if (!carte || carte.id !== id) throw refus("refusee", "Tu n’as pas accès à cette carte."); return carte; }, function () { throw refus("refusee", "Tu n’as pas accès à cette carte."); });
+        if (typeof ctx.serveur === "function") return duServeur(id, ctx);
         throw refus("inconnue", "Cette carte n’existe pas.");
       }
       if (c.acces === "publique") return lit((ctx.base || "") + c.fichier + "?v=" + (c.version || 1));
