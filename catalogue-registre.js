@@ -87,9 +87,10 @@
   one("cal.trois-termes", "J’additionne trois termes", {}, "exercise", FUT);
   one("cal.soustraction", "Je soustrais", { calcul: ["soustraction"] });
   map("Je trouve l’écart", "cal.soustraction", "ecart");
-  one("cal.complements", "J’associe les compléments à 10", {}, "exercise", FUT);
-  one("cal.doubles", "J’associe un nombre et son double", {}, "exercise", FUT);
-  one("cal.moities", "J’associe un nombre et sa moitié", {}, "exercise", FUT);
+  /* Faits numériques (27/12/2026) : trois familles jouables, « faits:<famille> » de calcul/faits.js (ZooFaits.FAM) */
+  one("cal.complements", "J’associe les compléments à 10", { calcul: ["faits:c10"] });
+  one("cal.doubles", "J’associe un nombre et son double", { calcul: ["faits:dbl"] });
+  one("cal.moities", "J’associe un nombre et sa moitié", { calcul: ["faits:moi"] });
   one("cal.partition", "Je trouve la valeur d’une part", {}, "exercise", FUT);
   one("cal.quotition", "Je trouve le nombre de groupes", {}, "exercise", FUT);
   one("cal.resous", "Je résous", { calcul: ["resous"] });
@@ -246,10 +247,15 @@
         step("Jusqu’à 20, sans passer la dizaine", ["Je soustrais"], ""), step("Passer la dizaine", ["Je soustrais"], ""),
         step("Combien d’écart ?", ["Je trouve l’écart"], "Comparer deux quantités pour trouver leur différence, plutôt que retirer une quantité.")].concat(
         DOUBLE_DIZ.map(function (d) { return step("Enlever de " + d + ", sans changer de dizaine", ["Je soustrais"], ""); }), [step("Repasser sous 30 en enlevant", ["Je soustrais"], "")]) }] },
-    { id: "faits", title: "Apprendre des faits numériques", icon: "spark", desc: "Mémoriser les compléments à 10, les doubles et les moitiés.", group: "Mathématiques", status: FUT, branches: [
-      { name: "Associations", kind: "Activités à venir", note: "", steps: [
-        step("Compléments à 10", ["J’associe les compléments à 10"], "Associer par exemple la bulle 7 et la bulle 3.", FUT), step("Doubles", ["J’associe un nombre et son double"], "Associer par exemple 4 et 8.", FUT),
-        step("Moitiés", ["J’associe un nombre et sa moitié"], "Associer par exemple 8 et 4.", FUT)] }] },
+    { id: "faits", title: "Apprendre des faits numériques", icon: "spark", desc: "Mémoriser les compléments à 10, les doubles et les moitiés, du CP au CE2 et au-delà.", group: "Mathématiques", branches: [
+      { name: "Associations", kind: "Trois familles, du CP au CE2", note: "Dans un même palier, l’élève est libre. Le palier suivant d’une famille s’ouvre après une série réussie.", steps: [
+        step("Compléments à 10", ["J’associe les compléments à 10"], "Associer par exemple la bulle 7 et la bulle 3."), step("Doubles", ["J’associe un nombre et son double"], "Associer par exemple 4 et 8. Du CP (jusqu’à 10, dizaines entières) au CE2 (jusqu’à 600)."),
+        step("Moitiés", ["J’associe un nombre et sa moitié"], "Associer par exemple 8 et 4. Seulement quand le partage en deux est compris.")] },
+      { name: "Autres familles du référentiel", kind: "À venir", note: "Familles prévues du CP à la 6e, sans activité pour l’instant. Les tables de multiplication ont déjà leur module : elles ne sont pas recopiées ici.", steps: [
+        step("Additions de deux nombres de 0 à 10", [], "Résultat ou terme manquant, dans les deux sens. Les compléments à 10 en font partie, sans être comptés deux fois.", FUT),
+        step("Multiples de 25 et décompositions de 60", [], "CE1 : 25, 50, 75, 100. CE2 : 1 × 60, 2 × 30, 3 × 20, 4 × 15, 5 × 12, 6 × 10.", FUT),
+        step("Fractions et nombres décimaux", [], "CM1 et CM2 : un quart, un demi, trois quarts ; dixièmes, centièmes, millièmes ; 1/2 = 0,5 ; moitiés des nombres impairs.", FUT),
+        step("Pourcentages usuels", [], "6e : 50 %, 25 %, 75 %.", FUT)] }] },
     { id: "division", title: "Apprendre à diviser", icon: "divide", desc: "Partager une quantité ou former des groupes de taille donnée.", group: "Mathématiques", status: FUT, branches: [
       { name: "Situations", kind: "Deux sens de la division", note: "", steps: [
         step("Partition", ["Je trouve la valeur d’une part"], "12 objets pour 3 enfants : combien chacun reçoit ?", FUT), step("Quotition", ["Je trouve le nombre de groupes"], "12 objets rangés par sacs de 3 : combien de sacs ?", FUT)] }] },
@@ -445,6 +451,9 @@
     "cal.place": "Une flèche montre un endroit sur une ligne graduée : l’élève touche, parmi six nombres, celui qui va à cette place.",
     "cal.addition": "L’élève calcule des additions et touche le résultat parmi quatre nombres. Les premières étapes montrent les animaux à compter ; « Je m’aide » montre les mains ou la file des nombres.",
     "cal.soustraction": "L’élève calcule des soustractions et touche le résultat parmi quatre nombres. Les premières étapes montrent les animaux retirés ; « Je m’aide » montre la file des nombres.",
+    "cal.complements": "Une bulle montre un nombre : l’élève touche, parmi quatre bulles, celui qui va avec pour faire 10. Seule la première réponse compte ; après une erreur, une boîte de dix l’aide et il réessaie.",
+    "cal.doubles": "Une bulle montre un nombre : l’élève touche son double parmi quatre bulles. Du CP au CE2, les nombres grandissent ; une étape se valide en deux séries réussies, puis revient en révision.",
+    "cal.moities": "Une bulle montre un nombre pair : l’élève touche sa moitié parmi quatre bulles. L’activité ne s’ouvre que si le partage en deux est compris.",
     "cal.resous": "L’élève écoute un petit problème, lu deux fois, et touche le bon nombre parmi six. Il peut s’aider de jetons.",
     "cal.mult": "L’élève retrouve les résultats d’une table de multiplication en touchant la bonne réponse ; chaque calcul bien su dévoile une case du puzzle de Pythagore.",
     "cal.mult-bilan": "Trois jours après la fin d’une table, l’élève répond à huit calculs mélangés de cette table et des précédentes (« Je révise »). Cette révision ne bloque jamais la suite.",

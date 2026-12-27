@@ -55,7 +55,12 @@ function canon(d) { return clean({ modules: d.modules.map(m => ({ ...m, branches
     ok("Lecture : les " + (Exo.PATH_ACTS.length + Exo.PATH_EXTRA.length) + " activités de ZooExo (PATH_ACTS + PATH_EXTRA) sont toutes référencées, aucune clé inventée");
   } else ok("Lecture : exo-data.js non chargeable sous Node (contrôle fait dans le navigateur)");
   if (Eng) {
-    const chess = Eng.XLEVELS.echecs.map(l => "echecs:" + l.id), known = new Set([].concat(Eng.PATH_ACTS, Eng.PATH_EXTRA.filter(k => k !== "echecs"), ["mult"], chess));
+    /* faits numériques (27/12/2026) : « faits:<famille> », familles jouables de calcul/faits.js */
+    const Fa = (() => { const w = {}; global.window = w; try { require("../calcul/faits.js"); } catch (e) { } const z = w.ZooFaits; delete global.window; return z; })();
+    A(Fa, "calcul/faits.js chargeable sous Node"); A.deepEqual(Fa.ENGINE.map(f => Fa.FAM[f].reg), ["cal.complements", "cal.doubles", "cal.moities"]);
+    Fa.ENGINE.forEach(f => A.deepEqual(R.ACTIVITIES[Fa.FAM[f].reg].refs, { calcul: ["faits:" + f] }, "référence de " + f));
+    A.equal(Fa.FAM.mul.ref, "cal.mult", "les tables sont référencées, jamais recopiées"); A(!Fa.UNITS.some(u => u.fam === "mul"), "aucune étape de tables dans les faits");
+    const chess = Eng.XLEVELS.echecs.map(l => "echecs:" + l.id), known = new Set([].concat(Eng.PATH_ACTS, Eng.PATH_EXTRA.filter(k => k !== "echecs"), ["mult"], chess, Fa.ENGINE.map(f => "faits:" + f)));
     real.calcul.forEach(k => A(known.has(k) || k === "echecs" || /^echecs:/.test(k) && known.has(k), "clé Calcul inconnue : " + k));
     Eng.PATH_ACTS.concat(Eng.PATH_EXTRA.filter(k => k !== "echecs")).forEach(k => A(real.calcul.has(k), "activité Calcul absente du Catalogue : " + k));
     chess.forEach(k => A(real.calcul.has(k), "étape d’échecs absente du Catalogue : " + k));
@@ -70,12 +75,15 @@ function canon(d) { return clean({ modules: d.modules.map(m => ({ ...m, branches
   /* statuts */
   const st = id => R.ACTIVITIES[id].status;
   A.equal(st(T("Je place")), "paused"); A.equal(st(T("Je distingue des graphies proches")), ""); A.equal(st(T("Je distingue les sons proches")), "future");
-  ["faits", "division", "fractions"].forEach(id => A.equal(R.module(id).status, "future"));
+  ["division", "fractions"].forEach(id => A.equal(R.module(id).status, "future"));
+  A.equal(R.module("faits").status, "", "faits numériques : module disponible depuis le 27/12/2026");
+  ["cal.complements", "cal.doubles", "cal.moities"].forEach(id => { A.equal(st(id), ""); A.ok(R.desc(id), "phrase de " + id); });
+  A.equal(R.module("faits").branches[1].steps.every(s => s.status === "future" && !s.acts.length), true, "autres familles du référentiel : représentées, sans activité");
   A.equal(R.module("problemes").status, ""); A.equal(R.module("tables").branches[1].kind, "Diagnostic non bloquant");
   A.equal(R.module("tables").branches[0].kind, "Étapes à valider"); A.equal(R.module("comprendre").branches[1].kind, "Banque de phrases");
   const ind = R.ACTIVITIES[T("Je comprends grâce aux indices grammaticaux")];
   A.equal(ind.via.id, "lec.infer"); A.equal(ind.via.theme, "phrase"); A.deepEqual(ind.refs, {});
-  ok("statuts : place En veille, graphies proches actives, sons proches À venir, faits / division / fractions À venir, bilan des tables = diagnostic non bloquant, indices grammaticaux sans moteur (renvoi J’infère, thème phrase)");
+  ok("statuts : place En veille, graphies proches actives, sons proches À venir, division / fractions À venir, faits numériques disponibles (trois activités, autres familles représentées), bilan des tables = diagnostic non bloquant, indices grammaticaux sans moteur (renvoi J’infère, thème phrase)");
   const idx = R.index(), dec = idx.filter(e => /^Je décompose/.test(e.title));
   A.deepEqual(dec.map(e => e.title).sort(), ["Je décompose", "Je décompose un nombre"]);
   A.deepEqual(dec.find(e => e.title === "Je décompose").places.map(p => p.module), ["encoder"]);
@@ -166,12 +174,12 @@ const port = 8861, url = "http://127.0.0.1:" + port + "/", shots = process.env.C
     A.deepEqual(await cat(p).locator(".cat-group").allTextContents(), ["Français", "Mathématiques", "Échecs"]);
     A.deepEqual(await cat(p).locator(".cat-tile").evaluateAll(l => l.map(x => x.dataset.catModule)), R.MODULES.map(m => m.id));
     A.equal(await cat(p).locator(".cat-title").first().innerText(), "Les modules d’apprentissage");
-    A.equal(await cat(p).locator(".cat-tile[data-status=future]").count(), 3);
-    A.deepEqual(await cat(p).locator(".cat-tile[data-status=future] strong").allInnerTexts(), ["Apprendre des faits numériques", "Apprendre à diviser", "Apprendre les fractions"]);
+    A.equal(await cat(p).locator(".cat-tile[data-status=future]").count(), 2);
+    A.deepEqual(await cat(p).locator(".cat-tile[data-status=future] strong").allInnerTexts(), ["Apprendre à diviser", "Apprendre les fractions"]);
     A.equal(await cat(p).getByRole("button", {name: "Index des activités"}).count(), 1);
     A.equal(await p.locator("#pedaModules .zm-card").count() > 0, true, "l’accueil existant (ZooModules) est toujours là, dessous");
     A(await p.locator("#pedaModules").isHidden() && await p.locator("#pedaLegacy").isHidden(), "les anciens blocs ne sont plus visibles sur l’accueil Catalogue");
-    ok("accueil Catalogue : 17 tuiles en trois groupes, 3 « À venir », « Index des activités », anciens blocs masqués, raccourcis intégrés");
+    ok("accueil Catalogue : 17 tuiles en trois groupes, 2 « À venir », « Index des activités », anciens blocs masqués, raccourcis intégrés");
     await shot(p, "accueil-1280");
     await noScroll(p, 1280);
 
