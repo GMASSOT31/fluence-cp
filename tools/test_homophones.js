@@ -7,6 +7,8 @@
    E4  double appui et clavier : une seule réponse comptée ; touches 1 et 2
    E5  « Arrêter » garde la série : reprise à la même question ; la série quittée est sur le serveur
    E6  dans la boucle du parcours (une série par son) et « une série par jour » avant la lecture (mode Simple : homophones + lecture)
+   E6b parcours modifié pendant les homophones : l’activité ajoutée part du son en cours
+   E6c contenu modifié par l’enseignant : il arrive dans le jeu de l’élève ; rétabli = phrases du Zoo
    E7  exercice donné par l’enseignant sur une famille précise : entraînement de cette famille, exercice réussi à la série réussie
    E8  récompenses coupées (réglage général ou case de l’activité) : ni pièce ni roue
    E8b mode Maison : la série se joue sans pièce ni roue, rien d’officiel n’est écrit
@@ -229,6 +231,28 @@ let n = 0, bad = 0;
         progress: { pathPlan: { steps: ["homo"], from: {} } } });
       const st = await p.evaluate(() => ({ from: window.__t.data.pathPlan.s1.from, first: window.__t.data.sounds[0].id, kind: window.__t.mission("s1").kind }));
       A.strictEqual(st.from.read, st.first, "« Je lis » part du premier son : " + JSON.stringify(st.from)); A.strictEqual(st.kind, "read", "la lecture est proposée");
+      await p.end();
+    });
+
+    await cas("E6c", "contenu de l’enseignant : phrase modifiée et phrase ajoutée arrivent dans le jeu, phrases retirées absentes ; rétabli = phrases du Zoo", async () => {
+      const HM = require(path.join(__dirname, "..", "homophones.js")), bank = HM.bank(HM.scope(null), "ou-ou");   /* les 24 phrases du Zoo : { id, t, a } */
+      const ids = bank.map(it => it.id), old = bank[0].t;
+      const items = { "ou-ou": { drop: ids.slice(4), edit: {}, add: [["ou-ou:xa", "Dis-moi __ tu ranges tes billes.", 1]] } };
+      items["ou-ou"].edit[ids[0]] = ["Tu veux un thé __ un café ?", 0];
+      let p = await eleve({ settings: { simple: SOLO.simple, homo: { gen: { off: only("ou-ou"), items: items } } }, progress: work("ou-ou") });
+      await p.go(); await p.evaluate(() => document.querySelector("#homo-body .go-next").click()); await sleep(120);
+      const seen = [];
+      for (let i = 0; i < 12; i++) { const s = await p.st(); if (!s) break; seen.push(s.t); await p.answer(true); }
+      A.strictEqual(seen.length, 5, "série raccourcie aux 5 phrases restantes : " + seen.length);
+      A.ok(seen.indexOf("Tu veux un thé __ un café ?") >= 0, "la phrase modifiée est jouée"); A.ok(seen.indexOf("Dis-moi __ tu ranges tes billes.") >= 0, "la phrase ajoutée est jouée");
+      A.ok(seen.indexOf(old) < 0, "l’ancien texte n’est plus proposé"); A.ok(bank.slice(4).every(it => seen.indexOf(it.t) < 0), "les phrases retirées sont absentes");
+      await p.end();
+      /* réglage rétabli (plus de contenu propre) : les phrases du Zoo reviennent */
+      p = await eleve({ settings: soloOne("ou-ou"), progress: work("ou-ou") });
+      await p.go(); await p.evaluate(() => document.querySelector("#homo-body .go-next").click()); await sleep(120);
+      const zoo = bank.map(it => it.t), back = [];
+      for (let i = 0; i < 12; i++) { const s = await p.st(); if (!s) break; back.push(s.t); await p.answer(true); }
+      A.strictEqual(back.length, 10); A.ok(back.every(t => zoo.indexOf(t) >= 0), "seulement des phrases du Zoo");
       await p.end();
     });
 

@@ -115,7 +115,7 @@ Le même modèle de données sert dans les quatre cas. Sans aucun réglage d’h
 python3 tools/build_test_pages.py
 node tools/test_homophones_banque.js        # 8 cas : 19 familles, 456 phrases, structure, équilibre, unicité, identifiants
 node tools/test_homophones_moteur.js        # 13 cas : réglages, héritage, banque, diagnostic, 80 % × 2 séries, révisions (horloge de test), choix automatique
-node tools/test_homophones.js               # 12 cas : écran de l’élève (ordinateur, 375 et 320 px)
+node tools/test_homophones.js               # 13 cas : écran de l’élève (ordinateur, 375 et 320 px)
 node tools/test_homophones_enseignant.js    # 11 cas : index, aperçu, réglages, mode Simple, exercice donné, parcours, suivi, téléphone
 python3 tools/check_syntax.py
 ```
