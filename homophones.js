@@ -20,7 +20,7 @@
 (function (root) {
   "use strict";
   var BANK = root && root.ZooHomoBank ? root.ZooHomoBank : (typeof require === "function" ? require("./homophones-banque.js") : null);
-  var FAMS = BANK ? BANK.FAMILIES : [], BY = {}, IDS = [];
+  var FAMS = BANK ? BANK.FAMILIES : [], BY = Object.create(null), IDS = [];   // table sans prototype : « constructor » n’est pas une famille
   FAMS.forEach(function (f) { BY[f.id] = f; IDS.push(f.id); });
 
   var DIAG = 4;          // questions de diagnostic par famille
@@ -103,7 +103,8 @@
     a.forEach(function (v) { v = Number(v); if (!isFinite(v) || v < LIM.rev[0]) return; v = int(v, LIM.rev[0], LIM.rev[1], 0); if (!seen[v]) { seen[v] = 1; out.push(v); } });
     return out.sort(function (x, y) { return x - y; }).slice(0, 5);
   }
-  function itemsClean(o) {
+  // keep (classe, élève) : une famille écrite « {} » est gardée = « les phrases du Zoo, pas celles du niveau au-dessus »
+  function itemsClean(o, keep) {
     if (!obj(o)) return null;
     var out = {}, any = false;
     IDS.forEach(function (id) {
@@ -131,7 +132,7 @@
         });
         if (ad.length) { e.add = ad; got = true; }
       }
-      if (got) { out[id] = e; any = true; }
+      if (got || keep) { out[id] = e; any = true; }
     });
     return any ? out : null;
   }
@@ -155,6 +156,7 @@
     if (!out) return null;
     if (Array.isArray(o.order) && !out.order && orderClean(o.order)) out.order = IDS.slice();
     if (obj(o.off) && !out.off) out.off = {};
+    var it = itemsClean(o.items, true); if (it) out.items = it;
     return out;
   }
   function mapClean(m) {
@@ -247,7 +249,7 @@
     return o.st || o.d || o.s.length ? o : null;
   }
   function runClean(r) {
-    if (!obj(r) || !MODE_NAMES[r.m] || !Array.isArray(r.q) || !r.q.length || r.q.length > 60 || !Array.isArray(r.f)) return null;
+    if (!obj(r) || typeof r.m !== "string" || !has(MODE_NAMES, r.m) || !Array.isArray(r.q) || !r.q.length || r.q.length > 60 || !Array.isArray(r.f)) return null;
     var f = r.f.filter(function (id) { return !!BY[id]; });
     var q = r.q.filter(function (x) { return Array.isArray(x) && BY[x[0]] && typeof x[1] === "string"; }).map(function (x) { return [x[0], x[1]]; });
     if (!f.length || q.length !== r.q.length) return null;
@@ -296,11 +298,13 @@
   }
 
   /* ---------- Quelle série maintenant ? (l’élève ne choisit jamais) ----------
-     1. une révision arrivée à sa date (la plus ancienne d’abord) ; 2. une famille fragile ou en cours ; 3. une famille à consolider ;
-     4. des familles pas encore testées (diagnostic) ; 5. une famille à confirmer.
-     Jamais deux séries de suite sur la même famille s’il y a autre chose à faire : les deux réussites demandées sont deux séries séparées.
-     Les familles fragiles tournent (la moins récemment travaillée d’abord) et, toutes les 3 séries, un diagnostic passe devant s’il reste
-     des familles pas encore testées : un élève en difficulté n’est jamais enfermé sur les mêmes familles. */
+     1. une révision arrivée à sa date (la plus ancienne d’abord) ;
+     2. toutes les 3 séries, un diagnostic s’il reste des familles pas encore testées ;
+     3. une famille en travail, autre que celle de la série précédente : fragile ou en cours (la moins récemment travaillée d’abord),
+        puis à consolider, puis à confirmer ;
+     4. sinon un diagnostic des familles pas encore testées ; 5. sinon la seule famille en travail qui reste.
+     Jamais deux séries de suite sur la même famille s’il y a autre chose à faire (une autre famille, ou un diagnostic) : les deux réussites
+     demandées sont deux séries séparées, et un élève en difficulté sur une famille n’y est jamais enfermé. */
   function plan(P, S, id) {
     var r = P.fam[id];
     return { mode: !r ? "diag" : r.m ? "rev" : modeOf(S, r), fams: [id] };
@@ -326,14 +330,12 @@
     });
     T[0].sort(function (a, b) { return P.fam[a].due - P.fam[b].due; });
     T[1] = stable(T[1], function (id) { var s = P.fam[id].s; return s.length ? s[s.length - 1].id : 0; });
-    if (T[3].length && (P.sd || 0) >= DIAG_EVERY && !T[0].length) return { mode: "diag", fams: T[3].slice(0, DIAG_FAMS) };
-    var cur = T[0].concat(T[1], T[2]), other = cur.filter(function (id) { return id !== P.last; });
+    if (T[0].length) return plan(P, S, T[0][0]);
+    if (T[3].length && (P.sd || 0) >= DIAG_EVERY) return { mode: "diag", fams: T[3].slice(0, DIAG_FAMS) };
+    var cur = T[1].concat(T[2], T[4]), other = cur.filter(function (id) { return id !== P.last; });
     if (other.length) return plan(P, S, other[0]);
     if (T[3].length) return { mode: "diag", fams: T[3].slice(0, DIAG_FAMS) };
-    if (cur.length) return plan(P, S, cur[0]);
-    other = T[4].filter(function (id) { return id !== P.last; });
-    if (other.length) return plan(P, S, other[0]);
-    return T[4].length ? plan(P, S, T[4][0]) : null;
+    return cur.length ? plan(P, S, cur[0]) : null;
   }
 
   /* ---------- Fabriquer une série ---------- */
@@ -423,7 +425,9 @@
         } else if (run.m === "eval") {
           if (win) master(r, S, now, nd); else { r.ag = 1; r.st = "work"; }
         } else if (r.m) {              // révision d’une famille acquise
-          if (win) { r.ri = (r.ri || 0) + 1; r.due = r.ri < S.rev.length ? dueAt(now, S.rev[r.ri]) : 0; }
+          if (win) {   // série donnée par l’enseignant avant l’échéance : une réussite de plus, la révision prévue reste à sa date
+            if (!(run.fx && r.due && now < r.due)) { r.ri = (r.ri || 0) + 1; r.due = r.ri < S.rev.length ? dueAt(now, S.rev[r.ri]) : 0; }
+          }
           else { delete r.m; r.ri = 0; r.due = 0; r.st = "work"; r.w = S.series >= 2 ? Math.max(nd - 1, 0) : 0; if (S.series >= 2) r.ag = 1; }
         }
       }
@@ -431,7 +435,7 @@
       res.fams.push({ id: id, name: BY[id].name, ok: c.ok, n: c.n, win: win, was: was, st: r.m ? "ok" : r.st, due: r.due || 0 });
     });
     if (run.m !== "diag" && res.fams.length) { res.win = res.fams[0].win; P.last = run.f[0]; P.sd = (P.sd || 0) + 1; }
-    else if (run.m === "diag") delete P.sd;
+    else if (run.m === "diag") { delete P.sd; delete P.last; }   // après un diagnostic, la famille d’avant peut revenir
     P.tries = (P.tries || 0) + 1;
     delete P.run;
     return res;

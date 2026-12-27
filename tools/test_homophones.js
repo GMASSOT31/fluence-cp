@@ -198,6 +198,7 @@ let n = 0, bad = 0;
       let ms = await p.evaluate(() => { const m = window.__t.mission("s1"); return { kind: m.kind, sound: m.sound && m.sound.id, steps: m.steps.map(x => x.k + ":" + x.st) }; });
       A.strictEqual(ms.kind, "homo", "première étape du son : les homophones"); A.ok(ms.steps.indexOf("homo:go") >= 0 && ms.steps.some(x => /^read/.test(x)), "étapes : " + ms.steps);
       A.ok(/le son/.test(await p.homeText()), "la mission reste celle du son");
+      A.ok(/^les homophones/.test(await p.evaluate(() => document.getElementById("pr-next").textContent)), "panneau de droite : " + await p.evaluate(() => document.getElementById("pr-next").textContent));
       await p.go();
       for (let i = 0; i < 8; i++) await p.answer(true);
       await sleep(200);
@@ -206,6 +207,7 @@ let n = 0, bad = 0;
       await p.end();
       p = await eleve({ settings: { simple: { level: { s1: "ce1" }, goals: { s1: { homophones: T0, lire: T0 } } }, start: { s1: { son: "voy", ts: T0 } } } });   /* départ de lecture déjà posé : pas de test de positionnement */
       A.strictEqual(await p.evaluate(() => window.__t.homoWhere("s1")), "day");
+      A.strictEqual(await p.evaluate(() => document.getElementById("pr-next").textContent), "les homophones", "panneau de droite sans « undefined »");
       A.ok(/Ma mission : les homophones/.test(await p.homeText()), "d’abord la série du jour : " + (await p.homeText()).slice(0, 200) + " / " + await p.evaluate(() => window.__t.mission("s1").kind));
       await p.go();
       for (let i = 0; i < 8; i++) await p.answer(true);
@@ -214,6 +216,19 @@ let n = 0, bad = 0;
       A.ok(k && k !== "homo", "ensuite la lecture : " + k);
       const k2 = await p.evaluate(d => { window.__homoNow += d; return window.__t.mission("s1").kind; }, DAY);
       A.strictEqual(k2, "homo", "le lendemain : une nouvelle série");
+      await p.end();
+    });
+    await cas("E6b", "parcours modifié pendant les homophones : l’activité ajoutée part du son en cours, jamais du premier son ni de « jamais »", async () => {
+      const goals = { simple: { level: { s1: "ce1" }, goals: { s1: { homophones: T0, lire: T0 } } }, start: { s1: { son: "l", ts: T0 } } };
+      let p = await eleve({ settings: Object.assign({ paths: { students: { s1: { steps: ["phono", "listen", "write", "read", "compr", "decomp"] } } } }, goals) });
+      A.strictEqual(await p.evaluate(() => window.__t.mission("s1").kind), "homo", "la série du jour attend");
+      A.deepStrictEqual(await p.evaluate(() => window.__t.data.pathPlan.s1.from), { decomp: "l" }, "« Je décompose » compte à partir du son en cours");
+      await p.end();
+      /* parcours qui n’avait que les homophones, élève au repos : les activités de lecture rallumées sont bien proposées */
+      p = await eleve({ settings: { paths: { students: { s1: { steps: ["read", "compr"] } } } },
+        progress: { pathPlan: { steps: ["homo"], from: {} } } });
+      const st = await p.evaluate(() => ({ from: window.__t.data.pathPlan.s1.from, first: window.__t.data.sounds[0].id, kind: window.__t.mission("s1").kind }));
+      A.strictEqual(st.from.read, st.first, "« Je lis » part du premier son : " + JSON.stringify(st.from)); A.strictEqual(st.kind, "read", "la lecture est proposée");
       await p.end();
     });
 

@@ -176,6 +176,26 @@ let n = 0, bad = 0;
       await p.locator("[data-hmt-scope]").selectOption(ids.cls); await sleep(150);
       await p.locator('[data-hmt-ask="level"]').click(); await p.locator('[data-hmt-yes="level"]').click(); await p.saved();
       A.strictEqual(await p.homo(), null, "réglages de la classe effacés : plus rien d’enregistré");
+      /* une phrase ajoutée pour tous, supprimée pour une seule classe : la classe revient aux phrases du Zoo, les autres gardent l’ajout */
+      await p.locator("[data-hmt-scope]").selectOption("gen:"); await sleep(150);
+      await p.locator('[data-hmt-edit="ou-ou"]').click(); await sleep(150);
+      await p.locator("[data-hmt-add]").click(); await sleep(100);
+      await setField(p, '.hmt-item[data-hmt-item="nouveau"] input', "Range ton cartable __ ton manteau."); await sleep(100);
+      await p.locator('.hmt-item[data-hmt-item="nouveau"] select').selectOption("0"); await p.saved();
+      A.strictEqual(await p.locator(".hmt-item").count(), 25);
+      await p.locator("[data-hmt-scope]").selectOption(ids.cls); await sleep(150);
+      if (!(await p.locator(".hmt-item").count())) { await p.locator('[data-hmt-edit="ou-ou"]').click(); await sleep(150); }
+      A.strictEqual(await p.locator(".hmt-item").count(), 25, "la classe hérite de la phrase ajoutée");
+      const mine = await p.locator(".hmt-item input[type=text], .hmt-item input:not([type])").evaluateAll(l => l.map(x => x.value).indexOf("Range ton cartable __ ton manteau."));
+      A.ok(mine >= 0, "la phrase ajoutée est dans la liste de la classe");
+      await p.locator(".hmt-item").nth(mine).locator(".hmt-del").click(); await p.saved();
+      h = await p.homo();
+      A.strictEqual(await p.locator(".hmt-item").count(), 24, "supprimée pour la classe");
+      A.deepStrictEqual(h.classes[cid].items, { "ou-ou": {} }, "la classe garde « les phrases du Zoo »");
+      A.strictEqual(h.gen.items["ou-ou"].add.length, 1, "le réglage général n’a pas bougé");
+      await p.locator("[data-hmt-scope]").selectOption("gen:"); await sleep(150);
+      if (!(await p.locator(".hmt-item").count())) { await p.locator('[data-hmt-edit="ou-ou"]').click(); await sleep(150); }
+      A.strictEqual(await p.locator(".hmt-item").count(), 25, "les autres élèves gardent la phrase");
       await p.end();
     });
 
@@ -186,6 +206,14 @@ let n = 0, bad = 0;
       await setField(p, '[data-hmt-num="pct"]', 90); await p.saved();
       await setField(p, '[data-hmt-num="series"]', 3); await p.saved();
       await setField(p, "[data-hmt-rev]", "2, 10, 30"); await p.saved();
+      /* saisie illisible ou hors bornes : message, rien d’enregistré (les révisions ne sont pas effacées en silence) */
+      for (const v of ["abc", "0", "3, 999"]) {
+        await setField(p, "[data-hmt-rev]", v); await sleep(150);
+        A.ok(/non enregistré/.test(await p.locator("[data-hmt-rev-err]").innerText()), "message pour « " + v + " »");
+        A.deepStrictEqual((await p.homo()).gen.rev, [2, 10, 30], "révisions gardées après « " + v + " »");
+      }
+      await setField(p, "[data-hmt-rev]", "2, 10, 30"); await sleep(150);
+      A.strictEqual(await p.locator("[data-hmt-rev-err]").innerText(), "", "message effacé");
       await p.locator("[data-hmt-reward]").uncheck(); await p.saved();
       const g = (await p.homo()).gen;
       A.deepStrictEqual({ n: g.n, pct: g.pct, series: g.series, rev: g.rev, reward: g.reward }, { n: 20, pct: 90, series: 3, rev: [2, 10, 30], reward: false });
@@ -263,6 +291,15 @@ let n = 0, bad = 0;
       await p.waitForFunction(() => { const s = (window.__auth.zooSettings || {}).settings, c = s && s.paths && s.paths.classes; return c && Object.keys(c).some(k => c[k].steps.indexOf("homo") === c[k].steps.length - 1); });
       const st = await p.evaluate(() => { const c = window.__auth.zooSettings.settings.paths.classes; return c[Object.keys(c)[0]].steps; });
       A.deepStrictEqual(st, ["phono", "listen", "write", "read", "compr", "homo"], "les autres activités du parcours ne bougent pas");
+      /* l’aperçu animé du parcours nomme l’activité ; la fiche d’un élève de cette classe s’ouvre, détail compris (colonne des homophones dans la grille) */
+      A.ok(!/undefined/.test(await p.locator("#pathBody").innerText()), "aucun « undefined » dans l’éditeur du parcours");
+      await p.locator(".pb-view", { hasText: "Pilotage en direct" }).click(); await sleep(500);
+      await p.locator(".pb-refresh").first().click(); await sleep(1200);
+      await p.locator(".pb-kid").first().click(); await sleep(400);
+      await p.locator(".pb-c1fold").click(); await sleep(500);
+      const heads = await p.locator(".pb-grid th").allInnerTexts();
+      A.ok(heads.some(x => /Je distingue les homophones/.test(x)), "colonne des homophones dans la grille : " + heads.join(" | "));
+      A.ok(!/undefined/.test(await p.locator(".pb-c1det").innerText()), "aucun « undefined » dans le détail de la fiche");
       await p.end();
     });
 

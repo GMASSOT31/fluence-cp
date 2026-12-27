@@ -147,7 +147,14 @@
     fn(cur);
     ["drop", "add"].forEach(function (k) { if (cur[k] && !cur[k].length) delete cur[k]; });
     if (cur.edit && !Object.keys(cur.edit).length) delete cur.edit;
-    return commit(function (L) { if (!L.items) L.items = {}; if (Object.keys(cur).length) L.items[T.fam] = cur; else { delete L.items[T.fam]; if (T.kind !== "gen" && !Object.keys(L.items).length) delete L.items; } });
+    /* classe, élève : si le niveau au-dessus a ses propres phrases pour cette famille, « plus aucun changement » s’écrit {} (= les phrases du Zoo) ;
+       sinon la famille n’est plus écrite à ce niveau */
+    var t = target(), up = T.kind === "gen" ? null : H.scope(cfg(), T.kind === "student" ? t.cid : null, null).items[T.fam];
+    return commit(function (L) {
+      if (!L.items) L.items = {};
+      if (Object.keys(cur).length || (up && Object.keys(up).length)) L.items[T.fam] = cur;
+      else { delete L.items[T.fam]; if (T.kind !== "gen" && !Object.keys(L.items).length) delete L.items; }
+    });
   }
   function original(id) { var f = H.fam(T.fam), n = Number(id.split(":")[1]), r = f.items.filter(function (x) { return x[0] === n; })[0]; return r ? { t: r[3], a: r[1] } : null; }
   function contentCard(s) {
@@ -265,10 +272,14 @@
     var rl = el("label", "hmt-field"), ri = el("input");
     ri.type = "text"; ri.value = s.rev.join(", "); ri.dataset.hmtRev = ""; ri.inputMode = "numeric"; ri.placeholder = "3, 7, 21";
     ri.addEventListener("change", function () {
-      var v = ri.value.split(/[^0-9]+/).filter(Boolean).map(Number).filter(function (x) { return x >= H.LIM.rev[0] && x <= H.LIM.rev[1]; });
+      var all = ri.value.split(/[^0-9]+/).filter(Boolean).map(Number), v = all.filter(function (x) { return x >= H.LIM.rev[0] && x <= H.LIM.rev[1]; });
+      /* une saisie illisible ou hors bornes n’efface pas les révisions : message, rien d’enregistré (champ vide = pas de révision, c’est voulu) */
+      if (/\S/.test(ri.value) && (!all.length || v.length !== all.length)) { rerr.textContent = "⚠️ Écrivez des nombres de jours entre " + H.LIM.rev[0] + " et " + H.LIM.rev[1] + ", séparés par des virgules (non enregistré)."; return; }
+      rerr.textContent = "";
       if (commit(function (L) { L.rev = v; })) paint();
     });
-    rl.append(el("span", "", "Révisions espacées (jours après la réussite)"), ri, el("small", "hmt-note muted", "3, 7 et 21 jours par défaut ; laissez vide pour ne pas réviser. Une révision ratée remet la famille au travail."));
+    var rerr = el("small", "hmt-err"); rerr.setAttribute("role", "alert"); rerr.dataset.hmtRevErr = "";
+    rl.append(el("span", "", "Révisions espacées (jours entre deux révisions)"), ri, rerr, el("small", "hmt-note muted", "3, 7 et 21 jours par défaut : 3 jours après la réussite, puis 7 jours après cette révision, puis 21 jours après la suivante. Laissez vide pour ne pas réviser. Une révision ratée remet la famille au travail."));
     card.append(rl);
     var cl = el("label", "hmt-check"), cb = el("input");
     cb.type = "checkbox"; cb.checked = s.reward; cb.dataset.hmtReward = "";

@@ -3097,7 +3097,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     passQuota[sid] = nextQuota;
     if (JSON.stringify(seen) !== JSON.stringify(steps)) {
       data.path[sid] = seen;
-      var mb0 = missionBase(sid), cur = mb0.suite ? null : mb0.sound;   /* « À poursuivre » : tous les sons sont faits, il n’y a plus de son en cours */
+      /* les homophones (seuls, ou la série du jour) ne changent pas le son en cours ; un parcours qui n’avait que les homophones n’a commencé aucun son */
+      var mb0 = missionBase(sid, true), cur = seen.length && seen.every(function (a) { return a === "homo"; }) ? data.sounds[0] || null : mb0.suite ? null : mb0.sound;   /* « À poursuivre » : tous les sons sont faits, il n’y a plus de son en cours */
       data.pathPlan[sid] = ZooExo.pathPlanNext(plan, steps, cur ? cur.id : null);
       data.path[sid] = steps;
       save();
@@ -4959,7 +4960,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     wb.textContent = pw > 1 ? "Lancer la roue (" + pw + ")" : "Lancer la roue";
     var pms = mission(sid);
     if (window.ZooGS && ZooGS.track(sid, "lecture") === "gs") $("pr-next").textContent = "les lettres"; else
-    $("pr-next").textContent = pms.kind === "remed" ? "exercice de ton maître(sse)" : pms.sound ? { phono: "entendre", listen: "écouter", write: "écrire", read: "lire", compr: "comprendre", decomp: "décomposer", ductus: "tracer la lettre", infer: "comprendre une histoire", posit: "montrer ce que je sais lire", vocab: "mes mots", debut: "entendre le début", fin: "entendre la fin", resous: "résoudre un problème", compare: "comparer des nombres", place: "placer un nombre" }[pms.kind] + (pms.suite ? "" : " : " + pms.sound.label) : (pms.medal || evalWaiting(sid) ? "lecture à enregistrer" : "tout est validé");
+    $("pr-next").textContent = pms.kind === "remed" ? "exercice de ton maître(sse)" : pms.kind === "homo" ? "les homophones" : pms.rest ? "tout est fait pour le moment" : pms.sound ? { phono: "entendre", listen: "écouter", write: "écrire", read: "lire", compr: "comprendre", decomp: "décomposer", ductus: "tracer la lettre", infer: "comprendre une histoire", posit: "montrer ce que je sais lire", vocab: "mes mots", debut: "entendre le début", fin: "entendre la fin", resous: "résoudre un problème", compare: "comparer des nombres", place: "placer un nombre" }[pms.kind] + (pms.suite ? "" : " : " + pms.sound.label) : (pms.medal || evalWaiting(sid) ? "lecture à enregistrer" : "tout est validé");
     $("pr-games").textContent = nb(cr, "partie", "parties");
     var minPrice = shopRewards().reduce(function (m, r) { return Math.min(m, r.price); }, Math.min(data.shop.packPrice, data.shop.wheelPrice, AVATAR_STYLE_PRICE));
     $("pl-shop").textContent = cn >= minPrice ? "Tu peux acheter !" : "";
@@ -6450,10 +6451,10 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   }
   /* Les étapes suivent la boucle de l’élève (pathSteps) : activités allumées, dans l’ordre choisi par l’enseignant.
      Sans réglage, ce sont les cinq activités dans l’ordre habituel et rien ne change. */
-  function missionBase(sid) {
+  function missionBase(sid, plain) {   /* plain : la mission des sons seule, sans les homophones (pour connaître le son en cours de l’élève) */
     var out = { sound: null, kind: null, level: null, steps: [], medal: null, capped: false };
     /* « Je distingue les homophones » : seule mission (solo), une série par jour avant la lecture (day), ou une série par son de la boucle (loop) */
-    var hw = homoWhere(sid), hp = hw ? homoPlan(sid) : null, hM = hw ? homoMine(sid) : null;
+    var hw = plain ? null : homoWhere(sid), hp = hw ? homoPlan(sid) : null, hM = hw ? homoMine(sid) : null;
     if (hw === "solo") { out.solo = true; if (hp) { out.sound = data.sounds[0] || null; out.kind = "homo"; out.steps = [{ k: "homo", st: "go" }]; } else out.rest = true; return out; }
     if (hw === "day" && hp && !hM.loop[homoDay()]) { out.daily = true; out.sound = data.sounds[0] || null; out.kind = "homo"; out.steps = [{ k: "homo", st: "go" }]; return out; }
     for (var i = 0; i < data.sounds.length; i++) {
@@ -6633,7 +6634,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     positStop();
     var sid = ses.sid, a = data.positAsg[sid], body = $("posit-body");
     if (a && !HOME && !OUT && ZooPosit.pending(a, positMine(sid))) {
-      var b0 = missionBase(sid);
+      var b0 = missionBase(sid, true);
       positStart(sid, ZooPosit.runOf(positMine(sid), a.ts) || { ts: a.ts, st: b0.sound ? b0.sound.id : null, ans: [], done: false }, false);
       return;
     }
@@ -8532,7 +8533,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Safari des animaux : plateforme 2D, clavier et commandes tactiles. */
   function safariSoundPool(sid) {
     if (document.documentElement.classList.contains("embed")) return [];
-    var current = missionBase(sid).sound, pool = [];
+    var current = missionBase(sid, true).sound, pool = [];
     function addSound(snd) {
       var items = snd && ZooExo.PHONO_SOUNDS[snd.id];
       if (!items || pool.some(function (item) { return item.id === snd.id; })) return;

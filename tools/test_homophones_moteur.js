@@ -113,6 +113,11 @@ cas("M3", "contenu : retirer, modifier, ajouter, par classe et par élève, rét
   assert.match(H.check("et-est", "Le chat __ noir.", "1"), /bonne réponse/);
   assert.match(H.check("et-est", "__ .", 0), /trop courte/);
   assert.match(H.check("zzz", "Le chat __ noir.", 0), /inconnue/);
+  // classe : « {} » pour une famille = les phrases du Zoo, même si le réglage général a les siennes (annuler le seul changement hérité)
+  const k = H.clean({ gen: { items: { "ou-ou": { add: [["ou-ou:xa", "Tu viens __ pas ?", 0]] } } }, classes: { c1: { items: { "ou-ou": {} } } } });
+  assert.deepEqual([H.bank(H.scope(k, null, null), "ou-ou").length, H.bank(H.scope(k, "c2", null), "ou-ou").length, H.bank(H.scope(k, "c1", null), "ou-ou").length, H.bank(H.scope(k, "c1", "e1"), "ou-ou").length], [25, 25, 24, 24]);
+  assert.deepEqual(H.out(k).classes.c1.items, { "ou-ou": {} }, "gardé à l’enregistrement");
+  assert.equal(H.clean({ gen: { items: { "ou-ou": {} } } }).gen.items, undefined, "sans objet au niveau général");
 });
 cas("M4", "banque trop petite : série raccourcie, famille mise de côté, rien n’est perdu", () => {
   const ids = H.fam("ou-ou").items.map(r => "ou-ou:" + r[0]);
@@ -274,12 +279,15 @@ cas("M10", "choix automatique : priorités, jamais deux fois de suite la même f
   P.last = "a-a";
   assert.deepEqual(H.pick(P, S, T0), { mode: "train", fams: ["son-sont"] }, "pas deux fois de suite la même : à consolider");
   P.fam["son-sont"] = mk("ok", { m: T0, w: 2, due: 0 });
-  assert.deepEqual(H.pick(P, S, T0), { mode: "diag", fams: ["mes-mais"] }, "puis une famille pas encore testée");
+  assert.deepEqual(H.pick(P, S, T0), { mode: "eval", fams: ["et-est"] }, "puis une famille à confirmer (elle sert aussi à l’alternance)");
+  P.sd = 3;
+  assert.deepEqual(H.pick(P, S, T0), { mode: "diag", fams: ["mes-mais"] }, "toutes les 3 séries : un diagnostic s’il reste une famille pas testée");
+  delete P.sd;
+  P.fam["et-est"] = mk("ok", { m: T0, w: 2, due: 0 });
+  assert.deepEqual(H.pick(P, S, T0), { mode: "diag", fams: ["mes-mais"] }, "rien d’autre que la famille d’avant : une famille pas encore testée");
   P.fam["mes-mais"] = mk("ok", { m: T0, w: 2, due: 0 });
   assert.deepEqual(H.pick(P, S, T0), { mode: "train", fams: ["a-a"] }, "seule famille en cours : on la reprend");
   P.fam["a-a"] = mk("ok", { m: T0, w: 2, due: 0 });
-  assert.deepEqual(H.pick(P, S, T0), { mode: "eval", fams: ["et-est"] }, "enfin une famille à confirmer");
-  P.fam["et-est"] = mk("ok", { m: T0, w: 2, due: 0 });
   assert.equal(H.pick(P, S, T0), null, "tout est acquis, aucune révision due : rien n’est proposé");
   // deux révisions dues : la plus ancienne d’abord
   P.fam["a-a"].due = T0 - 2 * DAY; P.fam["et-est"].due = T0 - 5 * DAY;
@@ -293,6 +301,25 @@ cas("M10", "choix automatique : priorités, jamais deux fois de suite la même f
   const Z = blank(); t = T0; const seenF = new Set(); let lastF = null, twice = 0;
   for (let i = 0; i < 60; i++) { const r = play(Z, S0, t, 0); t += 60000; if (r.mode !== "diag") { if (r.fams[0].id === lastF) twice++; lastF = r.fams[0].id; } r.fams.forEach(f => seenF.add(f.id)); }
   assert.equal(seenF.size, 19, "toutes les familles sont vues"); assert.equal(twice, 0, "jamais deux séries de suite sur la même famille");
+  // élève qui rate toujours UNE famille et réussit tout le reste : les autres avancent, pas de diagnostics en rafale, jamais enfermé
+  const Y = blank(); t = T0; let diags = 0, maxDiags = 0, same = 0, prev = null; const log = [];
+  for (let i = 0; i < 80 && H.pick(Y, S0, t); i++) {
+    const r = play(Y, S0, t, q => q[0] !== "ses-ces"); t += 60000;
+    if (r.mode === "diag") { diags++; maxDiags = Math.max(maxDiags, diags); prev = null; }
+    else { diags = 0; if (r.fams[0].id === prev && H.summary(Y, S0, t).ok < 18) same++; prev = r.fams[0].id; }
+    log.push(r.mode + ":" + r.fams.map(f => f.id).join("+"));
+  }
+  assert.equal(H.summary(Y, S0, t).ok, 18, "les 18 autres familles sont acquises : " + log.slice(0, 30).join(" | "));
+  assert.equal(same, 0, "jamais deux séries de suite sur la famille ratée tant qu’il reste autre chose");
+  assert.ok(maxDiags <= 1, "pas de diagnostics en rafale tant qu’une famille est à confirmer (" + maxDiags + " de suite)");
+  // une révision due passe avant un diagnostic, même sur la dernière famille travaillée
+  const K = blank(); K.fam["et-est"] = mk("ok", { m: T0, w: 2, due: T0 - DAY }); K.last = "et-est";
+  assert.deepEqual(H.pick(K, S0, T0), { mode: "rev", fams: ["et-est"] });
+  // mémoire abîmée : un nom de propriété n’est pas une famille
+  const bad = H.progressClean({ run: { m: "train", f: ["constructor"], q: [["constructor", "x:1"]], r: [] }, last: "toString" });
+  assert.ok(!bad.run && !bad.last, "série et famille inconnues écartées");
+  assert.equal(H.pick(blank(), S0, T0, { fam: "constructor" }), null);
+  assert.equal(H.progressClean({ run: { m: "toString", f: ["et-est"], q: [["et-est", "et-est:1"]], r: [] } }).run, undefined, "mode inconnu écarté");
 });
 cas("M11", "famille choisie par l’enseignant : travaillée tout de suite", () => {
   const P = blank();
@@ -303,6 +330,12 @@ cas("M11", "famille choisie par l’enseignant : travaillée tout de suite", () 
   assert.equal(H.pick(P, S0, T0, { fam: "tout-tous" }).mode, "eval");
   r = play(P, S0, T0 + 1, 9, { fam: "tout-tous" }); assert.equal(r.fams[0].st, "ok");
   assert.equal(H.pick(P, S0, T0, { fam: "tout-tous" }).mode, "rev", "famille acquise : une révision");
+  // donnée avant l’échéance et réussie : la révision prévue reste à sa date (elle n’est pas sautée) ; ratée : la famille repart au travail
+  const due0 = P.fam["tout-tous"].due;
+  r = play(P, S0, T0 + 2, 10, { fam: "tout-tous" });
+  assert.deepEqual([r.mode, r.win, P.fam["tout-tous"].due, P.fam["tout-tous"].ri], ["rev", true, due0, 0]);
+  r = play(P, S0, T0 + 3, 2, { fam: "tout-tous" });
+  assert.deepEqual([r.win, r.fams[0].st], [false, "work"]);
   assert.equal(H.pick(P, S0, T0, { fam: "zzz" }), null);
   const off = H.scope(H.clean({ gen: { off: { "tout-tous": 1 } } }));
   assert.equal(H.pick(blank(), off, T0, { fam: "tout-tous" }).mode, "train", "l’enseignant peut donner une famille éteinte du parcours");

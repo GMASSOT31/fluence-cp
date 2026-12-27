@@ -85,10 +85,14 @@
     var classOwn = !C.currentUser || !(C.allClasses || []).some(function (c) { return c.id === s.class_id && c.teacher_id !== C.currentUser.id; });
     var moduleSteps = classOwn && X.pathBySoundFor ? X.pathBySoundFor(window.pedaPaths, s.id, s.class_id) : classOwn && X.defaultPathBySound ? X.defaultPathBySound(window.pedaPaths, s.id, s.class_id) : {};   /* module de la classe, puis boucle propre à l’élève pour un son (parcours visuel d’une étape) */
     function need(id, act) { return moduleSteps[id] ? moduleSteps[id].indexOf(act) >= 0 : X.pathNeeds ? X.pathNeeds(loop, plan, allIds, id, act) : true; }
-    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C", vocab: "V", decomp: "D", infer: "I", debut: "B", fin: "F", resous: "X1", compare: "X2", place: "X3", ductus: "U" };
+    var phFirst = loop.indexOf("listen") < 0 || loop.indexOf("phono") < loop.indexOf("listen"), CODE = { phono: "P", listen: "L", write: "W", read: "R", compr: "C", vocab: "V", decomp: "D", infer: "I", debut: "B", fin: "F", resous: "X1", compare: "X2", place: "X3", ductus: "U", homo: "H" };
     /* « Je trace la lettre » dans la boucle : fait quand les lettres du son sont tracées (progress.ductus.loop) ; pas proposé pour un son sans lettre à tracer (ZooDuctus.forSound) */
     var duz = window.ZooDuctus, duLoop = p.ductus && p.ductus.loop && typeof p.ductus.loop === "object" ? p.ductus.loop : {};
     /* « J’infère » dans la boucle : trois histoires à chaque son (progress.infer.loop[son]), tant qu’il reste des histoires à écouter */
+    /* homophones dans la boucle : une série par son (progress.homo.loop) ; l’étape n’est attendue que si le Zoo a une série à proposer.
+       Parcours fait des seuls homophones : aucun son n’est jamais « validé » (le suivi est dans le bloc dédié de la fiche). */
+    var hmz = window.ZooHomo, hmp = hmz ? hmz.progressClean(p.homo) : { loop: {} }, hmSolo = loop.length === 1 && loop[0] === "homo";
+    var hmLeft = !!hmz && (hmSolo || !!hmz.pick(hmp, hmz.scope(window.pedaHomo, s.class_id, s.id), Date.now()));
     var ifz = window.ZooInfer, ifp = ifz ? ifz.progressClean(p.infer) : { res: {}, loop: {} }, ifLeft = !!ifz && ifz.next(ifp.res, 1).length > 0;
     /* « J’entends le début / la fin » dans la boucle : une série par son (progress.xact[act].loop[son]), tant qu’il reste un niveau à réussir */
     var XM = ["resous", "compare", "place"], xap = X.xaProgClean ? X.xaProgClean(p.xact) : { debut: { loop: {} }, fin: { loop: {} }, resous: { loop: {} }, compare: { loop: {} }, place: { loop: {} } }, xaLeft = function (a) { return !!X.xaLevel && X.xaLevel(a, xap, window.pedaXact) >= 0; };
@@ -138,10 +142,12 @@
       var mOK = {}, mAll = true; XM.forEach(function (a) { var dn = !!(xap[a] || { loop: {} }).loop[id], has = need(id, a) && (dn || xaLeft(a)); mOK[a] = !has || dn; grid[id].push(has ? dn : null); if (!mOK[a]) mAll = false; });
       var hasU = !!(need(id, "ductus") && duz && duz.forSound(id, window.pedaDuctus).length), U = !hasU || !!duLoop[id];
       grid[id].push(hasU ? U : null);
-      if (L && W && P && R && Cd && V && D && I && B && F && mAll && U) valid[id] = true;
+      var Hdo = !!hmp.loop[id], hasH = need(id, "homo") && (Hdo || hmLeft), Hh = !hasH || Hdo;
+      grid[id].push(hasH ? Hdo : null);
+      if (L && W && P && R && Cd && V && D && I && B && F && mAll && U && Hh) valid[id] = true;
       else if (stSon && window.ZooDiag.before(ids, stSon, id)) placed[id] = true;
       /* prochaine étape de l'élève (carte de Ma classe) : première activité qui manque au premier son non validé, dans l'ordre de sa boucle */
-      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V, decomp: !D, infer: !I, debut: !B, fin: !F, resous: !mOK.resous, compare: !mOK.compare, place: !mOK.place, ductus: !U }; next = { id: id, act: CODE[soundLoop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
+      else if (!next) { var miss = { phono: !P, listen: !L, write: !W, read: !R, compr: !Cd, vocab: !V, decomp: !D, infer: !I, debut: !B, fin: !F, resous: !mOK.resous, compare: !mOK.compare, place: !mOK.place, ductus: !U, homo: !Hh }; next = { id: id, act: CODE[soundLoop.filter(function (a) { return miss[a]; })[0]] || "C" }; }
     }
     var nValid = ids.filter(function (id) { return valid[id]; }).length, nRead = Object.keys(readDone).length;
     var curIdx = order.findIndex(function (x) {
@@ -1001,7 +1007,7 @@
     ["a-gift", "Cadeaux à remettre"], ["a-asg", "Exercices donnés"], ["a-conf", "Confusions"], ["a-rec", "Lectures à écouter"], ["a-flu", "Fluence à mesurer ou à vérifier"], ["a-block", "Élèves bloqués"], ["a-review", "Vocabulaire à réviser"]];
   function keep(r, f) { return f === "all" || (f === "late" && r.color === "red") || (f === "ahead" && r.ahead && !r.inactive) || (f === "idle" && r.inactive) || (f === "allo" && r.allo); }
   /* Carte d'un élève (tour de contrôle, lot 2 du 07/12/2026) : où il en est, et la chose la plus importante qui l'attend */
-  var ACT = lecDict({ P: ["🖼️", "phono", "J’entends"], L: ["👂", "listen", "J’écoute"], W: ["✏️", "write", "J’écris"], R: ["📖", "read", "Je lis"], C: ["🧩", "compr", "Je comprends"], V: ["🗂️", "vocab", "J’apprends des mots"], D: ["✂️", "decomp", "Je décompose"], I: ["🧠", "infer", "J’infère"], B: ["🚀", "debut", "J’entends le début"], F: ["🏁", "fin", "J’entends la fin"], X1: ["🧩", "", "Je résous"], X2: ["⚖️", "", "Je compare"], X3: ["📏", "", "Je place"], U: ["✍️", "ductus", "Je trace la lettre"] });
+  var ACT = lecDict({ P: ["🖼️", "phono", "J’entends"], L: ["👂", "listen", "J’écoute"], W: ["✏️", "write", "J’écris"], R: ["📖", "read", "Je lis"], C: ["🧩", "compr", "Je comprends"], V: ["🗂️", "vocab", "J’apprends des mots"], D: ["✂️", "decomp", "Je décompose"], I: ["🧠", "infer", "J’infère"], B: ["🚀", "debut", "J’entends le début"], F: ["🏁", "fin", "J’entends la fin"], X1: ["🧩", "", "Je résous"], X2: ["⚖️", "", "Je compare"], X3: ["📏", "", "Je place"], U: ["✍️", "ductus", "Je trace la lettre"], H: ["📝", "homo", "Je distingue les homophones"] });
   function whereText(r) {
     if (trackOf(r.s.id) === "gs") return "Parcours GS · les lettres";
     if (r.idle === null) return "Pas encore commencé";
@@ -2637,7 +2643,7 @@
   }
   /* colonnes « sons × activités » de la fiche (même ordre que r.grid) : intitulés du registre */
   function gridNames() {
-    return [["🖼️", "phono", "J’entends"], ["👂", "listen", "J’écoute"], ["✏️", "write", "J’écris"], ["📖", "read", "Je lis"], ["🧩", "compr", "Je comprends"], ["🗂️", "vocab", "J’apprends des mots"], ["✂️", "decomp", "Je décompose"], ["🧠", "infer", "J’infère"], ["🚀", "debut", "J’entends le début"], ["🏁", "fin", "J’entends la fin"], ["🧩", "", "Je résous"], ["⚖️", "", "Je compare"], ["📏", "", "Je place"], ["✍️", "ductus", "Je trace la lettre"]]
+    return [["🖼️", "phono", "J’entends"], ["👂", "listen", "J’écoute"], ["✏️", "write", "J’écris"], ["📖", "read", "Je lis"], ["🧩", "compr", "Je comprends"], ["🗂️", "vocab", "J’apprends des mots"], ["✂️", "decomp", "Je décompose"], ["🧠", "infer", "J’infère"], ["🚀", "debut", "J’entends le début"], ["🏁", "fin", "J’entends la fin"], ["🧩", "", "Je résous"], ["⚖️", "", "Je compare"], ["📏", "", "Je place"], ["✍️", "ductus", "Je trace la lettre"], ["📝", "homo", "Je distingue les homophones"]]
       .map(function (x) { return x[0] + " " + (x[1] ? lecName(x[1], x[2]) : x[2]); });
   }
   function pvName(a) { var x = PV_ACT[a]; return x ? x[0] + " " + x[1] : a; }
@@ -3143,7 +3149,7 @@
         if (own && window.ZooDiagUI) { var stb = mk("button", "secondary pb-startoff", "Retirer"); stb.type = "button"; stb.title = "La mission revient à la première activité non faite ; rien n’est effacé"; stb.onclick = function () { window.ZooDiagUI.clearStart(diagKit(r)); }; stp.append(stb); }
         fr.body.append(stp);
       }
-      var sid = ids[fsel], gg = (r.grid && r.grid[sid]) || [], ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"];
+      var sid = ids[fsel], gg = (r.grid && r.grid[sid]) || [], ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus", "homo"];
       var NAMES = gridNames(), SK = { phono: "p", listen: "l", write: "w", compr: "c" };
       var snd = (((r.p || {}).stats || {}).snd || {})[sid] || {}, acts = mk("div", "pb-cacts"), tries = triesFor(r, sid), TK = { phono: "phono", listen: "listen", write: "write", compr: "compr" }, anyTry = false;
       ((r.loopBy && r.loopBy[sid]) || (r.loop && r.loop.length ? r.loop : ACTS.slice(0, 5))).forEach(function (a) {
@@ -3316,7 +3322,7 @@
     if (!stop) return null;
     var sec = section("🧭 Où en est " + r.s.nickname + ", son par son", null), wrap = mk("div", "pb-gridwrap"), t = mk("table", "pb-grid");
     var hd = mk("tr"); hd.append(mk("th", null, "Son"));
-    var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus"], cols = (r.loop && r.loop.length ? r.loop : ACTS).map(function (a) { return ACTS.indexOf(a); });
+    var ACTS = ["phono", "listen", "write", "read", "compr", "vocab", "decomp", "infer", "debut", "fin", "resous", "compare", "place", "ductus", "homo"], cols = (r.loop && r.loop.length ? r.loop : ACTS.slice(0, 14)).map(function (a) { return ACTS.indexOf(a); }).filter(function (c) { return c >= 0; });
     cols.map(function (c) { return gridNames()[c]; }).forEach(function (x) { var th = mk("th"); th.append(mk("span", "pb-gico", x.split(" ")[0]), mk("span", "pb-glab", x.slice(x.indexOf(" ") + 1))); hd.append(th); });
     t.append(hd);
     ids.slice(0, stop).forEach(function (id) {

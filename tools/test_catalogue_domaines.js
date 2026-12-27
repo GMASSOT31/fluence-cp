@@ -22,8 +22,8 @@ for (const [k,v] of Object.entries(expectedGs)) A.equal(R.gsDomain(k),v,k);
       await cat.getByRole("button",{name:"Index des activités"}).click();
       A.equal(await cat.locator(".cat-row").count(),78);
       await cat.getByRole("button",{name:"Français",exact:true}).click();
-      A.equal(await cat.locator("[data-cat-domain-block]").count(),7);
-      A.equal(await cat.locator(".cat-row").count(),28);
+      A.equal(await cat.locator("[data-cat-domain-block]").count(),8);   /* sept domaines + Orthographe (« Je distingue les homophones ») */
+      A.equal(await cat.locator(".cat-row").count(),29);
       await cat.getByRole("button",{name:"Phonologie",exact:true}).click();
       A.equal(await cat.locator(".cat-row").count(),6);
       A.equal(await cat.locator("[data-cat-domain-block=phonologie]").count(),1);
