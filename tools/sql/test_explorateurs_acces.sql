@@ -3,6 +3,7 @@
 \set ON_ERROR_STOP 1
 insert into public.teachers(id, email, role) values
  ('aaaaaaaa-0000-0000-0000-000000000001','admin@essai.invalid','admin'),
+ ('aaaaaaaa-0000-0000-0000-000000000002','autre-admin@essai.invalid','admin'),
  ('bbbbbbbb-0000-0000-0000-000000000002','prof@essai.invalid','teacher');
 insert into public.classes(id, teacher_id, name) values ('cccccccc-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','Classe fictive');
 insert into public.students(id, teacher_id, class_id, nickname) values
@@ -17,6 +18,18 @@ insert into public.student_sessions(token_hash, student_id, expires_at) values
  (encode(extensions.digest('jeton-retire','sha256'),'hex'),'50000000-0000-0000-0000-000000000003',now()+interval '1 hour'),
  (encode(extensions.digest('jeton-suspendu','sha256'),'hex'),'50000000-0000-0000-0000-000000000004',now()+interval '1 hour');
 create function pg_temp.refuse(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
+
+-- 0. Interrupteur éteint (état après installation) : même l’administrateur ne peut rien importer ; rien ne sort.
+do $$ begin if public.zoo_explo_prive_actif() then raise exception 'allumé dès l’installation'; end if; if (select public from storage.buckets where id = 'explorateurs-prive') then raise exception 'espace public'; end if; end $$;
+set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
+do $$ begin
+ if public.admin_explo_state() <> '{"actif": false, "cartes": []}'::jsonb then raise exception 'état'; end if;
+ if not pg_temp.refuse($q$select public.admin_explo_map_put('famille-essai','Essai','{"id":"famille-essai"}')$q$) then raise exception 'dépôt interrupteur éteint'; end if;
+ if not pg_temp.refuse($q$insert into storage.objects(bucket_id,name,owner_id) values('explorateurs-prive','11111111-1111-1111-1111-111111111111.jpg','aaaaaaaa-0000-0000-0000-000000000001')$q$) then raise exception 'image interrupteur éteint'; end if;
+end $$;
+reset role;
+update public.app_settings set value = '{"actif": true}' where key = 'explo_prive';
+select 'OK         : interrupteur éteint à l’installation, espace privé ; éteint = aucun import, même par l’administrateur' as controle;
 
 -- 1. Sans compte : aucune lecture directe, aucun dépôt, aucune autorisation.
 set role anon;
@@ -36,7 +49,7 @@ do $$ begin
  if has_table_privilege('public.zoo_explo_private_maps','SELECT') or has_table_privilege('public.zoo_explo_map_grants','INSERT') then raise exception 'accès direct enseignant'; end if;
  if not pg_temp.refuse($q$select public.admin_explo_map_put('famille-essai','Essai','{"id":"famille-essai"}')$q$) then raise exception 'dépôt par un enseignant'; end if;
  if not pg_temp.refuse($q$select public.admin_explo_grant('famille-essai','50000000-0000-0000-0000-000000000002')$q$) then raise exception 'autorisation par un enseignant'; end if;
- if not pg_temp.refuse($q$select public.admin_explo_grants('famille-essai')$q$) then raise exception 'liste lue par un enseignant'; end if;
+ if not pg_temp.refuse($q$select public.admin_explo_state()$q$) then raise exception 'état lu par un enseignant'; end if;
 end $$;
 reset role;
 select 'OK         : un enseignant non administrateur est refusé partout' as controle;
@@ -49,8 +62,8 @@ do $$ begin
  if not pg_temp.refuse($q$select public.admin_explo_map_put('Pas Propre','x','{"id":"Pas Propre"}')$q$) then raise exception 'identifiant mal formé accepté'; end if;
  if not public.admin_explo_grant('famille-essai','50000000-0000-0000-0000-000000000001') or not public.admin_explo_grant('famille-essai','50000000-0000-0000-0000-000000000003') or not public.admin_explo_grant('famille-essai','50000000-0000-0000-0000-000000000004') then raise exception 'autorisation'; end if;
  if public.admin_explo_grant('famille-essai','50000000-0000-0000-0000-0000000000ff') then raise exception 'élève inconnu autorisé'; end if;
- if public.admin_explo_grant('carte-absente','50000000-0000-0000-0000-000000000001') then raise exception 'carte inconnue autorisée'; end if;
- if jsonb_array_length(public.admin_explo_grants('famille-essai')) <> 3 then raise exception 'liste des autorisations'; end if;
+ if not pg_temp.refuse($q$select public.admin_explo_grant('carte-absente','50000000-0000-0000-0000-000000000001')$q$) then raise exception 'carte inconnue autorisée'; end if;
+ if jsonb_array_length(public.admin_explo_state() #> '{cartes,0,eleves}') <> 3 then raise exception 'liste des autorisations'; end if;
 end $$;
 reset role;
 update public.students set ghosted_at = now() where id = '50000000-0000-0000-0000-000000000004';
@@ -85,3 +98,55 @@ do $$ begin
 end $$;
 reset role;
 select 'OK         : autorisation retirée = refus immédiat, même après une nouvelle version de la carte' as controle;
+
+-- 6. Photos : déposées par le propriétaire seulement, sous un nom tiré au hasard ; aucune lecture directe par personne d’autre.
+set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
+insert into storage.objects(bucket_id,name,owner_id) values
+ ('explorateurs-prive','11111111-1111-1111-1111-111111111111.jpg','aaaaaaaa-0000-0000-0000-000000000001'),('explorateurs-prive','22222222-2222-2222-2222-222222222222.jpg','aaaaaaaa-0000-0000-0000-000000000001');
+do $$ declare ph jsonb := '{"id":"p1","path":"11111111-1111-1111-1111-111111111111.jpg","vue":[1,2],"objet":[3,4],"angle":45,"note":"repère inventé"}'; begin
+ perform public.admin_explo_map_put('famille-essai','Carte fictive','{"id":"famille-essai","secret":"version-3","limites":[-50,-50,50,50]}');
+ if public.admin_explo_photo_put('famille-essai',ph) is not null then raise exception 'première photo'; end if;
+ if public.admin_explo_photo_put('famille-essai',ph) is not null then raise exception 'même fichier rangé deux fois : rien à supprimer'; end if;
+ if public.admin_explo_photo_put('famille-essai',ph || '{"path":"22222222-2222-2222-2222-222222222222.jpg"}') <> '11111111-1111-1111-1111-111111111111.jpg' then raise exception 'réimport : ancien fichier non rendu'; end if;
+ if (public.admin_explo_state() #>> '{cartes,0,photos}') <> '1' then raise exception 'réimport en double'; end if;
+ if not pg_temp.refuse(format('select public.admin_explo_photo_put(%L,%L)','famille-essai',ph || '{"id":"p2","path":"33333333-3333-3333-3333-333333333333.jpg"}')) then raise exception 'image absente acceptée'; end if;
+ if not pg_temp.refuse(format('select public.admin_explo_photo_put(%L,%L)','famille-essai',ph || '{"id":"p2","objet":[900,4]}')) then raise exception 'point hors carte accepté'; end if;
+ if not pg_temp.refuse(format('select public.admin_explo_photo_put(%L,%L)','famille-essai',ph - 'vue')) then raise exception 'point manquant accepté'; end if;
+ if not pg_temp.refuse($q$insert into storage.objects(bucket_id,name,owner_id) values('explorateurs-prive','maison.jpg','aaaaaaaa-0000-0000-0000-000000000001')$q$) then raise exception 'nom parlant accepté'; end if;
+ if not pg_temp.refuse($q$insert into storage.objects(bucket_id,name,owner_id) values('explorateurs-prive','44444444-4444-4444-4444-444444444444.jpg','aaaaaaaa-0000-0000-0000-000000000002')$q$) then raise exception 'dépôt au nom d’un autre'; end if;
+ if not pg_temp.refuse($q$select public.admin_explo_map_delete('famille-essai')$q$) then raise exception 'fiche supprimée avant ses images'; end if;
+ if has_function_privilege('authenticated','public.zoo_explo_photos_signables(text,text)','execute') or has_function_privilege('anon','public.zoo_explo_photos_signables(text,text)','execute') then raise exception 'noms de fichiers lisibles par un navigateur'; end if;
+end $$;
+reset role;
+do $$ declare qui text; begin
+ foreach qui in array array['','bbbbbbbb-0000-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000002'] loop
+  perform set_config('request.jwt.claim.sub',qui,true); execute 'set local role ' || case when qui = '' then 'anon' else 'authenticated' end;
+  if (select count(*) from storage.objects) <> 0 then raise exception 'images listées par %', qui; end if;
+  delete from storage.objects where bucket_id = 'explorateurs-prive'; if found then raise exception 'images supprimées par %', qui; end if;
+  if not pg_temp.refuse('select 1 from public.zoo_explo_private_photos') then raise exception 'fiches lues par %', qui; end if;
+  if not pg_temp.refuse($q$select public.admin_explo_photos('famille-essai')$q$) then raise exception 'photos listées par %', qui; end if;
+  if not pg_temp.refuse($q$insert into storage.objects(bucket_id,name) values('explorateurs-prive','55555555-5555-5555-5555-555555555555.jpg')$q$) then raise exception 'dépôt par %', qui; end if;
+  reset role;
+ end loop;
+end $$;
+select 'OK         : photos rangées par le propriétaire seul, sans doublon au réimport ; sans compte, enseignant et autre administrateur ne listent, ne lisent, ne suppriment rien' as controle;
+
+-- 7. Un autre administrateur : ni voir, ni remplacer, ni autoriser, ni supprimer la carte d’autrui ; il ne sait même pas qu’elle existe.
+set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000002',false);
+do $$ begin
+ if public.admin_explo_state() -> 'cartes' <> '[]'::jsonb then raise exception 'carte d’autrui visible'; end if;
+ if not pg_temp.refuse($q$select public.admin_explo_map_put('famille-essai','Prise','{"id":"famille-essai"}')$q$) then raise exception 'remplacement'; end if;
+ if not pg_temp.refuse($q$select public.admin_explo_grant('famille-essai','50000000-0000-0000-0000-000000000002')$q$) then raise exception 'autorisation'; end if;
+ if not pg_temp.refuse($q$select public.admin_explo_revoke('famille-essai','50000000-0000-0000-0000-000000000001')$q$) then raise exception 'retrait'; end if;
+ if not pg_temp.refuse($q$select public.admin_explo_map_delete('famille-essai')$q$) then raise exception 'suppression'; end if;
+end $$;
+reset role;
+select 'OK         : un autre administrateur ne voit ni ne touche la carte' as controle;
+
+-- 8. Interrupteur éteint après coup : plus rien ne sort, pour personne ; retirer une autorisation reste possible.
+update public.app_settings set value = '{"actif": false}' where key = 'explo_prive';
+do $$ begin if public.student_explo_map('jeton-autorise','famille-essai') is not null or public.student_explo_maps('jeton-autorise') <> '[]'::jsonb or public.zoo_explo_photos_signables('jeton-autorise','famille-essai') <> '[]'::jsonb then raise exception 'encore servi, interrupteur éteint'; end if; end $$;
+update public.app_settings set value = '{"actif": true}' where key = 'explo_prive';
+do $$ begin if public.student_explo_map('jeton-autorise','famille-essai') is null then raise exception 'rallumé'; end if; end $$;
+insert into public.student_sessions(token_hash, student_id, expires_at) values (encode(extensions.digest(repeat('a',64),'sha256'),'hex'),'50000000-0000-0000-0000-000000000001',now()+interval '1 hour'),(encode(extensions.digest(repeat('b',64),'sha256'),'hex'),'50000000-0000-0000-0000-000000000002',now()+interval '1 hour');
+select 'OK         : interrupteur éteint = carte, liste et photos coupées pour tous, tout de suite' as controle;

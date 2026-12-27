@@ -75,7 +75,7 @@ const HORLOGE = () => { window.__saut = 0; const d = Date.now.bind(Date), p = pe
       ok("migration non appliquée : le jeu et le record personnel marchent, sans erreur ni appel répété");
     }
     async function maison() {   /* Mode Maison : pour le plaisir */
-      const z = await ouvre({ serveur: true, adresse: "&maison=1" }); await z.p.locator(".home-welcome button").first().click(); await z.lance(); await z.gagne(40); const t = await z.resultat(), e = await z.etat(); A.doesNotMatch(t, /pièce|classe/); A.deepEqual(e.best, { "s-lea|paris:e1": 70000 }); A.deepEqual(e.appels, []); A.equal(e.hi, null, "rien dans les résultats officiels"); A.equal(e.srv, 20); await z.fin();
+      const z = await ouvre({ serveur: true, adresse: "&maison=1" }); await z.p.locator(".home-welcome .go-next").click(); await z.lance(); await z.gagne(40); const t = await z.resultat(), e = await z.etat(); A.doesNotMatch(t, /pièce|classe/); A.deepEqual(e.best, { "s-lea|paris:e1": 70000 }); A.deepEqual(e.appels, []); A.equal(e.hi, null, "rien dans les résultats officiels"); A.equal(e.srv, 20); await z.fin();
       ok("Mode Maison : la partie se joue, sans pièce, sans record officiel, sans aucun appel au serveur");
     }
     const LOTS = { perdu, classe, refus, cartes, sansMigration, maison }, choix = process.argv.slice(2), noms = Object.keys(LOTS).filter(x => !choix.length || choix.includes(x));

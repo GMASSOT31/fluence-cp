@@ -14,18 +14,7 @@
   function refus(texte) { $("ex-accueil").hidden = true; $("ex-choix").hidden = true; $("ex-erreur-texte").textContent = texte; $("ex-erreur").hidden = false; }
   $("ex-retour").onclick = function () { location.href = "../enseignants.html"; };
 
-  /* ---------- qui est là ? ---------- */
-  function adulte() {
-    if (!window.supabase || !window.supabase.createClient) return Promise.resolve(false);
-    var client = window.supabase.createClient("https://pcxpazpflnlwmhyuozdx.supabase.co", "sb_publishable_j65mDpDNsuwwaL6uRjsMtA_U_OXQXlL");
-    return client.auth.getSession().then(function (r) {
-      var s = r && r.data && r.data.session;
-      if (!s || !s.user) return false;
-      return client.from("teachers").select("role,ghosted_at").eq("id", s.user.id).maybeSingle().then(function (p) {
-        return !!(p && !p.error && p.data && !p.data.ghosted_at && p.data.role === "admin");
-      });
-    }).catch(function () { return false; });
-  }
+  function adulte() { return window.ZooExploAdulte.verifie(); }   /* adulte.js, commun avec l’écran « Carte privée » */
 
   /* ---------- archive locale ---------- */
   function ouvreBase() { return new Promise(function (ok, non) { var r = indexedDB.open(BASE, 1); r.onupgradeneeded = function () { r.result.createObjectStore(RANGEE, { keyPath: "id" }); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { non(r.error); }; }); }

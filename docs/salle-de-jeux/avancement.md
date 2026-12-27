@@ -21,3 +21,5 @@ La galerie claire choisie par Gabriel est fusionnée (PR #400, `952fea4`). Le co
 ## Les Explorateurs (25/12/2026, PR #629 fusionnée, en ligne)
 
 Dixième tuile, en dernier : jeu d’orientation en 3D ouvert dans une fenêtre intégrée (`startExplo` de `zoo-connecte.html`). Mêmes règles d’achat et de parties. Différence avec les autres jeux : `local: true` dans `GAMES`, donc `finishScore` garde le meilleur temps de l’élève par la sauvegarde habituelle sans appeler `student_submit_score` (le serveur ne connaît pas ce jeu) ; pièce de l’objectif seulement, pas de record de classe. Détail : [passation des Explorateurs](../explorateurs/avancement.md). Essai : `node tools/test_explorateurs_zoo.js`.
+
+**27/12/2026 (PR en brouillon, rien de publié)** : partie de 2 minutes, record par carte et record de la classe avec un circuit à part (`exploWin`, migration `20270101` non appliquée) ; `local: true` a disparu de `GAMES`. Les neuf autres jeux gardent `student_submit_score` (vérifié : `node tools/test_records_autres_jeux.js`).

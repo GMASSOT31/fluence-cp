@@ -7,7 +7,7 @@ const port = 8885, url = "http://127.0.0.1:" + port + "/explorateurs/", CAP = pr
 let n = 0; function ok(t) { n++; console.log("OK " + t); }
 const HORLOGE = () => { window.__saut = 0; window.__sautPerf = 0; const d = Date.now.bind(Date), p = performance.now.bind(performance); Date.now = () => d() + window.__saut; performance.now = () => p() + window.__saut + window.__sautPerf; };
 /* un parent qui note les messages, comme la salle de jeux */
-const CADRE = "<!doctype html><meta charset=utf-8><style>html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block}</style><script>window.recus=[];addEventListener('message',e=>recus.push(e.data))</script><iframe id=jeu src='index.html?carte=essai&integre=1&partie=essai&son=0&graine=5'></iframe>";
+const CADRE = "<!doctype html><meta charset=utf-8><style>html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block}</style><script>window.recus=[];addEventListener('message',e=>recus.push(e.data))</script><iframe id=jeu src='index.html?carte=essai&v=2&integre=1&partie=essai&son=0&graine=5'></iframe>";
 (async () => {
   const srv = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]); let b;
   try {
@@ -18,7 +18,7 @@ const CADRE = "<!doctype html><meta charset=utf-8><style>html,body,iframe{margin
       const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, reducedMotion: "reduce", deviceScaleFactor: CAP ? 2 : 1 }), p = await c.newPage(), errors = [];
       p.on("pageerror", e => errors.push(e.message)); p.setDefaultTimeout(20000); await p.addInitScript(HORLOGE);
       await p.route("**/*", r => r.request().url().startsWith("http://127.0.0.1:" + port + "/") ? r.continue() : r.abort());
-      if (o.cadre) await p.route("**/cadre-chrono.html", r => r.fulfill({ contentType: "text/html", body: CADRE }));
+      if (o.cadre) await p.route("**/cadre-chrono.html", r => r.fulfill({ contentType: "text/html", body: o.html || CADRE }));
       await p.goto(url + (o.cadre ? "cadre-chrono.html" : o.adresse || "index.html?carte=essai&graine=5&son=0"));
       await p.waitForFunction(() => true); let f = p; if (o.cadre) { await p.waitForFunction(() => recus.some(m => m.type === "pret")); f = p.frames().find(x => /index\.html/.test(x.url())); }
       await f.waitForFunction(() => window.ZooExploPartie && !document.getElementById("ex-jouer").disabled);
@@ -82,6 +82,12 @@ const CADRE = "<!doctype html><meta charset=utf-8><style>html,body,iframe{margin
       await f.evaluate(() => { window.__saut += 20000; window.__sautPerf -= 20000; }); await p.waitForTimeout(400); A.match(await lu(f), /^00:([12]\d|30)$/, "veille comptée");
       await p.locator("#ex-pause").tap(); await saute(f, 60); await p.locator("#ex-perdu").waitFor(); A.equal(await p.locator("#ex-pause-ecran").isVisible(), false, "le temps finit aussi en pause : un seul écran");
       await fin(); ok("pause, page cachée, veille, heure de l’appareil reculée : le chrono compte toujours le temps réel");
+    }
+    /* 4 bis. page du Zoo restée ouverte depuis l’ancienne version : fin de partie dans l’ancien format, défaite = retour à la salle */
+    {
+      const vieux = CADRE.replace("&v=2", "");
+      for (const s of [40, 121]) { const z = await ouvre(390, 844, { cadre: true, html: vieux }); await joue(z.f); await attrape(z.f, 0); await attrape(z.f, 1); await z.f.waitForFunction(() => ZooExploPartie.E.i === 2 && !ZooExploPartie.E.coup); await saute(z.f, s); if (s < 120) await attrape(z.f, 2); await z.p.waitForFunction(x => recus.some(m => m.type === x), s < 120 ? "fin" : "quitte"); if (s < 120) { const m = await z.p.evaluate(() => recus.find(m => m.type === "fin")); A.ok(m.animaux === 3 && m.secondes >= 40 && m.secondes < 60, JSON.stringify(m)); } else A.ok(!(await types(z.p)).includes("perdu")); await z.fin(); }
+      ok("ancienne page du Zoo encore ouverte : la partie se termine normalement, sans bloquer l’élève");
     }
     /* 5. sortie et clics répétés : un seul départ, un seul message de sortie, chrono arrêté */
     {

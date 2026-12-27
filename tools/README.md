@@ -91,6 +91,7 @@ Puis ouvrir dans le navigateur :
 ## Les Explorateurs (jeu d’orientation de la salle de jeux)
 - `explorateurs_carte.py` : fabrique une carte du jeu à partir d’un extrait OpenStreetMap et d’une définition (`explorateurs-cartes/<id>.json`), puis la fait vérifier par `explorateurs_verifie.js` (le vrai moteur : départ, cachettes joignables). Une définition rangée dans `explorateurs-osm/` (dossier ignoré) reste locale, sa carte aussi. `explorateurs_essai.py` : la ville imaginaire des essais.
 - Essais : `test_explorateurs_moteur.js` (sans navigateur), `test_explorateurs_page.js` (`CAPTURES=dossier` pour des images), `test_explorateurs_zoo.js`, `test_explorateurs_photographe.js`, `test_explorateurs_enseignant.js`, `sql/run_explorateurs_acces.sh` (proposition d’accès privé, base locale, données inventées).
+- Lot du 27/12/2026 : `test_explorateurs_chrono.js`, `test_explorateurs_record.js`, `test_records_autres_jeux.js` (non-régression ; `SITE=dossier` compare une autre version), `test_explorateurs_import.js` (sans navigateur), `test_explorateurs_prive.js`, `sql/run_explorateurs_record.sh`. Faux serveur élève : `window.__exploServeur = true` avant le chargement = migration du record appliquée ; `window.__api` = fonctions du faux serveur.
 - Faux serveur enseignant : `window.__reglagesFixture = {…}` avant le chargement = réglages déjà enregistrés.
 - Détail : `docs/explorateurs/avancement.md`.
 

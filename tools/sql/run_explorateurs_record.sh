@@ -37,6 +37,6 @@ B=$(sql "-c \"select md5(string_agg(student_id||progress::text||sync_version, ',
 [ "$N" = "0" ] && [ "$A" = "$B" ] || { echo "ECHEC : retour arrière ($N objets restants)"; exit 1; }
 sql "-f $M/20270101_explorateurs_record_classe.sql"
 # Les deux scripts (record de classe, carte privée) peuvent vivre ensemble
-sql "-f ../../docs/explorateurs/acces-prive-proposition.sql"
+sql "-f stub_storage.sql -f ../../docs/explorateurs/acces-prive-proposition.sql"
 echo "OK         : retour arrière complet, sans toucher aux sauvegardes des élèves ; réapplicable ; compatible avec la proposition de carte privée"
 echo "=== EXPLORATEURS, RECORD DE CLASSE : CONTROLES SQL PASSENT ==="

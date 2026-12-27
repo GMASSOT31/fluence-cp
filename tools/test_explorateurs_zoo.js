@@ -62,7 +62,7 @@ async function gagne(p, cadre) {
 
     /* 2. une partie dépensée, le jeu s’ouvre dans son cadre, sans carte de classe */
     let j = await lance(p);
-    A.match(j.src, /^explorateurs\/index\.html\?integre=1&partie=e1x[a-z0-9]+$/, "adresse du cadre : " + j.src);
+    A.match(j.src, /^explorateurs\/index\.html\?v=2&integre=1&partie=e1x[a-z0-9]+$/, "adresse du cadre : " + j.src);
     e = await etat(p); A.equal(e.credits, avant.credits - 1, "une partie dépensée");
     await p.waitForFunction(() => document.querySelector(".explo-wait").hidden);
     A.equal(await p.evaluate(() => document.body.classList.contains("playing")), true);

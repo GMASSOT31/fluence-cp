@@ -95,6 +95,8 @@ async function page(b, init) {
     A.ok(z.includes(Buffer.from("repere-" + f.id + "/coordonnees.json")) && z.includes(Buffer.from("repere-" + f.id + "/photo.jpg")));
     A.ok(z.includes(Buffer.from('"angleDegres"')) && z.includes(Buffer.from([0xff, 0xd8, 0xff])), "fiche lisible et photo JPEG dans le ZIP");
     A.equal(z.readUInt32LE(z.length - 22), 0x06054b50, "fin de ZIP"); A.equal(z.readUInt16LE(z.length - 12), 2, "deux fichiers");
+    const lu = await require("../explorateurs/import-prive.js").photos(new Uint8Array(z), { id: "paris", limites: [-5000, -5000, 5000, 5000] }, "essai"), lu2 = lu.bonnes[0] || {};
+    A.equal(lu.bonnes.length, 1, "le vrai export est repris par l’import de la carte privée : " + JSON.stringify(lu.ecartees)); A.equal(lu2.jpeg[0], 0xff);
     ok("export ZIP : coordonnees.json + photo.jpg (" + z.length + " octets)");
 
     /* 5. l’archive survit au rechargement, puis se supprime ; rien n’est parti sur le réseau */

@@ -105,7 +105,11 @@
 
     /* ---------- missions ---------- */
     function pips() { var l = document.querySelectorAll(".ex-pip"), i; for (i = 0; i < l.length; i++) l[i].className = "ex-pip" + (i < E.i ? " ex-ok" : ""); $("ex-compte").textContent = E.i + " / " + E.missions.length + " au Zoo"; }
-    function radarVisible(oui) { E.radarVu = oui; $("ex-radar").className = "ex-radar" + (oui ? "" : " ex-cache") + (radarGrand ? " ex-grand" : ""); }
+    function radarVisible(oui) { E.radarVu = oui; $("ex-radar").className = "ex-radar" + (oui ? "" : " ex-cache") + (radarGrand ? " ex-grand" : ""); photoVisible(!oui); }
+    /* Carte privée avec photos (opts.photos = [{objet:[x,z], url, note}]) : la photo prise le plus près du repère remplace le radar caché. */
+    function photoDe(m) { var c = m && m.mode === "repere" && (m.repere && m.repere.x != null ? [m.repere.x, m.repere.z] : m.p), b = null, k, i, l = opts.photos || []; for (i = 0; c && i < l.length; i++) { k = Math.hypot(l[i].objet[0] - c[0], l[i].objet[1] - c[1]); if (k <= 25 && (!b || k < b[1])) b = [l[i], k]; } return b && b[0]; }
+    function photoVisible(oui) { var b = $("ex-photo"), f = oui && b ? photoDe(E.missions[E.i]) : null; if (!b) return; b.hidden = !f; b.className = "ex-photo"; if (f) { b.firstChild.src = f.url; b.firstChild.alt = f.note || "Photo du repère"; } }
+    if ($("ex-photo")) $("ex-photo").onclick = function () { this.className = this.className === "ex-photo" ? "ex-photo ex-grand" : "ex-photo"; };
     function consigne(m) {
       if (m.mode === "plan") return "Regarde le plan, vu du haut. Suis le point jaune du radar pour retrouver " + m.nom + ".";
       if (m.mode === "yeux") return "Maintenant, tu regardes avec tes yeux. Retrouve " + m.nom + ". Le radar t’aide.";

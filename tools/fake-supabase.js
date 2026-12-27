@@ -213,6 +213,7 @@
     api.student_explo_reward = function (a) { var r = X.runs[a.p_run], p = srv.me.progress, g = r && r.res && r.res.ok && !r.paye ? r.res.gain : 0; if (g) { if (a.p_version !== srv.version) throw { message: "SYNC_CONFLICT" }; p.coins = (p.coins || 0) + g; srv.version++; r.paye = true; } return { gain: g, coins: p.coins || 0, version: srv.version }; };
     api.student_explo_records = function () { var o = {}; ["paris:e1", "buffon:e1"].forEach(function (k) { var b = meilleur(k); if (b && !/carte/.test(refus(k.split(":")[0], "e1"))) o[k] = b; }); return { classSize: all().length, records: all().length < 2 ? {} : o, mine: {} }; };
   })();
+  window.__api = api;   /* pour les essais qui ajoutent une fonction du serveur */
   api.get_comprehension_exercises = function () { return srv.comprehension || {}; };
   window.supabase = { createClient: function () { return { rpc: function (name, args) {
     srv.calls.push(name);

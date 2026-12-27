@@ -4764,7 +4764,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     } else {
       var h = id === "explo" ? { best: res.best } : hiOf(sid, id);
       var wrapR = el("div");
-      wrapR.appendChild(el("p", "score-line", "Ton score : " + g.fmt(value) + ". Ton record" + (res.home ? " à la maison" : "") + " : " + (h.best !== null ? g.fmt(h.best) : "à établir") + "."));
+      wrapR.appendChild(el("p", "score-line", id === "explo" && h.best === null ? "Ton temps : " + g.fmt(value) + "." : "Ton score : " + g.fmt(value) + ". Ton record" + (res.home ? " à la maison" : "") + " : " + (h.best !== null ? g.fmt(h.best) : "à établir") + "."));
       if (res.obj) { var gl2 = el("div", "rb-coins"); gl2.appendChild(coinEl()); gl2.appendChild(document.createTextNode(" +1 pièce d’or : objectif réussi")); wrapR.appendChild(gl2); }
       if (res.note) wrapR.appendChild(el("p", "score-line", res.note));
       gameResultOverlay(sid, id, wrapR, extra);
@@ -8464,6 +8464,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Partie gagnée : tout est gardé tout de suite (même si l’élève quitte pendant l’animation) ; rend ce qu’il faudra afficher.
      runP = promesse de la partie ouverte par le serveur (null : pas de record de classe pour cette partie). */
   async function exploWin(sid, ep, ms, runP) {
+    if (ep.prive) { save(); renderPanels(); return { record: false, first: false, prev: null, best: null, abs: false, gain: 0, prevAbs: null, obj: !HOME, home: !!HOME }; }   /* carte privée : ni record ni trace */
     var p = exploRecord(sid, ep, ms), out = { record: p.record, first: p.first, prev: p.prev, best: p.best, abs: false, gain: 0, prevAbs: null, obj: !HOME, home: !!HOME }, r, run;
     try {
       run = await runP; if (!run) return out;
@@ -8482,15 +8483,24 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     renderPanels();
     return out;
   }
+  /* Cartes privées (docs/explorateurs/acces-prive.md) : ÉTEINT. Rien n’est demandé au serveur tant que ce n’est pas allumé ici, et le serveur refuse
+     de toute façon sans son propre interrupteur et une autorisation nominative. Une carte privée n’est jamais écrite dans la sauvegarde,
+     dans un record, dans une adresse ni dans la console : elle passe du serveur à la fenêtre du jeu, et disparaît avec elle. */
+  var EXPLO_PRIVE = window.ZOO_EXPLO_PRIVE === true && cloudMode && !window.ZOO_DEMO;
+  function exploPrive(nom, args) { if (!EXPLO_PRIVE || !cloudToken) return Promise.resolve(null); args.p_token = cloudToken; return Promise.resolve(cloudClient.rpc(nom, args)).then(function (r) { return r.error ? null : r.data; }).catch(function () { return null; }); }
+  function exploPhotos(id) {
+    return fetch("https://pcxpazpflnlwmhyuozdx.supabase.co/functions/v1/explorateurs-photos", { method: "POST", cache: "no-store", credentials: "omit", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jeton: cloudToken, carte: id }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && Array.isArray(d.photos) ? d.photos : []; }).catch(function () { return []; });
+  }
   function startExplo(sid) {
     var area = $("game-area"), num = ++EXPLO_N, key = "e" + num + "x" + Date.now().toString(36), done = false, ready = false, maps = exploMaps();
-    var ep = null, runP = null, begun = false, won = null, coinBox = null, late = 0;
+    var prives = {}, ep = null, runP = null, begun = false, won = null, coinBox = null, late = 0;
     EXPLO.ep = null; setGameRecordLine(sid, "explo");
     area.innerHTML = "";
     $("game-msg").textContent = "Retrouve les trois animaux perdus en 2 minutes et ramène-les au Zoo.";
     var wrap = el("div", "explo-wrap"), wait = el("p", "explo-wait", "🧭 Le jeu se prépare…"), fr = document.createElement("iframe");
     fr.className = "explo-frame"; fr.title = "Les Explorateurs"; fr.setAttribute("allow", "fullscreen");
-    fr.src = "explorateurs/index.html?integre=1&partie=" + key + (maps.length ? "&permis=" + maps.join(",") : "") + (data.sfx ? "" : "&son=0");
+    fr.src = "explorateurs/index.html?v=2&integre=1&partie=" + key + (maps.length ? "&permis=" + maps.join(",") : "") + (data.sfx ? "" : "&son=0") + (EXPLO_PRIVE ? "&prives=1" : "");
     wrap.appendChild(wait); wrap.appendChild(fr); area.appendChild(wrap);
     Music.sync("explo");   /* pas de musique par-dessus les consignes dites par la voix */
     function ici() { return EXPLO_N === num && !$("v-jeu").hidden; }                       /* l’élève est encore sur l’écran de cette partie */
@@ -8514,9 +8524,16 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       var m = ev.data;
       if (ev.origin !== location.origin || ev.source !== fr.contentWindow || !m || m.zooExplo !== 1 || m.partie !== key) return;
       if (m.type === "actif") { STAT_LAST = Date.now(); try { if (window.ZooSession) ZooSession.touch(); } catch (e) {} return; }
+      function rend(type, plus) { if (EXPLO_N !== num || !fr.contentWindow) return; plus.zooExplo = 1; plus.type = type; plus.partie = key; fr.contentWindow.postMessage(plus, location.origin); }
+      if (m.type === "cartes") { exploPrive("student_explo_maps", {}).then(function (l) { l = Array.isArray(l) ? l : []; l.forEach(function (c) { prives[c.id] = 1; }); rend("cartes", { cartes: l }); }); return; }
+      if (m.type === "carte") {
+        if (typeof m.id !== "string" || prives[m.id] !== 1) { rend("carte", { carte: null }); return; }
+        Promise.all([exploPrive("student_explo_map", { p_map: m.id }), exploPhotos(m.id)]).then(function (r) { rend("carte", { carte: r[0], photos: r[0] ? r[1] : [] }); });
+        return;
+      }
       if (m.type === "pret") {
         ready = true; clearTimeout(slow); wait.hidden = true;
-        var vu = epreuve(m); if (!vu) return;   /* « pret » sans carte : l’élève choisit encore */
+        var vu = epreuve(m); if (!vu || prives[vu.carte]) return;   /* « pret » sans carte : l’élève choisit encore */
         EXPLO.ep = vu;
         exploLoad().then(function () { if (EXPLO_N !== num || !fr.contentWindow) return; var l = exploLines(sid, vu); fr.contentWindow.postMessage({ zooExplo: 1, type: "record", partie: key, texte: l[1] || l[0] }, location.origin); });
         return;
@@ -8526,7 +8543,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if (m.type === "erreur") { fail(typeof m.texte === "string" && m.texte.length < 160 ? m.texte : "Le jeu n’a pas pu démarrer."); return; }
       if (m.type === "quitte" || m.type === "ferme") { done = true; stopGame(); if (OUT) outLeaveGame(); else show("jeux"); return; }
       if (m.type === "debut") {
-        if (begun || !(ep = epreuve(m))) return; begun = true; EXPLO.ep = ep;
+        if (begun || !(ep = epreuve(m))) return; begun = true; if (prives[ep.carte]) { ep.prive = true; return; } EXPLO.ep = ep;
         runP = exploRpc("student_explo_start", { p_map: ep.carte, p_rules: ep.regle }).then(function (r) { return r && r.ok === true ? String(r.run) : null; }).catch(function () { return { panne: true }; });
         return;
       }
