@@ -13,7 +13,18 @@ canvas{display:block}
 .ex-mission p{margin:4px 0 0;color:#d9e8d6;font-size:13px}
 .ex-points{margin-top:8px;display:flex;align-items:center;font-size:12px;color:#c5e1c4}
 .ex-pip{width:26px;height:7px;border-radius:5px;background:#48604e;margin-right:5px}.ex-pip.ex-ok{background:#d7f283}
-.ex-outils{display:flex;margin-top:8px}
+.ex-outils{display:flex;flex-wrap:wrap;align-items:center;margin-top:4px}
+.ex-outils>*{margin-top:5px}
+/* le chrono : chiffres de largeur fixe et une barre qui se vide (pour qui ne lit pas encore l’heure) */
+.ex-chrono{font-size:17px;margin-right:9px;white-space:nowrap;line-height:1.1}
+.ex-chrono b{display:inline-block;min-width:3.1em;font-family:Fredoka,inherit;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum"}
+.ex-chrono i{display:block;height:6px;border-radius:4px;background:#48604e;overflow:hidden;margin-top:3px}
+.ex-chrono u{display:block;width:100%;height:100%;background:#d7f283;border-radius:4px}
+.ex-chrono.ex-presse b{color:#ffd166}.ex-chrono.ex-presse u{background:#ffd166}
+.ex-chrono.ex-fini b{color:#ff9d85}.ex-chrono.ex-fini u{background:#ff9d85}
+.ex-photographe .ex-chrono{display:none}
+.ex-carte .ex-reste{font-family:Fredoka,inherit;font-size:24px;color:#ffd166;font-variant-numeric:tabular-nums}
+.ex-carte .ex-record{color:#f6d378;font-weight:800}
 .ex-outils button{width:46px;height:46px;border-radius:50%;font-size:21px;margin-right:8px;background:#27463c;border:1px solid rgba(255,255,255,.22)}
 .ex-radar{pointer-events:auto;padding:7px;position:relative;width:36vw;max-width:154px;flex-shrink:0;transition:opacity .25s}
 .ex-radar.ex-grand{width:72vw;max-width:330px}
@@ -59,7 +70,11 @@ button:focus-visible{outline:3px solid #f6d378;outline-offset:2px}
 .ex-carte small{display:block;margin-top:12px;font-size:11px;color:#b1ccba}
 .ex-temps{font-family:Fredoka,inherit;font-size:34px;color:#f6d378;margin:6px 0}
 @media(min-width:700px){.ex-radar{width:174px;max-width:174px}.ex-manette{width:144px;height:144px}.ex-rue{bottom:24px}.ex-mission h1{font-size:27px}.ex-mission{max-width:420px}}
-@media(max-width:360px){.ex-mission h1{font-size:18px}.ex-mission{padding:8px 9px}.ex-outils button{width:44px;height:44px}.ex-vues{width:160px}}
+/* téléphone : chrono et boutons sur une seule ligne ; très petit téléphone : « Mission 1 / 3 » suffit, le plan reste visible */
+@media(max-width:699px){.ex-chrono{margin-right:7px}.ex-chrono>span{display:none}.ex-chrono b{font-size:22px;min-width:2.7em}.ex-outils button{width:44px;height:44px;margin-right:5px}#ex-compte{white-space:nowrap}}
+.ex-outils button:last-child{margin-right:0}
+@media(max-width:340px){.ex-chrono{width:100%;margin-right:0}}
+@media(max-width:360px){.ex-points{display:none}.ex-mission h1{font-size:18px}.ex-mission{padding:8px 9px}.ex-outils button{width:44px;height:44px}.ex-vues{width:160px}}
 @media(max-height:430px){.ex-rue{display:none}.ex-mission p,.ex-points{display:none}.ex-manette{width:112px;height:112px}.ex-manette-aide{display:none}.ex-carte{padding:14px}.ex-carte .ex-icone{font-size:40px}.ex-carte h2{font-size:22px}.ex-carte p{font-size:14px;margin:4px 0}}
 @media(prefers-reduced-motion:reduce){#ex-fete.ex-montre{-webkit-animation:none;animation:none}.ex-radar{transition:none}}
 /* choix de la carte (seulement si la classe en a plusieurs) */

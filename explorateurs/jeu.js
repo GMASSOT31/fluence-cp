@@ -7,14 +7,16 @@
   function $(id) { return document.getElementById(id); }
   function montre(id, oui) { var e = $(id); if (e) e.hidden = !oui; }
 
-  /* opts : {carte, integre, partie, photographe, son, rendu:"canvas"|"", graine, surFin(res), surQuitte(), surEtat(e)} */
+  /* opts : {carte, integre, partie, photographe, son, rendu:"canvas"|"", graine, surDebut(), surGagne(res), surFin(res), surPerdu(res), surQuitte(), surEtat(e)}
+     surGagne : à l’instant où le troisième animal est retrouvé (le temps est figé) ; surFin : quand l’animation est finie.
+     Une partie a une seule issue (E.issue : "gagne", "perdu" ou "quitte"), la première décidée ; plus rien ne la change ensuite. */
   function lance(opts) {
     var carte = opts.carte, M = X.monde(carte), dep = M.proche(carte.depart.p[0], carte.depart.p[1], 40) || carte.depart.p;
     var cap0 = (carte.depart.cap || 0) * Math.PI / 180;
     var E = {
       M: M, carte: carte, J: { x: dep[0], z: dep[1], cx: Math.sin(cap0), cz: -Math.cos(cap0), lacet: cap0, gl: 1, saut: 0 },
       vue: "trois", cam: null, c3: { off: 15, h: 15.5 }, suivi: [dep[0], dep[1]], trans: null, fov: K.FOV,
-      joue: false, pause: false, fini: false, t: 0, temps: 0, photo: !!opts.photographe,
+      joue: false, pause: false, fini: false, issue: "", ms: 0, temps: 0, photo: !!opts.photographe,
       missions: [], i: 0, aides: 0, animal: null, anneau: null, friandise: null, radarVu: true, coup: 0, cache: false, qualite: 0
     };
     var monde = $("ex-monde"), rendu = null, secours = false, petit = false;
@@ -81,7 +83,7 @@
     window.addEventListener("keydown", function (e) { var k = TOUCHES[e.key]; if (k) { e.preventDefault(); tenues[k] = 1; } else if (e.key === "Escape" && E.joue) pause(!E.pause); });
     window.addEventListener("keyup", function (e) { var k = TOUCHES[e.key]; if (k) delete tenues[k]; });
     window.addEventListener("blur", relache); window.addEventListener("pagehide", function () { relache(); tais(); });
-    document.addEventListener("visibilitychange", function () { if (document.hidden) { relache(); if (E.joue && !E.fini && !E.photo) pause(true); } });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) { relache(); if (!E.photo) pause(true); } else bat(); });
     // Pas de défilement, de zoom ni de menu pendant le jeu.
     document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
     document.addEventListener("contextmenu", function (e) { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
@@ -122,11 +124,35 @@
       vue(m.mode === "plan" ? "haut" : m.mode === "yeux" ? "yeux" : "trois", true);
       pips(); dit(consigne(m));
     }
+
+    /* ---------- le chrono : 2 minutes de temps réel ----------
+       Il part de « Jouer ! » et ne s’arrête ni en pause, ni quand la page est cachée ou la tablette en veille : une pause ne fait jamais gagner
+       de temps. Deux horloges : Date avance pendant la veille, performance ne recule pas si l’heure de l’appareil change ; la plus avancée gagne. */
+    var EP = X.EPREUVE, dep1 = 0, dep2 = 0, tic = 0, alerte = false;
+    function perf() { return window.performance && performance.now ? performance.now() : 0; }
+    function ecoule() { return dep1 ? Math.max(Date.now() - dep1, perf() - dep2, 0) : 0; }
+    function mmss(ms) { var s = Math.ceil(Math.max(0, ms) / 1000), m = Math.floor(s / 60); s %= 60; return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s; }
+    function affiche(ms) {
+      var reste = Math.max(0, EP.DUREE - ms), c = $("ex-chrono"), t = mmss(reste); if (!c) return;
+      if ($("ex-chrono-t").textContent !== t) { $("ex-chrono-t").textContent = t; $("ex-pause-reste").textContent = t; }
+      $("ex-chrono-b").style.width = (reste / EP.DUREE * 100) + "%";
+      c.className = "ex-chrono" + (reste <= 10000 ? " ex-presse ex-fini" : reste <= 30000 ? " ex-presse" : "");
+      if (!alerte && !E.issue && !E.pause && !E.coup && reste <= 30000 && reste > 24000) { alerte = true; dit("Plus que trente secondes !"); }
+    }
+    function lanceChrono() { dep1 = Date.now(); dep2 = perf(); affiche(0); clearInterval(tic); tic = setInterval(bat, 200); }
+    function stopChrono() { clearInterval(tic); tic = 0; }
+    // Vrai si la partie continue. Appelé toutes les 200 ms, au retour sur la page et avant chaque animal retrouvé.
+    function bat() {
+      if (!E.joue || E.issue || E.photo) return !E.issue;
+      var ms = ecoule(); affiche(ms); if (ms < EP.DUREE) return true;
+      perdu(); return false;
+    }
     var aideFin = 0;
     $("ex-aide").onclick = function () { if (E.radarVu) return; E.aides++; aideFin = E.temps + 6; radarVisible(true); dit("Voilà le radar, pour un petit moment."); };
     function collecte() {
-      var m = E.missions[E.i]; if (!m || E.coup) return;
-      E.coup = E.temps; E.de = [E.animal.x, E.animal.z]; relache(); carillon();
+      var m = E.missions[E.i]; if (!m || E.coup || !bat()) return;
+      if (E.i === E.missions.length - 1) gagne();            // le troisième animal décide de la partie tout de suite, avant l’animation
+      E.coup = E.temps || .001; E.de = [E.animal.x, E.animal.z]; relache(); carillon();
       $("ex-fete").textContent = m.gout; $("ex-fete").className = "ex-montre";
     }
     function animeCollecte() {
@@ -145,25 +171,36 @@
     function bravo(emoji, texte) { var b = $("ex-bravo"); b.innerHTML = ""; var s = document.createElement("span"); s.textContent = emoji; b.appendChild(s); b.appendChild(document.createTextNode(texte)); b.className = "ex-montre"; clearTimeout(bravoT); bravoT = setTimeout(function () { b.className = ""; }, 1900); }
 
     /* ---------- pause, fin, démarrage ---------- */
-    function pause(oui) { if (E.fini || !E.joue) return; E.pause = oui; relache(); montre("ex-pause-ecran", oui); if (oui) tais(); if (opts.surEtat) opts.surEtat(E); }
+    function pause(oui) { if (E.issue || !E.joue || !bat()) return; E.pause = oui; relache(); montre("ex-pause-ecran", oui); if (oui) tais(); if (opts.surEtat) opts.surEtat(E); }
     $("ex-pause").onclick = function () { pause(true); };
     $("ex-reprendre").onclick = function () { pause(false); };
-    $("ex-quitter").onclick = function () { tais(); if (opts.surQuitte) opts.surQuitte(); };
+    $("ex-quitter").onclick = function () { if (E.issue && !E.photo) return; E.issue = "quitte"; E.joue = false; stopChrono(); tais(); if (opts.surQuitte) opts.surQuitte(); };
     $("ex-voix").onclick = function () { if (derniereConsigne) dit(derniereConsigne); };
-    var envoye = false;
-    function fin() {
-      E.fini = true; E.joue = false; relache(); E.animal = null; E.anneau = null; E.friandise = null; montre("ex-aide", false); radarVisible(true);
-      var s = Math.max(1, Math.round(E.t)), res = { carte: carte.id, animaux: E.i, aides: E.aides, secondes: s };
-      // Dans la salle de jeux, c’est le Zoo qui affiche la fin de partie (record, pièce, Rejouer) : pas de second écran ici.
-      if (!opts.integre) { $("ex-fin-temps").textContent = duree(s); montre("ex-fin", true); carillon(); dit("Bravo ! Les trois animaux sont rentrés au Zoo."); }
-      if (!envoye && opts.surFin) { envoye = true; opts.surFin(res); }    // un seul envoi par partie
+    function resultat(n) { return { carte: carte.id, regle: EP.REGLE, animaux: n, aides: E.aides, ms: E.ms }; }
+    function gagne() {
+      E.ms = Math.floor(ecoule() / 100) * 100; E.issue = "gagne"; stopChrono(); affiche(E.ms); montre("ex-aide", false);
+      if (opts.surGagne) opts.surGagne(resultat(E.missions.length));
     }
-    function duree(s) { return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + (s % 60 < 10 ? "0" : "") + (s % 60) + " s"; }
+    function range() { E.fini = true; E.joue = false; E.pause = false; E.coup = 0; relache(); E.animal = null; E.anneau = null; E.friandise = null; montre("ex-aide", false); montre("ex-pause-ecran", false); $("ex-fete").className = ""; $("ex-bravo").className = ""; }
+    function fin() {
+      if (E.fini) return; range(); radarVisible(true);
+      // Dans la salle de jeux, c’est le Zoo qui affiche la fin de partie (record, pièce, Rejouer) : pas de second écran ici.
+      if (!opts.integre) { $("ex-fin-temps").textContent = duree(E.ms); montre("ex-fin", true); carillon(); dit("Bravo ! Les trois animaux sont rentrés au Zoo."); }
+      if (opts.surFin) opts.surFin(resultat(E.missions.length));
+    }
+    function perdu() {
+      var n = E.i + (E.coup ? 1 : 0);                         // un animal déjà retrouvé compte, même si son animation n’est pas finie
+      E.ms = EP.DUREE; E.issue = "perdu"; stopChrono(); affiche(EP.DUREE); E.i = n; pips(); range(); tais();
+      if (!opts.integre) { $("ex-perdu-n").textContent = trouves(n); montre("ex-perdu", true); dit("Le temps est écoulé. " + trouves(n)); }
+      if (opts.surPerdu) opts.surPerdu(resultat(n));
+    }
+    function trouves(n) { return n ? "Tu as retrouvé " + n + (n > 1 ? " animaux" : " animal") + " sur 3." : "Les trois animaux courent encore !"; }
     function debut() {
       if (E.joue || E.fini) return;
       E.joue = true; montre("ex-accueil", false);
       if (E.photo) { $("ex-etape").textContent = "Mode adulte"; $("ex-but").textContent = "📸 Photographe"; $("ex-ou").textContent = "Place-toi près du repère"; radarVisible(true); vue("trois", true); return; }
-      E.missions = X.choisit(carte, M, alea); E.i = 0; E.aides = 0; E.t = 0; mission();
+      E.missions = X.choisit(carte, M, alea); E.i = 0; E.aides = 0; mission(); lanceChrono();
+      if (opts.surDebut) opts.surDebut({ carte: carte.id, regle: EP.REGLE });
     }
     $("ex-jouer").disabled = false; $("ex-jouer").textContent = E.photo ? "Commencer" : "Jouer !"; $("ex-jouer").onclick = debut;
     if (E.photo) document.body.className += " ex-photographe";
@@ -201,8 +238,8 @@
       raf = window.requestAnimationFrame(image);
       if (document.hidden || (petit && ms - avant < 30)) return;
       var dt = Math.min(.08, (ms - avant) / 1000 || .016); avant = ms; E.temps = ms / 1000;
-      var J = E.J, marche = false, libre = E.joue && !E.pause && !E.coup && !(opts.bloque && opts.bloque());
-      if (E.joue && !E.pause && !E.photo) E.t += dt;
+      bat();                                               // le temps d’abord : à 00:00, plus aucun pas ni aucun animal ne compte
+      var J = E.J, marche = false, libre = E.joue && !E.pause && !E.coup && !E.issue && !(opts.bloque && opts.bloque());
       if (libre) { var e = entree(); if (e[0] || e[1]) marche = X.avance(M, J, e[0], e[1], dt, E.vue); }   // joystick relâché : rien ne bouge
       J.saut = marche ? Math.abs(Math.sin(E.temps * 14)) * .07 : 0;
       if (E.coup) animeCollecte();
@@ -238,10 +275,12 @@
 
     return {
       E: E, M: M, vue: vue, pause: pause, debut: debut, relache: relache, taille: taille, dit: dit,
-      position: function () { return [E.J.x, E.J.z]; }, secours: function () { return secours; },
+      ecoule: ecoule, position: function () { return [E.J.x, E.J.z]; }, secours: function () { return secours; },
       entre: function (x, z) { joyX = x; joyZ = z; }      // essais : simule le joystick
     };
   }
 
-  window.ZooExploJeu = { lance: lance };
+  // 47,3 s · 1 min 07,3 s : au dixième, comme le temps comparé pour les records
+  function duree(ms) { var d = Math.floor(ms / 100), m = Math.floor(d / 600), r = d % 600, s = Math.floor(r / 10) + "," + (r % 10) + " s"; return m ? m + " min " + (r < 100 ? "0" : "") + s : s; }
+  window.ZooExploJeu = { lance: lance, duree: duree };
 })();

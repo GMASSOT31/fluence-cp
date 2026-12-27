@@ -70,12 +70,13 @@ async function gagne(p, cadre) {
 
     /* 3. messages falsifiés : mauvaise partie, autre fenêtre → rien */
     const cle = j.src.match(/partie=([^&]+)/)[1];
-    await p.evaluate(k => { window.postMessage({ zooExplo: 1, type: "fin", partie: k, animaux: 3, secondes: 4 }, location.origin); }, cle);   /* bonne clé, mais pas envoyé par le cadre */
-    await j.cadre().evaluate(() => { parent.postMessage({ zooExplo: 1, type: "fin", partie: "autre", animaux: 3, secondes: 4 }, location.origin); });
-    await j.cadre().evaluate(k => { parent.postMessage({ zooExplo: 1, type: "fin", partie: k, animaux: 2, secondes: 4 }, location.origin); }, cle);   /* partie pas finie */
+    await p.evaluate(k => { window.postMessage({ zooExplo: 1, type: "gagne", partie: k, animaux: 3, ms: 40000 }, location.origin); }, cle);   /* bonne clé, mais pas envoyé par le cadre */
+    await j.cadre().evaluate(() => { parent.postMessage({ zooExplo: 1, type: "gagne", partie: "autre", animaux: 3, ms: 40000 }, location.origin); });
+    const envoie = (c, k, l) => c.evaluate(([k, l]) => { l.forEach(m => parent.postMessage(Object.assign({ zooExplo: 1, partie: k }, m), location.origin)); }, [k, l]);
+    await envoie(j.cadre(), cle, [{ type: "gagne", animaux: 3, ms: 40000 }, { type: "fin" }, { type: "perdu", animaux: 1 }]);   /* partie jamais commencée */
     await p.waitForTimeout(400);
     e = await etat(p); A.equal(e.coins, avant.coins - 3); A.equal(e.hi, null); A.equal(await p.locator(".explo-frame").count(), 1);
-    ok("messages falsifiés (autre fenêtre, autre partie, partie pas finie) : ignorés");
+    ok("messages falsifiés (autre fenêtre, autre partie, partie pas commencée) : ignorés");
 
     /* 4. vraie fin de partie : une pièce, un record personnel, aucun envoi au serveur des scores ; un second message ne redonne rien */
     await gagne(p, j.cadre());
@@ -83,11 +84,11 @@ async function gagne(p, cadre) {
     A.equal(await p.locator(".explo-frame").count(), 0, "le cadre est retiré à la fin");
     e = await etat(p);
     A.equal(e.coins, avant.coins - 3 + 1, "une seule pièce d’objectif");
-    A.ok(e.hi && e.hi.n === 1 && e.hi.best >= 1 && e.hi.best === e.hi.last, "record personnel : " + JSON.stringify(e.hi));
+    const rec = e.hi && e.hi.cartes && e.hi.cartes["essai:e1"]; A.ok(rec && e.hi.n === 1 && rec.n === 1 && rec.best > 3000 && rec.best < 120000 && rec.best % 100 === 0 && rec.best === rec.last, "record personnel : " + JSON.stringify(e.hi));
     A.equal(e.calls.indexOf("student_submit_score"), -1, "aucun appel au serveur des scores");
     A.match(await p.locator(".game-result").textContent(), /Premier score/);
     A.match(await p.locator(".game-result").textContent(), /pièce d’or/);
-    ok("fin de partie : +1 pièce, premier record (" + e.hi.best + " s), serveur des scores jamais appelé");
+    ok("fin de partie : +1 pièce, premier record (" + rec.best / 1000 + " s), serveur des scores jamais appelé");
 
     /* 5. rejouer : seconde partie, deux messages de fin envoyés par le cadre → une seule récompense */
     await p.locator(".game-result .go-next").click();
@@ -96,12 +97,16 @@ async function gagne(p, cadre) {
     const src2 = await p.locator(".explo-frame").getAttribute("src"), cle2 = src2.match(/partie=([^&]+)/)[1];
     A.notEqual(cle2, cle, "chaque partie a sa clé");
     const c2 = p.frames().find(x => /explorateurs\/index\.html/.test(x.url()) && x.url().indexOf(cle2) > 0);
-    await c2.evaluate(k => { for (let i = 0; i < 3; i++) parent.postMessage({ zooExplo: 1, type: "fin", partie: k, animaux: 3, secondes: 7 }, location.origin); }, cle2);
-    await p.locator(".game-result").waitFor(); await p.waitForTimeout(400);
+    const ep = { carte: "essai", regle: "e1" }, g7 = { type: "gagne", animaux: 3, ms: 70000 };
+    await envoie(c2, cle2, [Object.assign({ type: "debut" }, ep), { type: "gagne", animaux: 3, ms: 120000 }, { type: "gagne", animaux: 3, ms: -5 }, { type: "gagne", animaux: 3, ms: "40000" }, { type: "gagne", animaux: 3, ms: 40050 }, { type: "gagne", animaux: 2, ms: 40000 }]);
+    await p.waitForTimeout(300); A.equal((await etat(p)).hi.n, 1, "temps hors bornes, texte, ou deux animaux seulement : ignorés");
+    await envoie(c2, cle2, [g7, g7, { type: "perdu", animaux: 2 }, { type: "quitte" }, { type: "fin" }, { type: "fin" }, g7]);
+    await p.locator(".game-result").waitFor(); await p.waitForTimeout(400); A.equal(await p.locator(".game-result").count(), 1);
     e = await etat(p);
     A.equal(e.coins, avant.coins - 3 + 2, "une pièce par partie, pas par message");
     A.equal(e.hi.n, 2); A.equal(e.credits, avant.credits - 2);
-    ok("trois messages de fin pour une partie : une seule récompense, un seul score");
+    A.match(await p.locator(".game-result").textContent(), /1 min 10,0 s/);
+    ok("messages de fin répétés ou contradictoires pour une partie : une seule récompense, un seul score");
 
     /* 6. quitter par la pause : retour aux jeux, la partie reste dépensée, rien de gagné */
     await p.locator(".game-result .secondary", { hasText: "Retour aux jeux" }).click();

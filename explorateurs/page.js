@@ -4,6 +4,8 @@
      &permis=a,b            cartes « autorisées » choisies par l’enseignant (transmises par le Zoo)
      &rendu=canvas          force le rendu de secours (essais)
      &son=0                 sans bruitages
+   Messages envoyés au Zoo : pret {carte}, debut {carte, regle} (« Jouer ! »), gagne {ms…} (à l’instant du troisième animal), fin (animation finie),
+   perdu {animaux}, quitte, ferme, erreur, actif. Message reçu du Zoo : record {texte}, affiché avant de jouer.
    Sans « integre », c’est un essai libre : aucune récompense, aucun enregistrement. Syntaxe ES5. */
 (function () {
   "use strict";
@@ -21,6 +23,12 @@
   $("ex-retour").onclick = sortie;
   $("ex-continuer").onclick = function () { if (integre) auZoo("ferme"); else location.reload(); };
   if (!integre) $("ex-continuer").textContent = "Rejouer";
+  $("ex-rejouer").onclick = function () { location.reload(); };
+  $("ex-partir").onclick = sortie;
+  window.addEventListener("message", function (e) {
+    var d = e.data; if (!integre || e.source !== window.parent || e.origin !== location.origin || !d || d.zooExplo !== 1 || d.partie !== (P.partie || "")) return;
+    if (d.type === "record") { $("ex-record").textContent = String(d.texte || "").slice(0, 160); $("ex-record").hidden = !d.texte; }
+  });
 
   // On attend le rendu 3D ; s’il ne vient pas (ancien appareil, fichier illisible), le rendu de secours prend la suite.
   function quand3D(fn) {
@@ -48,10 +56,11 @@
         try {
           jeu = window.ZooExploJeu.lance({
             carte: carte, integre: integre, rendu: P.rendu, son: P.son !== "0", graine: P.graine ? +P.graine : 0,
-            surFin: function (res) { auZoo("fin", res); },
+            surDebut: function (d) { auZoo("debut", d); }, surGagne: function (res) { auZoo("gagne", res); },
+            surFin: function (res) { auZoo("fin", res); }, surPerdu: function (res) { auZoo("perdu", res); },
             surQuitte: function () { if (integre) auZoo("quitte"); else location.reload(); }
           });
-          window.ZooExploPartie = jeu; pret = true; auZoo("pret", { rendu: jeu.secours() ? "canvas" : "3d", carte: carte.id });
+          window.ZooExploPartie = jeu; pret = true; auZoo("pret", { rendu: jeu.secours() ? "canvas" : "3d", carte: carte.id, regle: window.ZooExplo.EPREUVE.REGLE });
         } catch (e) { erreur("Ce jeu ne peut pas s’afficher sur cet appareil."); }
       });
     }, function (e) { erreur(e && e.code ? e.message : "La carte n’a pas pu être chargée."); });

@@ -200,24 +200,38 @@
   function versCam(B, x, y, z) { var a = x - B.p[0], b = y - B.p[1], c = z - B.p[2]; return [a * B.r[0] + b * B.r[1] + c * B.r[2], a * B.u[0] + b * B.u[1] + c * B.u[2], a * B.f[0] + b * B.f[1] + c * B.f[2]]; }
 
   /* ---------- missions ---------- */
+  /* L’épreuve : trois animaux en deux minutes. Pour que deux temps se comparent (et que la partie soit toujours faisable), la marche
+     totale à vol d’oiseau reste dans une même fourchette. Changer un de ces nombres change la difficulté : changer aussi REGLE
+     (le Zoo et le serveur rangent les records par carte ET par règle). MINI : aucun parcours permis ne se fait plus vite, même en ligne droite. */
+  var EPREUVE = { DUREE: 120000, ANIMAUX: 3, DIST: [320, 460], MINI: 25000, REGLE: "e1" };
+  // Toutes les suites de trois cachettes permises : assez loin les unes des autres, la dernière près d’un repère.
+  function trios(carte) {
+    var C = (carte.missions || {}).cachettes || [], dep = carte.depart.p, fins = C.filter(function (c) { return c.repere; }), k, i, j, f, out;
+    function d(p, q) { return Math.hypot(p[0] - q[0], p[1] - q[1]); }
+    if (!fins.length) fins = C;
+    for (k = 1; k >= 0; k -= .5) {                          // petite carte : on accepte des cachettes plus proches
+      out = [];
+      for (f = 0; f < fins.length; f++) for (i = 0; i < C.length; i++) {
+        var c = fins[f], a = C[i], d1 = d(a.p, dep); if (a === c || d1 < 35 * k || d(a.p, c.p) < 30 * k) continue;
+        for (j = 0; j < C.length; j++) {
+          var b = C[j], d2, d3; if (b === a || b === c) continue;
+          d2 = d(a.p, b.p); d3 = d(b.p, c.p); if (d2 < 35 * k || d3 < 30 * k) continue;
+          out.push({ c: [a, b, c], dist: d1 + d2 + d3 });
+        }
+      }
+      if (out.length) return out;
+    }
+    return out;
+  }
+  function epreuves(carte) {
+    var T = trios(carte), D = EPREUVE.DIST, m = (D[0] + D[1]) / 2, ok = T.filter(function (t) { return t.dist >= D[0] && t.dist <= D[1]; });
+    return ok.length ? ok : T.sort(function (a, b) { return Math.abs(a.dist - m) - Math.abs(b.dist - m); }).slice(0, 6);
+  }
   // Trois animaux par partie : 1) sur le plan, 2) à hauteur d’yeux, 3) sans radar, près d’un repère visible de loin.
   function choisit(carte, M, alea) {
-    var ms = carte.missions || {}, C = (ms.cachettes || []).slice(), esp = (ms.animaux || ["lion", "girafe", "elephant"]).slice(), dep = carte.depart.p, out = [], i;
+    var ms = carte.missions || {}, esp = (ms.animaux || ["lion", "girafe", "elephant"]).slice(), E = epreuves(carte), out, i;
     function tire(liste) { return liste.splice(Math.floor(alea() * liste.length), 1)[0]; }
-    function loin(c, p, d) { return Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) >= d; }
-    function prend(filtre, depuis, dmin) {
-      var ok = C.filter(function (c) { return filtre(c) && loin(c, depuis, dmin); });
-      if (!ok.length) ok = C.filter(function (c) { return loin(c, depuis, dmin * .5); });
-      if (!ok.length) ok = C.slice();
-      if (!ok.length) return null;
-      var c = tire(ok); C.splice(C.indexOf(c), 1); return c;
-    }
-    var dernier = C.filter(function (c) { return c.repere; }), fin = dernier.length ? tire(dernier) : null;
-    if (fin) C.splice(C.indexOf(fin), 1);
-    var a = prend(function (c) { return !fin || loin(c, fin.p, 30); }, dep, 35); if (a) out.push(a);
-    var b = prend(function (c) { return !fin || loin(c, fin.p, 30); }, a ? a.p : dep, 35); if (b) out.push(b);
-    if (!fin) fin = prend(function () { return true; }, b ? b.p : dep, 35);
-    if (fin) out.push(fin);
+    out = E.length ? tire(E).c.slice() : (ms.cachettes || []).slice(0, 3);
     var modes = ["plan", "yeux", "repere"];
     for (i = 0; i < out.length; i++) {
       var e = esp.length ? tire(esp) : "lion", info = F.especes[e] || F.especes.lion, rep = null;
@@ -241,7 +255,7 @@
 
   root.ZooExplo = {
     monde: monde, avance: avance, glisse: glisse, forme: forme, cameraCible: cameraCible, recul: recul, melange: melange, champ: champ,
-    repereCam: repereCam, versCam: versCam, teinte: teinte, choisit: choisit, joignables: joignables, largeur: largeur, pieton: pieton, dansPoly: dansPoly, distSeg: distSeg,
+    repereCam: repereCam, versCam: versCam, teinte: teinte, choisit: choisit, epreuves: epreuves, EPREUVE: EPREUVE, joignables: joignables, largeur: largeur, pieton: pieton, dansPoly: dansPoly, distSeg: distSeg,
     K: { VIT: VIT, VIT_YEUX: VIT_YEUX, VIT_RECUL: VIT_RECUL, TOURNE: TOURNE, PRES: PRES, HAUT_VUE: HAUT_VUE, OEIL: OEIL, FOV: FOV }
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -100,4 +100,36 @@ function marche(M, J, jx, jz, vue, s) { for (let i = 0; i < Math.round(s * 60); 
   }
   ok("les " + reg.length + " cartes sont jouables : départ libre, trois missions joignables à pied, un repère pour la troisième, source et licence écrites");
 }
+/* 7. l’épreuve de deux minutes : toutes les suites de trois animaux qui peuvent sortir sont faisables et comparables */
+{
+  const EP = X.EPREUVE, H = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), bilan = [];
+  A.equal(EP.DUREE, 120000); A.equal(EP.ANIMAUX, 3);
+  for (const id of ["paris", "buffon", "essai"]) {
+    const c = lit(id), M = X.monde(c), L = M.lim, gx = Math.ceil(L[2] - L[0]), gz = Math.ceil(L[3] - L[1]), lib = new Uint8Array(gx * gz);
+    for (let z = 0; z < gz; z++) for (let x = 0; x < gx; x++) lib[z * gx + x] = M.libre(L[0] + x + .5, L[1] + z + .5) ? 1 : 0;
+    /* plus court chemin à pied (cases d’une unité, diagonales comprises) depuis un point */
+    const cache = {};
+    const champ = p => { const D = new Float32Array(gx * gz).fill(1e9), B = [], put = (d, i) => { const k = Math.floor(d * 2); (B[k] || (B[k] = [])).push(i); }; let q = null; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const x = Math.floor(p[0] - L[0]) + a, z = Math.floor(p[1] - L[1]) + b; if (x >= 0 && z >= 0 && x < gx && z < gz && lib[z * gx + x] && (!q || a * a + b * b < q[1])) q = [z * gx + x, a * a + b * b]; }
+      D[q[0]] = 0; put(0, q[0]);
+      for (let k = 0; k < B.length; k++) if (B[k]) for (let n = 0; n < B[k].length; n++) { const i = B[k][n], x = i % gx, z = (i - x) / gx, d = D[i]; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const u = x + a, v = z + b, j = v * gx + u; if ((!a && !b) || u < 0 || v < 0 || u >= gx || v >= gz || !lib[j]) continue; const nd = d + (a && b ? 1.4142 : 1); if (nd < D[j] - 1e-4) { D[j] = nd; put(nd, j); } } }
+      return D; };
+    const pied = (p, q) => { const D = cache[p.join()] || (cache[p.join()] = champ(p)); let m = 1e9; for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) { const x = Math.floor(q[0] - L[0]) + u, z = Math.floor(q[1] - L[1]) + v; if (x >= 0 && z >= 0 && x < gx && z < gz) m = Math.min(m, D[z * gx + x]); } return m; };
+    const T = X.epreuves(c), dep = c.depart.p; A.ok(T.length >= 20, id + " : assez de parties différentes (" + T.length + ")");
+    let lent = 0, vite = 1e9;
+    for (const t of T) {
+      const [a, b, f] = t.c.map(q => q.p), s = pied(dep, a) + pied(a, b) + pied(b, f);
+      A.ok(t.dist >= EP.DIST[0] && t.dist <= EP.DIST[1], id + " : marche dans la fourchette"); A.ok(H(a, dep) >= 35 && H(a, b) >= 35 && H(a, f) >= 30 && H(b, f) >= 30 && t.c[2].repere, id + " : cachettes espacées, repère pour la dernière");
+      lent = Math.max(lent, s / X.K.VIT_YEUX + 2 * 1.9); vite = Math.min(vite, (t.dist - 5 * X.K.PRES) / X.K.VIT + 2 * 1.85);
+    }
+    A.ok(lent < 72, id + " : la partie la plus longue laisse au moins 48 s pour chercher (" + lent.toFixed(0) + " s de marche)");
+    A.ok(vite * 1000 > EP.MINI, id + " : le minimum accepté par le serveur (" + EP.MINI / 1000 + " s) reste sous tout temps possible (" + vite.toFixed(1) + " s)");
+    bilan.push(id + " " + T.length + " parties, marche " + vite.toFixed(0) + " à " + lent.toFixed(0) + " s");
+  }
+  /* le serveur connaît la même épreuve ; une carte modifiée doit changer de règle (les anciens records ne se comparent plus) */
+  const sql = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20270101_explorateurs_record_classe.sql"), "utf8");
+  for (const [id, cl] of [["paris", "false"], ["buffon", "true"]]) A.ok(sql.includes("('" + id + "', '" + EP.REGLE + "', " + EP.MINI + ", " + cl + ")"), id + " : même règle et même minimum côté serveur");
+  const empreinte = require("node:crypto").createHash("sha256").update(JSON.stringify([EP, X.K, ["paris", "buffon"].map(id => { const c = lit(id); return [c.depart, c.missions, c.voies, c.batiments, c.zones, c.limites]; })])).digest("hex").slice(0, 16);
+  A.equal(EP.REGLE + ":" + empreinte, "e1:96f2efd9141e1588", "une carte, une vitesse ou l’épreuve a changé : donner une nouvelle REGLE (moteur.js + fonction zoo__explo_epreuve), puis mettre à jour cette empreinte");
+  ok("épreuve de 2 minutes : toujours faisable, distances comparables, même règle côté serveur (" + bilan.join(" ; ") + ")");
+}
 console.log(n + " parties réussies");
