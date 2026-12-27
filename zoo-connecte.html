@@ -6592,6 +6592,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   window.ZooHomoCtx = function () {
     return { el: el, $: $, speak: listenSpeak, stopVoice: listenStopVoice, focus: listenFocus, goTo: goTo, confetti: confetti, sfxGood: sfxGood, sfxBad: sfxBad, tone: tone,
       coinBox: listenCoinBox, remedShow: remedShow, showWheel: showEarnedWheel, actCls: actCls, get sfx() { return !!data.sfx; }, get preview() { return previewMode; },
+      get voiceSeq() { return LS_SEQ; },   /* numéro de la dernière voix demandée : une lecture en plusieurs morceaux s’arrête si une autre voix a pris la suite */
       sid: function () { return ses.sid; }, mine: homoMine, cfg: homoCfgOf, now: homoNow, save: save, end: homoEnd,
       follow: function (sid) { return missionAct(sid, mission(sid)); } };
   };

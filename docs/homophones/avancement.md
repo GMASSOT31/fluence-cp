@@ -2,6 +2,8 @@
 
 **État (27/12/2026)** : **PR #634 en brouillon à valider, rien de publié, aucune migration, aucune écriture en production.** Essais dans Chromium seulement (WebKit absent de l’environnement, aucun appareil réel : à essayer sur une vraie tablette et un vrai iPhone). Comptes et élèves fictifs uniquement (faux serveurs de `tools/`).
 
+**Correctif de recette (27/12/2026, même PR #634, demandé après la reprise validée)** : (1) le diagnostic ne compte plus jamais comme une série réussie : même après un 4 sur 4, il faut les deux séries réellement réussies (ou le nombre réglé) ; le 4 sur 4 fait seulement passer l’astuce ; (2) « 🔊 Écouter la phrase » sur chaque question, diagnostic compris : la voix de l’appareil lit la phrase, le mot à trouver est remplacé par un silence, jamais dit ni épelé. Détail au § 4, choix à valider au § 10.
+
 Demande : cahier des charges « Je distingue les homophones » et maquette validée (référence visuelle seulement : les boutons « Autre famille », « Démarrer le diagnostic », la liste « Mes familles » et le menu de vues étaient des contrôles de démonstration et ne sont pas dans l’interface de l’élève ; 10 questions et 19 familles comme au cahier des charges).
 
 ## 1. Ce qui est livré, en bref
@@ -56,10 +58,11 @@ Le repère CE1 à CM2 est une indication pour l’enseignant, **jamais un verrou
 
 ## 4. Règles du jeu
 
-- **Diagnostic** : 4 questions par famille, 2 familles par passage, sans aide, sans correction (« C’est noté. »), suite automatique même après une erreur. Bilan à part, **par famille, sans moyenne** : 4 sur 4 = présumé acquis, **à confirmer** par une série sans aide ; 3 sur 4 = **à consolider** ; 2 ou moins = **à travailler** ; pas testé = **à découvrir** (état distinct). Aucune récompense.
+- **Diagnostic** : 4 questions par famille, 2 familles par passage, sans aide, sans correction (« C’est noté. »), suite automatique même après une erreur. Bilan à part, **par famille, sans moyenne** : 4 sur 4 = présumé acquis, **à confirmer** : l’astuce est passée, l’élève entre directement dans les séries sans aide ; 3 sur 4 = **à consolider** ; 2 ou moins = **à travailler** ; pas testé = **à découvrir** (état distinct). Aucune récompense. **Le diagnostic ne sert qu’à choisir le point d’entrée : il ne compte jamais comme une série réussie**, quel que soit son résultat.
 - **Entraînement** (famille à travailler ou à consolider) : astuce du Zoo (règle, astuce par forme, exemples, « 🔊 Écouter l’astuce »), puis 10 questions. Bonne réponse : retour écrit « ✓ », mot inséré dans la phrase, suite automatique. Erreur : on reste, la tuile fausse est grisée, l’astuce de la forme s’affiche, l’élève réessaie. **Seule la première réponse compte** pour le score. « 🔊 Réécouter l’astuce » toujours disponible.
 - **Série sans aide** (famille à confirmer) : 10 questions, pas d’astuce ; après une erreur la bonne réponse est montrée et la série continue.
-- **Validation** : 80 % des premières réponses sur **deux séries réussies** (un entraînement puis une série sans aide ; une seule série sans aide après un 4 sur 4 au diagnostic). Une série sans aide ratée renvoie à l’entraînement.
+- **Validation** : 80 % des premières réponses sur **deux séries réellement jouées et réussies**, toujours (`ZooHomo.need` = le réglage « séries », 2 par défaut ; avec 1 ou 3 séries réglées, il en faut 1 ou 3). Cas habituel : un entraînement puis une série sans aide. Après un 4 sur 4 au diagnostic : deux séries sans aide (l’astuce est passée) ; tant que la deuxième n’est pas réussie, la famille reste « À confirmer » (suivi « 1 sur 2 »). Avec le réglage « 1 série », la série unique est un entraînement (avec l’astuce), même après un 4 sur 4. Une série sans aide ratée renvoie à l’astuce et à l’entraînement ; les réussites déjà comptées sont gardées.
+- **« 🔊 Écouter la phrase »** (entraînement, série sans aide, révision et diagnostic) : à la demande seulement, la voix de l’appareil lit ce qui est avant le trou, laisse un silence de 0,9 s pendant lequel le trou s’allume, puis lit la suite. **Le mot à trouver n’est jamais dit ni épelé** (`ZooHomo.sayGap` ne reçoit pas la réponse). La voix part dans le toucher de l’élève (tablettes) ; répondre, écouter la consigne ou changer d’écran arrête la lecture ; écouter ne compte pas comme une réponse et ne montre aucune aide. Mot incomplet (« termin__ », famille é / er / ait) : le mot entier est remplacé par le silence. Petit mot élidé devant le trou (« D’__ ») : dit en entier (« De »). Trou en tête de phrase : le trou s’allume et la voix lit la suite tout de suite.
 - **Révisions espacées**, sans aide : la première 3 jours après la validation, la suivante 7 jours après cette révision, la dernière 21 jours après (les délais s’enchaînent : une révision faite en retard décale les suivantes). Une révision ratée remet la famille « à travailler ». Une série donnée par l’enseignant sur une famille acquise, avant l’échéance, ne fait pas sauter la révision prévue.
 - **Choix de la famille à chaque passage** (`ZooHomo.pick`), parmi les familles actives de l’élève : série quittée depuis moins de 12 h (reprise) › révision due (la plus ancienne d’abord) › toutes les 3 séries, un diagnostic s’il reste des familles pas encore testées › une famille en travail **autre que celle de la série précédente** (fragile d’abord, puis à consolider, puis à confirmer) › sinon un diagnostic › sinon la seule famille en travail qui reste. Un élève qui échoue toujours sur une famille continue donc d’avancer sur les autres, et ne la retrouve jamais deux fois de suite tant qu’il reste autre chose à faire. Rien à faire = « Tu as tout fait pour le moment. Reviens bientôt pour réviser ! ».
 - **Récompense** : une série réussie (entraînement, sans aide ou révision) = 2 pièces et un tour de roue, une seule fois, au moment de la validation. Jamais pour un diagnostic ni une série ratée ; rien si les récompenses du Zoo sont coupées, en mode Maison, ou si la case de l’activité est décochée. Revenir à l’écran ou appuyer deux fois ne redonne rien.
@@ -100,7 +103,7 @@ Le même modèle de données sert dans les quatre cas. Sans aucun réglage d’h
 ## 8. Limites connues
 
 - **Chromium seulement** ; aucun appareil réel (ni iPad, ni iPhone, ni ancien iPad iOS 12). Les fichiers élève sont écrits en ES5 / ES2018 et vérifiés à l’analyse (acorn `ecmaVersion: 2018`), sans essai sur l’appareil.
-- **Voix** : consigne et astuce dites par la voix de l’appareil (pas d’enregistrement du Zoo). La phrase à trou n’est pas lue à voix haute (elle donnerait la réponse : les homophones se prononcent pareil).
+- **Voix** : consigne, astuce et phrase à trou dites par la voix de l’appareil (pas d’enregistrement du Zoo), à la demande pour la phrase. Essayée avec une fausse voix dans Chromium, **jamais entendue sur une vraie tablette** : la durée du silence, la prononciation de certains morceaux (« est » en début de morceau, « plus ») et le départ de la voix sur iPhone / iPad restent à écouter. Si l’appareil n’a pas de voix française, le bouton ne dit rien (comme les autres 🔊 du Zoo). Certaines phrases restent une phrase correcte sans le mot (« Tu as… ton cartable. ») : l’écoute aide à lire, l’écrit reste nécessaire pour répondre.
 - **Hors classe et parcours GS à la carte** : l’activité n’y est pas proposée (elle n’a pas de « cible » fixe à attribuer hors classe ; à décider). `tools/test_hors_classe_catalogue.js` le contrôle explicitement : le jour où elle y entre, retirer ce contrôle.
 - **Élève au parcours GS** : les homophones ne s’ajoutent à la mission que s’ils sont seuls.
 - **Ma classe** : dans une boucle de parcours, l’étape « homophones » compte comme les autres (une série par son, colonne 📝 de la grille, prochaine étape) tant que le Zoo a une série à proposer. Avec un parcours fait des **seuls** homophones, aucun son n’est « validé » : la barre 📖 reste vide et le suivi se lit dans le bloc dédié de la fiche.
@@ -114,8 +117,8 @@ Le même modèle de données sert dans les quatre cas. Sans aucun réglage d’h
 ```
 python3 tools/build_test_pages.py
 node tools/test_homophones_banque.js        # 8 cas : 19 familles, 456 phrases, structure, équilibre, unicité, identifiants
-node tools/test_homophones_moteur.js        # 13 cas : réglages, héritage, banque, diagnostic, 80 % × 2 séries, révisions (horloge de test), choix automatique
-node tools/test_homophones.js               # 13 cas : écran de l’élève (ordinateur, 375 et 320 px)
+node tools/test_homophones_moteur.js        # 14 cas : réglages, héritage, banque, diagnostic (jamais une série réussie), 80 % × 2 séries, révisions (horloge de test), choix automatique, phrase à écouter sur les 456 phrases
+node tools/test_homophones.js               # 15 cas : écran de l’élève (ordinateur, 375 et 320 px), « Écouter la phrase » (fausse voix), diagnostic parfait puis 1re et 2e série
 node tools/test_homophones_enseignant.js    # 11 cas : index, aperçu, réglages, mode Simple, exercice donné, parcours, suivi, téléphone
 python3 tools/check_syntax.py
 ```
@@ -124,11 +127,20 @@ python3 tools/check_syntax.py
 
 ## 10. Décisions attendues de Gabriel
 
-1. **Relecture de la banque** (456 phrases, astuces) avant toute publication.
+1. **Relecture de la banque** (456 phrases, astuces) avant toute publication. Relecture ciblée du 27/12/2026 (456 phrases relues une à une : ambiguïtés, fautes, astuces, écoute) : aucune faute de français, aucune bonne réponse fausse ; **rien n’a été changé dans la banque**, les points ci-dessous sont à arbitrer :
+   - « ses / ces » : « Lina a rangé __ affaires. » (exemple du cahier des charges), « Il lace __ chaussures. », « Mamie cherche __ lunettes. », « Tom prête __ billes à son copain. » : « ces » est grammatical si l’on montre l’objet. Proposition : parenté ou corps (« Tom ressemble à __ parents. », « Mamie ferme __ yeux. »). « __ deux livres sont à toi. » : « ses » possible ; proposition « __ deux livres-là sont à toi. »
+   - « tout / tous » : « Nous partons __ ensemble. » (« tout ensemble » existe, vieilli) ; proposition « Mes amis sont __ venus. »
+   - Astuce de « c’est » (« On peut dire « cela est » ») : sonne faux sur « __ l’heure de partir. » ; ajouter « ou, à la forme négative, « ce n’est pas » » ?
+   - Règle de « met » : préciser « avec il, elle ou on » ?
+   - Textes élève jugés un peu adultes : « Tu sembles déjà bien savoir. », « Presque ! On va consolider. », « … et ce sera acquis. » ; « Indice : » suivi d’une astuce qui commence par « Il… ».
+   - Écoute : « CE2 » (« Ma sœur __ en classe de CE2. ») et « plus » après un trou (« Il __ a plus de lait. ») peuvent être mal dits par certaines voix : à écouter sur tablette.
 2. Récompense : 2 pièces et un tour de roue par série réussie (comme « J’infère ») : convient-il ?
 3. Mode Simple avec la lecture : une série d’homophones **par jour** avant la lecture : convient-il ?
 4. Faut-il proposer l’activité hors classe ?
-5. Publication : voir § 11.
+5. **Entrée après un diagnostic à 4 sur 4** : deux séries **sans aide** (choix fait : l’astuce est passée, elle revient après une série ratée). Autre lecture possible : une série d’entraînement sans l’écran d’astuce, puis une série sans aide.
+6. **Écoute de la phrase** : le trou est un **silence** de 0,9 s avec le trou allumé (choix fait). Autre possibilité du cahier : dire « blanc » (écarté par défaut : « blanc » est aussi un adjectif, « Le chat blanc dort »). Trou en tête de phrase (59 phrases) : pas de silence audible, la voix part dans le toucher ; mot incomplet (« termin__ ») : le mot entier n’est pas dit (la voix lirait « termain »). Écoute à la demande seulement, jamais automatique.
+7. Après une série ratée, les réussites déjà comptées sont gardées (les deux séries réussies ne sont pas forcément de suite) : convient-il ?
+8. Publication : voir § 11.
 
 ## 11. Plan de publication (rien n’est fait sans accord)
 
@@ -139,4 +151,4 @@ python3 tools/check_syntax.py
 
 ## 12. Captures (comptes fictifs, Chromium)
 
-Dans `docs/homophones/captures/` : `eleve-astuce`, `eleve-diagnostic`, `eleve-erreur`, `eleve-bonne-reponse`, `eleve-bilan-diagnostic`, `eleve-bilan-1280`, `eleve-astuce-375`, `eleve-question-375` (élève) ; `enseignant-index`, `enseignant-reglage`, `enseignant-contenu`, `enseignant-suivi`, `enseignant-telephone`, `simple-niveaux`, `simple-apprentissages` (enseignant).
+Dans `docs/homophones/captures/` : `eleve-astuce`, `eleve-diagnostic`, `eleve-erreur`, `eleve-bonne-reponse`, `eleve-bilan-diagnostic`, `eleve-bilan-1280`, `eleve-astuce-375`, `eleve-question-375`, `eleve-ecouter-la-phrase` (série sans aide), `eleve-diagnostic-parfait-premiere-serie` (élève) ; `enseignant-apercu-ecouter` (▶ Essayer), `enseignant-index`, `enseignant-reglage`, `enseignant-contenu`, `enseignant-suivi`, `enseignant-telephone`, `simple-niveaux`, `simple-apprentissages` (enseignant).

@@ -6,18 +6,20 @@
                (seule la première réponse compte pour le score) ;
              · évaluation et révision : sans aide ; après une erreur la bonne réponse est montrée, puis suite automatique ;
              · diagnostic : sans aide ni correction (« C’est noté »), suite automatique même après une erreur, bilan par famille.
+   « 🔊 Écouter la phrase » (tous les modes, diagnostic compris) : à la demande, la voix de l’appareil lit la phrase ; le mot à trouver est
+   remplacé par un silence pendant lequel le trou s’allume. La réponse n’est jamais dite ni épelée (ZooHomo.sayGap ne la reçoit pas).
    Pas de bouton Valider ni Suivant ; un deuxième appui pendant la transition est ignoré ; la voix se coupe quand on quitte.
    Le pont window.ZooHomoCtx() (zoo-connecte.html) donne les outils du Zoo : voix, pièces, roue, sauvegarde, mission suivante.
    Syntaxe ES5 (anciens iPad). Essai : node tools/test_homophones.js */
 (function () {
   "use strict";
   var H = window.ZooHomo;
-  var J = { pick: null, run: null, timers: [] };
+  var J = { pick: null, run: null, timers: [], hear: 0, hearing: false };
   var SAY_Q = "Complète la phrase. Touche le mot qui convient.";
-  var WAIT = { good: 950, goodAfter: 2400, diag: 650, shown: 3400, tap: 220 };
+  var WAIT = { good: 950, goodAfter: 2400, diag: 650, shown: 3400, tap: 220, gap: 900 };
   function X() { return window.ZooHomoCtx(); }
   function later(fn, ms) { J.timers.push(setTimeout(fn, window.__homoFast ? Math.min(ms, 40) : ms)); }
-  function clear() { J.timers.forEach(clearTimeout); J.timers = []; }
+  function clear() { J.timers.forEach(clearTimeout); J.timers = []; J.hear++; J.hearing = false; }
   function stop() { clear(); if (J.run) { try { X().stopVoice(); } catch (e) {} J.run = null; } document.removeEventListener("keydown", onKey); }
   function body() { return X().$("homo-body"); }
   function btn(cls, text, fn) { var b = X().el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; }
@@ -85,6 +87,38 @@
     return p;
   }
 
+  /* ---------- « 🔊 Écouter la phrase » : avant le trou, un silence (le trou s’allume), après le trou ----------
+     Démarre dans le toucher de l’élève (tablettes). Une autre voix du Zoo, une réponse ou un changement d’écran arrête la lecture. */
+  function gapLit(on) {
+    var g = body().querySelector("#hm-sent .hm-gap");
+    if (g) g.className = g.className.replace(/ hm-now/g, "") + (on ? " hm-now" : "");
+  }
+  function hearStop() {
+    J.hear++;
+    if (J.hearing) { J.hearing = false; gapLit(false); try { X().stopVoice(); } catch (e) {} }
+  }
+  function idle() { try { var y = window.speechSynthesis; return !y || !(y.speaking || y.pending); } catch (e) { return true; } }
+  function hearSentence() {
+    var c = X(), R = J.run;
+    if (!R || !R.Q || R.lock) return;
+    var s = H.sayGap(R.Q.it.t), my = ++J.hear;
+    function mine() { return J.hear === my && J.run === R; }
+    /* dit un morceau, puis appelle next quand la voix a fini (ou, si la tablette ne le signale pas, après un délai large) */
+    function part(text, next, now) {
+      var want = c.voiceSeq + 1, done = false;
+      function go() { if (done) return; done = true; if (mine() && c.voiceSeq === want) next(); }
+      c.speak(text, go, now);
+      J.timers.push(setTimeout(go, 2500 + 140 * text.length));
+    }
+    function over() { if (mine()) { J.hearing = false; gapLit(false); } }
+    function after() { gapLit(false); if (s.a) part(s.a, over); else over(); }
+    function gap() { gapLit(true); later(function () { if (mine()) after(); }, WAIT.gap); }
+    J.hearing = true; gapLit(false);
+    if (s.b) part(s.b, gap, idle());
+    else if (s.a) { gapLit(true); later(function () { if (mine()) gapLit(false); }, WAIT.gap); part(s.a, over, idle()); }   /* trou en tête de phrase */
+    else over();
+  }
+
   /* ---------- Découverte : « L’astuce du Zoo » ---------- */
   function tipSay(fam) { return H.plain(fam.rule) + " " + H.sayRule(fam); }
   function tipScreen() {
@@ -132,11 +166,14 @@
     head(card, fam, i, run.q.length, run.m);
     var th = c.el("div", "hm-title");
     th.appendChild(c.el("h2", "hm-h", "Complète la phrase"));
-    var hear = btn("secondary hm-say", "🔊", function () { c.speak(SAY_Q); });
+    var hear = btn("secondary hm-say", "🔊", function () { hearStop(); c.speak(SAY_Q); });
     hear.setAttribute("aria-label", "Écouter la consigne"); hear.title = "Écouter la consigne";
     th.appendChild(hear); card.appendChild(th);
     var sent = sentence(c, Q.it.t, null); sent.id = "hm-sent";
     card.appendChild(sent);
+    var hs = btn("secondary hm-hear hm-hearsent", "🔊 Écouter la phrase", hearSentence);
+    hs.id = "hm-hearsent"; hs.title = "Écouter la phrase (le mot à trouver n’est pas dit)";
+    card.appendChild(hs);
     var fb = c.el("p", "hm-fb", ""); fb.id = "hm-fb"; fb.setAttribute("role", "status"); fb.setAttribute("aria-live", "polite");
     card.appendChild(fb);
     var tiles = c.el("div", "hm-tiles hm-n" + fam.forms.length);
@@ -148,7 +185,7 @@
     });
     card.appendChild(tiles);
     var row = c.el("div", "row hm-row");
-    if (run.m === "train") row.appendChild(btn("secondary hm-hear", "🔊 Réécouter l’astuce", function () { c.speak(tipSay(fam)); }));
+    if (run.m === "train") row.appendChild(btn("secondary hm-hear", "🔊 Réécouter l’astuce", function () { hearStop(); c.speak(tipSay(fam)); }));
     row.appendChild(btn("secondary hm-stop", "Arrêter", quit));
     card.appendChild(row); b.appendChild(card);
     if (i === 0 || R.resumed === undefined) { R.resumed = false; c.speak(run.m === "diag" ? "Tu vas montrer ce que tu sais. " + SAY_Q + " Si tu ne sais pas, choisis ce que tu penses." : run.m === "train" ? SAY_Q : "Cette fois, tu réponds sans aide. " + SAY_Q); }
@@ -178,6 +215,7 @@
     if (!R || !R.Q || R.lock || tile.disabled) return;
     if (Date.now() - R.t0 < WAIT.tap && !window.__homoFast) return;      /* appui parti trop tôt : il visait l’écran d’avant */
     var Q = R.Q, fam = Q.fam, good = a === Q.it.a, mode = R.run.m, right = fam.forms[Q.it.a];
+    hearStop();                                                          /* la lecture de la phrase s’arrête dès que l’élève répond */
     if (R.first) { H.answer(R.P, good, c.now()); R.first = false; if (!R.o.test) c.save(); }
     if (mode === "diag") {                                               /* ni aide ni correction : on note et on avance */
       R.lock = true; lockTiles(); tile.className += " hm-picked";
@@ -221,6 +259,7 @@
     clear();
     document.removeEventListener("keydown", onKey);
     res = H.finish(R.P, R.S, c.now());
+    var left = mode !== "diag" && res && res.fams[0] ? (function (st) { return st.need - st.wins; })(H.status(R.P, R.S, res.fams[0].id, c.now())) : 0;
     J.run = null;
     if (!res) { c.focus(false); c.goTo("home"); return; }
     out = c.end(sid, res, R.o);
@@ -240,7 +279,7 @@
       card.appendChild(c.el("p", "hm-score", f.ok + " sur " + f.n));
       card.appendChild(c.el("p", "instruction", f.st === "ok" && f.was !== "ok" ? "✓ Tu sais maintenant distinguer « " + f.name + " »." :
         f.st === "ok" ? "Révision réussie : tu n’as rien oublié." :
-        res.win ? "Série réussie du premier coup. Encore une série sans aide et ce sera acquis." :
+        res.win ? (left > 1 ? "Série réussie ! Encore " + left + " séries réussies et ce sera acquis." : "Série réussie ! Encore une série réussie sans aide et ce sera acquis.") :
         mode === "train" ? "Tu progresses. On reprendra cette astuce bientôt." : "On va revoir cette astuce ensemble."));
       if (out.gained) c.coinBox(card, out.gained);
       if (out.wheel) card.appendChild(c.el("p", "instruction", "🎡 Tu as gagné un tour de roue !"));

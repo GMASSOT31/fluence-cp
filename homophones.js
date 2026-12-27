@@ -14,7 +14,9 @@
      st : "work" (fragile, à travailler) · "consol" (à consolider) · "confirm" (à confirmer) · "ok" (acquis) ; pas de fiche = « à découvrir ».
    Parcours d’une famille : diagnostic (4 questions, sans aide) → découverte + entraînement (aide, la 1re réponse compte)
      → évaluation sans aide → acquis → révisions espacées (sans aide) ; une révision ratée la redonne à travailler.
-   4/4 au diagnostic = présumé acquis, à confirmer par UNE évaluation réussie ; 3/4 = à consolider ; 2/4 ou moins = à travailler.
+   Le diagnostic ne choisit que le POINT D’ENTRÉE, il ne compte jamais comme une série réussie (et ne donne aucune récompense) :
+     4/4 = présumé acquis : l’astuce est passée, l’élève entre directement dans les séries sans aide ; 3/4 = à consolider ; 2/4 ou moins = à travailler.
+   Dans tous les cas, il faut « series » séries (2 par défaut) réellement jouées et réussies à « pct » % pour que la famille soit acquise.
 
    Syntaxe ES5 (anciens iPad), lisible par Node : node tools/test_homophones_moteur.js */
 (function (root) {
@@ -77,6 +79,18 @@
   }
   function plain(t) { return String(t).replace(/[«»]/g, "").replace(/\s+/g, " "); }
   function sayForm(f) { return spell(f.w) + ". " + plain(f.tip); }
+  // Pour la voix : la phrase à trou SANS le mot à trouver = ce qui se dit avant le trou (b) et après (a) ; le trou est un silence, fait par l’écran.
+  // La réponse n’entre pas dans cette fonction : elle ne peut être ni dite ni épelée. Un morceau de mot collé au trou (« termin__ »)
+  // n’est pas dit non plus : la voix le lirait de travers, et sa fin ferait entendre une partie de la réponse.
+  // Un petit mot élidé devant le trou (« D’__ viens-tu ? ») est dit en entier (« De »), sinon la voix l’épellerait.
+  var ELIDED = { d: 1, n: 1, s: 1, j: 1, m: 1, t: 1, c: 1, qu: 1, jusqu: 1, lorsqu: 1, puisqu: 1 };
+  function sayGap(t) {
+    var p = norm(t).split("__"), b = p[0] || "", a = p[1] || "";
+    if (p.length !== 2) return { b: "", a: "" };   // pas exactement un trou : rien n’est dit
+    function say(x) { x = plain(x).replace(/^[\s,;:!?.…\-–]+/, "").replace(/[\s\-–]+$/, ""); return /[A-Za-zÀ-ÿ0-9]/.test(x) ? x : ""; }
+    b = b.replace(/[A-Za-zÀ-ÿœŒ’]+$/, function (w) { var k = w.slice(0, -1); return /’$/.test(w) && has(ELIDED, k.toLowerCase()) ? k + "e" : ""; });
+    return { b: say(b), a: say(a.replace(/^[A-Za-zÀ-ÿœŒ’]+/, "")) };
+  }
   function sayRule(fam) {
     var f = typeof fam === "string" ? BY[fam] : fam;
     return f ? f.forms.map(sayForm).join(" ") : "";
@@ -272,16 +286,17 @@
   function started(P) { return !!P && (Object.keys(P.fam).length > 0 || !!P.run); }
 
   /* ---------- État d’une famille ---------- */
-  // Séries réussies demandées : un 4/4 au diagnostic en épargne une (il reste l’évaluation de confirmation).
-  function need(S, r) { return r && r.d && r.d[0] >= r.d[1] && S.series >= 2 ? S.series - 1 : S.series; }
-  // Prochaine série d’une famille pas encore acquise : entraînement (avec aide) ou évaluation (sans aide, la dernière réussite).
+  // Séries réussies demandées : toujours le réglage (2 par défaut). Le diagnostic n’en épargne aucune, même à 4/4.
+  function need(S) { return S.series; }
+  // Prochaine série d’une famille pas encore acquise : entraînement (astuce, aide) ou évaluation (sans aide).
+  // « À confirmer » (st = "confirm") : l’astuce est passée = après un diagnostic sans faute, ou quand il ne reste que la dernière série.
   function modeOf(S, r) {
     var w = r ? r.w || 0 : 0;
-    return S.series >= 2 && w >= need(S, r) - 1 && !(r && r.ag) ? "eval" : "train";
+    return S.series >= 2 && !(r && r.ag) && (w >= need(S) - 1 || (r && r.st === "confirm")) ? "eval" : "train";
   }
   function dueAt(now, days) { var d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + days); return d.getTime(); }
   function status(P, S, id, now) {
-    var r = P && P.fam[id] || null, nd = need(S, r);
+    var r = P && P.fam[id] || null, nd = need(S);
     var o = { id: id, st: "new", label: LABELS["new"], d: null, wins: 0, need: nd, due: 0, late: false, done: false, last: null, mode: "diag", ri: 0 };
     if (!r) return o;
     if (r.d) o.d = { ok: r.d[0], n: r.d[1], ts: r.d[2] };
@@ -414,7 +429,7 @@
         win = 100 * c.ok >= S.pct * c.n;
         r.s.push({ id: run.id, ok: c.ok, n: c.n, k: run.m === "train" ? "t" : run.m === "rev" ? "r" : "e", win: win ? 1 : 0 });
         r.s = r.s.slice(-HIST_MAX);
-        nd = need(S, r);
+        nd = need(S);
         if (run.m === "train") {
           if (!win) r.st = "work";
           else if (S.series < 2) master(r, S, now, nd);
@@ -423,7 +438,9 @@
             r.st = r.w >= nd - 1 ? "confirm" : "consol";
           }
         } else if (run.m === "eval") {
-          if (win) master(r, S, now, nd); else { r.ag = 1; r.st = "work"; }
+          if (!win) { if ((r.w || 0) >= nd - 1) r.ag = 1; r.st = "work"; }   // ratée : retour à l’astuce ; la dernière série se regagne
+          else if ((r.w || 0) + 1 >= nd) master(r, S, now, nd);
+          else { r.w = (r.w || 0) + 1; r.st = "confirm"; }                  // entrée directe après un diagnostic sans faute : une série de faite
         } else if (r.m) {              // révision d’une famille acquise
           if (win) {   // série donnée par l’enseignant avant l’échéance : une réussite de plus, la révision prévue reste à sa date
             if (!(run.fx && r.due && now < r.due)) { r.ri = (r.ri || 0) + 1; r.due = r.ri < S.rev.length ? dueAt(now, S.rev[r.ri]) : 0; }
@@ -477,7 +494,7 @@
     V: 1, DIAG: DIAG, DIAG_FAMS: DIAG_FAMS, MIN_BANK: MIN_BANK, ADD_MAX: ADD_MAX, DEF: DEF, LIM: LIM, LABELS: LABELS, MODE_NAMES: MODE_NAMES, IDS: IDS,
     TITLE: "Je distingue les homophones", EMOJI: "📝",
     fam: function (id) { return BY[id] || null; }, fams: function () { return FAMS; },
-    norm: norm, check: check, parts: parts, filled: filled, formLabel: formLabel, spell: spell, sayForm: sayForm, sayRule: sayRule, plain: plain,
+    norm: norm, check: check, parts: parts, filled: filled, formLabel: formLabel, spell: spell, sayForm: sayForm, sayRule: sayRule, sayGap: sayGap, plain: plain,
     clean: clean, out: out, levelClean: levelClean, levelOf: levelOf, scope: scope, active: active,
     bank: bank, bankInfo: bankInfo, playable: playable, newId: newId,
     progressClean: progressClean, started: started, need: need, status: status, pick: pick, build: build, question: question,

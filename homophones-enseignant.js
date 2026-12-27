@@ -356,7 +356,7 @@
     });
     wrap.append(tb); body.append(wrap);
     if (!shown.length) body.append(el("p", "muted", "Aucune famille dans ce filtre."));
-    body.append(el("p", "hmt-note muted", "Score = premières réponses. « À confirmer » : 4 sur 4 au diagnostic, ou un entraînement réussi ; il reste une série sans aide. Aucune moyenne entre familles."));
+    body.append(el("p", "hmt-note muted", "Score = premières réponses. Le diagnostic ne compte jamais comme une série réussie : 4 sur 4 fait seulement passer l’astuce. « À confirmer » : il reste des séries sans aide à réussir. Aucune moyenne entre familles."));
     card.append(body);
     return card;
   }

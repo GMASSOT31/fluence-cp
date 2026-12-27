@@ -9,13 +9,17 @@
    M6  diagnostic : 4 questions par famille, sans mélange de notes, 4/4 à confirmer, 3/4 à consolider, 2/4 ou moins à travailler,
        non testé distinct, jamais d’acquis ni de moyenne globale ;
    M7  validation : 80 % sur deux séries distinctes (entraînement puis évaluation sans aide), 7/10 ne valide pas, seuils modifiables ;
-   M8  4/4 au diagnostic : une seule évaluation réussie confirme ; ratée, la famille redevient à travailler ;
+   M8  4/4 au diagnostic : il ne compte JAMAIS comme une série réussie ; il fait seulement passer l’astuce (entrée directe sans aide) ;
+       diagnostic parfait + première série réussie = pas encore acquis, deuxième série réussie = acquis ; réglages 1 et 3 séries respectés ;
+       série ratée après un diagnostic parfait = retour à l’astuce ; le bilan d’un diagnostic n’est jamais une réussite (aucune récompense) ;
    M9  révisions espacées 3, 7, 21 jours (horloge de test), délais modifiables, révision ratée = famille à retravailler puis replanifiée ;
    M10 choix automatique : révision due > fragile ou en cours > à consolider > non testée > à confirmer ; jamais deux fois de suite la même
        famille s’il y a autre chose ; rien à faire = rien de proposé ;
    M11 famille choisie par l’enseignant (exercice donné) : travaillée tout de suite, sans diagnostic ;
    M12 reprise : série quittée reprise au même endroit, abandonnée après 12 heures ou si une phrase a disparu ;
-   M13 mémoire : nettoyage des données abîmées, bornes de l’historique, suivi des 19 familles. */
+   M13 mémoire : nettoyage des données abîmées, bornes de l’historique, suivi des 19 familles ;
+   M14 phrase à écouter (sayGap) : sur les 456 phrases, ce qui est dit ne contient ni le trou ni la réponse ; trou en tête ou en fin de
+       phrase, mot incomplet (« termin__ »), élision (« D’__ »), trait d’union, phrase de l’enseignant. */
 "use strict";
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -219,19 +223,62 @@ cas("M7", "validation : 80 % sur deux séries distinctes ; seuils modifiables", 
   const S1 = H.scope(H.clean({ gen: { series: 1, off: only(["a-a"]).off } })), R = blank();
   play(R, S1, T0, 0); assert.equal(play(R, S1, T0 + 1, 8).fams[0].st, "ok");
 });
-cas("M8", "4/4 au diagnostic : une évaluation réussie confirme ; ratée, à travailler", () => {
+cas("M8", "4/4 au diagnostic : jamais une série réussie ; deux séries réellement réussies restent demandées", () => {
   const S = only(["ou-ou"]), P = blank();
-  play(P, S, T0, 4);
-  assert.deepEqual([H.status(P, S, "ou-ou", T0).st, H.status(P, S, "ou-ou", T0).need, H.pick(P, S, T0).mode], ["confirm", 1, "eval"]);
-  assert.equal(play(P, S, T0 + 1, 9).fams[0].st, "ok");
+  let r = play(P, S, T0, 4);                                  // diagnostic parfait
+  assert.deepEqual([r.mode, r.win, r.ok, r.n], ["diag", false, 4, 4], "un diagnostic n’est jamais une série gagnée (pas de récompense)");
+  let st = H.status(P, S, "ou-ou", T0);
+  assert.deepEqual([st.st, st.wins, st.need, st.label], ["confirm", 0, 2, "À confirmer"], "4/4 : présumé acquis, 0 série sur 2");
+  assert.equal(P.fam["ou-ou"].s.length, 0, "le diagnostic n’est pas rangé dans les séries");
+  assert.equal(H.pick(P, S, T0).mode, "eval", "point d’entrée : l’astuce est passée, série sans aide");
+  r = play(P, S, T0 + 1, 9);                                  // première série réussie
+  assert.deepEqual([r.mode, r.n, r.win, r.fams[0].st], ["eval", 10, true, "confirm"], "diagnostic parfait + UNE série réussie : pas encore acquis");
+  st = H.status(P, S, "ou-ou", T0 + 1);
+  assert.deepEqual([st.st, st.wins, st.need], ["confirm", 1, 2]); assert.equal(P.fam["ou-ou"].m, undefined);
+  assert.equal(H.summary(P, S, T0 + 1).ok, 0);
+  assert.equal(H.pick(P, S, T0 + 2).mode, "eval", "la deuxième série est encore sans aide");
+  r = play(P, S, T0 + 2, 8);                                  // deuxième série réussie
+  assert.deepEqual([r.mode, r.win, r.fams[0].st, r.fams[0].was], ["eval", true, "ok", "confirm"], "deuxième série réussie : acquis");
+  assert.deepEqual(P.fam["ou-ou"].s.map(x => x.k + x.win + ":" + x.n), ["e1:10", "e1:10"], "deux séries de 10 réellement jouées");
+  assert.equal(new Set(P.fam["ou-ou"].s.map(x => x.id)).size, 2, "deux séries distinctes");
+  // sous le seuil (7/10) : la série ne compte pas, même après un diagnostic parfait
+  const U = blank(); play(U, S, T0, 4);
+  assert.deepEqual([play(U, S, T0 + 1, 7).win, H.status(U, S, "ou-ou", T0 + 1).wins], [false, 0]);
+  // première série ratée après un diagnostic parfait : retour à l’astuce (entraînement), puis deux réussites
   const Q = blank(); play(Q, S, T0, 4);
   assert.equal(play(Q, S, T0 + 1, 5).fams[0].st, "work");
   assert.equal(H.pick(Q, S, T0 + 2).mode, "train");
-  assert.equal(play(Q, S, T0 + 2, 10).fams[0].st, "confirm"); assert.equal(play(Q, S, T0 + 3, 10).fams[0].st, "ok");
+  assert.equal(play(Q, S, T0 + 2, 10).fams[0].st, "confirm"); assert.equal(Q.fam["ou-ou"].m, undefined);
+  assert.equal(play(Q, S, T0 + 3, 10).fams[0].st, "ok");
+  // deuxième série ratée après une première réussie : la réussite est gardée, l’astuce revient, puis la dernière série
+  const V = blank(); play(V, S, T0, 4); play(V, S, T0 + 1, 10);
+  assert.equal(play(V, S, T0 + 2, 3).fams[0].st, "work");
+  assert.deepEqual([H.pick(V, S, T0 + 3).mode, H.status(V, S, "ou-ou", T0 + 3).wins], ["train", 1]);
+  assert.equal(play(V, S, T0 + 3, 9).fams[0].st, "confirm"); assert.equal(play(V, S, T0 + 4, 9).fams[0].st, "ok");
+  // réglage « 3 séries » : trois séries réussies, même après un diagnostic parfait
+  const S3 = H.scope(H.clean({ gen: { series: 3, off: S.off } })), W = blank();
+  play(W, S3, T0, 4);
+  assert.deepEqual([play(W, S3, T0 + 1, 10).fams[0].st, play(W, S3, T0 + 2, 10).fams[0].st], ["confirm", "confirm"]);
+  assert.deepEqual([H.status(W, S3, "ou-ou", T0 + 2).wins, H.status(W, S3, "ou-ou", T0 + 2).need], [2, 3]);
+  assert.equal(play(W, S3, T0 + 3, 10).fams[0].st, "ok");
+  // réglage « 1 série » : une série réellement réussie reste demandée après un diagnostic parfait
+  const S1 = H.scope(H.clean({ gen: { series: 1, off: S.off } })), X = blank();
+  play(X, S1, T0, 4);
+  assert.deepEqual([H.status(X, S1, "ou-ou", T0).st, H.status(X, S1, "ou-ou", T0).need], ["confirm", 1]); assert.equal(X.fam["ou-ou"].m, undefined);
+  assert.equal(play(X, S1, T0 + 1, 8).fams[0].st, "ok");
+  // seuil « 100 % » respecté après un diagnostic parfait
+  const S100 = H.scope(H.clean({ gen: { pct: 100, off: S.off } })), Y = blank();
+  play(Y, S100, T0, 4);
+  assert.equal(play(Y, S100, T0 + 1, 9).win, false); assert.equal(H.status(Y, S100, "ou-ou", T0 + 1).wins, 0);
+  // un diagnostic à 3/4 ou moins : astuce et entraînement d’abord, comme avant
+  const C = blank(); play(C, S, T0, 3);
+  assert.deepEqual([H.status(C, S, "ou-ou", T0).st, H.status(C, S, "ou-ou", T0).need, H.pick(C, S, T0).mode], ["consol", 2, "train"]);
 });
 cas("M9", "révisions espacées 3, 7, 21 jours ; délais modifiables ; révision ratée", () => {
   const S = only(["a-a"]), P = blank();
   play(P, S, T0, 4); play(P, S, T0 + 1, 10);
+  assert.equal(P.fam["a-a"].due, undefined, "pas de révision prévue avant la deuxième série réussie");
+  play(P, S, T0 + 2, 10);
   const day0 = new Date(T0); day0.setHours(0, 0, 0, 0);
   assert.equal(P.fam["a-a"].due, day0.getTime() + 3 * DAY, "première révision dans 3 jours");
   assert.equal(H.pick(P, S, T0 + 2 * DAY), null, "rien à faire avant la date");
@@ -250,7 +297,7 @@ cas("M9", "révisions espacées 3, 7, 21 jours ; délais modifiables ; révision
   assert.equal(H.dueText(H.status(P, S, "a-a", T0 + 99 * DAY)), "Révisions terminées");
   assert.equal(H.pick(P, S, T0 + 400 * DAY), null, "plus de révision après la dernière");
   // révision ratée : la famille repart à l’entraînement, puis évaluation, puis révisions replanifiées depuis le début
-  const Q = blank(); play(Q, S, T0, 4); play(Q, S, T0 + 1, 10);
+  const Q = blank(); play(Q, S, T0, 4); play(Q, S, T0 + 1, 10); play(Q, S, T0 + 2, 10);
   r = play(Q, S, T0 + 5 * DAY, 4);
   assert.deepEqual([r.mode, r.win, r.fams[0].st, r.fams[0].was], ["rev", false, "work", "ok"]);
   assert.equal(Q.fam["a-a"].m, undefined); assert.equal(H.status(Q, S, "a-a", T0 + 5 * DAY).label, "Fragile");
@@ -259,12 +306,12 @@ cas("M9", "révisions espacées 3, 7, 21 jours ; délais modifiables ; révision
   assert.deepEqual([r.mode, r.fams[0].st, Q.fam["a-a"].due], ["eval", "ok", day0.getTime() + 8 * DAY]);
   // délais modifiables ; sans révision
   const S2 = H.scope(H.clean({ gen: { rev: [1, 2], off: S.off } })), R = blank();
-  play(R, S2, T0, 4); play(R, S2, T0 + 1, 10);
+  play(R, S2, T0, 4); play(R, S2, T0 + 1, 10); play(R, S2, T0 + 2, 10);
   assert.equal(R.fam["a-a"].due, day0.getTime() + DAY);
   play(R, S2, T0 + DAY, 10); assert.equal(R.fam["a-a"].due, day0.getTime() + 3 * DAY);
   play(R, S2, T0 + 3 * DAY, 10); assert.equal(R.fam["a-a"].due, 0);
   const S3 = H.scope(H.clean({ gen: { rev: [], off: S.off } })), N = blank();
-  play(N, S3, T0, 4); play(N, S3, T0 + 1, 10);
+  play(N, S3, T0, 4); play(N, S3, T0 + 1, 10); play(N, S3, T0 + 2, 10);
   assert.deepEqual([N.fam["a-a"].st, N.fam["a-a"].due, H.status(N, S3, "a-a", T0).done], ["ok", 0, true]);
 });
 cas("M10", "choix automatique : priorités, jamais deux fois de suite la même famille", () => {
@@ -296,7 +343,8 @@ cas("M10", "choix automatique : priorités, jamais deux fois de suite la même f
   const A = blank(); let t = T0, steps = 0;
   while (H.pick(A, S0, t) && steps < 200) { play(A, S0, t, 99); t += 60000; steps++; }
   assert.equal(H.summary(A, S0, t).ok, 19); assert.equal(H.summary(A, S0, t).total, 19);
-  assert.ok(steps <= 10 + 19, "10 diagnostics puis une évaluation par famille (" + steps + " séries)");
+  assert.equal(steps, 10 + 2 * 19, "10 diagnostics puis DEUX séries réussies par famille (" + steps + " séries)");
+  H.IDS.forEach(id => assert.deepEqual(A.fam[id].s.map(x => x.k + x.win), ["e1", "e1"], id + " : deux séries sans aide réussies, pas une"));
   // élève qui se trompe toujours : il n’est jamais enfermé sur une seule famille
   const Z = blank(); t = T0; const seenF = new Set(); let lastF = null, twice = 0;
   for (let i = 0; i < 60; i++) { const r = play(Z, S0, t, 0); t += 60000; if (r.mode !== "diag") { if (r.fams[0].id === lastF) twice++; lastF = r.fams[0].id; } r.fams.forEach(f => seenF.add(f.id)); }
@@ -373,5 +421,41 @@ cas("M13", "mémoire : nettoyage, bornes, suivi des 19 familles", () => {
   assert.deepEqual(H.summary(Q, S0, T0), { total: 19, ok: 0, due: 0, work: 1, tested: 1 });
   assert.equal(H.rows(null, S0, T0).length, 19, "élève qui n’a jamais commencé");
 });
+cas("M14", "phrase à écouter : jamais la réponse, sur les 456 phrases ; trou en tête, en fin, mot incomplet, élision", () => {
+  const words = t => t.toLowerCase().split(/[^a-zà-ÿœ0-9’]+/).filter(Boolean);
+  let total = 0, lead = 0, tail = 0, glued = 0;
+  assert.equal(H.sayGap.length, 1, "la fonction ne reçoit que la phrase à trou : la réponse ne peut pas être dite");
+  H.fams().forEach(f => f.items.forEach(it => {
+    const t = it[3], s = H.sayGap(t), id = f.id + ":" + it[0], all = s.b + " | " + s.a;
+    total++;
+    assert.ok(s.b || s.a, id + " : il reste quelque chose à dire");
+    assert.ok(!/_/.test(all), id + " : le trou n’est pas lu");
+    assert.ok(!/[«»]/.test(all), id + " : pas de guillemets à lire");
+    const own = words(t.replace(/[A-Za-zÀ-ÿœŒ’]*__[A-Za-zÀ-ÿœŒ’]*/, m => /^D’__/.test(m) ? " De " : " "));   // seul mot élidé de la banque : « D’__ » se dit « De »
+    assert.deepEqual(words(all), own, id + " : exactement les mots de la phrase, sans le mot à trouver ni un morceau collé au trou");
+    f.forms.forEach(fm => {
+      const full = H.filled(t, fm.w);
+      assert.ok(all.indexOf(full) < 0 && (s.b + " " + s.a) !== full && (s.b + s.a) !== full, id + " : la phrase complétée par « " + fm.w + " » n’est pas dite");
+      if (/, /.test(H.spell(fm.w))) assert.ok(all.indexOf(H.spell(fm.w)) < 0, id + " : la forme n’est pas épelée");
+    });
+    if (!/[A-Za-zÀ-ÿ]/.test(t.split("__")[0])) lead++; if (!s.a) tail++; if (/[A-Za-zÀ-ÿ’]__|__[A-Za-zÀ-ÿ]/.test(t)) glued++;
+  }));
+  assert.deepEqual([total, lead > 50, tail > 0, glued >= 24], [456, true, true, true], "tous les cas de figure existent dans la banque : " + [total, lead, tail, glued]);
+  assert.deepEqual(H.sayGap("Le chat __ noir."), { b: "Le chat", a: "noir." });
+  assert.deepEqual(H.sayGap("__ a gagné le match !"), { b: "", a: "a gagné le match !" }, "trou en tête");
+  assert.deepEqual(H.sayGap("Pose-le __."), { b: "Pose-le", a: "" }, "trou en fin : rien après");
+  assert.deepEqual(H.sayGap("Il a termin__ son dessin."), { b: "Il a", a: "son dessin." }, "mot incomplet : ni « termin » ni sa fin");
+  assert.deepEqual(H.sayGap("D’__ viens-tu ?"), { b: "De", a: "viens-tu ?" }, "petit mot élidé devant le trou : dit en entier, jamais épelé");
+  assert.deepEqual(H.sayGap("Je crois qu’__ a raison."), { b: "Je crois que", a: "a raison." });
+  assert.deepEqual(H.sayGap("Il l’__ vu hier."), { b: "Il", a: "vu hier." }, "« l’ » (le ou la) : pas dit");
+  assert.deepEqual(H.sayGap("Ce jour-__, il neigeait."), { b: "Ce jour", a: "il neigeait." }, "trait d’union et virgule autour du trou");
+  assert.deepEqual(H.sayGap("« Viens __ ! » dit Tom."), { b: "Viens", a: "dit Tom." }, "guillemets et ponctuation seule");
+  assert.deepEqual(H.sayGap("Il dit __ viendra ___ demain."), { b: "", a: "" }, "phrase mal formée (deux trous) : rien n’est dit");
+  // phrase de l’enseignant : même règle
+  const S = H.scope(H.clean({ gen: { items: { "ou-ou": { add: [["ou-ou:xa1", "Sais-tu __ est rangé le ballon ?", 1]] } } } }));
+  const mine = H.bank(S, "ou-ou").filter(x => x.own === 2)[0];
+  assert.deepEqual(H.sayGap(mine.t), { b: "Sais-tu", a: "est rangé le ballon ?" });
+});
+
 console.log(fails ? "\n" + fails + " ÉCHEC(S) sur " + n + " cas" : "\nTOUT EST BON : " + n + " cas");
 process.exit(fails ? 1 : 0);

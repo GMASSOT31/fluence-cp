@@ -15,6 +15,8 @@
 .hm-sent{font:700 1.55rem/1.5 Figtree,sans-serif;margin:14px 4px 6px;color:#242044;word-wrap:break-word;overflow-wrap:break-word}
 .hm-gap{display:inline-block;min-width:3.2em;border-bottom:4px dotted #714acb;color:#714acb;text-align:center;margin:0 2px;padding:0 4px;line-height:1.25;vertical-align:baseline}
 .hm-gap.hm-in{min-width:0;border-bottom-style:solid}
+.hm-gap.hm-now{background:#e1d6f7;border-radius:8px 8px 0 0;box-shadow:0 0 0 3px #e1d6f7}
+.hm-hearsent{display:block;margin:2px auto 4px}
 .hm-done .hm-gap{color:#388940;border-bottom-color:#388940}
 .hm-shown .hm-gap{color:#8a5200;border-bottom-color:#e0a23a}
 .hm-fb{min-height:2.9em;margin:6px 4px;font:700 1.05rem/1.35 Figtree,sans-serif;color:#242044}
