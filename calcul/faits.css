@@ -60,3 +60,8 @@
 /* le lionceau est posé au-dessus du gros bouton, à droite : la ligne juste au-dessus lui laisse sa place */
 .home-hero.has-cub .fj-sub{padding-right:84px}
 @media (max-width:600px){.home-hero.has-cub .fj-sub{padding-right:74px}}
+/* carte d’attente : « Jouer » ou « Boutique » touché pendant un envoi lent de la mémoire des faits */
+.fj-wait{max-width:560px;margin:18px auto;text-align:center}
+.fj-wait h2{margin:0 0 8px}
+.fj-wait p{margin:0 0 12px}
+.fj-wait .fj-wait-msg{margin:10px 0 0;min-height:1.3em}

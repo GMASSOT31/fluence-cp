@@ -956,8 +956,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   $("pl-avatar-box").addEventListener("click", goToAvatar);
   $("me-avatar").addEventListener("click", goToAvatar);
   function zooFrame(box, v, late) {
-    /* la mémoire des faits numériques est en cours d’envoi (série tout juste finie) : le cadre attend la fin (4 s au plus), sinon il lirait une progression déjà dépassée */
-    if (!late && FJ && FJ.busy()) { FJ.idle(function () { if (view === v && !$("zoo-frame") && !R) zooFrame(box, v, true); }); return; }
+    /* la mémoire des faits numériques est en cours d’envoi (série tout juste finie) : le cadre attend la fin, sinon il lirait une progression déjà dépassée ;
+       après 4 s d’envoi sans réponse, une carte d’attente remplace le cadre (jamais ouvert tant que l’envoi est incertain) et l’ouvre dès que l’envoi est fini */
+    if (FJ && FJ.busy()) {
+      var reopen = function (l) { if (view === v && !$("zoo-frame") && !R) zooFrame(box, v, l); };
+      if (!late) FJ.idle(function () { reopen(true); }); else FJ.wait(box, v, function () { reopen(false); });
+      return;
+    }
     var f = el("iframe"); f.id = "zoo-frame"; f.title = v === "boutique" ? "Boutique" : v === "horsjeu" ? "Mes jeux hors classe" : "Salle d’arcade";
     f.setAttribute("allow", "fullscreen"); f.setAttribute("allowfullscreen", ""); f.src = "zoo-connecte.html?vue=" + v + "&integre=1" + (openAvatarInFrame ? "&avatar=1" : "");
     openAvatarInFrame = false;

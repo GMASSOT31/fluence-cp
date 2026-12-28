@@ -1,7 +1,8 @@
 /* Faits numériques puis « Jouer » / « Boutique » (28/12/2026) : une série de faits vient de finir, sa mémoire est en cours d’envoi, l’élève ouvre aussitôt
    la salle de jeux ou la boutique (cadre du Zoo de Lecture, qui charge puis enregistre lui-même la progression).
    Vérifie : le cadre attend la fin de l’envoi ; aucun « Progression modifiée ailleurs » ; ni série, ni étoile, ni pièce, ni partie perdue ou comptée deux fois ;
-   la série suivante, après le jeu, s’enregistre normalement.
+   la série suivante, après le jeu, s’enregistre normalement ; réponse lente (plus de 8 s) : carte d’attente au lieu du cadre, jamais de faux conflit,
+   alors qu’une vraie modification sur un autre appareil reste signalée ; envoi sans réponse : rien de perdu.
    La page et le cadre partagent ICI le même faux serveur (progression, version, pièces), comme dans la vraie vie ; élève fictif, rien ne sort.
    Usage (depuis la racine) : python3 tools/build_test_pages.py && node tools/test_faits_cadre.js   (SITE=dossier : essayer une autre version) */
 const path = require("path"), assert = require("assert"), { spawn } = require("child_process"), { chromium } = require("playwright");
@@ -168,17 +169,74 @@ async function serie(p) {
     ok("Jouer puis Boutique touchés pendant l’attente : un seul cadre (le dernier choix), aucun conflit");
     await p.context().close();
 
-    /* 5. l’envoi ne répond jamais (réseau coupé) : l’élève n’est pas coincé, le cadre finit par s’ouvrir ; au retour, la tablette garde la série */
+    /* 5. réponse LENTE (plus de 8 s) : le cadre ne s’ouvre pas tant que l’envoi est incertain ; carte d’attente, retour à la mission possible, rien de perdu ;
+          quand la réponse arrive enfin, tout est enregistré AVANT l’ouverture du cadre : aucun faux « Progression modifiée ailleurs » */
+    for (const cas of ["attend", "revient"]) {
+      p = await ouvre(b);
+      unit = await p.evaluate(() => document.querySelector(".fj-home .home-next").getAttribute("data-fj"));
+      await p.evaluate(() => window.__tenir()); await serie(p); await sleep(900);
+      const t0 = Date.now(); await toucher(p, "jeux");
+      let carte = false; for (let i = 0; i < 70 && !carte; i++) { await sleep(200); carte = await p.locator(".fj-wait").count() > 0; }
+      const dt = Date.now() - t0;
+      assert.ok(carte, "à l’échéance, une carte d’attente remplace le cadre"); assert.ok(dt < 13000, "échéance bornée (" + dt + " ms)");
+      await sleep(Math.max(0, 9500 - (Date.now() - t0)));   /* plus de 8 s après le toucher : l’envoi n’a toujours pas répondu */
+      s = await etat(p);
+      assert.equal(s.cadre, false, "plus de 8 s sans réponse : le cadre n’est toujours pas ouvert"); assert.equal(s.vol, 1, "l’envoi est toujours en route"); assert.equal(s.j.length, 0);
+      assert.match(await p.locator(".fj-wait").innerText(), /Ta série s’enregistre encore/); assert.match(await p.locator(".fj-wait").innerText(), /rien n’est perdu/);
+      assert.equal(await p.locator(".next-bar .go-next").count(), 1, "le retour à la mission reste proposé"); assert.equal(await p.locator("#sync-warning").count(), 0);
+      await p.locator(".fj-wait .fj-retry").click(); await sleep(300);
+      assert.equal((await etat(p)).cadre, false, "« Réessayer » pendant l’envoi : toujours pas de cadre"); assert.match(await p.locator(".fj-wait-msg").innerText(), /Pas encore/);
+      assert.equal(await p.evaluate(u => JSON.parse(localStorage.getItem("zoo_faits:s1")).mem.u[u].ok, unit), 1, "la série est gardée sur la tablette");
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+      if (cas === "attend") {
+        /* l’élève attend sur la carte : la réponse arrive, le cadre s’ouvre tout seul */
+        await p.evaluate(() => window.__lacher());
+        f = await pret(p); assert.ok(f, "réponse arrivée : le cadre s’ouvre tout seul"); assert.equal(await p.locator(".fj-wait").count(), 0);
+      } else {
+        /* l’élève retourne à sa mission (rien ne le bloque), la réponse arrive pendant qu’il est à l’accueil, puis il rouvre « Jouer » */
+        await sortir(p); await sleep(700);
+        assert.equal(await p.locator(".fj-home .home-next").count(), 1, "retour à la mission : l’accueil est utilisable"); assert.equal((await etat(p)).cadre, false);
+        await p.evaluate(() => window.__lacher()); await sleep(1200);
+        assert.equal((await etat(p)).cadre, false, "la réponse arrive à l’accueil : aucun cadre ne s’ouvre dans le dos de l’élève");
+        await toucher(p, "jeux"); f = await pret(p); assert.ok(f, "« Jouer » rouvert après l’envoi : le cadre s’ouvre");
+      }
+      s = await etat(p); const n5 = s.j.length;
+      assert.ok(n5 >= 1 && s.j.every(x => x.de === "page" && !x.cadreOuvert) && !s.j[n5 - 1].refus, "réponse lente : la série est enregistrée avant l’ouverture du cadre : " + JSON.stringify(s.j));
+      assert.equal(s.doc.faits.u[unit].ok, 1, "la série est bien sur le serveur, une seule fois"); assert.equal(s.doc.faits.u[unit].r, 1); assert.equal(s.sent, 1);
+      w = s.wallet;
+      await gagne(f, "lent1"); await sleep(1800); await gagne(f, "lent2"); await sleep(1800);
+      s = await etat(p);
+      assert.equal(await bloque(p), false, "réponse lente : AUCUN « Progression modifiée ailleurs »"); assert.deepEqual(refus(s, n5), []);
+      assert.equal(combien(s.doc, "lent1"), 1); assert.equal(combien(s.doc, "lent2"), 1); assert.equal(s.doc.faits.u[unit].ok, 1); assert.deepEqual(s.wallet, w);
+      if (cas === "attend") {
+        /* à ne pas confondre : une VRAIE modification sur un autre appareil est toujours signalée */
+        await p.evaluate(() => { __lab.version++; }); await gagne(f, "autre"); await sleep(1800);
+        assert.equal(await bloque(p), true, "progression réellement modifiée sur un autre appareil : l’avertissement reste affiché");
+        await sortir(p); await sleep(3200); assert.equal((await etat(p)).cadre, false, "cadre en conflit réel : on peut toujours sortir");
+      }
+      assert.deepEqual(p.errs, []);
+      ok(cas === "attend" ? "réponse lente (plus de 8 s) : carte d’attente (" + Math.round(dt / 100) / 10 + " s), jamais de cadre pendant l’envoi, ouverture toute seule à la réponse, aucun faux conflit ; un vrai autre appareil reste signalé"
+        : "réponse lente puis retour à la mission : accueil utilisable, rien ne s’ouvre dans le dos de l’élève, « Jouer » rouvert ensuite sans conflit, série ni perdue ni doublée");
+      await p.context().close();
+    }
+
+    /* 6. l’envoi ne répond JAMAIS : l’élève n’est pas coincé (mission accessible), le cadre reste fermé, la série reste sur la tablette et repart à l’ouverture suivante */
     p = await ouvre(b);
     unit = await p.evaluate(() => document.querySelector(".fj-home .home-next").getAttribute("data-fj"));
     await p.evaluate(() => window.__tenir()); await serie(p); await sleep(900);
-    const t0 = Date.now(); await toucher(p, "jeux");
-    f = await pret(p, 110); const dt = Date.now() - t0;
-    assert.ok(f, "le cadre s’ouvre quand même"); assert.ok(dt < 14000, "attente bornée (" + dt + " ms)");
-    assert.equal(await p.evaluate(u => JSON.parse(localStorage.getItem("zoo_faits:s1")).mem.u[u].ok, unit), 1, "la série reste gardée sur la tablette");
+    await toucher(p, "boutique");
+    for (let i = 0; i < 70 && !(await p.locator(".fj-wait").count()); i++) await sleep(200);
+    assert.match(await p.locator(".fj-wait").innerText(), /La boutique s’ouvrira dès que c’est fini/);
+    await sortir(p); await sleep(700);
+    assert.equal(await p.locator(".fj-home .home-next").count(), 1, "mission accessible");
+    const ctx6 = p.context(); await p.close();
+    p = await ctx6.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(e.message));
+    await p.goto(BASE + "labo-calcul-test.html?tk=jetonCadre"); await sleep(2200);   /* nouvelle visite sur la même tablette : faux serveur neuf (la série n’y est pas), copie locale gardée */
+    s = await etat(p);
+    assert.equal(s.doc.faits.u[unit].ok, 1, "à l’ouverture suivante, la série gardée sur la tablette est renvoyée"); assert.equal(s.doc.faits.u[unit].r, 1);
     assert.deepEqual(p.errs, []);
-    ok("envoi sans réponse : le cadre s’ouvre après une attente bornée (" + Math.round(dt / 100) / 10 + " s), la série reste gardée sur la tablette");
-    await p.context().close();
+    ok("envoi sans réponse : carte d’attente, mission accessible, cadre jamais ouvert ; la série gardée sur la tablette est renvoyée à l’ouverture suivante");
+    await ctx6.close();
 
     console.log("OK · faits numériques puis Jouer / Boutique : " + checks + " vérifications");
   } catch (e) { console.log(e && e.stack || e); process.exitCode = 1; }

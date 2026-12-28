@@ -110,6 +110,25 @@
   /* attendre la fin d’un envoi en route (4 s au plus après son départ) : la Boutique et les Jeux relisent la progression, ils ne doivent pas la lire en plein envoi */
   function idle(cb) { if (!busy) { cb(); return; } var did = false; function go() { if (!did) { did = true; cb(); } } waiters.push(go); setTimeout(go, Math.max(0, since + 4000 - Date.now())); }
   function sending() { return busy; }
+  /* l’envoi dure encore à l’échéance (réseau lent) : on n’ouvre PAS le cadre, car il lirait la progression d’avant et, quand l’envoi aboutirait enfin,
+     il croirait à tort à une « progression modifiée ailleurs ». Carte d’attente à la place : la série est gardée sur la tablette, le cadre s’ouvre tout seul
+     dès que l’envoi est fini (open), « Réessayer » vérifie tout de suite, et le bouton « Mon étape suivante » de la page ramène à la mission. */
+  function wait(box, v, open) {
+    var old = box.querySelector(".fj-wait"); if (old) box.removeChild(old);
+    var card = el("div", "card fj-wait"), what = v === "boutique" ? "La boutique" : "La salle de jeux", msg = el("p", "muted fj-wait-msg", ""), did = false;
+    card.setAttribute("role", "status");
+    card.appendChild(el("h2", "", "⏳ Ta série s’enregistre encore…"));
+    card.appendChild(el("p", "", what + " s’ouvrira dès que c’est fini. Ta série est gardée sur cette tablette : rien n’est perdu."));
+    function go() { if (did || !box.contains(card)) return; did = true; box.removeChild(card); open(); }
+    card.appendChild(btn("secondary big-btn fj-retry", "🔄 Réessayer", function () {
+      if (!busy) { go(); return; }
+      msg.textContent = "Pas encore… Tu peux attendre ici, ou continuer ta mission et revenir plus tard.";
+    }));
+    card.appendChild(msg);
+    box.appendChild(card);
+    C.say("Ta série s’enregistre encore. Tu peux attendre ici, ou continuer ta mission.");
+    waiters.push(go);
+  }
 
   /* ---------- ce que l’accueil doit montrer ---------- */
   function diagNeed(m, c) { return !!(window.ZooPlace && window.ZooPlace.famStart) && F.diagDue(place, c, mem, m); }
@@ -349,7 +368,7 @@
     DG = null; store(); flush();
   }
   function init(ctx) { C = ctx; S = ctx.S; return api; }
-  var api = { init: init, load: load, now: now, home: home, side: side, play: play, flush: flush, idle: idle, busy: sending, diagStart: diagStart, diagQ: diagQ, diagAnswer: diagAnswer, diagPause: diagPause, diagEnd: diagEnd,
+  var api = { init: init, load: load, now: now, home: home, side: side, play: play, flush: flush, idle: idle, busy: sending, wait: wait, diagStart: diagStart, diagQ: diagQ, diagAnswer: diagAnswer, diagPause: diagPause, diagEnd: diagEnd,
     going: function () { return !!(place && place.st); }, mem: function () { return mem; }, place: function () { return place; }, mode: mode, running: function () { return run; } };
   window.ZooFaitsJeu = F ? api : null;
 })();
