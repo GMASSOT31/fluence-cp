@@ -98,7 +98,8 @@ Deux corrections de plus, venues de la coordination avec #636 et #634 (28/12/202
 
 | # | Défaut constaté | Correction | Essai |
 |---|---|---|---|
-| 20 | Série de faits finie, « Jouer » ou « Boutique » touché aussitôt : le cadre pouvait charger la progression pendant l’envoi de la mémoire des faits, puis croire à une « progression modifiée ailleurs ». | Le cadre attend la fin de l’envoi (4 s au plus) ; l’envoi est compté parmi les envois en cours de la page. Tient seul et avec #636. | `test_faits_cadre` (8) |
+| 20 | Série de faits finie, « Jouer » ou « Boutique » touché aussitôt : le cadre pouvait charger la progression pendant l’envoi de la mémoire des faits, puis croire à une « progression modifiée ailleurs ». | Le cadre attend la fin de l’envoi ; l’envoi est compté parmi les envois en cours de la page. Tient seul et avec #636. | `test_faits_cadre` 1 à 4 |
+| 22 | Réponse lente (réseau) : à l’échéance de 4 s (8 s avec #636), le cadre s’ouvrait quand même ; la réponse tardive créait alors un **faux** « Progression modifiée ailleurs ». | Le cadre n’est **jamais** ouvert tant que l’envoi des faits est incertain. À l’échéance, une carte d’attente le remplace (dite à voix haute) : « Ta série s’enregistre encore… », série gardée sur la tablette, « 🔄 Réessayer », retour à la mission par « 👉 Mon étape suivante » ; le cadre s’ouvre tout seul dès que l’envoi est fini. Une vraie modification sur un autre appareil reste signalée. | `test_faits_cadre` 5, 6 |
 | 21 | Roue crantée de l’index : même clé que le lot Homophones pour ouvrir une page de réglages (réunion silencieusement fausse). | Clé propre aux faits (`plan.faits`). | `test_faits_enseignant` 3, copie réunie |
 
 **Audit demandé (point 3 de la demande) : ce qui a été trouvé conforme, sans changement.** Deux séries réussies **distinctes** valident une étape (une seule ne suffit pas, une série ratée entre les deux ne retire rien, le positionnement ne compte jamais comme une série). Récompenses du Zoo coupées : ni roue ni pièce, la réussite reste comptée. Récompenses des faits coupées : rien n’est envoyé au serveur, la réussite reste dans la mémoire des faits. Mode Maison, hors classe, GS : aucune série de faits.
@@ -123,11 +124,29 @@ python3 tools/build_test_pages.py
 node tools/test_faits_moteur.js        # 10 parties : référentiel, ordre partiel, séries, validation, révisions, bilan, plan du test, bilan partiel, première réponse, fiabilité
 node tools/test_faits.js               # 15 : point d’entrée élève (CAPTURES=dossier pour les images)
 node tools/test_faits_enseignant.js    # 9 : Catalogue, réglages, Simple, positionnement, fiche Expert, bilan partiel, notion, téléphone
-node tools/test_faits_cadre.js         # 8 : série finie puis Jouer / Boutique aussitôt (page et cadre sur le même faux serveur)
+node tools/test_faits_cadre.js         # 10 : série finie puis Jouer / Boutique aussitôt, réponse lente, envoi sans réponse (page et cadre sur le même faux serveur)
 node tools/test_placement_moteur.js    # mode par échelle inchangé + mode par famille
 ```
 
-Captures : [captures/](captures/) (téléphone 375 × 667, tablette 1024 × 768, ordinateur).
+Captures : [captures/](captures/) (téléphone 375 × 667, tablette 1024 × 768, ordinateur), dont la carte d’attente `eleve-11-attente-jeux`, `tablette-04-attente-jeux`.
+
+### Non-régression du 28/12/2026 (toutes les suites du dépôt, faux serveurs)
+
+Toutes les suites `tools/test_*.js` (104), lancées sur la branche (état `e0fd54c`), puis les 15 qui échouent relancées sur `main` (`0ed0cb9`) pour comparer.
+
+| | Suites | Détail |
+|---|---|---|
+| Passent | **89 sur 104** | 87 au premier passage ; `test_demo_lecture` (14 cas) et `test_catalogue_domaines` avaient dépassé un délai pendant que trois files d’essais tournaient en même temps : relancées seules, elles passent (4 passages sur 4 chacune). |
+| Échouent, **comme sur `main`** | 15 | Même premier message d’erreur sur `main` et sur la branche : `test_contenu_echecs`, `test_donner_hors_classe`, `test_explorateurs_prive_fonction`, `test_explorateurs_record`, `test_explorateurs_webkit`, `test_gs_recette` (2 critères), `test_intro`, `test_intro_eleve`, `test_lionceau`, `test_mascotte_saisons`, `test_modules_francais`, `test_plafond_hors_classe` (25 sur 26), `test_recompenses_gs`, `test_safari_touch`, `test_traversee_du_pion`. Aucune ne touche aux faits numériques. |
+| Échouent à cause de ce lot | **0** | |
+
+Par domaine, dans les 89 : **lecture CP** (`test_mission_cp_demarre`, `test_parcours_cp_visuel`, `test_parcours_lecture_niveaux`, `test_diagnostic_lecture`, `test_positionnement`, `test_positionnement_lecture_auto`, `test_catalogue_cp`, `test_tentatives_fiche`, `test_remediation_fiche`) ; **GS** (`test_gs`, `test_gs_carte`, `test_gs_cahier`, `test_gs_familles`, `test_gs_revise`, `test_gs_choix`, `test_etapes_gs`, `test_positionnement_gs_maths`) ; **calcul** (`test_calcul_engine`, `test_multiplication`, `test_doigts`, `test_cahier_maths`, `test_positionnement_maths`, `test_positionnement_tables`, `test_exercice_donne_maths`, `test_echecs*`, `test_mode_maison_calcul`) ; **démo** (`test_demo_lecture`) ; **parcours** (`test_parcours_universel`, `test_parcours_tous_niveaux`, `test_parcours_personnalisables`, `test_parcours_eleve_verrouille`, `test_niveau_parcours_fiche`, `test_moteur_progressions`) ; **modes et recettes** (`test_mode_simple`, `test_mode_simple_fiche`, `test_portes_eleve`, `test_recette_integrale`, `test_recette_mobile`, `test_recette_simple_expert`, `test_sessions`, `test_mode_hors_classe`, `test_mode_maison`).
+
+Après le dernier commit (carte d’attente, `807d5e6`) : les quatre essais des faits et 15 suites du calcul, des modes et des recettes relancés, **19 sur 19**.
+
+Essais SQL sur une base locale jetable (jamais la base du Zoo) : `run_explorateurs_acces`, `run_explorateurs_record`, `run_gs_calcul_tests`, `run_maths_pour_tous`, `run_mode_maison_tests` passent ; `run_labo_tests` échoue à « 1re roue » (aucun fichier SQL ni migration n’est touché par ce lot ; non comparé à `main` : la base locale ne se lance pas depuis la copie de `main`).
+
+Contrôles par mutation : chaque correction retirée tour à tour fait échouer son essai (15 sur 15 : dérogation des moitiés, bilan sans `sure`, première réponse, plafond de plage, échéance de révision, ordre du plan, sens des compléments, phrase du bilan, repère d’exercice donné, lecture en panne, exercice injouable, reprise du test, second exemple, attente du cadre, carte d’attente).
 
 ### Recette demandée par le cahier
 
@@ -196,7 +215,8 @@ Captures : [captures/](captures/) (téléphone 375 × 667, tablette 1024 × 768,
 - Test de 5 minutes pour 12 à 28 questions : un élève lent peut finir en bilan partiel plusieurs fois (décision 18).
 - Un test partiel n’est pas repris là où il s’est arrêté : il est refait en entier, à la demande de l’enseignant.
 - Aucun délai imposé entre les deux séries réussies qui valident une étape (elles peuvent être faites le même jour en Simple ; en Expert « dans le parcours », une série par jour).
-- « Jouer » / « Boutique » : si l’envoi de la mémoire des faits ne répond pas (réseau coupé), le cadre s’ouvre quand même après 4 s (8 s avec #636) ; un envoi qui aboutirait ensuite, cadre ouvert, ferait afficher « Progression modifiée ailleurs » dans le cadre. La série reste gardée sur la tablette et repart à l’ouverture suivante.
+- « Jouer » / « Boutique » : tant que l’envoi de la mémoire des faits n’a pas répondu, le cadre reste fermé (carte d’attente, mission accessible). Si l’envoi ne répond **jamais** (requête perdue sans erreur), les jeux et la boutique restent fermés jusqu’au rechargement de la page ; la série est gardée sur la tablette et renvoyée à l’ouverture suivante. Aucune échéance ne rouvre le cadre : ce serait retrouver le faux conflit. À arbitrer si ce cas se voit en classe (par exemple : abandonner l’envoi après une minute).
+- Cette retenue ne couvre que l’envoi des faits. Les autres envois de la page (relevé de session, cadeaux, tables) suivent la règle de #636 : ouverture après 8 s au plus, donc faux conflit encore possible sur une réponse plus lente (hors de ce lot, signalé à #636).
 - Rien n’est publié : `main`, la base et la production sont intacts.
 
 ## Réunion avec #634 (Homophones) et #636 (audit A01, A02) : conflits et plan
@@ -230,7 +250,7 @@ Réunis sans conflit : `catalogue-registre.js`, `labo-calcul.html`, `mode-simple
 
 **A02 et les faits numériques.** #636 fait attendre le cadre de « Jouer » / « Boutique » tant qu’un envoi de la page est en route (`claiming`, relevé de session, cadeaux), et interdit à la page d’écrire tant que le cadre est ouvert. L’envoi de la mémoire des faits (`flush` de `calcul/faits-jeu.js`) n’était pas dans cette liste : une série finie puis « Jouer » touché aussitôt pouvait faire lire au cadre une progression déjà dépassée (« Progression modifiée ailleurs »). Corrigé **sur cette branche seulement**, de deux façons qui tiennent seules ou ensemble :
 - l’envoi des faits est compté dans `claiming` (`C.hold`) : avec #636, son attente le couvre sans rien changer ; sur `main`, cadeaux et relevé de session attendent déjà ce compteur ;
-- `zooFrame` attend lui-même la fin de l’envoi (`FJ.busy`, `FJ.idle`, 4 s au plus après le départ de l’envoi) : vrai même sans #636.
+- `zooFrame` attend lui-même la fin de l’envoi (`FJ.busy`, `FJ.idle`) : vrai même sans #636. Après 4 s d’envoi sans réponse (8 s avec #636, dont l’attente passe avant), il n’ouvre pas le cadre : `FJ.wait` pose une carte d’attente et ouvre le cadre quand l’envoi est fini, réussi ou non. La politique de #636 n’est pas changée : seule l’ouverture du cadre pendant un envoi **des faits** est retenue.
 Pendant que le cadre est ouvert, les faits n’écrivent rien (aucune série ne peut finir, le chargement est passé). Le cadre transporte `progress.faits` et `progress.place.faits` tels quels.
 
 ### Numéros de version à remonter après la réunion
@@ -250,4 +270,6 @@ Les lots ont pris les mêmes numéros pour des contenus différents (un navigate
 | A | cette branche + #636 | 16 : `test_faits_cadre`, `test_calcul_cadre_jeux`, `test_faits`, `test_faits_enseignant`, `test_faits_moteur`, `test_gs_classe_mixte`, `test_sessions`, `test_multiplication`, `test_mode_simple`, `test_portes_eleve`, `test_mode_maison_calcul`, `test_positionnement_maths`, `test_cahier_maths`, `test_doigts`, `test_cadeau_eleve`, `test_placement_moteur` | **16 sur 16** |
 | B | cette branche + #634 + #636 | 24 : les mêmes sans `test_cahier_maths`, `test_doigts`, `test_cadeau_eleve`, plus les quatre `test_homophones*`, `test_catalogue`, `test_catalogue_domaines`, `test_catalogue_index`, `test_hors_classe_catalogue`, `test_mode_simple_fiche`, `test_recette_simple_expert`, `test_recette_integrale` | 22 sur 24 au premier passage ; **24 sur 24** une fois les deux points ci-dessus réglés (clé `plan.faits`, liste attendue de T7) |
 
-Dans les deux copies, « série de faits finie puis Jouer / Boutique touché aussitôt » (`test_faits_cadre`, 8 vérifications) et l’essai de #636 (`test_calcul_cadre_jeux`) passent ensemble : le cadre s’ouvre après l’envoi, aucun enregistrement refusé depuis son ouverture, mémoire des faits et positionnement intacts, pièces et parties ni perdues ni doublées, série suivante enregistrée. Avec #636, l’attente sans réponse du réseau est de 8 s (celle de #636) au lieu de 4 s.
+Dans les deux copies, « série de faits finie puis Jouer / Boutique touché aussitôt » (`test_faits_cadre`) et l’essai de #636 (`test_calcul_cadre_jeux`) passent ensemble : le cadre s’ouvre après l’envoi, aucun enregistrement refusé depuis son ouverture, mémoire des faits et positionnement intacts, pièces et parties ni perdues ni doublées, série suivante enregistrée.
+
+Après l’ajout de la carte d’attente (commit `807d5e6`), copie A refaite : **12 suites sur 12** (`test_faits_cadre` 10 vérifications, `test_calcul_cadre_jeux`, `test_faits`, `test_faits_enseignant`, `test_faits_moteur`, `test_gs_classe_mixte`, `test_sessions`, `test_multiplication`, `test_mode_maison_calcul`, `test_portes_eleve`, `test_positionnement_maths`, `test_cadeau_eleve`). Réponse lente : seule, la carte paraît 4 s après le départ de l’envoi ; avec #636, à 8,2 s (son attente passe d’abord). Dans les deux cas, aucun cadre pendant l’envoi, aucun faux conflit à la réponse, et une vraie modification sur un autre appareil reste signalée. La copie B (avec #634) n’a pas été refaite après ce dernier commit : il ne touche que `labo-calcul.html`, `calcul/faits-jeu.js` et `calcul/faits.css`, que #634 ne modifie pas dans cette zone.
