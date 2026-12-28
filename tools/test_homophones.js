@@ -147,7 +147,7 @@ let n = 0, bad = 0;
       const after = await p.st();
       A.strictEqual(after.t, s.t, "on reste sur la même phrase"); A.strictEqual(after.i, 1, "la première réponse est notée");
       A.strictEqual(await p.locator("#homo-body .hm-fb.hm-warn").count(), 1, "conseil affiché");
-      A.ok(/Essaie encore/.test(await p.locator("#homo-body .hm-fb").innerText()), "invitation à réessayer");
+      A.ok(/Pas tout à fait\. Rappel pour « .+ » : .+ Vérifie, puis essaie encore\./.test(await p.locator("#homo-body .hm-fb").innerText()), "rappel de l’astuce du mot touché et invitation à réessayer");
       A.strictEqual(await p.locator("#homo-body .hm-tile.hm-bad[disabled]").count(), 1, "la tuile fausse est grisée");
       await p.shot("eleve-erreur");
       await p.evaluate(a => document.querySelector('#homo-body .hm-tile[data-a="' + a + '"]').click(), s.a); await sleep(20);
@@ -482,7 +482,7 @@ let n = 0, bad = 0;
       A.deepStrictEqual(m.fam["ou-ou"].s.map(x => x.k + x.win + ":" + x.ok + "/" + x.n), ["e1:9/10", "e1:8/10"], "deux séries de 10 réellement réussies");
       A.strictEqual(purse.coins, before.coins + 4, "une récompense par série réussie, aucune pour le diagnostic");
       t = await p.evaluate(() => document.querySelector("#homo-body").textContent);
-      A.ok(/Tu sais maintenant distinguer « ou \/ où »/.test(t), "bilan : " + t);
+      A.ok(/Tu sais maintenant bien écrire « ou \/ où »/.test(t), "bilan : " + t);
       await p.end();
     });
   } finally { await b.close(); srv.kill(); }

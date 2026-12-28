@@ -232,7 +232,14 @@ let n = 0, bad = 0;
       const p = await teacher();
       A.deepStrictEqual(await p.evaluate(() => ZooSimple.LEVELS.map(l => l.id)), ["gs", "cp", "ce1", "ce2", "cm1", "cm2"]);
       A.deepStrictEqual(await p.evaluate(() => ZooSimple.GOALS.filter(g => g.id === "homophones").map(g => [g.name, g.dom, g.levels.join()])[0]), ["Apprendre les homophones", "fr", "ce1,ce2,cm1,cm2"]);
-      A.deepStrictEqual(await p.evaluate(() => ZooSimple.GOALS.filter(g => g.id !== "homophones").map(g => g.id + ":" + g.levels.join())), ["lettres:gs,cp,ce1", "lire:gs,cp,ce1", "nombres:gs,cp,ce1", "calcul:cp,ce1"], "aucun autre contenu inventé pour le CE2, le CM1 ou le CM2");
+      /* Les quatre apprentissages d’avant gardent exactement leurs niveaux et leur ordre : les homophones n’ouvrent rien d’autre au-delà du CE1.
+         Un apprentissage de plus n’est toléré que s’il est nommé ici (AUTRES) : « faits » = « Apprendre des faits numériques » de la PR #635,
+         avec ses propres essais (tools/test_faits_enseignant.js). Tout autre apprentissage inconnu, ou un niveau ajouté à l’un des quatre, fait échouer. */
+      const AVANT = ["lettres:gs,cp,ce1", "lire:gs,cp,ce1", "nombres:gs,cp,ce1", "calcul:cp,ce1"], AUTRES = ["faits"];
+      const goals = await p.evaluate(() => ZooSimple.GOALS.map(g => g.id + ":" + g.levels.join()));
+      A.deepStrictEqual(goals.filter(g => AVANT.some(a => a.split(":")[0] === g.split(":")[0])), AVANT, "aucun autre contenu inventé pour le CE2, le CM1 ou le CM2");
+      A.deepStrictEqual(goals.map(g => g.split(":")[0]).filter(id => id !== "homophones" && !AVANT.some(a => a.split(":")[0] === id) && AUTRES.indexOf(id) < 0), [], "apprentissage inconnu dans le mode Simple");
+      A.strictEqual(goals.filter(g => g.split(":")[0] === "homophones").length, 1, "un seul apprentissage « homophones »");
       await p.locator('#modeSwitch [data-mode="simple"]').click(); await sleep(300);
       A.strictEqual(await p.locator("#simpleSpace .sm-table thead th", { hasText: "Homophones" }).count(), 0, "pas de colonne tant qu’aucun élève n’a les homophones");
       const first = p.locator("#simpleSpace .sm-table tbody tr").first(), nick = await first.locator(".sm-nick").innerText();

@@ -143,12 +143,12 @@
         [24, 2, 1, "Mes cousines __ un petit chien."]] },
 
     { id: "mes-mais", name: "mes / mais / met / m’est", lvl: "CE2",
-      rule: "« mes » est devant un nom : c’est à moi. « mais » relie deux idées qui s’opposent. « met », c’est le verbe mettre, avec il, elle ou on. « m’est », c’est « me » et « est ».",
+      rule: "« mes » est devant un nom : c’est à moi. « mais » relie deux idées qui s’opposent. « met », c’est le verbe mettre, avec il, elle, on ou un nom. « m’est », c’est « me » et « est ».",
       forms: [
         { w: "mes", tip: "On peut dire « tes »." },
-        { w: "mais", tip: "On peut dire « cependant »." },
-        { w: "met", tip: "On peut dire « mettait » : le sujet est il, elle, on ou un nom." },
-        { w: "m’est", tip: "On peut dire « m’était »." }],
+        { w: "mais", tip: "On peut dire « pourtant »." },
+        { w: "met", tip: "C’est le verbe mettre : on peut dire « mettra ». Le sujet est il, elle, on ou un nom." },
+        { w: "m’est", tip: "On peut dire « lui est » : ce nom m’est familier, ce nom lui est familier." }],
       ex: [[0, "Je lave __ baskets."], [1, "Il fait froid, __ je sors."], [2, "Elle __ son bonnet."], [3, "Ce nom __ familier."]],
       items: [
         [1, 0, 1, "Je lave __ baskets."],
@@ -209,19 +209,19 @@
         [24, 1, 2, "Montre-moi __ tu as trouvé ce caillou."]] },
 
     { id: "ses-ces", name: "ses / ces / c’est / s’est", lvl: "CE2",
-      rule: "« ses » : c’est à lui, à elle. « ces » sert à montrer. « c’est » veut dire « cela est ». « s’est » est devant un verbe, avec il, elle ou on.",
+      rule: "« ses » : c’est à lui, à elle. « ces » sert à montrer. « c’est » veut dire « cela est ». « s’est » est devant un verbe, avec il, elle, on ou un nom.",
       forms: [
-        { w: "ses", tip: "On peut dire « mes » : c’est à lui, à elle." },
+        { w: "ses", tip: "C’est à lui, à elle : au singulier, on dirait « son » ou « sa »." },
         { w: "ces", tip: "On montre : au singulier, on dirait « ce » ou « cette »." },
-        { w: "c’est", tip: "On peut dire « cela est » ou « ce n’est pas »." },
-        { w: "s’est", tip: "On peut dire « s’était » ; avec « je », on dirait « je me suis »." }],
+        { w: "c’est", tip: "On peut dire « ce n’est pas » : c’est amusant, ce n’est pas amusant." },
+        { w: "s’est", tip: "Avec « je », on dirait « je me suis » : il s’est trompé, je me suis trompé." }],
       ex: [[0, "Lina a rangé __ affaires."], [1, "Regarde __ nuages !"], [2, "__ amusant."], [3, "Il __ trompé."]],
       items: [
         [1, 0, 1, "Lina a rangé __ propres affaires, pas celles de son frère."],
         [2, 0, 1, "Le bébé ouvre __ petits yeux."],
-        [3, 0, 1, "Mamie met __ lunettes sur son nez."],
+        [3, 0, 1, "Mamie embrasse __ petits-enfants."],
         [4, 0, 1, "Le chat lèche __ pattes."],
-        [5, 0, 2, "Tom ressemble beaucoup à __ deux frères."],
+        [5, 0, 2, "Tom ressemble beaucoup à __ parents, surtout à sa mère."],
         [6, 0, 1, "Elle brosse __ cheveux."],
         [7, 1, 1, "Regarde __ nuages !"],
         [8, 1, 1, "À qui sont __ gants ?"],
@@ -243,7 +243,7 @@
         [24, 3, 2, "Elle __ bien amusée à la fête."]] },
 
     { id: "ce-se", name: "ce / se", lvl: "CE2",
-      rule: "« ce » sert à montrer, souvent devant un nom ; on l’écrit aussi dans « ce que », « ce qui » et « ce sont ». « se » est devant un verbe, avec il, elle, ils, elles ou on.",
+      rule: "« ce » sert à montrer, souvent devant un nom ; on l’écrit aussi dans « ce que », « ce qui » et « ce sont ». « se » est devant un verbe, avec il, elle, ils, elles, on ou un nom.",
       forms: [
         { w: "ce", tip: "Devant un nom, on peut dire « un ». Devant « que » ou « qui », on peut dire « la chose ». « Ce sont » : au singulier, « c’est »." },
         { w: "se", tip: "Il est devant un verbe : avec « je », on dirait « me »." }],
@@ -570,8 +570,8 @@
     { id: "tout-tous", name: "tout / tous", lvl: "CM2",
       rule: "« tout » veut dire « en entier » ou « toutes les choses ». « tous » est au pluriel.",
       forms: [
-        { w: "tout", tip: "Il est seul (« j’ai tout compris ») ou devant un nom masculin singulier (« tout le gâteau »)." },
-        { w: "tous", tip: "Il est devant un nom masculin pluriel (« tous les jours ») ou il parle de plusieurs personnes ou de plusieurs choses (« ils sont tous là »)." }],
+        { w: "tout", tip: "Seul, il veut dire « toutes les choses » (« j’ai tout compris »). Devant un nom au singulier, il veut dire « en entier » (« tout le gâteau »)." },
+        { w: "tous", tip: "Il est au pluriel : devant un nom au pluriel (« tous les jours »), ou pour dire « tous ensemble » (« ils sont tous là » : on entend le s)." }],
       ex: [[0, "J’ai __ compris !"], [1, "Nous jouons __ les samedis."]],
       items: [
         [1, 0, 1, "J’ai __ compris !"],

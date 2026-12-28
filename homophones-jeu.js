@@ -15,7 +15,7 @@
   "use strict";
   var H = window.ZooHomo;
   var J = { pick: null, run: null, timers: [], hear: 0, hearing: false };
-  var SAY_Q = "Complète la phrase. Touche le mot qui convient.";
+  var SAY_Q = "Complète la phrase. Touche le bon mot.";
   var WAIT = { good: 950, goodAfter: 2400, diag: 650, shown: 3400, tap: 220, gap: 900 };
   function X() { return window.ZooHomoCtx(); }
   function later(fn, ms) { J.timers.push(setTimeout(fn, window.__homoFast ? Math.min(ms, 40) : ms)); }
@@ -177,7 +177,7 @@
     var fb = c.el("p", "hm-fb", ""); fb.id = "hm-fb"; fb.setAttribute("role", "status"); fb.setAttribute("aria-live", "polite");
     card.appendChild(fb);
     var tiles = c.el("div", "hm-tiles hm-n" + fam.forms.length);
-    tiles.setAttribute("role", "group"); tiles.setAttribute("aria-label", "Choisis le mot qui convient");
+    tiles.setAttribute("role", "group"); tiles.setAttribute("aria-label", "Choisis le bon mot");
     fam.forms.forEach(function (f, a) {
       var t = btn("hm-tile", H.formLabel(f), function () { choose(a, t); });
       t.setAttribute("data-a", String(a));
@@ -238,7 +238,7 @@
     if (c.sfx) c.sfxBad();
     if (mode === "train") {                                              /* on reste sur la phrase : conseil, puis on réessaie */
       var wrong = fam.forms[a];
-      var tip = R.errs === 1 ? "Pas tout à fait. « " + H.formLabel(wrong) + " » : " + lower(wrong.tip) + " Essaie encore." : "Indice : " + hint(right.tip) + " Essaie encore.";
+      var tip = R.errs === 1 ? "Pas tout à fait. Rappel pour « " + H.formLabel(wrong) + " » : " + lower(wrong.tip) + " Vérifie, puis essaie encore." : "Indice : " + hint(right.tip) + " Essaie encore.";
       feedback("hm-warn", "💡 " + tip);
       c.speak(H.plain(tip));
       return;
@@ -279,7 +279,7 @@
       var f = res.fams[0];
       card.appendChild(c.el("h2", "hm-h", res.win ? "Bravo ! 👏" : "On continue à s’entraîner"));
       card.appendChild(c.el("p", "hm-score", f.ok + " sur " + f.n));
-      card.appendChild(c.el("p", "instruction", f.st === "ok" && f.was !== "ok" ? "✓ Tu sais maintenant distinguer « " + f.name + " »." :
+      card.appendChild(c.el("p", "instruction", f.st === "ok" && f.was !== "ok" ? "✓ Tu sais maintenant bien écrire « " + f.name + " »." :
         f.st === "ok" ? "Révision réussie : tu n’as rien oublié." :
         res.win ? (left > 1 ? "Série réussie ! Encore " + left + " séries à réussir et c’est gagné." : "Série réussie ! Encore une série à réussir sans aide et c’est gagné.") :
         mode === "train" ? "Tu progresses. On reprendra cette astuce bientôt." : "On va revoir cette astuce ensemble."));
