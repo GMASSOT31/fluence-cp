@@ -125,7 +125,7 @@ node tools/test_homophones_enseignant.js    # 11 cas : index, aperçu (série ga
 python3 tools/check_syntax.py
 ```
 
-`CAPTURES=dossier` devant les deux derniers pour obtenir les images. Horloge de test : `window.__homoNow` ; transitions courtes : `window.__homoFast`. Résultats et non-régression : description de la PR.
+`CAPTURES=dossier` devant les deux derniers pour obtenir les images. Horloge de test : `window.__homoNow` ; transitions courtes : `window.__homoFast`. Résultats et non-régression : § 13 et description de la PR.
 
 ## 10. Décisions attendues de Gabriel
 
@@ -152,9 +152,59 @@ python3 tools/check_syntax.py
 
 1. Relecture de la banque par Gabriel, corrections éventuelles dans `homophones-banque.js` (les numéros des phrases ne changent pas).
 2. Essai sur une vraie tablette (élève) et un vrai téléphone (enseignant).
-3. Accord explicite de Gabriel, puis fusion de la PR sur `main` (GitHub Pages publie `main`) ; attendre la fin de la mise en ligne et vérifier la page publiée.
+3. Accord explicite de Gabriel, puis fusion de la PR sur `main`, dans l’ordre conseillé au § 13 si les PR #635 et #636 sont aussi retenues (GitHub Pages publie `main`) ; attendre la fin de la mise en ligne et vérifier la page publiée.
 4. **Aucune migration à appliquer.** Retour arrière : annuler la fusion ; les réglages `settings.homo` et la mémoire `progress.homo` déjà écrits seraient simplement ignorés par l’ancien code.
 
 ## 12. Captures (comptes fictifs, Chromium)
 
 Dans `docs/homophones/captures/` : `eleve-astuce`, `eleve-diagnostic`, `eleve-erreur`, `eleve-bonne-reponse`, `eleve-bilan-diagnostic`, `eleve-bilan-1280`, `eleve-astuce-375`, `eleve-question-375`, `eleve-ecouter-la-phrase` (série sans aide), `eleve-diagnostic-parfait-premiere-serie` (élève) ; `enseignant-apercu-ecouter` (▶ Essayer), `enseignant-index`, `enseignant-reglage`, `enseignant-contenu`, `enseignant-suivi`, `enseignant-telephone`, `simple-niveaux`, `simple-apprentissages` (enseignant).
+
+## 13. Coexistence avec les PR #635 et #636 (simulation du 28/12/2026)
+
+Trois PR en brouillon partent du même `main` (`0ed0cb9`) : **#634** homophones (cette branche, `main` déjà fusionné dedans), **#635** faits numériques (`b63e6d1`), **#636** audit A01 / A02 (`217408e`). Je n’ai touché ni aux branches #635 et #636 ni à `main` : tout ce qui suit a été fait dans une **copie jetable** du dépôt, jamais poussée.
+
+### Conflits attendus (git, deux à deux)
+
+| Paire | Fichiers en conflit | Nature |
+|---|---|---|
+| #634 × `main` | aucun | la branche contient déjà `main` |
+| #634 × #636 | `enseignants.html` | un seul numéro : `pedagogie.js?v=` (127 d’un côté, 128 de l’autre) |
+| #635 × #636 | `enseignants.html` | le même numéro `pedagogie.js?v=` |
+| #634 × #635 | `CLAUDE.md`, `tools/README.md`, `catalogue-enseignant.js`, `enseignants.html`, `mode-simple.js`, `zoo-connecte.html` | les deux modules s’accrochent aux mêmes endroits (voir ci-dessous) |
+
+### Comment les résoudre (#634 × #635) : garder les deux, jamais choisir un côté
+
+- `CLAUDE.md`, `tools/README.md` : deux paragraphes (ou deux groupes de lignes) ajoutés au même endroit : garder les deux.
+- `catalogue-enseignant.js`, fonction `draw` : garder la page `homo` **et** la page `faits` (`if (state.page === "homo" && window.ZooHomoTeacher) … else if … "index" … "module" … else if (state.page === "faits" && window.ZooFaitsTeacher) drawFaits(root); else drawHome(root);`).
+- `enseignants.html` (lignes très longues, git montre la ligne entière) : garder `window.pedaHomo=ZooHomo.clean(cfg.homo);` **et** `window.pedaFaits=ZooFaits.clean(cfg.faits);` ; dans `collectSettings`, garder `homo:ZooHomo.out(window.pedaHomo)` **et** `faits:faitsOut()` (avec la fonction `faitsOut`) ; garder les trois balises des faits numériques ; numéros de version : un numéro plus grand que les deux (`mode-simple.js?v=10`, `pedagogie.js?v=130` dans la simulation).
+- `mode-simple.js` : les deux PR ajoutent les mêmes niveaux CE2, CM1, CM2 (une seule liste à garder ; seul le sous-titre du CE1 diffère, « Cours élémentaire 1 » ici, « Cours élémentaire » dans #635 : aucun essai n’en dépend) ; colonnes du tableau : une colonne facultative pour « Homophones » et pour « Faits » (`!(G.opt || G.id === "homophones") || un élève de la liste a cet apprentissage`, avec `data-cols`).
+- `zoo-connecte.html`, portes Français / Maths (`porteState`) : `any` compte `g.homophones` **et** `g.faits` ; la porte Français s’ouvre avec `g.homophones`, la porte Maths avec `g.faits`.
+
+Aucun fichier propre aux homophones (`homophones*.js`, `homophones.css`, leurs essais, cette passation) n’est touché par #635 ni par #636.
+
+### Essai qui devait s’adapter : T7 (mode Simple)
+
+`tools/test_homophones_enseignant.js` T7 exigeait que le mode Simple n’ait **que** quatre apprentissages en plus des homophones : il échouait dès que #635 ajoute « Apprendre des faits numériques ». Il contrôle maintenant ce qu’il voulait vraiment protéger : les quatre apprentissages d’avant gardent **exactement** leurs niveaux et leur ordre (rien d’inventé au-delà du CE1) ; un apprentissage de plus n’est accepté que s’il est **nommé** dans l’essai (`AUTRES = ["faits"]`) ; un apprentissage inconnu ou un niveau ajouté fait toujours échouer. Il passe sur cette branche seule et sur les trois PR réunies.
+
+### Ordre de fusion conseillé (aucune fusion faite, décision de Gabriel)
+
+1. **#636** d’abord : petit correctif, sans conflit avec `main`.
+2. **#635** ensuite : un seul conflit, le numéro `pedagogie.js?v=` (mettre un numéro plus grand que les deux).
+3. **#634** en dernier : je peux remettre cette branche à jour avec `main` et résoudre moi-même les six fichiers ci-dessus, **sans toucher aux autres branches**, puis relancer la recette avant l’accord final.
+
+Si #634 passe avant #635, c’est la branche #635 qui devra faire cette même résolution (mêmes six fichiers, même règle « garder les deux »). Dans les deux cas, après chaque fusion : relancer les essais des deux modules et `test_mode_simple*.js`, attendre la mise en ligne, fermer et rouvrir l’onglet.
+
+### Résultats (faux serveurs, Chromium ; aucun compte réel, rien envoyé)
+
+Les suites qui ouvrent un navigateur ont été lancées à plusieurs en même temps ; toute suite en échec a été relancée seule avant d’être comptée. Sur `main`, je n’ai pas relancé les 100 suites jusqu’au bout : seulement un début de liste (23) et **toutes** les suites en échec sur la branche ou sur la copie réunie, pour savoir si l’échec vient d’ici.
+
+| Copie | Suites | Réussies | En échec | Dont propres à la copie |
+|---|---|---|---|---|
+| `main` (`0ed0cb9`), témoin partiel | 36 sur 100 | 21 | 15 | — |
+| Branche #634 (`main` fusionné) | 104 | 89 | 15 | **0** |
+| #636 + #635 + #634 réunies (copie jetable) | 110 | 96 | 14 | **0** |
+
+- Les 15 suites en échec sur la branche échouent **aussi sur `main`**, sans rapport avec les homophones : `test_contenu_echecs`, `test_donner_hors_classe`, `test_traversee_du_pion`, `test_safari_touch`, `test_recompenses_gs`, `test_gs_recette`, `test_plafond_hors_classe`, `test_intro`, `test_intro_eleve`, `test_lionceau`, `test_mascotte_saisons`, `test_modules_francais`, `test_explorateurs_prive_fonction`, `test_explorateurs_record`, `test_explorateurs_webkit` (`…_prive_fonction` se lance par un script SQL à part, `…_webkit` demande un navigateur WebKit absent ici, `…_record` échoue sur `main` à « temps vérifié gardé » : à signaler au chantier des Explorateurs, je n’y ai pas touché).
+- Trois suites ont échoué sous la charge puis réussi seules (`test_demo_lecture`, `test_recette_simple_expert`, `test_mode_hors_classe`) ; dans la copie réunie, quatre (`test_recette_mobile`, `test_parcours_cp_visuel`, `test_etapes_catalogue`, `test_echecs_cible`).
+- Dans la copie réunie : les quatre suites des homophones, les quatre des faits numériques, `test_mode_simple`, `test_mode_simple_fiche`, `test_portes_eleve`, `test_recette_integrale` et les huit suites du Catalogue passent ; `python3 tools/check_syntax.py` et la lecture Safari 12 (ES2018) de `zoo-connecte.html`, `labo-calcul.html`, `mode-simple.js` passent.
+- Limites : Chromium seulement, voix de l’appareil simulée, aucun appareil réel ; la simulation ne vaut que pour les trois commits cités (une PR qui bouge demande de la refaire).
