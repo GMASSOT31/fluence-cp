@@ -30,7 +30,7 @@
     var mode = F.active(all(), simpleGoals(sid), classId, sid, mem), bil = res ? F.bilan(res, c, F.rank(res.lv) >= 0 ? res.lv : lv) : null;
     var going = !!(progress && progress.place && progress.place.faits && progress.place.faits.st);
     return { sid: sid, cfg: c, lv: lv, base: baseLevel(sid), mem: mem, mode: mode, sum: F.summary(mem, c, lv, now), res: res, bil: bil, going: going,
-      pending: !!(res && !(c.dec && c.dec.res === res.ts)), redo: !!(c.redo && c.redo > ((res && res.ts) || 0)), given: c.given || null, givenDone: !!(c.given && !F.givenPending(mem, c)) };
+      partial: !!(bil && bil.partial), pending: !!(res && !(c.dec && c.dec.res === res.ts)), redo: !!(c.redo && c.redo > ((res && res.ts) || 0)), given: c.given || null, givenDone: !!(c.given && !F.givenPending(mem, c)) };
   }
   function student(sid) { var a = all(); return a.students[sid] || (a.students[sid] = {}); }
   function stateText(u) {
@@ -46,26 +46,40 @@
     return I.bil.prop === "down" ? I.bil.to : F.LEVELS[Math.max(0, r - 1)];
   }
   function decide(I, what) {
+    if (I.bil.partial && what !== "keep") return false;   /* bilan partiel : jamais de montée ni de descente */
     var s = student(I.sid), to = target(I, what), plan = I.bil.plan.filter(function (u) { return F.rank(F.UNIT[u].lv) <= F.rank(to); });
     s.lv = to; s.dec = { ts: Date.now(), what: what, lv: to, res: I.res.ts };
     if (plan.length) s.plan = plan; else delete s.plan;   /* parcours personnalisé : les unités fragiles d’abord */
-    delete s.redo; save();
+    delete s.redo; save(); return true;
   }
+  function redoAsk(sid) { student(sid).redo = Date.now(); save(); }
   function bilanBox(I, own, done) {
-    var box = mk("div", "fz-bilan"); box.setAttribute("data-fz-bilan", I.pending ? "pending" : "done");
-    box.appendChild(mk("h4", "", "🧭 Positionnement du " + date(I.res.ts) + (I.res.sure ? "" : " · à confirmer (test coupé ou beaucoup de « Je ne sais pas »)")));
+    var box = mk("div", "fz-bilan" + (I.bil.partial ? " fz-partial" : "")), part = !!I.bil.partial;
+    box.setAttribute("data-fz-bilan", I.pending ? "pending" : "done"); if (part) box.setAttribute("data-fz-partial", "1");
+    box.appendChild(mk("h4", "", "🧭 Positionnement du " + date(I.res.ts) + (part ? " · bilan partiel, à refaire" : "")));
     I.bil.fams.forEach(function (fm) {
       var row = mk("div", "fz-brow"); row.appendChild(mk("b", "", fm.icon + " " + fm.title));
       fm.units.forEach(function (u) {
-        var t = mk("span", "fz-tag " + (u.st === "a" ? "ok" : "ko"), F.LEVEL_NAMES[u.lv] + " : " + (u.st === "a" ? "acquis" : "fragile") + " (" + u.ok + " sur " + u.n + ")");
-        t.setAttribute("data-fz-unit", u.id + ":" + u.st); row.appendChild(t);
+        var t = mk("span", "fz-tag " + (u.st === "a" ? "ok" : u.st === "f" ? "ko" : "wait"), F.LEVEL_NAMES[u.lv] + " : " + (u.st === "a" ? "acquis" : u.st === "f" ? "fragile" : "non testé") + (u.st ? " (" + u.ok + " sur " + u.n + ")" : ""));
+        t.setAttribute("data-fz-unit", u.id + ":" + (u.st || "n")); row.appendChild(t);
       });
       box.appendChild(row);
     });
-    if (!I.bil.fams.length) box.appendChild(mk("p", "muted", "Le test n’a pas pu être fait en entier."));
+    if (!I.bil.fams.length) box.appendChild(mk("p", "muted", "Aucune famille n’a pu être testée en entier."));
     var names = { keep: "Maintenir au " + F.LEVEL_NAMES[target(I, "keep")], up: "Monter au " + F.LEVEL_NAMES[target(I, "up")], down: "Descendre au " + F.LEVEL_NAMES[target(I, "down")] };
-    box.appendChild(mk("p", "fz-why", "💡 Proposition : " + names[I.bil.prop].charAt(0).toLowerCase() + names[I.bil.prop].slice(1) + ". " + I.bil.why));
-    if (I.pending && own) {
+    /* bilan partiel (test coupé, temps écoulé, majorité de « Je ne sais pas ») : ni proposition ni bouton pour monter ou descendre ; à refaire */
+    if (part) box.appendChild(mk("p", "fz-why fz-warn", "⚠️ " + I.bil.why));
+    else box.appendChild(mk("p", "fz-why", "💡 Proposition : " + names[I.bil.prop].charAt(0).toLowerCase() + names[I.bil.prop].slice(1) + ". " + I.bil.why));
+    if (I.pending && own && part) {
+      var rowP = mk("div", "fz-actions");
+      if (I.redo) box.appendChild(mk("p", "fz-done", "🔁 Positionnement redemandé : l’élève le refera à sa prochaine visite."));
+      else {
+        var rb = btn("primary fz-dec", "🔁 Faire refaire le positionnement", function () { redoAsk(I.sid); if (done) done(); }); rb.setAttribute("data-fz-dec", "redo"); rowP.appendChild(rb);
+        var kb = btn("secondary fz-dec", "Garder le " + F.LEVEL_NAMES[target(I, "keep")] + " sans refaire", function () { decide(I, "keep"); if (done) done(); }); kb.setAttribute("data-fz-dec", "keep"); rowP.appendChild(kb);
+        box.appendChild(rowP);
+      }
+      box.appendChild(mk("p", "muted fz-small", "En attendant, l’élève peut s’entraîner : les familles trouvées fragiles passent d’abord, rien n’est validé par le test."));
+    } else if (I.pending && own) {
       var row2 = mk("div", "fz-actions");
       ["keep", "up", "down"].forEach(function (w) {
         if (w === "up" && F.rank(I.res.lv) >= F.LEVELS.length - 1) return;
@@ -119,7 +133,7 @@
         var gw = mk("span", "fz-give"); gw.appendChild(pick); gw.appendChild(gb); acts.appendChild(gw);
       }
       if (I.mode || I.res) {
-        var rd = btn("secondary", "🔁 " + (I.res ? "Refaire" : "Lancer") + " le positionnement", function () { student(sid).redo = Date.now(); save(); redraw(); });
+        var rd = btn("secondary", "🔁 " + (I.res ? "Refaire" : "Lancer") + " le positionnement", function () { redoAsk(sid); redraw(); });
         rd.setAttribute("data-fz-redo", "1"); if (I.redo || I.going) rd.disabled = true; acts.appendChild(rd);
       }
       body.appendChild(acts);
@@ -130,10 +144,13 @@
       ls.value = student(sid).lv || ""; if (!Object.keys(all().students[sid] || {}).length) delete all().students[sid];
       ls.addEventListener("change", function () { var s = student(sid); if (ls.value) s.lv = ls.value; else delete s.lv; save(); redraw(); });
       lw.appendChild(ls); body.appendChild(lw);
-      if (I.lv === "cp") {
+      /* notion « partage en deux » : au CP, et à tout niveau dès que l’enseignant l’a réglée pour cet élève (une notion marquée « pas comprise »
+         ferme les moitiés partout, parcours ET positionnement : elle doit pouvoir être rouverte ici) */
+      var notionSet = !!(I.cfg.notions && typeof I.cfg.notions.partage === "boolean");
+      if (I.lv === "cp" || notionSet) {
         var nl = mk("label", "fz-level check"), nc = document.createElement("input"); nc.type = "checkbox"; nc.checked = F.notionOk(I.mem, I.cfg, I.lv, "partage"); nc.setAttribute("data-fz-notion", "partage");
-        nc.addEventListener("change", function () { student(sid).notions = { partage: nc.checked }; save(); redraw(); });
-        nl.appendChild(nc); nl.appendChild(mk("span", "", " Le partage en deux est compris (ouvre les moitiés)")); body.appendChild(nl);
+        nc.addEventListener("change", function () { var s = student(sid); if (nc.checked && I.lv !== "cp") delete s.notions; else s.notions = { partage: nc.checked }; save(); redraw(); });
+        nl.appendChild(nc); nl.appendChild(mk("span", "", " Le partage en deux est compris (ouvre les moitiés)" + (!nc.checked && I.lv !== "cp" ? " · pas compris pour le moment : les moitiés ne sont ni proposées ni testées" : ""))); body.appendChild(nl);
       }
     }
     if (!I.mode && !I.sum.started && !I.res) return card;

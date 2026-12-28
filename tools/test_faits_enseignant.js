@@ -128,6 +128,14 @@ const FIX = { gs: [], progress: { p0: {
     await shot(p, "enseignant-04-essayer");
     await fr.evaluate(() => document.querySelector(".fj-intro .go-next").click()); await sleep(500);
     A.equal(await fr.locator(".fj-choice").count(), 4);
+    /* la série est jouée jusqu’au bout dans l’aperçu : résultat affiché, rien de gardé (ni serveur, ni mémoire de l’appareil) */
+    for (let k = 0; k < 14 && !(await fr.locator(".stage h2", { hasText: "Série terminée" }).count()); k++) {
+      await fr.evaluate(() => { const t = document.querySelector(".fj-target"); if (!t) return; const g = Number(t.textContent.replace(/[^\d]/g, "")) * 2, b = document.querySelector('.fj-choice[data-n="' + g + '"]'); if (b) b.click(); });
+      await sleep(850);
+    }
+    A.match(await fr.evaluate(() => document.body.innerText), /Série terminée/); A.match(await fr.evaluate(() => document.body.innerText), /du premier coup/);
+    A.deepEqual(await fr.evaluate(() => Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(k => /zoo_faits|zoo_place/.test(k))), [], "aperçu : rien n’est gardé sur l’appareil");
+    A.deepEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => /zoo_faits/.test(k))), []);
     await p.evaluate(() => { document.querySelectorAll("dialog.exercise-preview button").forEach(x => { if (x.textContent === "Fermer") x.click(); }); });
     A.equal(await p.saves(), sv, "aperçu : aucun réglage enregistré"); A.equal(p.writes.filter(u => /lab_student_submit_round|student_save_progress/.test(u)).length, 0, "aperçu : aucun résultat écrit"); void wr;
     await p.locator("#pedaCatalogue .cat-back").click(); await p.locator("#pedaCatalogue .cat-step").first().waitFor();
@@ -140,7 +148,7 @@ const FIX = { gs: [], progress: { p0: {
     await p.locator('#pedaCatalogue .cat-row[data-cat-act="cal.moities"] [data-cat-ix-gear]').click(); await p.locator("#pedaCatalogue .fz-page").waitFor();
     A.ok(await p.locator('[data-fz-fact^="m:"]').count() > 0, "la roue crantée ouvre la page sur la famille de l’activité");
     A.deepEqual(p.errors, []);
-    ok("« ▶ Essayer » ouvre la vraie activité (découverte puis bulles) sans rien enregistrer ; dans l’index, ▶ et ⚙ sur les trois activités, la roue ouvre la page de réglages");
+    ok("« ▶ Essayer » ouvre la vraie activité (découverte, bulles, fin de série) sans rien enregistrer, ni sur le serveur ni sur l’appareil ; dans l’index, ▶ et ⚙ sur les trois activités, la roue ouvre la page de réglages");
     await p.context().close();
 
     /* ---------- 3. mode Simple : niveaux et apprentissage ---------- */
@@ -231,6 +239,88 @@ const FIX = { gs: [], progress: { p0: {
     A.equal(FA(await p.set()).students[await c2.getAttribute("data-fz-suivi")], undefined, "afficher la fiche n’écrit rien");
     A.deepEqual(p.errors, []);
     ok("fiche Expert : suivi par famille, faits fragiles, repère de fluence, décision visible ; dans le parcours, exercice ponctuel donné puis retiré, repositionnement, niveau des faits ; le reste des réglages ne bouge pas");
+    await p.context().close();
+
+    /* ---------- 5 bis. bilan partiel : ni maîtrise d’ensemble, ni monter, ni descendre ; à refaire ---------- */
+    /* Amine (p2) : test coupé par le temps après les compléments (4 sur 4), doubles entamés. Le résultat porte même une proposition « monter »
+       glissée à tort : elle ne doit jamais être suivie. */
+    const FIX2 = { gs: [], progress: { p2: {
+      place: { faits: { res: { id: "ce2", i: 2, n: 6, sure: false, top: true, why: "temps", q: 7, dk: 0, ts: NOW - DAY, lv: "ce1", prop: "up", fam: { fc1: { n: 4, ok: 4, dk: 0, st: "a" } }, left: ["fd2", "fm2"] } } },
+      faits: { v: 1, intro: {}, u: { fc1: { r: 0, ok: 0, t: 0, okT: 0, rev: 0, diag: "a", diagT: NOW - DAY } }, f: {} } } } };
+    p = await teacher(1280, 900, FIX2);
+    await p.locator('.teacher-nav [data-tab="pedagogie"]').evaluate(x => x.click());
+    await p.locator(".pb-kid", { hasText: "Amine" }).first().click();
+    let cp = p.locator('[data-fz-suivi="p2"]'); await cp.waitFor();
+    let pb = cp.locator("[data-fz-bilan]");
+    A.equal(await pb.getAttribute("data-fz-partial"), "1", "bilan marqué partiel"); A.equal(await pb.getAttribute("data-fz-bilan"), "pending");
+    A.match(await pb.locator("h4").innerText(), /bilan partiel, à refaire/);
+    A.deepEqual(await pb.locator("[data-fz-unit]").evaluateAll(l => l.map(x => x.dataset.fzUnit).sort()), ["fc1:a", "fd2:n", "fm2:n"], "par famille : acquis / non testé");
+    A.match(await pb.locator('[data-fz-unit="fd2:n"]').innerText(), /non testé/);
+    let why = await pb.locator(".fz-why").innerText();
+    A.match(why, /Bilan partiel/); A.match(why, /temps/); A.match(why, /Non testé : doubles, moitiés/); A.match(why, /refaire/);
+    A.doesNotMatch(why, /Proposition|sont acquises|[Mm]onter au|[Dd]escendre au/, "ni proposition, ni maîtrise d’ensemble");
+    A.deepEqual(await pb.locator("[data-fz-dec]").evaluateAll(l => l.map(x => x.dataset.fzDec)), ["redo", "keep"], "deux choix seulement : refaire, ou garder le niveau");
+    A.equal(await pb.locator('[data-fz-dec="redo"]').evaluate(x => x.classList.contains("primary")), true, "« refaire » est mis en avant");
+    A.equal(await p.evaluate(() => { const I = window.ZooFaitsTeacher.info("p2", "c1", window.__carteFixture.progress.p2); return [I.partial, I.bil.prop, I.bil.to, window.ZooFaitsTeacher.decide(I, "up"), window.ZooFaitsTeacher.decide(I, "down")].join(); }), "true,keep,ce1,false,false", "monter / descendre refusés même par un appel direct");
+    A.equal(FA(await p.set()).students.p2, undefined, "rien n’est écrit avant le choix");
+    await cp.evaluate(x => x.scrollIntoView({ block: "start" })); await p.evaluate(() => window.scrollBy(0, -150)); await shot(p, "expert-02-bilan-partiel");
+    await pb.locator('[data-fz-dec="redo"]').click();
+    await p.until(() => { const f = (window.__auth.zooSettings.settings || {}).faits; return f && f.students && f.students.p2 && f.students.p2.redo > 0; });
+    let s2 = await p.set();
+    A.equal(s2.faits.students.p2.lv, undefined, "refaire : le niveau des faits n’est pas touché"); A.equal(s2.faits.students.p2.dec, undefined);
+    A.equal(F.diagDue(FIX2.progress.p2.place.faits, F.scope(FA(s2), "c1", "p2"), FIX2.progress.p2.faits), true, "le positionnement est reposé à l’élève");
+    cp = p.locator('[data-fz-suivi="p2"]');
+    A.match(await cp.locator("[data-fz-bilan] .fz-done").innerText(), /redemandé/); A.equal(await cp.locator("[data-fz-bilan] [data-fz-dec]").count(), 0, "déjà redemandé : plus de bouton");
+    /* mode Simple : même bilan, signal « à refaire », aucun changement de palier proposé */
+    await p.locator('#modeSwitch [data-mode="simple"]').click();
+    await p.locator("#simpleSpace .sm-table").waitFor(); await p.until(() => document.querySelectorAll("#simpleSpace .sm-pct").length > 0);
+    await p.locator("#simpleSpace .sm-table tbody tr", { hasText: "Amine" }).first().locator(".sm-name").click(); await p.locator(".sm-kid-head").waitFor();
+    A.equal(await p.locator('#simpleSpace [data-fz-partial="1"]').count(), 1, "mode Simple : bilan partiel affiché");
+    A.doesNotMatch(await p.locator("#simpleSpace [data-fz-bilan]").innerText(), /Proposition|[Mm]onter au|[Dd]escendre au/);
+    await shot(p, "simple-05-bilan-partiel");
+    A.deepEqual(p.errors, []);
+    await p.context().close();
+    /* avant toute demande : le tableau Simple signale l’élève ; « Garder le CE1 sans refaire » = niveau gardé, faits fragiles d’abord, rien d’autre */
+    p = await teacher(1280, 900, FIX2);
+    await p.locator('#modeSwitch [data-mode="simple"]').click();
+    await p.locator("#simpleSpace .sm-table").waitFor(); await p.until(() => document.querySelectorAll("#simpleSpace .sm-pct").length > 0);
+    A.match(await p.locator("#simpleSpace .sm-table tbody tr", { hasText: "Amine" }).first().locator(".sm-flag").innerText(), /À confirmer/, "tableau Simple : bilan partiel signalé");
+    await p.locator("#simpleSpace .sm-table tbody tr", { hasText: "Amine" }).first().locator(".sm-name").click(); await p.locator(".sm-kid-head").waitFor();
+    await p.locator('#simpleSpace [data-fz-dec="keep"]').click();
+    await p.until(() => { const f = (window.__auth.zooSettings.settings || {}).faits; return f && f.students && f.students.p2 && f.students.p2.dec; });
+    s2 = await p.set();
+    A.equal(s2.faits.students.p2.lv, "ce1"); A.equal(s2.faits.students.p2.dec.what, "keep"); A.equal(s2.faits.students.p2.plan, undefined, "aucune famille jugée fragile : pas de plan");
+    A.deepEqual(p.errors, []);
+    ok("bilan partiel (Expert et Simple) : « acquis / non testé » par famille, cause dite, aucune proposition ni bouton pour monter ou descendre (refusé aussi par appel direct), « Faire refaire » repose le test sans toucher au niveau, « Garder sans refaire » possible");
+
+    /* ---------- 5 ter. notion « partage en deux » : même règle dans le parcours et dans le positionnement, à tout niveau ---------- */
+    await p.locator('#modeSwitch [data-mode="expert"]').click();
+    await p.locator('.teacher-nav [data-tab="pedagogie"]').evaluate(x => x.click());
+    await p.locator(".pb-kid", { hasText: "Inaya" }).first().click();
+    const ci = () => p.locator('[data-fz-suivi="p1"]'); await ci().waitFor();
+    await ci().locator("[data-fz-level]").selectOption("cp");
+    await p.until(() => ((window.__auth.zooSettings.settings.faits || {}).students || {}).p1 && window.__auth.zooSettings.settings.faits.students.p1.lv === "cp");
+    A.equal(await ci().locator('[data-fz-notion="partage"]').isChecked(), false, "CP : partage pas tenu pour compris par défaut");
+    await ci().locator('[data-fz-notion="partage"]').evaluate(x => x.click());
+    await p.until(() => (window.__auth.zooSettings.settings.faits.students.p1.notions || {}).partage === true);
+    A.deepEqual(F.diagPlan(F.scope(FA(await p.set()), "c1", "p1"), "cp", null).first, ["fc1", "fd1", "fm1"], "CP, partage compris : moitiés testées");
+    await ci().locator('[data-fz-notion="partage"]').evaluate(x => x.click());
+    await p.until(() => window.__auth.zooSettings.settings.faits.students.p1.notions.partage === false);
+    await ci().locator("[data-fz-level]").selectOption("ce1");
+    await p.until(() => window.__auth.zooSettings.settings.faits.students.p1.lv === "ce1");
+    let e1 = F.scope(FA(await p.set()), "c1", "p1");
+    A.equal(e1.notions.partage, false);
+    A.deepEqual(F.diagPlan(e1, "ce1", null).first, ["fc1", "fd2"], "CE1, « partage pas compris » : le positionnement ne teste pas les moitiés");
+    A.equal(F.choices(null, e1, "ce1", Date.now()).some(c => c.fam === "moi"), false, "et le parcours ne les propose pas");
+    A.equal(await ci().locator('[data-fz-notion="partage"]').count(), 1, "la case reste visible au CE1 pour pouvoir rouvrir les moitiés");
+    A.match(await ci().locator(".fz-level.check").innerText(), /pas compris pour le moment/);
+    await ci().locator('[data-fz-notion="partage"]').evaluate(x => x.click());
+    await p.until(() => !window.__auth.zooSettings.settings.faits.students.p1.notions);
+    e1 = F.scope(FA(await p.set()), "c1", "p1");
+    A.deepEqual(F.diagPlan(e1, "ce1", null).first, ["fc1", "fd2", "fm2"], "case recochée au CE1 : retour à la règle du niveau, moitiés testées");
+    A.equal(await ci().locator('[data-fz-notion="partage"]').count(), 0);
+    A.deepEqual(p.errors, []);
+    ok("notion « partage en deux » : réglée « pas comprise », elle retire les moitiés du parcours ET du positionnement, au CE1 comme au CP ; la case reste visible pour les rouvrir");
     await p.context().close();
 
     /* ---------- 6. téléphone ---------- */

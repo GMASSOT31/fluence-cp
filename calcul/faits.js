@@ -217,13 +217,17 @@
     var u = UNIT[uid], p; if (!u || !notionOk(mem, cfg, lv, FAM[u.fam].notion)) return false;
     if (!u.prev || (cfg && cfg.plan && cfg.plan.indexOf(uid) >= 0)) return true;
     if (cfg && cfg.given && cfg.given.u === uid) return true;
-    p = mem.u[u.prev];
-    return !!p && (p.ok >= 1 || p.diag === "a") || !activeFacts(cfg, u.prev).length || (cfg && cfg.fam && cfg.fam[UNIT[u.prev].fam] === false);
+    /* le palier d’avant = le plus proche qui a encore des faits proposés (un palier vidé par l’enseignant ne bloque ni n’ouvre rien) */
+    for (p = u.prev; p && !activeFacts(cfg, p).length; p = UNIT[p].prev) { /* on remonte */ }
+    if (!p) return true;
+    p = mem.u[p];
+    return !!p && (p.ok >= 1 || p.diag === "a");
   }
   /* palier passé par le positionnement : trouvé acquis (ou tenu pour tel), jamais joué, et le palier suivant de la famille est proposé */
   function skipped(mem, cfg, lv, uid) {
-    var u = UNIT[uid], x = mem.u[uid];
-    return !!(x && !x.r && x.diag === "a" && u.next && rank(UNIT[u.next].lv) <= rank(lv) && activeFacts(cfg, u.next).length && !(cfg && cfg.fam && cfg.fam[u.fam] === false));
+    var u = UNIT[uid], x = mem.u[uid], nx;
+    for (nx = u.next; nx && !activeFacts(cfg, nx).length; nx = UNIT[nx].next) { /* palier suivant le plus proche encore proposé */ }
+    return !!(x && !x.r && x.diag === "a" && nx && rank(UNIT[nx].lv) <= rank(lv) && !(cfg && cfg.fam && cfg.fam[u.fam] === false));
   }
   /* exercice ponctuel donné par l’enseignant : en attente tant qu’aucune série réussie ne l’a suivi */
   function givenPending(mem, cfg) { return !!(cfg && cfg.given && !(mem.given && mem.given.ts >= cfg.given.ts)); }
@@ -296,6 +300,17 @@
     mem.dn = (mem.dn || 0) + 1;
     return mem;
   }
+  /* Le serveur connaît plus de séries réussies que la mémoire (mémoire pas rangée après une série acceptée) : on reprend son compte.
+     Jamais l’inverse (récompenses des faits coupées : les séries ne sont pas envoyées au serveur, la mémoire fait foi). */
+  function adopt(mem, cfg, uid, okSrv, rSrv, now) {
+    mem = progressClean(mem);
+    var x = mem.u[uid] || { r: 0, ok: 0, t: 0, okT: 0, rev: 0 }, need = (cfg && cfg.need) || 2;
+    okSrv = int(okSrv, 0, 9999, 0); rSrv = int(rSrv, 0, 9999, 0);
+    if (!UNIT[uid] || okSrv <= x.ok) return mem;
+    x.ok = okSrv; x.r = Math.max(x.r, rSrv, okSrv); if (!x.t) x.t = now; if (!x.okT) x.okT = now;
+    if (x.ok >= need && x.rev < REV.length && !x.due) x.due = x.okT + REV[x.rev];
+    mem.u[uid] = x; return mem;
+  }
   /* Résumé pour l’enseignant : par famille (jamais de moyenne entre familles), faits fragiles, prochaine unité */
   function summary(mem, cfg, lv, now) {
     mem = progressClean(mem);
@@ -317,29 +332,39 @@
   function repere(fam, lv) { var r = REPERES[lv] || REPERES.ce2, k = (FAM[fam] || {}).rep; return rank(lv) > 2 ? REPERES.ce2[k] || 0 : (r && r[k]) || 0; }
 
   /* ---------- positionnement (le déroulé est celui de ZooPlace, mode familles : placement.js) ---------- */
-  /* Échantillon : pour chaque famille allumée, l’unité la plus haute de la plage dont la notion est comprise. prev / next = remontée ciblée
-     vers le palier d’avant si l’unité est fragile, coup de sonde au palier d’après si tout est acquis. */
+  /* Échantillon : pour chaque famille allumée ET dont la notion de support est comprise (même règle que le parcours : notionOk, donc le réglage
+     de l’enseignant « partage en deux pas encore compris » retire les moitiés à tout niveau), l’unité la plus haute de la plage.
+     prev = remontée ciblée vers le palier d’avant le plus proche encore proposé, si l’unité est fragile ; next = coup de sonde au palier
+     d’après, un seul palier au-dessus de la plage au plus, si tout est acquis. Une unité éteinte, vidée de ses faits ou dont la notion
+     n’est pas comprise n’entre jamais dans le plan, ni comme départ, ni comme prev, ni comme next. */
   function diagPlan(cfg, lv, mem) {
-    mem = progressClean(mem);
-    var us = units(cfg, lv), top = {}, list = [];
-    us.forEach(function (u) { if (notionOk(mem, cfg, lv, FAM[u.fam].notion) || rank(lv) >= 1) top[u.fam] = u; });
-    Object.keys(top).forEach(function (f) { list.push(top[f]); });
-    function ok(id) { return id && UNIT[id] && activeFacts(cfg, id).length && !(cfg.fam && cfg.fam[UNIT[id].fam] === false) ? id : null; }
+    mem = progressClean(mem); cfg = cfg || {};
+    var r = rank(lv), top = {}, first = [], list, per = cfg.diag || 4;
+    function live(id) { var u = UNIT[id]; return !!u && rank(u.lv) <= r + 1 && activeFacts(cfg, id).length > 0 && !(cfg.fam && cfg.fam[u.fam] === false) && notionOk(mem, cfg, lv, FAM[u.fam].notion); }
+    function near(id, way) { for (id = UNIT[id][way]; id; id = UNIT[id][way]) if (live(id)) return id; return null; }
+    units(cfg, lv).forEach(function (u) { if (live(u.id)) { if (!top[u.fam]) first.push(u.fam); top[u.fam] = u.id; } });
+    list = UNITS.filter(function (u) { return live(u.id); });
     return {
-      per: (cfg && cfg.diag) || 4, maxQ: 40, maxMs: 300000,
-      units: UNITS.filter(function (u) { return ok(u.id); }).map(function (u) { return { id: u.id, prev: ok(u.prev), next: ok(u.next) }; }),
-      first: list.map(function (u) { return u.id; })
+      per: per, maxQ: Math.max(8, Math.min(60, per * list.length)), maxMs: 300000,   /* chaque unité est posée une fois au plus : le plafond de questions ne coupe jamais un test normal */
+      units: list.map(function (u) { return { id: u.id, prev: near(u.id, "prev"), next: near(u.id, "next") }; }),
+      first: first.map(function (f) { return top[f]; })
     };
   }
   /* la k-ième question d’une unité au positionnement : des faits différents, tirés dans toute l’unité */
   function diagFacts(cfg, uid, per, rnd) { var f = shuffle(activeFacts(cfg, uid), rnd); while (f.length && f.length < per) f = f.concat(f); return f.slice(0, per); }
+  var CAUSES = { temps: "le temps du test (5 minutes) est écoulé", court: "le nombre maximal de questions est atteint", stop: "le test a été arrêté avant la fin", dk: "plus d’une réponse sur deux est « Je ne sais pas »" };
   /* Bilan : familles acquises ou fragiles, sans moyenne ; proposition maintenir / monter / descendre avec sa justification.
-     res.fam = {unité: {n, ok, st: "a"|"f"}} (ZooPlace.famResult). L’enseignant décide ; rien n’est appliqué ici. */
+     res = résultat de ZooPlace.famResult : fam = {unité: {n, ok, st: "a"|"f"}}, sure, why, left = [unités prévues, pas jugées].
+     Test PAS fiable (res.sure faux : coupé, temps écoulé, plafond, majorité de « Je ne sais pas », ou résultat sans cette indication) :
+     bilan PARTIEL. Les familles jugées gardent leur état, les autres sont dites « non testées », jamais de maîtrise d’ensemble,
+     jamais de proposition de monter ni de descendre : seulement « à refaire ». L’enseignant décide ; rien n’est appliqué ici. */
   function bilan(res, cfg, lv) {
-    var fam = (res && res.fam) || {}, rows = [], by = {}, lowFrag = null, atFrag = [], atOk = [], upOk = [], upFrag = [], plan = [], r = rank(lv), o;
+    var fam = (res && res.fam) || {}, sure = !!(res && res.sure), rows = [], by = {}, lowFrag = null, atFrag = [], atOk = [], upOk = [], upFrag = [], plan = [], left = [], r = rank(lv), o, cause;
+    ((res && res.left) || []).forEach(function (id) { if (UNIT[id] && !fam[id] && left.indexOf(id) < 0) left.push(id); });
     UNITS.forEach(function (u) {
-      var x = fam[u.id]; if (!x) return;
+      var x = fam[u.id], miss = !x && left.indexOf(u.id) >= 0; if (!x && !miss) return;
       if (!by[u.fam]) { by[u.fam] = { fam: u.fam, title: FAM[u.fam].title, icon: FAM[u.fam].icon, units: [] }; rows.push(by[u.fam]); }
+      if (miss) { by[u.fam].units.push({ id: u.id, lv: u.lv, label: u.label, st: "", ok: 0, n: 0 }); return; }
       by[u.fam].units.push({ id: u.id, lv: u.lv, label: u.label, st: x.st, ok: x.ok, n: x.n });
       if (x.st === "f") plan.push(u.id);
       if (rank(u.lv) > r) { (x.st === "a" ? upOk : upFrag).push(u); return; }
@@ -349,8 +374,16 @@
       else if (x.st === "f" && (lowFrag == null || rank(u.lv) < rank(lowFrag))) lowFrag = u.lv;
     });
     function names(list) { return list.map(function (u) { return FAM[u.fam].short.toLowerCase(); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(", "); }
-    o = { fams: rows, plan: plan, lv: lv, prop: "keep", to: lv, why: "" };
-    if (!rows.length) { o.why = "Le test n’a pas pu être fait en entier."; o.none = true; return o; }
+    function tested(st) { return UNITS.filter(function (u) { return fam[u.id] && fam[u.id].st === st; }); }
+    o = { fams: rows, plan: plan, lv: lv, prop: "keep", to: lv, why: "", partial: !sure, left: left };
+    if (!sure) {
+      cause = res && res.why && res.why !== "ok" ? CAUSES[res.why] || "le test n’a pas été fait en entier" : res && res.dk > 0 && res.dk * 2 > (res.q || 0) ? CAUSES.dk : "le test n’a pas été fait en entier";
+      o.cause = cause; o.none = !tested("a").length && !tested("f").length;
+      o.why = "Bilan partiel : " + cause + "." + (tested("a").length ? " Acquis au test : " + names(tested("a")) + "." : "") + (tested("f").length ? " Fragile : " + names(tested("f")) + "." : "")
+        + (left.length ? " Non testé : " + names(left.map(function (id) { return UNIT[id]; })) + "." : "") + " Aucun changement de niveau n’est proposé : faites refaire le positionnement pour un bilan complet.";
+      return o;
+    }
+    if (!rows.length) { o.why = "Le test n’a pas pu être fait en entier."; o.none = true; o.partial = true; return o; }
     if (lowFrag != null && rank(lowFrag) < r) {
       o.prop = "down"; o.to = lowFrag;
       o.why = "Des faits du " + LEVEL_NAMES[lowFrag] + " sont encore fragiles : reprendre à ce palier (" + names(UNITS.filter(function (u) { return fam[u.id] && fam[u.id].st === "f" && rank(u.lv) < r; })) + ").";
@@ -383,7 +416,7 @@
     LEVELS: LEVELS, LEVEL_NAMES: LEVEL_NAMES, NOTIONS: NOTIONS, FAMILIES: FAMILIES, FAM: FAM, ENGINE: ENGINE, UNITS: UNITS, UNIT: UNIT, DBL: DBL, MOI: MOI, REPERES: REPERES, REV: REV, DEF: DEF,
     rank: rank, fr: fr, fact: fact, question: question, shuffle: shuffle, clean: clean, cleanScope: cleanScope, scope: scope, level: level, activeFacts: activeFacts, units: units,
     progressClean: progressClean, started: started, fragile: fragile, known: known, unitState: unitState, mastered: mastered, notionOk: notionOk, isOpen: isOpen,
-    givenPending: givenPending, choices: choices, pick: pick, series: series, record: record, summary: summary, repere: repere, playedToday: playedToday, dayKey: dayKey,
+    givenPending: givenPending, choices: choices, pick: pick, series: series, record: record, adopt: adopt, summary: summary, repere: repere, playedToday: playedToday, dayKey: dayKey,
     skipped: skipped, diagPlan: diagPlan, diagFacts: diagFacts, bilan: bilan, diagDue: diagDue, active: active,
     unitOf: function (f) { return FACT_UNIT[f] || null; }
   };

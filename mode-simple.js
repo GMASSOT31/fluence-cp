@@ -202,7 +202,8 @@
       var fi = faitsInfo(sid), ZF = window.ZooFaits; if (!fi || !ZF) { o.lock = "Faits numériques : chargement…"; return o; }
       o.faits = fi; o.ready = D.key !== null; o.total = fi.sum.total; o.done = fi.sum.ok; o.light = fi.sum.light; o.cur = Math.min(o.total, o.done + o.light); o.rank = ZF.rank(fi.lv);
       o.label = "niveau " + ZF.LEVEL_NAMES[fi.lv] + (fi.sum.next ? " · " + ZF.FAM[ZF.UNIT[fi.sum.next].fam].short + " : " + ZF.UNIT[fi.sum.next].label : o.total ? " · tout est appris" : "");
-      if (fi.pending) o.flags.push({ t: "confirm", text: "Positionnement des faits numériques terminé : une décision vous attend (maintenir, monter ou descendre)." });
+      if (fi.pending && fi.partial) { if (!fi.redo) o.flags.push({ t: "confirm", text: "Positionnement des faits numériques incomplet : bilan partiel, à refaire." }); }
+      else if (fi.pending) o.flags.push({ t: "confirm", text: "Positionnement des faits numériques terminé : une décision vous attend (maintenir, monter ou descendre)." });
       else if (fi.sum.work && fi.sum.fragile.length >= 4) o.flags.push({ t: "info", text: fi.sum.fragile.length + " faits encore fragiles : ils reviennent d’eux-mêmes dans ses séries." });
       o.pct = o.total ? Math.min(100, Math.round((o.done + o.light) * 100 / o.total)) : 0;
       return o;
@@ -449,7 +450,7 @@
         /* « Calculer » sans « Compter » : la mission de maths de l’élève passe quand même par les nombres (une seule mission par matière) : on le dit */
         if (gid === "calcul" && o.ready && !goalsOf(sid).nombres && Object.keys(goalsOf(sid)).length) card.append(el("p", "sm-grow-note sm-note-nb", "Sa mission de maths passe aussi par les nombres. Pour les suivre ici, ajoutez « Découvrir les nombres » avec « + »."));
         if (gid === "faits" && o.faits) {   /* bilan du positionnement et décision (maintenir / monter / descendre), puis rappel de la portée */
-          var fb = window.ZooFaitsTeacher.decision(sid, st.class_id, (D.map[sid] && D.map[sid].progress) || {}, true, function () { C.queueSave("simpleSave"); render(); say("✓ Décision enregistrée. Son niveau et ses autres apprentissages ne changent pas."); });
+          var fb = window.ZooFaitsTeacher.decision(sid, st.class_id, (D.map[sid] && D.map[sid].progress) || {}, true, function () { C.queueSave("simpleSave"); render(); say("✓ Enregistré. Son niveau et ses autres apprentissages ne changent pas."); });
           if (fb) card.append(fb);
           else if (o.faits.going) card.append(el("p", "sm-grow-note", "🧭 Positionnement commencé, pas encore terminé."));
           else if (o.faits.redo || (o.faits.mode === "simple" && !o.faits.sum.started)) card.append(el("p", "sm-grow-note", "🧭 " + st.nickname + " commencera par un petit positionnement (3 minutes, sans aide ni récompense)."));

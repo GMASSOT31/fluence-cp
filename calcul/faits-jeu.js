@@ -7,7 +7,7 @@
    Syntaxe ES5 (iPad iOS 12) : ni flèche, ni let, ni gabarit. */
 (function () {
   "use strict";
-  var F = window.ZooFaits, C = null, S = null, mem = null, place = null, run = null, busy = false, DG = null;
+  var F = window.ZooFaits, C = null, S = null, mem = null, place = null, run = null, busy = false, again = false, DG = null;
   var ASK = { c10: "Touche le nombre qui va avec, pour faire 10.", dbl: "Touche son double.", moi: "Touche sa moitié." };
   var DEMO = { c10: { f: "c:3", show: 3, ans: 7, choices: [6, 7, 5, 8] }, dbl: { f: "d:4", show: 4, ans: 8, choices: [6, 9, 8, 10] }, moi: { f: "m:8", show: 8, ans: 4, choices: [3, 6, 4, 16] } };
   function el(t, c, x) { return C.el(t, c, x); }
@@ -28,8 +28,10 @@
     var r = x.res, fam = {}, st;
     if (r && typeof r.id === "string" && F.rank(r.id) >= 0) {
       if (r.fam && typeof r.fam === "object") Object.keys(r.fam).forEach(function (u) { var y = r.fam[u]; if (F.UNIT[u] && y && (y.st === "a" || y.st === "f")) fam[u] = { n: Math.max(0, Math.floor(Number(y.n) || 0)), ok: Math.max(0, Math.floor(Number(y.ok) || 0)), st: y.st }; });
-      return { res: { id: r.id, i: F.rank(r.id), n: F.LEVELS.length, sure: !!r.sure, top: !!r.top, why: String(r.why || "").slice(0, 8), q: Math.max(0, Math.floor(Number(r.q) || 0)), ts: Number(r.ts) || 0,
-        fam: fam, lv: F.rank(r.lv) >= 0 ? r.lv : r.id, prop: /^(keep|up|down)$/.test(r.prop) ? r.prop : "keep" } };
+      /* left = unités prévues mais pas jugées (test coupé) ; un résultat pas sûr ne porte jamais de proposition de monter ni de descendre */
+      return { res: { id: r.id, i: F.rank(r.id), n: F.LEVELS.length, sure: !!r.sure, top: !!r.sure && !!r.top, why: String(r.why || "").slice(0, 8), q: Math.max(0, Math.floor(Number(r.q) || 0)), ts: Number(r.ts) || 0,
+        dk: Math.max(0, Math.floor(Number(r.dk) || 0)), left: (Array.isArray(r.left) ? r.left : []).filter(function (u, i, a) { return F.UNIT[u] && !fam[u] && a.indexOf(u) === i; }),
+        fam: fam, lv: F.rank(r.lv) >= 0 ? r.lv : r.id, prop: r.sure && /^(keep|up|down)$/.test(r.prop) ? r.prop : "keep" } };
     }
     st = window.ZooPlace && window.ZooPlace.famClean ? window.ZooPlace.famClean(x.st) : null;
     return st && !st.done && Array.isArray(x.ids) ? { st: st, ids: x.ids.filter(function (k) { return typeof k === "string" && k.length < 24; }).slice(0, 20), from: Number(x.from) || 0 } : null;
@@ -42,16 +44,27 @@
     return (st.from || 0) > (res.res.ts || 0) ? st : res;
   }
   function local() { try { var o = JSON.parse(localStorage.getItem("zoo_faits:" + S.sid) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
-  function store() { try { localStorage.setItem("zoo_faits:" + S.sid, JSON.stringify({ mem: mem, place: place })); } catch (e) {} }
+  /* aperçu de l’enseignant (« Essayer ») ou page sans élève connecté : rien n’est gardé, ni sur l’appareil ni sur le serveur */
+  function store() { if (C.preview() || !S.sid) return; try { localStorage.setItem("zoo_faits:" + S.sid, JSON.stringify({ mem: mem, place: place })); } catch (e) {} }
   function load(progress) {
     var p = progress && typeof progress === "object" ? progress : {}, loc = S.sid && !C.preview() ? local() : {};
-    mem = newer(F.progressClean(p.faits), F.progressClean(loc.mem));
-    place = placeNewer(placeClean(p.place && p.place.faits), placeClean(loc.place));
+    var srv = F.progressClean(p.faits), srvPlace = placeClean(p.place && p.place.faits), c;
+    mem = newer(srv, F.progressClean(loc.mem));
+    place = placeNewer(srvPlace, placeClean(loc.place));
+    if (C.preview() || !S.sid) return;
+    /* une série acceptée par le serveur dont la mémoire n’a pas pu être rangée (réseau coupé juste après, autre tablette) n’est pas perdue :
+       le nombre de séries réussies connu du serveur est repris ; les faits eux-mêmes se rempliront aux séries suivantes */
+    c = cfg();
+    F.UNITS.forEach(function (u) { var L = S.levels && S.levels["faits:" + u.id]; if (L) mem = F.adopt(mem, c, u.id, L.ok, L.r, Date.now()); });
+    /* la copie de la tablette est en avance sur le serveur (envoi manqué la dernière fois) : on renvoie */
+    if (JSON.stringify(mem) !== JSON.stringify(srv) || JSON.stringify(place) !== JSON.stringify(srvPlace)) { store(); flush(); }
   }
   /* envoi : relit la progression, y range la mémoire des faits et le positionnement, renvoie (contrôle de version, 4 essais) ; ne touche à rien d’autre */
   function flush() {
-    if (busy || C.preview() || !S.sid || !mem) return;
-    busy = true; var tries = 0;
+    if (C.preview() || !S.sid || !mem) return;
+    if (busy) { again = true; return; }   /* un envoi est en route : celui-ci partira juste après, avec le dernier état */
+    busy = true; again = false; var tries = 0;
+    function end() { busy = false; if (again) flush(); }
     function attempt() {
       C.rpc("student_get_progress_v2", { p_token: C.token() }).then(function (r) {
         if (!r || r.mode === "home") return null;
@@ -62,9 +75,9 @@
         if (pl2) kept.faits = pl2;
         p.faits = m2; p.place = kept; p.liveAge = null; p.liveAct = null;
         return C.rpc("student_save_progress_v2", { p_token: C.token(), p_progress: p, p_version: Number(r.version) || 0 });
-      }).then(function () { busy = false; }, function (err) {
+      }).then(end, function (err) {
         if (/SYNC_CONFLICT/.test(String((err && err.message) || err)) && ++tries < 4) { setTimeout(attempt, 250 * tries); return; }
-        busy = false;
+        end();   /* échec : la copie de la tablette reste en avance ; elle repart au prochain rangement ou à la prochaine ouverture (load) */
       });
     }
     attempt();
@@ -131,7 +144,7 @@
     var c = cfg(), u = F.UNIT[uid], list = u ? F.series(mem || F.progressClean(null), c, uid, c.n) : [];
     if (!list.length) { C.goTo("home"); return; }
     if (!mem) mem = F.progressClean(null);
-    run = { uid: uid, fam: u.fam, cfg: c, list: list, i: 0, ans: [], good: 0, id: C.uuid(), replays: 0, helps: 0, times: [] };
+    run = { uid: uid, fam: u.fam, cfg: c, list: list, i: 0, ans: [], id: C.uuid(), replays: 0, helps: 0, times: [], rec: false };
     C.enter("faits", "addition");
     if (!mem.intro[u.fam] || opts.intro) intro(); else question();
   }
@@ -154,7 +167,7 @@
     card.appendChild(el("p", "fj-ask", ASK[run.fam]));
     var sc = scene(d, null), ex = el("p", "fj-ex", Fm.ex), hand = el("span", "fj-hand", "👆"); hand.setAttribute("aria-hidden", "true");
     sc.appendChild(hand); card.appendChild(sc); card.appendChild(ex);
-    var row = el("div", "crow"), go = btn("primary big-btn go-next", "▶ À moi !", function () { mem.intro[me.fam] = 1; store(); question(); }), au = btn("secondary home-say", "🔊", tell);
+    var row = el("div", "crow"), go = btn("primary big-btn go-next", "▶ À moi !", function () { if (run !== me) return; mem.intro[me.fam] = 1; store(); question(); }), au = btn("secondary home-say", "🔊", tell);
     au.setAttribute("aria-label", "Écouter la consigne"); row.appendChild(go); row.appendChild(au); card.appendChild(row); box.appendChild(card);
     function tell() { C.say(Fm.say + " Par exemple : " + Fm.ex + " À toi !"); }
     function step() {
@@ -185,12 +198,13 @@
     if (!run) return;
     if (run.i >= run.list.length) { finish(); return; }
     var me = run, it = run.list[run.i], q = F.question(it.f, null, run.fam === "c10" ? it.flip : null), box = C.$("view"), card = el("div", "card calc-card exo fj-card"), top = el("div", "exo-top");
-    var first = true, errs = 0, t0 = Date.now(), over = false, aidBox = null;
+    /* première réponse : notée une seule fois par question (me.ans[idx]) ; revoir l’exemple puis revenir ne la rejoue pas */
+    var idx = run.i, first = !run.ans[idx], errs = 0, t0 = Date.now(), over = false, aidBox = null;
     C.stop(); C.clear(box);
     var quit = btn("exo-quit", "✕ Arrêter", function () { if (me.i >= 1) C.stopConfirm(); else C.goTo("home"); });
     var dots = el("div", "dots"); dots.setAttribute("role", "img"); dots.setAttribute("aria-label", "Question " + (run.i + 1) + " sur " + run.list.length);
     run.list.forEach(function (x, k) { dots.appendChild(el("span", "dot" + (k === me.i ? " cur" : k < me.i ? (me.ans[k] && me.ans[k].ok ? " good" : " miss") : ""))); });
-    var help = btn("exo-tool fj-help", "❓", function () { me.replays++; intro(); }); help.setAttribute("aria-label", "Revoir l’exemple");
+    var help = btn("exo-tool fj-help", "❓", function () { if (over || run !== me) return; me.replays++; intro(); }); help.setAttribute("aria-label", "Revoir l’exemple");
     var au = btn("exo-tool fj-say", "🔊", function () { me.replays++; C.say(q.say); }); au.setAttribute("aria-label", "Écouter la question");
     top.appendChild(quit); top.appendChild(dots); top.appendChild(help); top.appendChild(au); card.appendChild(top);
     card.appendChild(el("p", "fj-ask", ASK[run.fam]));
@@ -199,15 +213,15 @@
       if (over || run !== me) return;
       if (n === q.ans) {
         over = true;
-        if (first) { me.ans[me.i] = { f: it.f, ok: true, ms: Date.now() - t0 }; me.good++; me.times.push(Date.now() - t0); }
+        if (first) { me.ans[idx] = { f: it.f, ok: true, ms: Date.now() - t0 }; me.times.push(Date.now() - t0); }
         b.classList.add("fj-ok"); sc.querySelector(".fj-target").classList.add("fj-ok"); sc.classList.add("fj-done");
         Array.prototype.forEach.call(sc.querySelectorAll(".fj-choice"), function (x) { x.disabled = true; });
         fb.textContent = first ? "✅ Oui !" : "✅ " + q.why; fb.className = "fj-fb good"; tone(first ? 880 : 660, 0.12);
-        setTimeout(function () { if (run === me) { me.i++; question(); } }, first ? 650 : 1500);
+        setTimeout(function () { if (run === me && me.i === idx) { me.i++; question(); } }, first ? 650 : 1500);
         return;
       }
       /* erreur : seule la première réponse compte ; la bulle s’efface, l’aide arrive, l’élève réessaie */
-      if (first) { first = false; me.ans[me.i] = { f: it.f, ok: false, ms: Date.now() - t0 }; me.helps++; }
+      if (first) { first = false; me.ans[idx] = { f: it.f, ok: false, ms: Date.now() - t0 }; me.helps++; }
       errs++; b.disabled = true; b.classList.add("fj-bad"); tone(220, 0.14);
       if (!aidBox) { aidBox = aid(q); card.insertBefore(aidBox, fb); }
       fb.textContent = errs >= 2 ? q.why : "Pas encore. Regarde, puis essaie encore."; fb.className = "fj-fb";
@@ -215,11 +229,12 @@
       if (voice()) C.say(errs >= 2 ? q.why : aidBox.say);
     }
     var sc = scene(q, pick); card.appendChild(sc); card.appendChild(fb); box.appendChild(card); window.scrollTo(0, 0);
-    if (voice()) setTimeout(function () { if (run === me && me.i === run.i && !over && first) C.say(q.say); }, 300);
+    if (!first) { aidBox = aid(q); card.insertBefore(aidBox, fb); fb.textContent = "Regarde, puis essaie encore."; }   /* question déjà ratée une fois : l’aide reste */
+    if (voice()) setTimeout(function () { if (run === me && me.i === idx && !over && first) C.say(q.say); }, 300);
   }
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.floor(s.length / 2)]; }
   function finish() {
-    var me = run, box = C.$("view"), n = me.list.length, g = me.good, pass = Math.min(100, Math.max(50, Number(S.settings && S.settings.pass) || 80)), local = g * 100 >= pass * n;
+    var me = run, box = C.$("view"), n = me.list.length, g = me.ans.filter(function (a) { return a && a.ok; }).length, pass = Math.min(100, Math.max(50, Number(S.settings && S.settings.pass) || 80)), local = g * 100 >= pass * n;
     C.stop(); C.clear(box);
     if (C.preview()) {
       var pc = el("div", "card calc-card stage");
@@ -244,7 +259,8 @@
       after = (S.levels[key] || {}).ok || 0;
       /* série déjà rangée (réponse perdue puis « Réessayer ») : le serveur ne redit pas le résultat ; on garde le calcul de la tablette */
       success = res.inserted === false && !res.level ? local : !!res.success;
-      if (!away) { mem = F.record(mem, me.cfg, me.uid, me.ans, success, Date.now()); store(); flush(); }   /* série rangée « à la maison » : rien dans la mémoire */
+      /* une série = un seul rangement dans la mémoire (jamais deux, même après « Réessayer ») ; série rangée « à la maison » : rien dans la mémoire */
+      if (!away && !me.rec) { me.rec = true; mem = F.record(mem, me.cfg, me.uid, me.ans, success, Date.now()); store(); flush(); }
       if (!S.noReward && !away && success && res.shared && res.coins) C.claimCoins();
       star = !S.noReward && !away && !res.off && success && res.inserted && Math.min(after, 2) > Math.min(before, 2);
       if (star) S.wheels++;
@@ -300,7 +316,8 @@
   function diagEnd(st) {
     var r = window.ZooPlace.famResult(st), c = DG ? DG.cfg : cfg(), L = DG ? DG.lv : lv(), b = F.bilan(r, c, L), t = Date.now();
     Object.keys(r.fam).forEach(function (u) { mem = F.record(mem, c, u, (DG && DG.ans[u]) || [], r.fam[u].st === "a", t, { diag: true }); });
-    place = { res: { id: b.to, i: F.rank(b.to), n: F.LEVELS.length, sure: !!r.sure && !b.none, top: b.prop === "up", why: r.why, q: r.q, ts: t, fam: r.fam, lv: L, prop: b.prop } };
+    /* test pas fiable (coupé, temps écoulé, majorité de « Je ne sais pas ») : bilan partiel, niveau inchangé, aucune proposition (F.bilan) */
+    place = { res: { id: b.to, i: F.rank(b.to), n: F.LEVELS.length, sure: !!r.sure && !b.partial, top: !b.partial && b.prop === "up", why: r.why, q: r.q, dk: r.dk, ts: t, fam: r.fam, left: r.left || [], lv: L, prop: b.prop } };
     DG = null; store(); flush();
   }
   function init(ctx) { C = ctx; S = ctx.S; return api; }

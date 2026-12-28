@@ -162,7 +162,8 @@ part = "5 positionnement par familles";
   eq(P.famNext(back), { u: "fc1", k: 2 }, "reprise à la même question");
   ok(P.famClean({ v: 1, mode: "fam", units: {}, first: [] }) === null && P.famClean({ v: 1, n: 5 }) === null, "état incohérent refusé");
   P.famStop(back); res = P.famResult(back); ok(!res.sure && res.why === "stop" && !res.fam.fc1, "arrêt : pas sûr, unité incomplète ignorée");
-  ok(F.bilan(res, cfg, "ce1").none, "bilan vide signalé");
+  eq(res.left, ["fc1", "fd2", "fm2"], "arrêt : les unités prévues et pas jugées sont listées");
+  b = F.bilan(res, cfg, "ce1"); ok(b.none && b.partial && b.prop === "keep" && b.to === "ce1", "bilan vide signalé, partiel, sans proposition");
   /* plafond de questions */
   st = P.famStart({ units: plan.units, first: plan.first, per: 4, maxQ: 6 }); while ((n = P.famNext(st))) P.famAnswer(st, true, 1000);
   ok(P.famResult(st).why === "court" && P.famResult(st).q === 6, "plafond de questions");
@@ -190,5 +191,147 @@ part = "6 résumé enseignant";
   ok(sm.fams[0].units[0].known === 1 && sm.fams[0].units[0].facts === 6, "faits connus de l’unité");
 })();
 
-console.log(fails ? "✗ " + fails + " échec(s)" : "✓ moteur des faits numériques : 6 parties");
+part = "7 plan du positionnement : cohérence à tous les niveaux";
+(function () {
+  /* toutes les combinaisons : niveau × notion « partage » (non réglée, comprise, pas comprise) × familles éteintes × paliers vidés × mémoire */
+  var notions = [undefined, true, false], fams = [{}, { c10: false }, { dbl: false }, { moi: false }, { c10: false, dbl: false }, { c10: false, dbl: false, moi: false }];
+  var empties = [[], ["fd2"], ["fd1"], ["fm2", "fm3"], ["fd1", "fd2", "fd3"], ["fc1"]];
+  var mems = [null, { u: { fd1: { r: 2, ok: 1 } } }, { u: { fm1: { diag: "a", diagT: 5 } } }], n = 0;
+  F.LEVELS.forEach(function (lv) {
+    notions.forEach(function (nt) { fams.forEach(function (fm) { empties.forEach(function (em) { mems.forEach(function (mm) {
+      var off = {}, st = {}, cfg, plan, mem = F.progressClean(mm), byId = {}, r = F.rank(lv), tag;
+      em.forEach(function (u) { F.UNIT[u].facts.forEach(function (f) { off[f] = 1; }); });
+      if (nt !== undefined) st.notions = { partage: nt };
+      cfg = F.scope({ gen: { fam: fm, off: off }, students: { s: st } }, "", "s"); plan = F.diagPlan(cfg, lv, mem); n++;
+      tag = lv + " notion=" + nt + " fam=" + JSON.stringify(fm) + " vidés=" + em.join("+") + " mem=" + JSON.stringify(mm) + " : ";
+      plan.units.forEach(function (u) { byId[u.id] = u; });
+      /* 1. aucune unité éteinte, vidée, hors notion ou plus d’un palier au-dessus n’entre dans le plan */
+      plan.units.forEach(function (u) {
+        var U = F.UNIT[u.id];
+        ok(F.activeFacts(cfg, u.id).length > 0, tag + "unité vidée dans le plan " + u.id);
+        ok(cfg.fam[U.fam] !== false, tag + "famille éteinte dans le plan " + u.id);
+        ok(F.notionOk(mem, cfg, lv, F.FAM[U.fam].notion), tag + "notion pas comprise dans le plan " + u.id);
+        ok(F.rank(U.lv) <= r + 1, tag + "plus d’un palier au-dessus " + u.id);
+        /* 2. prev / next : dans le plan, même famille, palier strictement avant / après, le plus proche */
+        if (u.prev) ok(byId[u.prev] && F.UNIT[u.prev].fam === U.fam && F.rank(F.UNIT[u.prev].lv) < F.rank(U.lv), tag + "prev incohérent " + u.id + "→" + u.prev);
+        if (u.next) ok(byId[u.next] && F.UNIT[u.next].fam === U.fam && F.rank(F.UNIT[u.next].lv) > F.rank(U.lv), tag + "next incohérent " + u.id + "→" + u.next);
+        if (u.prev) ok(byId[u.prev].next === u.id, tag + "prev / next pas symétriques " + u.id);
+      });
+      /* 3. départ : une unité par famille, la plus haute de la plage ; exactement les familles que le parcours peut proposer */
+      var famsFirst = plan.first.map(function (id) { return F.UNIT[id].fam; });
+      ok(famsFirst.filter(function (f, i, a) { return a.indexOf(f) === i; }).length === famsFirst.length, tag + "deux départs pour une famille");
+      plan.first.forEach(function (id) {
+        ok(byId[id] && F.rank(F.UNIT[id].lv) <= r, tag + "départ hors plage " + id);
+        ok(!byId[id].next || F.rank(F.UNIT[byId[id].next].lv) > r, tag + "le départ n’est pas le plus haut de la plage " + id);
+      });
+      var open = F.units(cfg, lv).filter(function (u) { return F.notionOk(mem, cfg, lv, F.FAM[u.fam].notion); }).map(function (u) { return u.fam; }).filter(function (f, i, a) { return a.indexOf(f) === i; }).sort();
+      eq(famsFirst.slice().sort(), open, tag + "familles testées = familles que le parcours propose");
+      /* 4. réglage de l’enseignant « partage pas compris » : jamais de moitié, à aucun niveau (défaut corrigé le 28/12/2026) */
+      if (nt === false) ok(!plan.units.some(function (u) { return F.UNIT[u.id].fam === "moi"; }), tag + "moitiés imposées malgré le réglage");
+      if (nt === true && fm.moi !== false && em.indexOf("fm2") < 0) ok(famsFirst.indexOf("moi") >= 0, tag + "moitiés absentes alors que la notion est comprise");
+      /* 5. plafond de questions : jamais atteint par un test normal (chaque unité posée une fois au plus) */
+      ok(plan.maxQ >= plan.per * plan.units.length || plan.maxQ === 60, tag + "plafond trop bas");
+      /* 6. trois élèves types jusqu’au bout : tout juste, tout faux, tout « je ne sais pas » */
+      [[true, false], [false, false], [false, true]].forEach(function (kind) {
+        var s = P.famStart(plan), q, res, b, guard = 0;
+        while ((q = P.famNext(s)) && guard++ < 200) P.famAnswer(s, kind[0], 2000, kind[1]);
+        res = P.famResult(s); if (!plan.first.length) { ok(res && res.why === "vide", tag + "plan vide"); return; }
+        ok(res.why === "ok" && !res.left.length, tag + "test complet non terminé (" + res.why + ")");
+        b = F.bilan(res, cfg, lv);
+        Object.keys(res.fam).forEach(function (id) { ok(byId[id], tag + "unité jugée hors plan " + id); });
+        if (kind[0]) ok(res.sure && !b.partial && b.prop !== "down", tag + "tout juste : " + b.prop);
+        if (!kind[0] && !kind[1]) ok(res.sure && !b.partial && b.prop !== "up" && (b.prop !== "down" || F.rank(b.to) < r), tag + "tout faux : " + b.prop + " " + b.to);
+        if (kind[1]) ok(!res.sure && b.partial && b.prop === "keep" && b.to === lv && !/acquises/.test(b.why), tag + "tout « je ne sais pas » : " + b.prop);
+        ok(F.rank(b.to) >= 0 && F.rank(b.to) <= Math.min(F.LEVELS.length - 1, r + 1), tag + "niveau proposé hors bornes " + b.to);
+      });
+    }); }); }); });
+  });
+  ok(n === 6 * 3 * 6 * 6 * 3, "combinaisons parcourues : " + n);
+  /* le cas signalé : CE1, « partage pas compris » → ni moitié au départ, ni en remontée, ni en sonde ; le parcours dit la même chose */
+  var cfgN = F.scope({ students: { s: { notions: { partage: false } } } }, "", "s"), pl = F.diagPlan(cfgN, "ce1", null);
+  eq(pl.first, ["fc1", "fd2"], "CE1, partage pas compris : compléments et doubles seulement");
+  eq(pl.units.map(function (u) { return u.id; }), ["fc1", "fd1", "fd2", "fd3"], "aucune moitié dans le plan");
+  ok(!F.choices(null, cfgN, "ce1", NOW).some(function (c) { return c.fam === "moi"; }), "le parcours ne propose pas les moitiés non plus");
+  eq(F.diagPlan(F.scope({}, "", "s"), "ce1", null).first, ["fc1", "fd2", "fm2"], "CE1 sans réglage : moitiés testées (notion tenue pour comprise dès le CE1)");
+  eq(F.diagPlan(F.scope({ students: { s: { notions: { partage: true } } } }, "", "s"), "cp", null).first, ["fc1", "fd1", "fm1"], "CP, partage compris : moitiés testées");
+  /* palier vidé : la remontée et la sonde passent au palier le plus proche encore proposé ; l’ouverture du parcours suit la même règle */
+  var offD = {}; F.UNIT.fd2.facts.forEach(function (f) { offD[f] = 1; });
+  var cfgE = F.scope({ gen: { off: offD } }, "", ""), plE = F.diagPlan(cfgE, "ce2", null), fd3 = plE.units.filter(function (u) { return u.id === "fd3"; })[0];
+  ok(fd3 && fd3.prev === "fd1" && !plE.units.some(function (u) { return u.id === "fd2"; }), "CE2, doubles CE1 vidés : remontée de fd3 vers fd1");
+  ok(!F.isOpen(F.progressClean(null), cfgE, "ce2", "fd3") && F.isOpen(F.progressClean({ u: { fd1: { r: 1, ok: 1 } } }), cfgE, "ce2", "fd3"), "fd3 s’ouvre après une série réussie au palier proposé le plus proche (fd1)");
+  /* sonde : un seul palier au-dessus de la plage */
+  ok(F.diagPlan(F.scope({}, "", ""), "cp", null).units.every(function (u) { return F.rank(F.UNIT[u.id].lv) <= 1; }), "CP : la sonde ne dépasse pas le CE1");
+})();
+
+part = "8 bilan partiel : jamais de maîtrise d’ensemble ni de montée / descente sur un test pas fiable";
+(function () {
+  var cfg = F.scope({}, "", ""), plan = F.diagPlan(cfg, "ce1", null), st, res, b, n, k;
+  function run(fn, cut) { var s = P.famStart(plan), q, i = 0; while ((q = P.famNext(s))) { if (cut && cut(s, q, i)) break; var a = fn(q, i); P.famAnswer(s, a[0], a[1] || 2500, a[2]); i++; } return s; }
+  /* a) le cas signalé : fc1 4 sur 4, puis la deuxième famille entamée, puis coupé */
+  st = run(function () { return [true]; }, function (s, q, i) { return i === 6; }); P.famStop(st);
+  res = P.famResult(st); b = F.bilan(res, cfg, "ce1");
+  eq(Object.keys(res.fam), ["fc1"], "seule la famille finie est jugée");
+  eq(res.left, ["fd2", "fm2"], "les deux autres restent à tester");
+  ok(!res.sure && b.partial && !b.none, "bilan partiel");
+  ok(b.prop === "keep" && b.to === "ce1", "aucune proposition de changement : " + b.prop + " " + b.to);
+  ok(!/sont acquises|Toutes les familles/.test(b.why) && /Bilan partiel/.test(b.why) && /refaire/.test(b.why), "jamais « les familles de son niveau sont acquises » : " + b.why);
+  ok(/Acquis au test : compléments/.test(b.why) && /Non testé : doubles, moitiés/.test(b.why), "bilan par famille : acquis / non testé : " + b.why);
+  eq(b.fams.map(function (f) { return f.fam + ":" + f.units.map(function (u) { return u.id + "=" + (u.st || "n"); }).join(","); }), ["c10:fc1=a", "dbl:fd2=n", "moi:fm2=n"], "lignes par famille, avec les non testées");
+  /* b) temps écoulé au milieu (5 minutes de réponses) */
+  st = run(function () { return [true, 100000]; });
+  res = P.famResult(st); b = F.bilan(res, cfg, "ce1");
+  ok(res.why === "temps" && !res.sure && b.partial && b.prop === "keep" && /temps/.test(b.why), "temps écoulé : partiel, " + b.why);
+  ok(res.left.length > 0 && !/acquises/.test(b.why), "temps écoulé : des familles restent à tester");
+  /* c) temps écoulé alors que tout ce qui est jugé est fragile, prérequis compris : jamais « descendre » */
+  st = run(function () { return [false, 70000]; });
+  res = P.famResult(st); b = F.bilan(res, cfg, "ce1");
+  ok(res.why === "temps" && b.partial && b.prop === "keep" && b.to === "ce1", "temps écoulé et tout fragile : pas de descente (" + b.prop + ")");
+  /* d) test fait en entier mais plus d’une réponse sur deux « je ne sais pas » : ni maîtrise, ni descente */
+  st = run(function () { return [false, 2000, true]; });
+  res = P.famResult(st); b = F.bilan(res, cfg, "ce1");
+  ok(res.why === "ok" && !res.sure && b.partial && b.prop === "keep" && /Je ne sais pas/.test(b.why), "majorité de « je ne sais pas » : " + b.why);
+  /* e) quelques « je ne sais pas » (moins de la moitié), test complet : le bilan reste fiable et une unité « je ne sais pas » n’est jamais acquise */
+  st = run(function (q, i) { return q.u === "fd2" ? [false, 2000, true] : [true]; });
+  res = P.famResult(st); b = F.bilan(res, cfg, "ce1");
+  ok(res.sure && !b.partial && res.fam.fd2.st === "f" && b.prop === "keep" && b.plan.join() === "fd2", "peu de « je ne sais pas » : fiable, doubles fragiles, maintenir");
+  /* f) plafond de questions atteint (réglage anormal) : partiel */
+  st = P.famStart({ units: plan.units, first: plan.first, per: 4, maxQ: 6 }); while ((n = P.famNext(st))) P.famAnswer(st, true, 1000);
+  res = P.famResult(st); b = F.bilan(res, cfg, "ce1");
+  ok(res.why === "court" && b.partial && b.prop === "keep" && res.left.join() === "fd2,fm2", "plafond : partiel, " + res.left);
+  /* g) résultat ancien ou abîmé, sans l’indication « sûr » : traité comme partiel (prudence) */
+  b = F.bilan({ fam: { fc1: { n: 4, ok: 4, st: "a" }, fd2: { n: 4, ok: 4, st: "a" }, fm2: { n: 4, ok: 4, st: "a" }, fd3: { n: 4, ok: 4, st: "a" }, fm3: { n: 4, ok: 4, st: "a" } } }, cfg, "ce1");
+  ok(b.partial && b.prop === "keep", "sans « sûr » : aucune montée");
+  /* h) le même résultat, fiable : la montée est proposée (la règle des tests complets n’a pas changé) */
+  b = F.bilan({ sure: true, why: "ok", fam: { fc1: { n: 4, ok: 4, st: "a" }, fd2: { n: 4, ok: 4, st: "a" }, fm2: { n: 4, ok: 4, st: "a" }, fd3: { n: 4, ok: 4, st: "a" }, fm3: { n: 4, ok: 4, st: "a" } } }, cfg, "ce1");
+  ok(!b.partial && b.prop === "up" && b.to === "ce2", "fiable : monter au CE2");
+  /* i) un test coupé laisse quand même l’élève s’entraîner : fragile d’abord, rien de validé */
+  var mem = F.record(null, cfg, "fd2", [], false, NOW, { diag: true });
+  ok(!F.started(mem) && !!F.pick(mem, cfg, "ce1", NOW) && F.pick(mem, cfg, "ce1", NOW).id !== "fd2", "entraînement possible ; le palier fragile attend son prérequis (pas encore testé)");
+  mem = F.record(mem, cfg, "fd1", [], true, NOW, { diag: true });
+  eq(F.pick(mem, cfg, "ce1", NOW).id, "fd2", "prérequis acquis au test : le palier fragile passe d’abord");
+  eq([F.unitState(mem, cfg, "fd2", NOW), mem.u.fd2.r, mem.u.fd2.ok], ["new", 0, 0], "test : aucune série comptée");
+})();
+
+part = "9 séries : première réponse, deux séries distinctes, compte du serveur";
+(function () {
+  var cfg = F.scope({}, "", ""), mem = F.progressClean(null), k;
+  /* deux séries réussies distinctes valident ; une série ratée entre les deux ne retire rien ; une seule ne suffit pas */
+  mem = F.record(mem, cfg, "fc1", [{ f: "c:3", ok: true, ms: 2000 }], true, NOW);
+  eq([F.unitState(mem, cfg, "fc1", NOW), mem.u.fc1.r, mem.u.fc1.ok], ["work", 1, 1], "une série réussie : pas encore validée");
+  mem = F.record(mem, cfg, "fc1", [{ f: "c:3", ok: false, ms: 2000 }], false, NOW + 1000);
+  eq([F.unitState(mem, cfg, "fc1", NOW), mem.u.fc1.r, mem.u.fc1.ok], ["work", 2, 1], "série ratée : comptée comme jouée, rien de retiré");
+  mem = F.record(mem, cfg, "fc1", [{ f: "c:3", ok: true, ms: 2000 }], true, NOW + 2000);
+  eq([F.unitState(mem, cfg, "fc1", NOW + 2000), mem.u.fc1.r, mem.u.fc1.ok], ["ok", 3, 2], "deuxième série réussie : validée");
+  eq(mem.f["c:3"].h, "101", "première réponse de chaque série, dans l’ordre");
+  /* le positionnement ne compte jamais comme une série, même acquis */
+  var m2 = F.record(null, cfg, "fc1", [{ f: "c:3", ok: true }], true, NOW, { diag: true }); m2 = F.record(m2, cfg, "fc1", [{ f: "c:3", ok: true }], true, NOW + 5, { diag: true });
+  eq([m2.u.fc1.r, m2.u.fc1.ok, F.unitState(m2, cfg, "fc1", NOW)], [0, 0, "seen"], "deux positionnements acquis : toujours aucune série");
+  /* compte du serveur repris quand la mémoire a manqué une série ; jamais l’inverse */
+  var m3 = F.adopt(null, cfg, "fd1", 1, 2, NOW); eq([m3.u.fd1.ok, m3.u.fd1.r, F.unitState(m3, cfg, "fd1", NOW)], [1, 2, "work"], "une série connue du serveur reprise");
+  m3 = F.adopt(m3, cfg, "fd1", 2, 3, NOW + 10); ok(F.unitState(m3, cfg, "fd1", NOW + 10) === "ok" && m3.u.fd1.due > NOW, "deux séries connues du serveur : validée, révision programmée");
+  var m4 = F.adopt(mem, cfg, "fc1", 0, 0, NOW); eq([m4.u.fc1.ok, m4.u.fc1.r], [2, 3], "serveur en retard (récompenses coupées) : la mémoire fait foi");
+  ok(JSON.stringify(F.adopt(mem, cfg, "zz", 5, 5, NOW)) === JSON.stringify(F.progressClean(mem)), "unité inconnue ignorée");
+})();
+
+console.log(fails ? "✗ " + fails + " échec(s)" : "✓ moteur des faits numériques : 9 parties");
 process.exit(fails ? 1 : 0);

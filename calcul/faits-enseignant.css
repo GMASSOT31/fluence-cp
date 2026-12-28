@@ -54,6 +54,8 @@
 .fz-brow b{margin-right:8px;min-width:150px}
 .fz-why{margin:8px 0 4px;font-weight:600}
 .fz-done{margin:6px 0 0;color:#17603a;font-weight:600}
+.fz-why.fz-warn{background:#fff4d6;color:#6b4a00;border:1px solid #e9cf86;border-radius:10px;padding:8px 10px;font-weight:600}
+.fz-bilan.fz-partial{border-style:dashed}
 .fz-small{font-size:.85rem;margin:4px 0 0}
 .fz-bilan .fz-actions{display:flex;flex-wrap:wrap;margin:6px -4px}
 .fz-bilan .fz-actions button{margin:4px;min-height:44px}

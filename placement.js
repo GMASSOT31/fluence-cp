@@ -66,7 +66,7 @@
      (état JSON, pause et reprise, plafonds, résultat prudent si le test est coupé) ; l'appelant fournit les unités et pose les questions.
        cfg = { units: [{id, prev, next}], first: [ids], per: questions par unité (4), maxQ, maxMs }
      Chaque unité de « first » reçoit « per » questions, première réponse seule. Unité fragile (moins de 3 justes sur 4) : remontée ciblée vers
-     son « prev » (le prérequis). Tout est acquis : un coup de sonde vers les « next ». Résultat : { fam: {id: {n, ok, dk, st: "a"|"f"}}, sure, why }. */
+     son « prev » (le prérequis). Tout est acquis : un coup de sonde vers les « next ». Résultat : { fam: {id: {n, ok, dk, st: "a"|"f"}}, sure, why, left: [unités prévues, pas jugées] }. */
   function famStart(cfg) {
     cfg = cfg || {};
     var units = {}, first = [];
@@ -114,10 +114,12 @@
   function famStop(s) { return s && !s.done ? famEnd(s, "stop") : s; }
   function famResult(s) {
     if (!s || !s.done) return null;
-    var fam = {}, closed = s.why === "ok";
+    var fam = {}, closed = s.why === "ok", left = [];
     Object.keys(s.r).forEach(function (id) { var st = famStatus(s, id); if (st) fam[id] = { n: s.r[id].n, ok: s.r[id].ok, dk: s.r[id].dk, st: st }; });
-    /* fiable : test fait en entier et moins d'une réponse sur deux « Je ne sais pas » */
-    return { fam: fam, sure: closed && s.dk * 2 <= s.q, why: s.why, q: s.q, ms: s.ms, dk: s.dk };
+    /* unités prévues mais pas jugées (test coupé) : celles du départ, la file d'attente, et celles entamées sans leurs « per » questions */
+    s.first.concat(s.queue, Object.keys(s.r)).forEach(function (id) { if (s.units[id] && !fam[id] && left.indexOf(id) < 0) left.push(id); });
+    /* fiable : test fait en entier (rien de prévu ne reste à juger) et moins d'une réponse sur deux « Je ne sais pas » */
+    return { fam: fam, sure: closed && !left.length && s.dk * 2 <= s.q, why: s.why, q: s.q, ms: s.ms, dk: s.dk, left: left };
   }
   var api = { start: start, clean: clean, next: next, answer: answer, stop: stop, result: result, MAXQ: MAXQ, MAXMS: MAXMS,
     famStart: famStart, famClean: famClean, famNext: famNext, famAnswer: famAnswer, famStop: famStop, famResult: famResult };
