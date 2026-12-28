@@ -85,6 +85,21 @@ let n = 0, bad = 0;
       await fr.locator("#hm-hearsent").click({ force: true }); await sleep(150);
       A.strictEqual(await fr.locator("#homo-body .hm-tile:not([disabled])").count(), 2, "écouter ne répond pas à la place de l’enseignant");
       if (SHOTS) await p.locator("dialog.exercise-preview").screenshot({ path: path.join(SHOTS, "enseignant-apercu-ecouter.png") });
+      /* une série entière gagnée dans l’aperçu : ni pièce, ni roue, rien d’écrit (ni sur l’appareil, ni dans les réglages) */
+      const f = p.frames().find(x => /apercu=1/.test(x.url()));
+      A.ok(f, "cadre de l’aperçu");
+      const store = () => f.evaluate(() => JSON.stringify([Object.keys(localStorage).sort().map(k => k + "=" + String(localStorage.getItem(k)).length), Object.keys(sessionStorage).sort()]));
+      const s0 = await store();
+      await f.evaluate(() => { window.__homoFast = 1; });
+      for (let i = 0; i < 10; i++) {
+        await f.waitForFunction(k => { const R = window.ZooHomoJeu.state; return R && R.Q && R.run.r.length === k && !R.lock && document.querySelector("#homo-body .hm-tile:not([disabled])"); }, i);
+        await f.evaluate(() => { const R = window.ZooHomoJeu.state; document.querySelector('#homo-body .hm-tile[data-a="' + R.Q.it.a + '"]').click(); });
+      }
+      await f.waitForFunction(() => /10 sur 10/.test(document.querySelector("#homo-body").innerText));
+      const fin = await fr.locator("#homo-body").innerText();
+      A.ok(/Bravo/.test(fin) && !/pièce|roue|🎡|🪙/i.test(fin), "série gagnée dans l’aperçu : aucune récompense annoncée : " + fin.replace(/\s+/g, " ").slice(0, 160));
+      A.strictEqual(await f.evaluate(() => document.querySelector("#wheel-overlay:not([hidden]), .wheel-modal:not([hidden])") ? 1 : 0), 0, "pas de roue dans l’aperçu");
+      A.strictEqual(await store(), s0, "rien d’écrit sur l’appareil par l’aperçu");
       A.strictEqual(await p.evaluate(() => JSON.stringify(window.__auth.zooSettings || null)), before, "aucun réglage enregistré par l’aperçu");
       await p.end();
     });

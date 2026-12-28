@@ -485,6 +485,24 @@ let n = 0, bad = 0;
       A.ok(/Tu sais maintenant bien écrire « ou \/ où »/.test(t), "bilan : " + t);
       await p.end();
     });
+    await cas("E13", "démo sans compte : pas d’homophones dans le Zoo de Léo, rien d’écrit sur les homophones, aucun envoi au serveur", async () => {
+      const ctx = await b.newContext({ viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" });
+      const p = await ctx.newPage(), errs = [], out = []; p.setDefaultTimeout(10000);
+      p.on("pageerror", e => errs.push(e.message));
+      await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith(base)) return r.continue(); out.push(u); return r.abort(); });
+      await p.goto(base + "zoo-connecte.html?demo=1&new=1");
+      await p.waitForFunction(() => document.querySelector("#home-body") && document.querySelector("#home-body").innerText.length > 10);
+      await sleep(1200);
+      A.strictEqual(await p.evaluate(() => typeof window.ZooHomo + "," + typeof window.ZooHomoJeu), "object,object", "le module est chargé dans la démo, sans y être proposé");
+      A.ok(!/homophone/i.test(await p.evaluate(() => document.body.innerText)), "aucune mention des homophones dans la démo");
+      A.strictEqual(await p.evaluate(() => { const v = document.getElementById("v-homo"); return !v || v.hidden; }), true, "écran des homophones fermé");
+      const st = await p.evaluate(() => { let s = ""; for (let i = 0; i < sessionStorage.length; i++) s += sessionStorage.getItem(sessionStorage.key(i)); for (let i = 0; i < localStorage.length; i++) s += localStorage.getItem(localStorage.key(i)); return s; });
+      A.ok(st.length > 50 && !/"homo"/.test(st), "mémoire de la démo sans clé « homo »");
+      /* seule lecture connue de la démo, déjà sur main et sans compte : les voix enregistrées du Zoo (audio-lecture.js) ; rien d’autre ne part */
+      A.deepStrictEqual(out.filter(u => /supabase\.co/.test(u) && !/\/rpc\/get_voice_overrides$/.test(u)), [], "aucun envoi au vrai serveur");
+      A.deepStrictEqual(errs, [], "aucune erreur de page");
+      await ctx.close();
+    });
   } finally { await b.close(); srv.kill(); }
   console.log(bad ? "\n" + bad + " ÉCHEC(S) sur " + (n + bad) : "\nTOUT EST BON : " + n + " cas");
   process.exit(bad ? 1 : 0);

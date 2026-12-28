@@ -457,5 +457,31 @@ cas("M14", "phrase à écouter : jamais la réponse, sur les 456 phrases ; trou 
   assert.deepEqual(H.sayGap(mine.t), { b: "Sais-tu", a: "est rangé le ballon ?" });
 });
 
+cas("M15", "deux séries distinctes : une série finie ne compte qu’une fois ; la première réponse seule est notée", () => {
+  const S = only(["et-est"]), P = blank();
+  play(P, S, T0, 0);                                           // diagnostic raté : entraînement
+  // série 1 : la question 1 est ratée d’abord ; y répondre de nouveau ne change pas la note
+  const p1 = H.pick(P, S, T0 + 1), run1 = H.build(P, S, p1, T0 + 1, rnd(11)), id1 = run1.id;
+  H.answer(P, false, T0 + 1);
+  const len = P.run.r.length; H.answer(P, true, T0 + 1);       // la réponse suivante va à la question suivante, jamais à la première
+  assert.equal(P.run.r[0], 0, "la première réponse (fausse) reste notée"); assert.equal(P.run.r.length, len + 1);
+  for (let i = 2; i < run1.q.length; i++) H.answer(P, true, T0 + 1);
+  const r1 = H.finish(P, S, T0 + 1);
+  assert.deepEqual([r1.ok, r1.n, r1.win], [9, 10, true]);
+  const w1 = H.status(P, S, "et-est", T0 + 1).wins;
+  assert.equal(w1, 1);
+  // la même série ne peut pas être finie deux fois (double appui, page rechargée, bilan réaffiché)
+  assert.equal(H.finish(P, S, T0 + 1), null); assert.equal(H.finish(P, S, T0 + 2), null);
+  assert.equal(H.status(P, S, "et-est", T0 + 2).wins, 1, "toujours une seule série comptée");
+  assert.equal(P.fam["et-est"].m, undefined, "pas acquis avec une seule série");
+  // série 2 : une AUTRE série (autre identifiant, questions retirées au sort de nouveau)
+  const r2 = play(P, S, T0 + 3, 8);
+  assert.notEqual(r2.id, id1, "deux séries, deux identifiants");
+  assert.deepEqual([r2.win, r2.fams[0].st], [true, "ok"], "acquis à la deuxième série réellement réussie");
+  const hist = P.fam["et-est"].s.filter(x => x.win);
+  assert.equal(hist.length, 2); assert.notEqual(hist[0].id, hist[1].id, "les deux réussites viennent de deux séries différentes");
+  assert.equal(H.finish(P, S, T0 + 4), null);
+});
+
 console.log(fails ? "\n" + fails + " ÉCHEC(S) sur " + n + " cas" : "\nTOUT EST BON : " + n + " cas");
 process.exit(fails ? 1 : 0);
