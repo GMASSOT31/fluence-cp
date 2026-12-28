@@ -461,8 +461,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* Appels du serveur. Pour les fonctions qui lisent ou écrivent la progression partagée avec la Boutique et les Jeux (une ligne, un numéro de version) :
      - tant qu’un cadre quitté finit d’envoyer son dernier gain (fond), ils attendent leur tour : écrits avant lui, ils feraient refuser ce gain ;
      - sans réponse après 20 s, ou réseau coupé, l’envoi est « incertain » : il peut encore arriver au serveur. doute = la version qu’il portait ;
-       il n’y a plus de doute dès qu’on lit une version plus récente (un envoi en retard serait alors refusé). Rien n’est renvoyé d’ici. */
-  var PROG = /^student_(get_progress_v2|save_progress_v2|claim_coins|claim_credits)$/, doute = null, douteAt = 0, fond = null, fondSuite = [];
+       seul le serveur lève ce doute, jamais le temps qui passe : il refuse tout envoi dont la version n’est plus la sienne, donc une version plus récente
+       (lue, ou rendue par un envoi accepté) prouve que l’envoi en retard ne passera plus. Rien n’est renvoyé d’ici. */
+  var PROG = /^student_(get_progress_v2|save_progress_v2|claim_coins|claim_credits)$/, doute = null, fond = null, fondSuite = [];
   function rpc(name, args) {
     if (!PROG.test(name)) return client.rpc(name, args).then(function (r) { if (r.error) throw r.error; return r.data; });
     if (fond) return new Promise(function (go) { fondSuite.push(go); }).then(function () { return rpc(name, args); });
@@ -470,14 +471,15 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
       var fini = false, tm = setTimeout(function () { ko({ message: "Pas de réponse du serveur" }); }, 20000);
       function ko(e) {
         if (fini) return; fini = true; clearTimeout(tm);
-        var sur = e && (e.code || (e.status && e.status < 500) || /SYNC_CONFLICT/.test(String(e.message || "")));   /* le serveur a répondu non : aucun doute */
-        if (!sur && args && args.p_version != null) { doute = Math.max(doute === null ? 0 : doute, Number(args.p_version) || 0); douteAt = Date.now(); }
+        /* le serveur a répondu non (erreur de la base, qui annule tout, ou refus de l’accès) : aucun doute ; connexion perdue en route ou panne de passerelle : doute */
+        var c = String(e && e.code || ""), sur = /^PGRST[1-3]/.test(c) || (/^[0-9A-Z]{5}$/.test(c) && !/^(08|57P)/.test(c)) || (e && e.status >= 400 && e.status < 500) || /SYNC_CONFLICT/.test(String(e && e.message || ""));
+        if (!sur && args && args.p_version != null) { doute = Math.max(doute === null ? 0 : doute, Number(args.p_version) || 0); }
         non(e);
       }
       client.rpc(name, args).then(function (r) {
         if (r.error) { ko(r.error); return; }
         if (fini) return; fini = true; clearTimeout(tm);
-        if (doute !== null && r.data && Number(r.data.version) > doute) doute = null;
+        if (doute !== null && r.data && Number(typeof r.data === "object" ? r.data.version : r.data) > doute) doute = null;
         oui(r.data);
       }, ko);
     });
@@ -970,8 +972,17 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function frameOn() { return !!$("zoo-frame") || view === "boutique" || view === "jeux" || view === "horsjeu"; }
   function envoiEnCours() { return !!fond || multBusy || sessBusy || plBusy || giftsBusy || claiming > 0; }
   /* envoi incertain (sans réponse) : ce qui n’est pas arrivé repart par ses fonctions habituelles, qui relisent d’abord le serveur (rien n’est compté deux fois),
-     puis on relit la version : rpc lève le doute */
-  function leveDoute() { plFlush(); multFlush(); sessFlush(function () { rpc("student_get_progress_v2", { p_token: token }).catch(function () {}); }); }
+     puis barriere relit la version. Si elle n’a pas bougé (rien à renvoyer), elle renvoie la progression telle qu’elle vient d’être lue : acceptée, la version
+     avance et l’envoi en retard ne peut plus passer. Jamais à la maison (la copie d’entraînement serait écrasée) : là, le doute reste. */
+  function leveDoute() { plFlush(); multFlush(); sessFlush(barriere); }
+  function barriere() {
+    claiming++;
+    rpc("student_get_progress_v2", { p_token: token }).then(function (r) {
+      if (doute === null || !r || r.mode === "home" || !r.progress || typeof r.progress !== "object" || Array.isArray(r.progress)) return null;
+      r.progress.liveAge = null; r.progress.liveAct = null;
+      return rpc("student_save_progress_v2", { p_token: token, p_progress: r.progress, p_version: Number(r.version) || 0 });
+    }).then(function () { claiming--; }, function () { claiming--; });
+  }
   var frameTry = 0;
   function zooFrameSoon(box, v) {
     var my = ++frameTry, t0 = Date.now(), verif = 0, card = null;
@@ -980,23 +991,31 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     (function wait() {
       if (my !== frameTry || view !== v || $("zoo-frame") || R) return;
       var occ = envoiEnCours();
-      if (doute !== null && Date.now() - douteAt > 60000) doute = null;   /* une minute après la coupure, plus rien ne peut arriver en retard */
       if (!occ && doute !== null && Date.now() - verif > 4000) { verif = Date.now(); leveDoute(); occ = true; }
       if (!occ && doute === null) { if (card && card.parentNode) card.parentNode.removeChild(card); zooFrame(box, v); return; }
       if (!card && Date.now() - t0 > 4000) card = waitCard(box, v, retry);
+      if (card && doute !== null) card.coupe(occ);
       setTimeout(wait, 100);
     })();
   }
-  /* mêmes mots et mêmes classes que la carte d’attente des faits numériques (calcul/faits-jeu.js, PR #635) : une seule carte pour l’élève */
+  /* mêmes classes que la carte d’attente des faits numériques (calcul/faits-jeu.js, PR #635) : une seule carte pour l’élève.
+     Elle ne promet jamais que tout est gardé : tant que le serveur n’a pas répondu, on ne le sait pas. */
   function waitCard(box, v, retry) {
-    var what = v === "boutique" ? "La boutique" : "La salle de jeux", quoi = fond ? "Ta partie" : "Ta série", msg = el("p", "muted fj-wait-msg", "");
-    var card = el("div", "card fj-wait frame-wait"), b = el("button", "secondary big-btn fj-retry", "🔄 Réessayer"); b.type = "button";
-    card.setAttribute("role", "status");
-    card.appendChild(el("h2", "", "⏳ " + quoi + " s’enregistre encore…"));
-    card.appendChild(el("p", "", what + " s’ouvrira dès que c’est fini." + (fond ? "" : " Ton travail est gardé : rien n’est perdu.")));
-    b.addEventListener("click", function () { msg.textContent = retry() ? "Je réessaie…" : "Pas encore… Tu peux attendre ici, ou continuer ta mission et revenir plus tard."; });
+    var what = v === "boutique" ? "La boutique" : "La salle de jeux", quoi = fond ? "Ta partie" : "Ta série", msg = el("p", "muted fj-wait-msg", ""), dit = false, essai = false;
+    var card = el("div", "card fj-wait frame-wait"), h = el("h2", "", "⏳ " + quoi + " s’enregistre encore…"), txt = el("p", "", what + " s’ouvrira dès que c’est fini."), b = el("button", "secondary big-btn fj-retry", "🔄 Réessayer"); b.type = "button";
+    card.setAttribute("role", "status"); card.appendChild(h); card.appendChild(txt);
+    b.addEventListener("click", function () { essai = retry(); msg.textContent = essai ? "Je réessaie…" : "Pas encore… Tu peux attendre ici, ou continuer ta mission et revenir plus tard."; });
     card.appendChild(b); card.appendChild(msg); box.appendChild(card);
     say(quoi + " s’enregistre encore. Tu peux attendre ici, ou continuer ta mission.");
+    /* envoi sans réponse : le dire simplement ; occ = un essai est en route */
+    card.coupe = function (occ) {
+      if (!dit) {
+        dit = true; h.textContent = "📡 Le réseau ne répond pas"; msg.textContent = "";
+        txt.textContent = "Je ne sais pas encore si tout est enregistré. Continue ta mission et reviens plus tard, ou réessaie.";
+        say("Le réseau ne répond pas. Continue ta mission et reviens plus tard, ou réessaie.");
+      }
+      if (essai && !occ) { essai = false; msg.textContent = "Toujours pas de réponse."; }
+    };
     return card;
   }
   /* Sortie du cadre. Rien en attente : il est retiré. Un gain encore en route (réseau lent) : l’élève sort tout de suite, le cadre passe derrière l’écran, muet,
@@ -1016,7 +1035,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     (function suit() {
       var k2 = cadreDe(f), occ = !!k2 && k2.pending(), tard = Date.now() - t0 > 60000, conflit = !occ && !!k2 && k2.conflict();
       if (occ && !tard) { setTimeout(suit, 150); return; }
-      if (occ) { doute = Math.max(doute === null ? 0 : doute, k2.version()); douteAt = Date.now(); }
+      if (occ) { doute = Math.max(doute === null ? 0 : doute, k2.version()); }
       box.parentNode.removeChild(box); fond = null;
       var l = fondSuite; fondSuite = []; l.forEach(function (go) { go(); });
       if (conflit) horsSerie(function () { conflitAilleurs(); });

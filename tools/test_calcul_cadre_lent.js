@@ -1,5 +1,6 @@
 /* Zoo de Calcul et cadre des jeux, RÉSEAU LENT (audit A02, suite) : une réponse tardive ne crée jamais un faux « Progression modifiée ailleurs » et ne perd pas de gain.
    Page et cadre partagent le même faux serveur ; élèves fictifs, rien ne sort.
+   ENVOI=session|cadeau|tables|positionnement : un seul envoi (lots normal, lent, coupe, tard).
    Usage (depuis la racine) : python3 tools/build_test_pages.py && node tools/test_calcul_cadre_lent.js [lot…]   (SITE=dossier : essayer une autre version) */
 var path = require("path"), cp = require("child_process"), pw = require("playwright");
 var SITE = process.env.SITE || path.join(__dirname, "test-site"), PORT = Number(process.env.PORT) || 8811, BASE = "http://127.0.0.1:" + PORT + "/", bad = 0;
@@ -8,13 +9,14 @@ function ok(c, t) { if (!c) bad++; console.log((c ? "OK    " : "ÉCHEC ") + t); 
 
 /* __regle = [{ de, nom, fois, avant, apres, coupe, refus }] : pour les `fois` prochains appels de `nom` venant de `de` (page | cadre) :
    avant = la demande arrive au serveur après ce délai ; apres = la réponse revient après ce délai ;
+   porte = la demande n’arrive au serveur qu’à __porte() (aussi tard qu’on veut) ; perdu = elle n’y arrive jamais ;
    coupe = la page reçoit « Failed to fetch » après ce délai, alors que la demande arrive quand même au serveur (après « avant ») ; refus = refus net du serveur */
 function harness() {
   window.speechSynthesis = undefined;
   var si = window.setInterval; window.setInterval = function (f, ms) { if (ms === 30000 && !window.__tic) window.__tic = f; return si.call(window, f, ms); };   /* __tic : le relevé de session des 30 s, tout de suite */
   var embed = window.parent !== window, real, top = window.parent, qui = embed ? "cadre" : "page";
   var SHARED = ["student_get_progress_v2", "student_save_progress_v2", "student_claim_coins", "student_claim_credits", "student_claim_vouchers", "student_claim_level", "student_submit_score", "student_session_profile"];
-  if (!embed) { window.__regle = window.__regles || []; window.__journal = []; window.__vol = 0; window.__volOuvert = 0; }
+  if (!embed) { window.__regle = window.__regles || []; window.__journal = []; window.__fantomes = []; window.__portes = []; window.__porte = function () { window.__portes.splice(0).forEach(function (f) { f(); }); }; window.__vol = 0; window.__volOuvert = 0; }
   function dors(ms) { return new Promise(function (r) { top.setTimeout(r, ms || 0); }); }
   Object.defineProperty(window, "supabase", { configurable: true, get: function () { return real; }, set: function (v) {
     if (!v || !v.createClient) { real = v; return; }
@@ -46,9 +48,10 @@ function harness() {
           });
         };
         if (ecrit && !embed) window.__vol++;
-        var arrive = dors(regle.avant).then(vrai), rep = arrive.then(function (r) { return regle.apres ? dors(regle.apres).then(function () { return r; }) : r; });
+        var arrive = regle.perdu ? new Promise(function () {}) : (regle.porte ? new Promise(function (r) { top.__portes.push(r); }) : dors(regle.avant)).then(vrai), rep = arrive.then(function (r) { return regle.apres ? dors(regle.apres).then(function () { return r; }) : r; });
+        if (regle.porte) arrive.then(function (r) { top.__fantomes.push(r.error ? r.error.message : "ACCEPTÉ"); });
         arrive.then(function () { if (ecrit && !embed) window.__vol--; });
-        return regle.coupe !== undefined ? dors(regle.coupe).then(function () { return { data: null, error: { code: "", message: "TypeError: Failed to fetch" } }; }) : rep;
+        return regle.coupe !== undefined ? dors(regle.coupe).then(function () { return { data: null, error: regle.erreur || { code: "", message: "TypeError: Failed to fetch" } }; }) : rep;
       };
       return c;
     } };
@@ -110,6 +113,7 @@ var LOTS = {
   /* 1. réponse normale : ouverture sans carte */
   normal: async function (b) {
     for (var nom in ENVOIS) {
+      if (process.env.ENVOI && process.env.ENVOI !== nom) continue;
       var p = await enRoute(b, nom, { avant: 300 }), t0 = Date.now(), w0 = (await etat(p)).wallet; if (ENVOIS[nom].gain && (await etat(p)).pending === 0) w0.coins -= ENVOIS[nom].gain;
       await toucher(p, "jeux"); var f = await pret(p);
       ok(!!f && Date.now() - t0 < 6500 && !(await etat(p)).carte, nom + ", réponse normale : le cadre s’ouvre, sans carte d’attente");
@@ -120,6 +124,7 @@ var LOTS = {
   /* 2. réponse de plus de 8 s : carte, jamais de cadre pendant l’envoi, ouverture toute seule */
   lent: async function (b) {
     for (var nom in ENVOIS) {
+      if (process.env.ENVOI && process.env.ENVOI !== nom) continue;
       var p = await enRoute(b, nom, { avant: 11500 }), w0 = (await etat(p)).wallet; await toucher(p, "jeux"); await sleep(9300);
       var s = await etat(p);
       ok(!s.cadre && s.vol > 0, nom + ", plus de 8 s sans réponse : le cadre reste fermé");
@@ -140,11 +145,54 @@ var LOTS = {
   /* 4. réseau coupé alors que l’envoi arrive QUAND MÊME, plus tard, au serveur */
   coupe: async function (b) {
     for (var nom in ENVOIS) {
+      if (process.env.ENVOI && process.env.ENVOI !== nom) continue;
       var p = await enRoute(b, nom, { coupe: 1200, avant: 7500 }), w0 = (await etat(p)).wallet; await toucher(p, "jeux");
       var f = await pret(p, 15000); await sleep(4500); ok(!!f, nom + ", réseau coupé puis revenu : le cadre finit par s’ouvrir");
       if (f) await suite(p, f, nom + ", envoi fantôme", ENVOIS[nom], w0);
       await p.context().close();
     }
+  },
+  /* 4 bis. l’envoi arrive au serveur PLUS D’UNE MINUTE après la coupure (horloge avancée) : le temps ne prouve rien, seul le serveur lève le doute */
+  tard: async function (b) {
+    var avance = function (p) { return p.evaluate(function () { var o = Date.now.bind(Date); Date.now = function () { return o() + 65000; }; }); };
+    var fantome = function (p) { return p.evaluate(function () { window.__porte(); return new Promise(function (r) { setTimeout(function () { r(window.__fantomes.join()); }, 300); }); }); };
+    for (var nom of ["session", "positionnement"]) {
+      if (process.env.ENVOI && process.env.ENVOI !== nom) continue;
+      /* réseau de la page coupé longtemps : lectures et écritures échouent toutes */
+      var p = await enRoute(b, nom, { coupe: 900, porte: true }), f, s, w0 = (await etat(p)).wallet;
+      await sleep(200); for (var n of ["student_get_progress_v2", SAVE, "student_claim_coins"]) await regle(p, { de: "page", nom: n, fois: 9999, coupe: 100, perdu: true });
+      await toucher(p, "jeux"); await sleep(4800); await avance(p); await sleep(2500); s = await etat(p);
+      ok(!s.cadre, nom + ", réseau coupé depuis plus de 60 s : le cadre reste fermé, rien ne prouve que l’envoi est perdu");
+      ok(/Le réseau ne répond pas/.test(s.carte) && /Je ne sais pas encore si tout est enregistré/.test(s.carte) && !/rien n’est perdu|est gardé/.test(s.carte), nom + " : la carte le dit, sans rien promettre");
+      if (s.carte) await p.click(".frame-wait button"); await sleep(1500); ok(/Toujours pas de réponse|Je réessaie/.test((await etat(p)).carte) && !(await etat(p)).cadre, nom + " : « Réessayer » sans réseau n’ouvre rien");
+      await sortir(p); await sleep(700); s = await etat(p); ok((s.home || nom === "positionnement" && await p.locator(".home-hero, .home-next").count() > 0) && !s.cadre && !s.carte, nom + " : la mission reste accessible");
+      await toucher(p, "boutique"); await sleep(4700); ok(!(await etat(p)).cadre && /réseau ne répond pas/.test((await etat(p)).carte), nom + " : « Boutique » ensuite, même réponse");
+      /* le réseau revient */
+      await p.evaluate(function () { window.__regle = []; }); f = await pret(p, 12000); ok(!!f, nom + ", réseau revenu : la boutique s’ouvre toute seule");
+      if (f) { var r = await fantome(p); ok(/SYNC_CONFLICT/.test(r), nom + " : l’envoi arrivé après plus de 60 s est refusé par le serveur (" + r + ")"); await suite(p, f, nom + ", envoi de plus de 60 s", ENVOIS[nom], w0);
+        await p.evaluate(function () { __lab.version++; }); await gagne(f, "vrai"); await sleep(1800); ok(await bloque(p), nom + " : ensuite, un vrai autre appareil est toujours signalé"); }
+      await p.context().close();
+    }
+  },
+  tardif: async function (b) {
+    var avance = function (p) { return p.evaluate(function () { var o = Date.now.bind(Date); Date.now = function () { return o() + 65000; }; }); }, p, f, s, w0, n, r;
+    var fantome = function (p) { return p.evaluate(function () { window.__porte(); return new Promise(function (r) { setTimeout(function () { r(window.__fantomes.join()); }, 300); }); }); };
+    /* même coupure, mais seul le réseau de la page manque et l’envoi en retard arrive une fois le cadre ouvert par l’ancien délai */
+    p = await enRoute(b, "session", { coupe: 900, porte: true }); await sleep(200); for (n of ["student_get_progress_v2", SAVE, "student_claim_coins"]) await regle(p, { de: "page", nom: n, fois: 9999, coupe: 100, perdu: true });
+    await toucher(p, "jeux"); await sleep(4800); await avance(p); f = await pret(p, 5000); await fantome(p); if (f) { await gagne(f, "t1"); await sleep(1500); }
+    ok(!f && !(await bloque(p)), "envoi exécuté après 60 s pendant la coupure : aucun cadre ouvert, donc aucun faux conflit"); s = await etat(p); ok(!!s.doc.sess, "il est bien arrivé");
+    await p.evaluate(function () { window.__regle = []; }); f = f || await pret(p, 12000); await gagne(f, "t2"); await sleep(1500); ok(!(await bloque(p)) && combien((await etat(p)).doc, "t2") === 1, "réseau revenu : le cadre s’ouvre à la bonne version, gain enregistré une fois"); await p.context().close();
+    /* cadeau : rien d’autre à renvoyer (pas de relevé de session) ; la barrière fait refuser l’ancienne demande, le cadeau n’est versé qu’une fois */
+    p = await enRoute(b, "cadeau", { coupe: 900, porte: true }); await p.evaluate(function () { ZooSession.record = function () { return null; }; }); w0 = (await etat(p)).wallet; var d0 = JSON.stringify((await etat(p)).doc.results);
+    await toucher(p, "jeux"); await sleep(4800); await avance(p); f = await pret(p, 12000); ok(!!f, "cadeau incertain, rien d’autre à renvoyer : le cadre s’ouvre");
+    r = await fantome(p); ok(!/ACCEPTÉ/.test(r) || (await etat(p)).pending === 0, "cadeau : l’ancienne demande ne change plus rien (" + r + ")"); ok(JSON.stringify((await etat(p)).doc.results) === d0, "cadeau : la progression renvoyée par la barrière est intacte");
+    await suite(p, f, "cadeau, demande de plus de 60 s", ENVOIS.cadeau, w0); await p.context().close();
+    /* panne de passerelle : une erreur avec un numéro n’est pas une réponse de la base */
+    p = await enRoute(b, "session", { coupe: 900, porte: true, erreur: { code: "504", message: "Gateway Timeout" } }); await toucher(p, "jeux"); f = await pret(p, 12000); r = await fantome(p); ok(/SYNC_CONFLICT/.test(r), "panne de passerelle : envoi traité comme incertain, puis refusé (" + r + ")"); await suite(p, f, "panne de passerelle", ENVOIS.session, (await etat(p)).wallet); await p.context().close();
+    /* déconnexion pendant une coupure longue */
+    p = await enRoute(b, "session", { coupe: 900, porte: true }); await sleep(200); for (n of ["student_get_progress_v2", SAVE]) await regle(p, { de: "page", nom: n, fois: 9999, perdu: true, avant: 0 });
+    await toucher(p, "jeux"); await sleep(4800); await avance(p); var t0 = Date.now(); await p.evaluate(function () { document.getElementById("btn-logout").click(); });
+    while (!/eleve\.html/.test(p.url()) && Date.now() - t0 < 9000) await sleep(100); ok(/eleve\.html/.test(p.url()) && Date.now() - t0 < 7500, "coupure longue : la déconnexion se fait quand même (" + (Date.now() - t0) + " ms)"); await p.context().close();
   },
   /* 5. jamais de réponse : la mission reste accessible ; après 20 s l’envoi repart et le cadre s’ouvre */
   muet: async function (b) {
