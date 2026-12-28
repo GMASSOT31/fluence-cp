@@ -407,11 +407,11 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
 <script src="exo-data.js?v=23"></script>
 <link rel="stylesheet" href="calcul/echecs.css?v=5">
 <script src="progressions.js?v=1"></script>
-<script src="placement.js?v=3"></script>
+<script src="placement.js?v=4"></script>
 <script src="calcul/engine.js?v=29"></script>
 <link rel="stylesheet" href="calcul/faits.css?v=1">
-<script src="calcul/faits.js?v=2"></script>
-<script src="calcul/faits-jeu.js?v=2"></script>
+<script src="calcul/faits.js?v=3"></script>
+<script src="calcul/faits-jeu.js?v=3"></script>
 <script src="calcul/doigts.js?v=1"></script>
 <script src="calcul/cahier-maths.js?v=1"></script>
 <script src="calcul/mult.js?v=1"></script>
@@ -534,7 +534,6 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         S.place = plMerge(plClean(p && p.place), plLocal(r[1] && r[1].student_id));   /* positionnements (lot 2) : rangés avec la progression du Zoo de Lecture */
         S.mult = E.multClean(p && p.mult); multSeen = S.mult.c;   /* mémoire des tables (puzzle de Pythagore) : rangée avec la progression du Zoo de Lecture, lue ici */
         setRoute(r[0].progress, r[3], r[1] && r[1].student_id, r[1] && r[1].class_id, r[4]);
-        if (FJ) FJ.load(p);   /* mémoire des faits numériques et son positionnement : rangés avec la progression du Zoo de Lecture, lus ici */
         /* session de l’élève (session-eleve.js) : même session que le Zoo de Lecture (même connexion), relevé pour « Pilotage en direct » */
         if (window.ZooSession && !previewMode) {
           ZooSession.start({ token: token, max: ZooSession.maxOf(r[3], r[1] && r[1].student_id), leave: sessLeave });
@@ -547,6 +546,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
         document.body.classList.toggle("mode-home", S.home); document.body.classList.toggle("home-games", S.home && S.teacher.reward !== false);
         /* Mode hors classe (docs/mode-hors-classe/) : un Mode Maison où seul l’exercice donné par l’enseignant est proposé ; le serveur refuse le reste */
         S.out = S.home && !!(r[5] && r[5].mode === "home" && r[5].out); document.body.classList.toggle("mode-out", S.out);
+        /* mémoire des faits numériques et son positionnement : rangés avec la progression du Zoo de Lecture, lus ici, une fois le mode connu.
+           Progression pas lue (réseau) : les faits ne sont ni montrés ni écrits pendant cette visite, pour ne jamais écraser la vraie mémoire. */
+        if (FJ) FJ.load(r[2] ? p : null, !!r[2]);
         /* exercices attribués HORS CLASSE, autocollants et parties hors classe (migration 20261227) ; l’exercice donné en classe attend le retour en classe */
         if (GSC) GSC.load(r[0].progress, S.teacher, S.sid);   /* avant la liste hors classe : les paliers GS dépendent des réglages de l’enseignant */
         var ox = r[6] && typeof r[6] === "object" ? r[6] : {};
@@ -650,7 +652,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   var FJ = window.ZooFaitsJeu ? window.ZooFaitsJeu.init({
     S: S, el: el, clear: clear, $: $, say: say, rpc: rpc, uuid: uuid, goTo: goTo, setPath: setPath, cub: cub, cubReact: cubReact, grade: grade, simple: plSimple, stopConfirm: stopConfirm,
     token: function () { return token; }, preview: function () { return previewMode; }, previewEx: function () { return previewExercise; }, stop: function () { V.stop(); },
-    wheel: function (done) { wheelScreen(done); }, claimCoins: function () { claimCoins(); }, panels: function () { renderPanels(); },
+    wheel: function (done) { wheelScreen(done); }, claimCoins: function () { claimCoins(); }, panels: function () { renderPanels(); }, hold: function (n) { claiming += n; },
     enter: function (v, path) { V.stop(); R = null; view = v; document.body.classList.add("listen-focus"); setPath(path); }
   }) : null;
   function plKey(g, st) { return g === "nombres" ? st.id : st.act + ":" + st.id; }
@@ -953,7 +955,9 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   function goToAvatar() { openAvatarInFrame = true; goTo("boutique"); }
   $("pl-avatar-box").addEventListener("click", goToAvatar);
   $("me-avatar").addEventListener("click", goToAvatar);
-  function zooFrame(box, v) {
+  function zooFrame(box, v, late) {
+    /* la mémoire des faits numériques est en cours d’envoi (série tout juste finie) : le cadre attend la fin (4 s au plus), sinon il lirait une progression déjà dépassée */
+    if (!late && FJ && FJ.busy()) { FJ.idle(function () { if (view === v && !$("zoo-frame") && !R) zooFrame(box, v, true); }); return; }
     var f = el("iframe"); f.id = "zoo-frame"; f.title = v === "boutique" ? "Boutique" : v === "horsjeu" ? "Mes jeux hors classe" : "Salle d’arcade";
     f.setAttribute("allow", "fullscreen"); f.setAttribute("allowfullscreen", ""); f.src = "zoo-connecte.html?vue=" + v + "&integre=1" + (openAvatarInFrame ? "&avatar=1" : "");
     openAvatarInFrame = false;

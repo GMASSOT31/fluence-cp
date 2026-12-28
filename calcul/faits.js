@@ -114,7 +114,7 @@
   }
 
   /* ---------- réglages ---------- */
-  var DEF = { on: false, fam: {}, off: {}, lv: "", order: "libre", ord: ENGINE.slice(), n: 8, need: 2, diag: 4, reward: true };
+  var DEF = { on: false, fam: {}, off: {}, lv: "", cap: "", order: "libre", ord: ENGINE.slice(), n: 8, need: 2, diag: 4, reward: true };
   function cleanScope(v, student) {
     var o = {}; if (!isObj(v)) return o;
     if (typeof v.on === "boolean") o.on = v.on;
@@ -144,13 +144,16 @@
     });
     return out;
   }
-  /* réglages effectifs d’un élève : élève › classe › général › défaut ; un fait retiré plus haut se réactive plus bas avec off[fait] = 0 */
+  /* réglages effectifs d’un élève : élève › classe › général › défaut ; un fait retiré plus haut se réactive plus bas avec off[fait] = 0.
+     Plage : le « lv » du réglage général ou d’une classe est un PLAFOND (cap : « jusqu’au … »), jamais un niveau imposé ; seul le « lv » de
+     l’élève (fiche, décision après le positionnement) fixe son niveau des faits. */
   function scope(settings, classId, sid) {
     var s = clean(settings), parts = [s.gen, s.classes[classId] || {}, s.students[sid] || {}], o = {}, k;
     for (k in DEF) if (Object.prototype.hasOwnProperty.call(DEF, k)) o[k] = isObj(DEF[k]) ? {} : Array.isArray(DEF[k]) ? DEF[k].slice() : DEF[k];
-    parts.forEach(function (p) {
+    parts.forEach(function (p, i) {
       Object.keys(p).forEach(function (key) {
         if (key === "fam" || key === "off") Object.keys(p[key]).forEach(function (x) { o[key][x] = p[key][x]; });
+        else if (key === "lv" && i < 2) o.cap = p.lv;
         else o[key] = p[key];
       });
     });
@@ -158,8 +161,13 @@
     Object.keys(o.fam).forEach(function (f) { if (o.fam[f] !== false) delete o.fam[f]; });
     return o;
   }
-  /* niveau des faits d’un élève : réglage de l’enseignant, sinon son niveau individuel (GS = CP ; au-delà de la 6e = 6e) */
-  function level(cfg, base) { var lv = cfg && levelOk(cfg.lv) ? cfg.lv : levelOk(base) ? base : base === "gs" ? "cp" : "ce1"; return lv; }
+  /* niveau des faits d’un élève : celui que l’enseignant lui a réglé ; sinon son niveau individuel (GS = CP), sans dépasser le plafond
+     de sa classe ou du réglage général (un plafond ne fait jamais monter un élève au-dessus de son niveau) */
+  function level(cfg, base) {
+    var b = levelOk(base) ? base : base === "gs" ? "cp" : "ce1";
+    if (cfg && levelOk(cfg.lv)) return cfg.lv;
+    return cfg && levelOk(cfg.cap) && rank(cfg.cap) < rank(b) ? cfg.cap : b;
+  }
   function activeFacts(cfg, uid) { var u = UNIT[uid]; return u ? u.facts.filter(function (f) { return !(cfg && cfg.off && cfg.off[f]); }) : []; }
   /* unités proposées : famille allumée, palier dans la plage, au moins un fait gardé ; dans l’ordre palier puis famille */
   function units(cfg, lv) {
@@ -184,7 +192,7 @@
       out.u[k] = o;
     });
     if (isObj(v.intro)) ENGINE.forEach(function (f) { if (v.intro[f]) out.intro[f] = 1; });
-    if (isObj(v.given) && Number(v.given.ts) > 0) out.given = { ts: Number(v.given.ts) };
+    if (isObj(v.given) && Number(v.given.ts) > 0) { out.given = { ts: Number(v.given.ts) }; if (Number(v.given.g) > 0) out.given.g = Number(v.given.g); }
     if (typeof v.day === "string" && /^\d{4}-\d\d-\d\d$/.test(v.day)) { out.day = v.day; out.dn = int(v.dn, 0, 99, 0); }
     return out;
   }
@@ -198,7 +206,8 @@
     if (!x || !x.r) return x && x.diag === "a" ? "seen" : "new";
     if (x.ok < need) return "work";
     if (x.rev >= REV.length) return "done";
-    return x.due && now >= x.due ? "due" : "ok";
+    /* échéance absente (nombre de séries exigées abaissé après coup) : comptée depuis la dernière réussite, pour que la révision ne se perde pas */
+    return now >= (x.due || (x.okT ? x.okT + REV[x.rev] : 0) || Infinity) ? "due" : "ok";
   }
   function mastered(st) { return st === "ok" || st === "due" || st === "done"; }
   /* notion de support comprise ? addition : toujours (le Zoo de Calcul l’installe dès le CP) ; partage en deux : réglage de l’enseignant, sinon à
@@ -229,8 +238,22 @@
     for (nx = u.next; nx && !activeFacts(cfg, nx).length; nx = UNIT[nx].next) { /* palier suivant le plus proche encore proposé */ }
     return !!(x && !x.r && x.diag === "a" && nx && rank(UNIT[nx].lv) <= rank(lv) && !(cfg && cfg.fam && cfg.fam[u.fam] === false));
   }
-  /* exercice ponctuel donné par l’enseignant : en attente tant qu’aucune série réussie ne l’a suivi */
-  function givenPending(mem, cfg) { return !!(cfg && cfg.given && !(mem.given && mem.given.ts >= cfg.given.ts)); }
+  /* exercice ponctuel donné par l’enseignant : en attente tant qu’aucune série réussie ne l’a suivi. La réussite note à quel exercice elle
+     répond (g = heure de l’exercice, à l’horloge de l’enseignant) : une tablette mal réglée ne le fait ni rester en attente, ni passer pour fait. */
+  function givenPending(mem, cfg) {
+    var g = mem && mem.given;
+    return !!(cfg && cfg.given && !(g && (g.g ? g.g >= cfg.given.ts : g.ts >= cfg.given.ts)));
+  }
+  /* l’exercice donné est-il jouable par cet élève ? « auto » : s’il reste une série à proposer ; une étape précise : si elle fait partie de ce
+     qu’il peut jouer (plage, famille allumée, faits gardés, notion comprise). Sinon l’exercice n’est jamais présenté sous un autre contenu. */
+  function givenLive(mem, cfg, lv, now) {
+    mem = progressClean(mem);
+    if (!givenPending(mem, cfg)) return false;
+    if (cfg.given.u === "auto") return !!pick(mem, cfg, lv, now);
+    return choices(mem, cfg, lv, now).some(function (c) { return c.id === cfg.given.u; });
+  }
+  /* étapes qu’on peut donner en exercice ponctuel à cet élève : celles de sa plage dont la notion de support est comprise */
+  function givable(mem, cfg, lv) { mem = progressClean(mem); return units(cfg, lv).filter(function (u) { return notionOk(mem, cfg, lv, FAM[u.fam].notion); }); }
   /* Unités jouables, la première = celle que le Zoo propose : exercice donné › programme de l’enseignant › révision due › en cours › nouvelle.
      Ordre « libre » : dans un même rang, la moins récemment jouée d’abord (les familles alternent) ; « fixe » : l’ordre des familles. */
   function choices(mem, cfg, lv, now) {
@@ -242,15 +265,17 @@
       if (p > 3 && p < 6 && skipped(mem, cfg, lv, u.id)) p = 6;   /* palier passé par le positionnement : rejouable, plus proposé */
       return { id: u.id, fam: u.fam, lv: u.lv, state: st, p: p, t: x.t || 0, i: i };
     });
-    out.sort(function (a, b) { return a.p - b.p || (cfg && cfg.order === "fixe" ? a.i - b.i : (a.p > 3 && a.p < 6 ? rank(a.lv) - rank(b.lv) : 0) || a.t - b.t || a.i - b.i); });
+    /* programme de l’enseignant (p = 1) et unités jamais jouées : le palier le plus bas d’abord (un prérequis fragile passe avant le palier du dessus) */
+    out.sort(function (a, b) { return a.p - b.p || (cfg && cfg.order === "fixe" ? a.i - b.i : (a.p === 1 || (a.p > 3 && a.p < 6) ? rank(a.lv) - rank(b.lv) : 0) || a.t - b.t || a.i - b.i); });
     return out;
   }
   function pick(mem, cfg, lv, now) { var c = choices(mem, cfg, lv, now)[0]; return c && c.p < 6 ? c : null; }
   /* Une série : les faits de l’unité, fragiles d’abord (la moitié au plus), puis jamais vus, puis les plus anciens ; liste trop courte = on repasse
-     dans un autre ordre (compléments : l’autre sens), sans deux fois de suite le même fait. */
+     dans un autre ordre, sans deux fois de suite le même fait. Compléments à 10 : le sens (3 + ? ou 7 + ?) est tiré au hasard au premier
+     passage et inversé au suivant, pour que les deux sens soient travaillés même dans une série courte (les deux sens = un seul fait). */
   function series(mem, cfg, uid, n, rnd) {
     mem = progressClean(mem); rnd = rnd || Math.random;
-    var facts = activeFacts(cfg, uid), frag, fresh, old, base, out = [], turn = 0, last = null;
+    var facts = activeFacts(cfg, uid), frag, fresh, old, base, out = [], turn = 0, last = null, dir = {};
     if (!facts.length) return [];
     n = int(n, 1, 20, 8);
     frag = shuffle(facts.filter(function (f) { return fragile(mem.f[f]); }), rnd).slice(0, Math.ceil(n / 2));
@@ -260,7 +285,10 @@
     while (out.length < n) {
       var lot = turn ? shuffle(base, rnd) : base, i;
       if (lot.length > 1 && lot[0] === last) lot.push(lot.shift());
-      for (i = 0; i < lot.length && out.length < n; i++) { out.push({ f: lot[i], flip: turn % 2 === 1 }); last = lot[i]; }
+      for (i = 0; i < lot.length && out.length < n; i++) {
+        if (dir[lot[i]] == null) dir[lot[i]] = rnd() < 0.5;
+        out.push({ f: lot[i], flip: turn % 2 === 1 ? !dir[lot[i]] : dir[lot[i]] }); last = lot[i];
+      }
       turn++;
     }
     return turn > 1 || out.length < 2 ? out : shuffle(out, rnd);
@@ -293,7 +321,7 @@
       x.ok++; x.okT = now;
       if (n && ms > 0) x.rate = Math.round(n * 600000 / ms) / 10;
       if (x.ok >= need && x.rev < REV.length) x.due = now + REV[x.rev]; else delete x.due;
-      if (cfg && cfg.given && (cfg.given.u === uid || cfg.given.u === "auto")) mem.given = { ts: now };
+      if (cfg && cfg.given && (cfg.given.u === uid || cfg.given.u === "auto")) mem.given = { ts: now, g: cfg.given.ts };
     }
     mem.u[uid] = x;
     if (mem.day !== dayKey(now)) { mem.day = dayKey(now); mem.dn = 0; }
@@ -307,7 +335,7 @@
     var x = mem.u[uid] || { r: 0, ok: 0, t: 0, okT: 0, rev: 0 }, need = (cfg && cfg.need) || 2;
     okSrv = int(okSrv, 0, 9999, 0); rSrv = int(rSrv, 0, 9999, 0);
     if (!UNIT[uid] || okSrv <= x.ok) return mem;
-    x.ok = okSrv; x.r = Math.max(x.r, rSrv, okSrv); if (!x.t) x.t = now; if (!x.okT) x.okT = now;
+    x.ok = okSrv; x.r = Math.max(x.r, rSrv, okSrv); x.t = Math.max(x.t || 0, now); if (!x.okT) x.okT = now;   /* t = maintenant : la mémoire corrigée est la plus récente, elle sera rangée */
     if (x.ok >= need && x.rev < REV.length && !x.due) x.due = x.okT + REV[x.rev];
     mem.u[uid] = x; return mem;
   }
@@ -359,7 +387,7 @@
      bilan PARTIEL. Les familles jugées gardent leur état, les autres sont dites « non testées », jamais de maîtrise d’ensemble,
      jamais de proposition de monter ni de descendre : seulement « à refaire ». L’enseignant décide ; rien n’est appliqué ici. */
   function bilan(res, cfg, lv) {
-    var fam = (res && res.fam) || {}, sure = !!(res && res.sure), rows = [], by = {}, lowFrag = null, atFrag = [], atOk = [], upOk = [], upFrag = [], plan = [], left = [], r = rank(lv), o, cause;
+    var fam = (res && res.fam) || {}, sure = !!(res && res.sure), rows = [], by = {}, lowFrag = null, lowOk = false, atFrag = [], atOk = [], upOk = [], upFrag = [], plan = [], left = [], r = rank(lv), o, cause;
     ((res && res.left) || []).forEach(function (id) { if (UNIT[id] && !fam[id] && left.indexOf(id) < 0) left.push(id); });
     UNITS.forEach(function (u) {
       var x = fam[u.id], miss = !x && left.indexOf(u.id) >= 0; if (!x && !miss) return;
@@ -371,7 +399,8 @@
       /* « au niveau » = l’unité la plus haute de la famille dans la plage ; en dessous = un prérequis */
       var top = !u.next || rank(UNIT[u.next].lv) > r || !fam[u.next] && !activeFacts(cfg, u.next).length;
       if (top) (x.st === "a" ? atOk : atFrag).push(u);
-      else if (x.st === "f" && (lowFrag == null || rank(u.lv) < rank(lowFrag))) lowFrag = u.lv;
+      else if (x.st === "a") lowOk = true;
+      else if (lowFrag == null || rank(u.lv) < rank(lowFrag)) lowFrag = u.lv;
     });
     function names(list) { return list.map(function (u) { return FAM[u.fam].short.toLowerCase(); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(", "); }
     function tested(st) { return UNITS.filter(function (u) { return fam[u.id] && fam[u.id].st === st; }); }
@@ -391,18 +420,27 @@
       o.prop = "up"; o.to = LEVELS[r + 1];
       o.why = "Toutes les familles testées sont acquises, y compris au palier suivant (" + names(upOk) + ").";
     } else if (atFrag.length) {
-      o.why = "À travailler à son niveau : " + names(atFrag) + "." + (atOk.length ? " Déjà acquis : " + names(atOk) + "." : "") + " Les faits du palier d’avant sont en place.";
+      o.why = "À travailler à son niveau : " + names(atFrag) + "." + (atOk.length ? " Déjà acquis : " + names(atOk) + "." : "") + (lowOk ? " Les faits du palier d’avant qui ont été testés sont en place." : "");
     } else {
       o.why = "Les familles de son niveau sont acquises" + (upFrag.length ? " ; celles du palier suivant sont à apprendre (" + names(upFrag) + ")." : ".");
     }
     return o;
   }
-  /* Le positionnement est-il à faire ? jamais commencé, ou redemandé par l’enseignant après le dernier résultat */
-  function diagDue(place, cfg, mem) {
-    var res = place && place.res, redo = (cfg && cfg.redo) || 0;
+  /* L’enseignant a-t-il redemandé le positionnement après ce résultat ? Le résultat note la demande à laquelle il répond (res.redo, à l’horloge
+     de l’enseignant) ; un ancien résultat sans cette note est comparé par son heure. */
+  function redoDue(res, cfg) {
+    var redo = (cfg && cfg.redo) || 0;
+    if (!redo) return false;
+    if (!res) return true;
+    return res.redo != null ? redo > res.redo : redo > (res.ts || 0);
+  }
+  /* Le positionnement est-il à faire ? test en cours ; redemandé par l’enseignant ; ou, en mode Simple seulement, jamais fait et rien de joué.
+     C’est la règle que suit l’écran de l’élève (calcul/faits-jeu.js). */
+  function diagDue(place, cfg, mem, mode) {
+    var res = place && place.res;
     if (place && place.st) return true;
-    if (!res) return !started(mem);
-    return redo > (res.ts || 0);
+    if (redoDue(res, cfg)) return true;
+    return mode === "simple" && !res && !started(mem);
   }
   /* L’activité est-elle donnée à cet élève ? Simple : apprentissage « faits » ; Expert : dans le parcours, ou exercice ponctuel en attente */
   function active(settings, simpleGoals, classId, sid, mem) {
@@ -416,7 +454,7 @@
     LEVELS: LEVELS, LEVEL_NAMES: LEVEL_NAMES, NOTIONS: NOTIONS, FAMILIES: FAMILIES, FAM: FAM, ENGINE: ENGINE, UNITS: UNITS, UNIT: UNIT, DBL: DBL, MOI: MOI, REPERES: REPERES, REV: REV, DEF: DEF,
     rank: rank, fr: fr, fact: fact, question: question, shuffle: shuffle, clean: clean, cleanScope: cleanScope, scope: scope, level: level, activeFacts: activeFacts, units: units,
     progressClean: progressClean, started: started, fragile: fragile, known: known, unitState: unitState, mastered: mastered, notionOk: notionOk, isOpen: isOpen,
-    givenPending: givenPending, choices: choices, pick: pick, series: series, record: record, adopt: adopt, summary: summary, repere: repere, playedToday: playedToday, dayKey: dayKey,
+    givenPending: givenPending, givenLive: givenLive, givable: givable, redoDue: redoDue, choices: choices, pick: pick, series: series, record: record, adopt: adopt, summary: summary, repere: repere, playedToday: playedToday, dayKey: dayKey,
     skipped: skipped, diagPlan: diagPlan, diagFacts: diagFacts, bilan: bilan, diagDue: diagDue, active: active,
     unitOf: function (f) { return FACT_UNIT[f] || null; }
   };

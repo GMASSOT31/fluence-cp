@@ -7,9 +7,12 @@
    Syntaxe ES5 (iPad iOS 12) : ni flèche, ni let, ni gabarit. */
 (function () {
   "use strict";
-  var F = window.ZooFaits, C = null, S = null, mem = null, place = null, run = null, busy = false, again = false, DG = null;
+  var F = window.ZooFaits, C = null, S = null, mem = null, place = null, run = null, busy = false, again = false, DG = null, waiters = [], since = 0;
   var ASK = { c10: "Touche le nombre qui va avec, pour faire 10.", dbl: "Touche son double.", moi: "Touche sa moitié." };
   var DEMO = { c10: { f: "c:3", show: 3, ans: 7, choices: [6, 7, 5, 8] }, dbl: { f: "d:4", show: 4, ans: 8, choices: [6, 9, 8, 10] }, moi: { f: "m:8", show: 8, ans: 4, choices: [3, 6, 4, 16] } };
+  /* second exemple, montré quand la question en cours porte justement sur le fait du premier : l’exemple ne donne jamais la réponse attendue */
+  var DEMO2 = { c10: { f: "c:4", show: 4, ans: 6, choices: [5, 7, 6, 4], ex: "4 et 6, ça fait 10." }, dbl: { f: "d:3", show: 3, ans: 6, choices: [5, 6, 9, 4], ex: "Le double de 3, c’est 3 plus 3 : 6." },
+    moi: { f: "m:6", show: 6, ans: 3, choices: [2, 4, 3, 12], ex: "La moitié de 6, c’est 3 : 3 et 3, ça fait 6." } };
   function el(t, c, x) { return C.el(t, c, x); }
   function btn(cls, txt, fn) { var b = el("button", cls, txt); b.type = "button"; if (fn) b.addEventListener("click", fn); return b; }
   function voice() { return !S.settings || S.settings.voice !== false; }
@@ -18,7 +21,13 @@
   function baseLevel() { var L = S.teacher && S.teacher.simple && S.teacher.simple.level && S.sid ? S.teacher.simple.level[S.sid] : ""; return L || C.grade(); }
   function lv() { var pv = C.previewEx(); return pv ? "6e" : F.level(cfg(), baseLevel()); }
   function goals() { return C.simple("goals"); }
-  function mode() { return F.active(S.teacher && S.teacher.faits, goals(), S.classId, S.sid, mem); }
+  /* un exercice ponctuel que l’élève ne peut pas jouer (hors de sa plage, famille éteinte, notion pas comprise) ne donne pas l’activité à lui seul */
+  function mode() {
+    var m = F.active(S.teacher && S.teacher.faits, goals(), S.classId, S.sid, mem), c;
+    if (m !== "given") return m;
+    c = cfg();
+    return F.givenLive(mem, c, lv(), Date.now()) ? m : c.on ? "path" : "";
+  }
 
   /* ---------- mémoire : copie sur la tablette, puis rangée avec la progression du Zoo (comme les positionnements et la mémoire des tables) ---------- */
   function stamp(m) { var t = 0; Object.keys(m.u).forEach(function (k) { t = Math.max(t, m.u[k].t || 0, m.u[k].diagT || 0); }); Object.keys(m.f).forEach(function (k) { t = Math.max(t, m.f[k].t || 0); }); return t; }
@@ -30,28 +39,42 @@
       if (r.fam && typeof r.fam === "object") Object.keys(r.fam).forEach(function (u) { var y = r.fam[u]; if (F.UNIT[u] && y && (y.st === "a" || y.st === "f")) fam[u] = { n: Math.max(0, Math.floor(Number(y.n) || 0)), ok: Math.max(0, Math.floor(Number(y.ok) || 0)), st: y.st }; });
       /* left = unités prévues mais pas jugées (test coupé) ; un résultat pas sûr ne porte jamais de proposition de monter ni de descendre */
       return { res: { id: r.id, i: F.rank(r.id), n: F.LEVELS.length, sure: !!r.sure, top: !!r.sure && !!r.top, why: String(r.why || "").slice(0, 8), q: Math.max(0, Math.floor(Number(r.q) || 0)), ts: Number(r.ts) || 0,
-        dk: Math.max(0, Math.floor(Number(r.dk) || 0)), left: (Array.isArray(r.left) ? r.left : []).filter(function (u, i, a) { return F.UNIT[u] && !fam[u] && a.indexOf(u) === i; }),
+        dk: Math.max(0, Math.floor(Number(r.dk) || 0)), redo: Math.max(0, Number(r.redo) || 0), left: (Array.isArray(r.left) ? r.left : []).filter(function (u, i, a) { return F.UNIT[u] && !fam[u] && a.indexOf(u) === i; }),
         fam: fam, lv: F.rank(r.lv) >= 0 ? r.lv : r.id, prop: r.sure && /^(keep|up|down)$/.test(r.prop) ? r.prop : "keep" } };
     }
-    st = window.ZooPlace && window.ZooPlace.famClean ? window.ZooPlace.famClean(x.st) : null;
-    return st && !st.done && Array.isArray(x.ids) ? { st: st, ids: x.ids.filter(function (k) { return typeof k === "string" && k.length < 24; }).slice(0, 20), from: Number(x.from) || 0 } : null;
+    try { st = window.ZooPlace && window.ZooPlace.famClean ? window.ZooPlace.famClean(x.st) : null; } catch (e) { st = null; }   /* état abîmé : le test repartira du début */
+    return st && !st.done && Array.isArray(x.ids) ? { st: st, ids: x.ids.filter(function (k) { return typeof k === "string" && k.length < 24; }).slice(0, 20), from: Number(x.from) || 0, ans: ansClean(x.ans) } : null;
   }
+  /* premières réponses déjà données pendant le test (gardées à travers une pause, pour noter chaque fait à la fin) : 6 par unité au plus */
+  function ansClean(a) {
+    var o = {};
+    if (a && typeof a === "object") Object.keys(a).slice(0, 20).forEach(function (u) {
+      if (F.UNIT[u] && Array.isArray(a[u])) o[u] = a[u].filter(function (y) { return y && F.unitOf(y.f) === u; }).slice(0, 6).map(function (y) { return { f: y.f, ok: !!y.ok, ms: Math.max(0, Math.min(120000, Number(y.ms) || 0)) }; });
+    });
+    return o;
+  }
+  /* le plan sur lequel un test a été commencé : s’il change pendant la pause (fait retiré, famille éteinte, nombre de questions), le test repart du début */
+  function planKey(plan) { return JSON.stringify([plan.per, plan.first, plan.units.map(function (u) { return [u.id, u.prev, u.next]; })]); }
+  function stKey(st) { return JSON.stringify([st.per, st.first, F.UNITS.filter(function (u) { return st.units[u.id]; }).map(function (u) { return [u.id, st.units[u.id].prev, st.units[u.id].next]; })]); }
   function placeNewer(a, b) {   /* un résultat gagne sur un test en cours, sauf si le test a été relancé après lui ; entre deux résultats le plus récent */
     if (!a || !b) return a || b || null;
     if (a.res && b.res) return (b.res.ts || 0) > (a.res.ts || 0) ? b : a;
-    if (a.st && b.st) return b.st.q > a.st.q ? b : a;
+    if (a.st && b.st) return (b.from || 0) !== (a.from || 0) ? ((b.from || 0) > (a.from || 0) ? b : a) : b.st.q > a.st.q ? b : a;   /* le test (re)commencé le plus récemment ; le même test : le plus avancé */
     var res = a.res ? a : b, st = a.res ? b : a;
     return (st.from || 0) > (res.res.ts || 0) ? st : res;
   }
   function local() { try { var o = JSON.parse(localStorage.getItem("zoo_faits:" + S.sid) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
   /* aperçu de l’enseignant (« Essayer ») ou page sans élève connecté : rien n’est gardé, ni sur l’appareil ni sur le serveur */
   function store() { if (C.preview() || !S.sid) return; try { localStorage.setItem("zoo_faits:" + S.sid, JSON.stringify({ mem: mem, place: place })); } catch (e) {} }
-  function load(progress) {
+  /* read === false : la progression n’a pas pu être lue (réseau). On ne sait pas ce que le serveur garde : rien n’est montré ni écrit pendant
+     cette visite (surtout pas une mémoire vide, qui écraserait la vraie au premier envoi). */
+  function load(progress, read) {
+    if (read === false) { mem = null; place = null; return; }
     var p = progress && typeof progress === "object" ? progress : {}, loc = S.sid && !C.preview() ? local() : {};
     var srv = F.progressClean(p.faits), srvPlace = placeClean(p.place && p.place.faits), c;
     mem = newer(srv, F.progressClean(loc.mem));
     place = placeNewer(srvPlace, placeClean(loc.place));
-    if (C.preview() || !S.sid) return;
+    if (C.preview() || !S.sid || S.home || S.out) return;   /* à la maison et hors classe : les faits ne sont pas proposés, rien n’est repris ni écrit */
     /* une série acceptée par le serveur dont la mémoire n’a pas pu être rangée (réseau coupé juste après, autre tablette) n’est pas perdue :
        le nombre de séries réussies connu du serveur est repris ; les faits eux-mêmes se rempliront aux séries suivantes */
     c = cfg();
@@ -63,8 +86,9 @@
   function flush() {
     if (C.preview() || !S.sid || !mem) return;
     if (busy) { again = true; return; }   /* un envoi est en route : celui-ci partira juste après, avec le dernier état */
-    busy = true; again = false; var tries = 0;
-    function end() { busy = false; if (again) flush(); }
+    busy = true; again = false; since = Date.now(); var tries = 0;
+    if (C.hold) C.hold(1);   /* compté parmi les envois en cours de la page : cadeaux, relevé de session, Boutique et Jeux attendent */
+    function end() { busy = false; if (C.hold) C.hold(-1); if (again) { flush(); return; } var w = waiters; waiters = []; w.forEach(function (fn) { fn(); }); }
     function attempt() {
       C.rpc("student_get_progress_v2", { p_token: C.token() }).then(function (r) {
         if (!r || r.mode === "home") return null;
@@ -83,14 +107,12 @@
     attempt();
   }
 
+  /* attendre la fin d’un envoi en route (4 s au plus après son départ) : la Boutique et les Jeux relisent la progression, ils ne doivent pas la lire en plein envoi */
+  function idle(cb) { if (!busy) { cb(); return; } var did = false; function go() { if (!did) { did = true; cb(); } } waiters.push(go); setTimeout(go, Math.max(0, since + 4000 - Date.now())); }
+  function sending() { return busy; }
+
   /* ---------- ce que l’accueil doit montrer ---------- */
-  function diagNeed(m, c) {
-    if (!window.ZooPlace || !window.ZooPlace.famStart) return false;
-    var res = place && place.res, redo = c.redo || 0;
-    if (place && place.st) return true;
-    if (redo && redo > ((res && res.ts) || 0)) return true;
-    return m === "simple" && !res && !F.started(mem);
-  }
+  function diagNeed(m, c) { return !!(window.ZooPlace && window.ZooPlace.famStart) && F.diagDue(place, c, mem, m); }
   /* null = rien de spécial (la mission habituelle, avec la petite carte des faits) ; {t:"place"} = positionnement ; {t:"hero"} = les faits en mission */
   function now() {
     if (!F || !mem || C.preview() || S.out || S.home || C.grade() === "gs") return null;
@@ -98,7 +120,9 @@
     c = cfg(); L = lv(); g = goals();
     if (diagNeed(m, c) && F.diagPlan(c, L, mem).first.length) return { t: "place" };
     pk = F.pick(mem, c, L, Date.now());
-    if (pk && F.givenPending(mem, c)) return { t: "hero", given: true };
+    /* exercice donné : annoncé seulement si c’est bien lui que le Zoo propose (jamais une autre étape sous son nom) */
+    if (pk && F.givenPending(mem, c) && (c.given.u === "auto" || pk.id === c.given.u)) return { t: "hero", given: true };
+    if (m === "given") return null;
     if (m === "simple" && !(g.nombres || g.calcul)) return { t: "hero", only: true };
     if (pk && F.playedToday(mem, Date.now()) === 0) return { t: "hero" };   /* avec d’autres apprentissages : une série de faits par jour, puis la mission */
     return null;
@@ -161,15 +185,16 @@
   }
   /* Découverte : un exemple animé, dit à voix haute, puis « À moi ! » (une fois par famille ; « ❓ » le remontre) */
   function intro() {
-    var box = C.$("view"), Fm = F.FAM[run.fam], d = DEMO[run.fam], card = el("div", "card calc-card fj-card fj-intro"), me = run;
+    var box = C.$("view"), Fm = F.FAM[run.fam], cur = run.list[run.i], alt = !!cur && cur.f === DEMO[run.fam].f, d = alt ? DEMO2[run.fam] : DEMO[run.fam], exText = alt ? d.ex : Fm.ex;
+    var card = el("div", "card calc-card fj-card fj-intro"), me = run;
     C.clear(box);
     card.appendChild(el("h2", "", Fm.icon + " " + Fm.title));
     card.appendChild(el("p", "fj-ask", ASK[run.fam]));
-    var sc = scene(d, null), ex = el("p", "fj-ex", Fm.ex), hand = el("span", "fj-hand", "👆"); hand.setAttribute("aria-hidden", "true");
+    var sc = scene(d, null), ex = el("p", "fj-ex", exText), hand = el("span", "fj-hand", "👆"); hand.setAttribute("aria-hidden", "true");
     sc.appendChild(hand); card.appendChild(sc); card.appendChild(ex);
     var row = el("div", "crow"), go = btn("primary big-btn go-next", "▶ À moi !", function () { if (run !== me) return; mem.intro[me.fam] = 1; store(); question(); }), au = btn("secondary home-say", "🔊", tell);
     au.setAttribute("aria-label", "Écouter la consigne"); row.appendChild(go); row.appendChild(au); card.appendChild(row); box.appendChild(card);
-    function tell() { C.say(Fm.say + " Par exemple : " + Fm.ex + " À toi !"); }
+    function tell() { C.say(Fm.say + " Par exemple : " + exText + " À toi !"); }
     function step() {
       if (run !== me || !box.contains(card)) return;
       var good = sc.querySelector('[data-n="' + d.ans + '"]');
@@ -217,7 +242,7 @@
         b.classList.add("fj-ok"); sc.querySelector(".fj-target").classList.add("fj-ok"); sc.classList.add("fj-done");
         Array.prototype.forEach.call(sc.querySelectorAll(".fj-choice"), function (x) { x.disabled = true; });
         fb.textContent = first ? "✅ Oui !" : "✅ " + q.why; fb.className = "fj-fb good"; tone(first ? 880 : 660, 0.12);
-        setTimeout(function () { if (run === me && me.i === idx) { me.i++; question(); } }, first ? 650 : 1500);
+        setTimeout(function () { if (run === me && me.i === idx && box.contains(card)) { me.i++; question(); } }, first ? 650 : 1500);   /* écran quitté entre-temps : on ne redessine rien */
         return;
       }
       /* erreur : seule la première réponse compte ; la bulle s’efface, l’aide arrive, l’élève réessaie */
@@ -230,7 +255,7 @@
     }
     var sc = scene(q, pick); card.appendChild(sc); card.appendChild(fb); box.appendChild(card); window.scrollTo(0, 0);
     if (!first) { aidBox = aid(q); card.insertBefore(aidBox, fb); fb.textContent = "Regarde, puis essaie encore."; }   /* question déjà ratée une fois : l’aide reste */
-    if (voice()) setTimeout(function () { if (run === me && me.i === idx && !over && first) C.say(q.say); }, 300);
+    if (voice()) setTimeout(function () { if (run === me && me.i === idx && !over && first && box.contains(card)) C.say(q.say); }, 300);
   }
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.floor(s.length / 2)]; }
   function finish() {
@@ -299,13 +324,15 @@
 
   /* ---------- positionnement : questions et rangement (les écrans sont ceux de labo-calcul.html) ---------- */
   function diagStart() {
-    var c = cfg(), plan = F.diagPlan(c, lv(), mem), st = place && place.st && place.ids && place.ids.join() === plan.first.join() ? place.st : window.ZooPlace.famStart(plan);
-    place = { st: st, ids: plan.first.slice(), from: Date.now() }; DG = { cfg: c, lv: lv(), facts: {}, ans: {} };
+    /* reprise après une pause : seulement si le plan est exactement celui du départ (mêmes unités, mêmes liens, même nombre de questions) ;
+       sinon le test repart du début sur le plan du jour (jamais une unité retirée entre-temps) */
+    var c = cfg(), plan = F.diagPlan(c, lv(), mem), same = !!(place && place.st && stKey(place.st) === planKey(plan)), st = same ? place.st : window.ZooPlace.famStart(plan);
+    place = { st: st, ids: plan.first.slice(), from: same && place.from ? place.from : Date.now(), ans: same ? ansClean(place.ans) : {} }; DG = { cfg: c, lv: lv(), facts: {}, ans: place.ans };
     store();
     return { st: st, ids: plan.first.slice() };
   }
   function diagQ(nx) {
-    if (!DG) DG = { cfg: cfg(), lv: lv(), facts: {}, ans: {} };
+    if (!DG) DG = { cfg: cfg(), lv: lv(), facts: {}, ans: (place && place.ans) || {} };
     var list = DG.facts[nx.u] || (DG.facts[nx.u] = F.diagFacts(DG.cfg, nx.u, 6)), f = list[nx.k % list.length], q = F.question(f), fam = F.UNIT[nx.u].fam;
     return { type: "faits", f: f, u: nx.u, key: f + "|" + q.show, answer: q.ans, choices: q.choices, say: q.say,
       text: fam === "c10" ? q.show + " + … = 10" : fam === "dbl" ? "double de " + F.fr(q.show) + " = …" : "moitié de " + F.fr(q.show) + " = …" };
@@ -317,11 +344,12 @@
     var r = window.ZooPlace.famResult(st), c = DG ? DG.cfg : cfg(), L = DG ? DG.lv : lv(), b = F.bilan(r, c, L), t = Date.now();
     Object.keys(r.fam).forEach(function (u) { mem = F.record(mem, c, u, (DG && DG.ans[u]) || [], r.fam[u].st === "a", t, { diag: true }); });
     /* test pas fiable (coupé, temps écoulé, majorité de « Je ne sais pas ») : bilan partiel, niveau inchangé, aucune proposition (F.bilan) */
-    place = { res: { id: b.to, i: F.rank(b.to), n: F.LEVELS.length, sure: !!r.sure && !b.partial, top: !b.partial && b.prop === "up", why: r.why, q: r.q, dk: r.dk, ts: t, fam: r.fam, left: r.left || [], lv: L, prop: b.prop } };
+    /* redo = la demande de l’enseignant à laquelle ce résultat répond (F.redoDue : indépendant de l’horloge de la tablette) */
+    place = { res: { id: b.to, i: F.rank(b.to), n: F.LEVELS.length, sure: !!r.sure && !b.partial, top: !b.partial && b.prop === "up", why: r.why, q: r.q, dk: r.dk, ts: t, redo: c.redo || 0, fam: r.fam, left: r.left || [], lv: L, prop: b.prop } };
     DG = null; store(); flush();
   }
   function init(ctx) { C = ctx; S = ctx.S; return api; }
-  var api = { init: init, load: load, now: now, home: home, side: side, play: play, flush: flush, diagStart: diagStart, diagQ: diagQ, diagAnswer: diagAnswer, diagPause: diagPause, diagEnd: diagEnd,
+  var api = { init: init, load: load, now: now, home: home, side: side, play: play, flush: flush, idle: idle, busy: sending, diagStart: diagStart, diagQ: diagQ, diagAnswer: diagAnswer, diagPause: diagPause, diagEnd: diagEnd,
     going: function () { return !!(place && place.st); }, mem: function () { return mem; }, place: function () { return place; }, mode: mode, running: function () { return run; } };
   window.ZooFaitsJeu = F ? api : null;
 })();

@@ -27,10 +27,12 @@
   /* tout ce qu’il faut savoir d’un élève : réglages effectifs, niveau des faits, résumé, positionnement, décision attendue */
   function info(sid, classId, progress) {
     var c = F.scope(all(), classId, sid), lv = F.level(c, baseLevel(sid)), mem = F.progressClean(progress && progress.faits), now = Date.now(), res = placeRes(progress);
-    var mode = F.active(all(), simpleGoals(sid), classId, sid, mem), bil = res ? F.bilan(res, c, F.rank(res.lv) >= 0 ? res.lv : lv) : null;
+    /* un élève de GS ne reçoit jamais les faits (le Zoo ne les lui propose pas) : rien n’est annoncé pour lui */
+    var mode = baseLevel(sid) === "gs" ? "" : F.active(all(), simpleGoals(sid), classId, sid, mem), bil = res ? F.bilan(res, c, F.rank(res.lv) >= 0 ? res.lv : lv) : null;
     var going = !!(progress && progress.place && progress.place.faits && progress.place.faits.st);
     return { sid: sid, cfg: c, lv: lv, base: baseLevel(sid), mem: mem, mode: mode, sum: F.summary(mem, c, lv, now), res: res, bil: bil, going: going,
-      partial: !!(bil && bil.partial), pending: !!(res && !(c.dec && c.dec.res === res.ts)), redo: !!(c.redo && c.redo > ((res && res.ts) || 0)), given: c.given || null, givenDone: !!(c.given && !F.givenPending(mem, c)) };
+      partial: !!(bil && bil.partial), pending: !!(res && !(c.dec && c.dec.res === res.ts)), redo: F.redoDue(res, c), given: c.given || null, givenDone: !!(c.given && !F.givenPending(mem, c)),
+      givenLive: !!(c.given && F.givenLive(mem, c, lv, now)) };
   }
   function student(sid) { var a = all(); return a.students[sid] || (a.students[sid] = {}); }
   function stateText(u) {
@@ -74,7 +76,9 @@
       var rowP = mk("div", "fz-actions");
       if (I.redo) box.appendChild(mk("p", "fz-done", "🔁 Positionnement redemandé : l’élève le refera à sa prochaine visite."));
       else {
-        var rb = btn("primary fz-dec", "🔁 Faire refaire le positionnement", function () { redoAsk(I.sid); if (done) done(); }); rb.setAttribute("data-fz-dec", "redo"); rowP.appendChild(rb);
+        /* refaire : seulement si les faits sont encore donnés à l’élève (sinon il ne verrait jamais le test) */
+        if (I.mode) { var rb = btn("primary fz-dec", "🔁 Faire refaire le positionnement", function () { redoAsk(I.sid); if (done) done(); }); rb.setAttribute("data-fz-dec", "redo"); rowP.appendChild(rb); }
+        else box.appendChild(mk("p", "muted fz-small", "Les faits numériques ne sont plus donnés à cet élève : remettez-les dans son parcours pour lui faire refaire le positionnement."));
         var kb = btn("secondary fz-dec", "Garder le " + F.LEVEL_NAMES[target(I, "keep")] + " sans refaire", function () { decide(I, "keep"); if (done) done(); }); kb.setAttribute("data-fz-dec", "keep"); rowP.appendChild(kb);
         box.appendChild(rowP);
       }
@@ -122,17 +126,18 @@
       /* exercice ponctuel : une série à réussir, en tête de sa mission */
       if (I.given && !I.givenDone) {
         var gu = I.given.u === "auto" ? "la prochaine série" : F.FAM[F.UNIT[I.given.u].fam].title + " · " + F.UNIT[I.given.u].label;
-        body.appendChild(mk("p", "fz-given", "🎯 Exercice donné le " + date(I.given.ts) + " : " + gu + " · ⏳ pas encore réussi"));
+        body.appendChild(mk("p", "fz-given", "🎯 Exercice donné le " + date(I.given.ts) + " : " + gu + (I.givenLive ? " · ⏳ pas encore réussi" : " · ⚠️ pas proposé à cet élève pour le moment (plage, famille éteinte, notion ou rien à apprendre) : retirez-le ou réglez sa fiche")));
         var rm = btn("secondary", "Retirer l’exercice donné", function () { delete student(sid).given; save(); redraw(); }); rm.setAttribute("data-fz-ungive", "1"); acts.appendChild(rm);
       } else {
         if (I.given && I.givenDone) body.appendChild(mk("p", "fz-given", "🎯 Exercice donné le " + date(I.given.ts) + " : ✅ réussi"));
         var pick = document.createElement("select"), o0 = mk("option", "", "Le Zoo choisit la série"); o0.value = "auto"; pick.appendChild(o0);
         pick.setAttribute("aria-label", "Exercice de faits numériques à donner"); pick.setAttribute("data-fz-give-pick", "1");
-        F.units(I.cfg, "6e").forEach(function (u) { var o = mk("option", "", F.LEVEL_NAMES[u.lv] + " · " + F.FAM[u.fam].short + " · " + u.label); o.value = u.id; pick.appendChild(o); });
+        /* seulement les étapes que cet élève peut jouer (sa plage, familles allumées, notion comprise) : un exercice donné est toujours jouable */
+        F.givable(I.mem, I.cfg, I.lv).forEach(function (u) { var o = mk("option", "", F.LEVEL_NAMES[u.lv] + " · " + F.FAM[u.fam].short + " · " + u.label); o.value = u.id; pick.appendChild(o); });
         var gb = btn("secondary", "🎯 Donner cet exercice", function () { student(sid).given = { u: pick.value, ts: Date.now() }; save(); redraw(); }); gb.setAttribute("data-fz-give", "1");
         var gw = mk("span", "fz-give"); gw.appendChild(pick); gw.appendChild(gb); acts.appendChild(gw);
       }
-      if (I.mode || I.res) {
+      if (I.mode) {   /* sans attribution (parcours, apprentissage Simple ou exercice en cours), l’élève ne verrait jamais le test : rien n’est promis */
         var rd = btn("secondary", "🔁 " + (I.res ? "Refaire" : "Lancer") + " le positionnement", function () { redoAsk(sid); redraw(); });
         rd.setAttribute("data-fz-redo", "1"); if (I.redo || I.going) rd.disabled = true; acts.appendChild(rd);
       }
@@ -216,7 +221,7 @@
       var sl = section("Plage", "Palier le plus haut proposé. Par défaut, chaque élève suit son niveau ; un élève peut être réglé à part dans sa fiche.");
       var lsel = document.createElement("select"), o0 = mk("option", "", "Selon le niveau de chaque élève"); o0.value = ""; lsel.appendChild(o0); lsel.setAttribute("data-fz-lv", "1"); lsel.setAttribute("aria-label", "Palier le plus haut");
       F.LEVELS.forEach(function (L) { var o = mk("option", "", "Jusqu’au " + F.LEVEL_NAMES[L]); o.value = L; lsel.appendChild(o); });
-      lsel.value = E.lv || ""; lsel.addEventListener("change", function () { set(function (t) { if (lsel.value) t.lv = lsel.value; else delete t.lv; }); }); sl.appendChild(lsel);
+      lsel.value = E.cap || ""; lsel.addEventListener("change", function () { set(function (t) { if (lsel.value) t.lv = lsel.value; else delete t.lv; }); }); sl.appendChild(lsel);
       host.appendChild(sl);
       /* familles et faits */
       var sf = section("Familles et faits", "Touchez un fait pour le retirer ou le remettre. Une famille éteinte n’est plus proposée ; rien n’est effacé.");

@@ -15,20 +15,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let checks = 0; function ok(l) { checks++; console.log("  ✓ " + l); }
 const SIMPLE = lv => ({ simple: { level: { s1: lv }, goals: { s1: { faits: 1700000000000 } } } });
 
-async function page(ctx, url, extra, doc, levels) {
+async function page(ctx, url, extra, doc, levels, seed) {
   const p = await ctx.newPage(); p.errs = [];
   p.on("pageerror", e => p.errs.push(e.message));
   await p.route("**/*", r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
-  await p.addInitScript(([ex, d, lv]) => {
+  await p.addInitScript(([ex, d, lv, sd]) => {
     window.__said = [];
     window.SpeechSynthesisUtterance = function (t) { this.text = t; };
     const stub = { speak(u) { window.__said.push(u.text); if (u.onend) setTimeout(u.onend, 5); }, cancel() {}, getVoices() { return []; }, speaking: false, pending: false, addEventListener() {} };
     Object.defineProperty(window, "speechSynthesis", { value: stub, configurable: true });
-    window.__labSeed = function (lab) { if (ex) lab.teacherExtra = ex; if (d) Object.assign(lab.doc, d); if (lv) Object.assign(lab.me.levels, lv); };
+    window.__labSeed = function (lab) { if (ex) lab.teacherExtra = ex; if (d) Object.assign(lab.doc, d); if (lv) Object.assign(lab.me.levels, lv); if (sd) Object.assign(lab, sd); };
     /* horloge de l’essai : __skip(ms) avance l’heure (temps de réponse simulé) et signale un toucher, pour que la session ne se croie pas inactive */
     const real = Date.now.bind(Date); let off = 0; Date.now = () => real() + off;
     window.__skip = ms => { off += ms; document.dispatchEvent(new Event("pointerdown")); };
-  }, [extra || null, doc || null, levels || null]);
+  }, [extra || null, doc || null, levels || null, seed || null]);
   await p.goto(BASE + url); await sleep(1400);
   return p;
 }
@@ -258,6 +258,7 @@ async function serie(p, errors) {   /* errors : rangs (0…) des questions raté
     bl = F.bilan(L.place.res, F.scope({}, "c1", "s1"), "ce1");
     assert.equal(bl.partial, true); assert.equal(bl.prop, "keep"); assert.equal(bl.to, "ce1"); assert.doesNotMatch(bl.why, /sont acquises|Toutes les familles/); assert.match(bl.why, /Non testé : doubles, moitiés/); assert.match(bl.why, /refaire/);
     assert.equal(L.faits.u.fc1.diag, "a"); assert.ok(!L.faits.u.fd2 || !L.faits.u.fd2.diag, "la famille entamée n’est ni acquise ni fragile");
+    assert.equal(Object.keys(L.faits.f).filter(k => /^c:/.test(k) && L.faits.f[k].n === 1 && L.faits.f[k].h === "1").length, 4, "les quatre réponses données AVANT la pause sont notées, fait par fait");
     assert.equal(L.sent.length, 0);
     assert.match(await text(p), /Merci/); await click(p, ".go-next"); await sleep(600);
     assert.match(await text(p), /Ma mission : les faits numériques/);
@@ -357,6 +358,84 @@ async function serie(p, errors) {   /* errors : rangs (0…) des questions raté
     assert.deepEqual(L.faits, SEED.faits, "mémoire à jour : rien n’est réécrit à l’ouverture");
     assert.deepEqual(p.errs, []); await p.close();
     ok("conservation : récompenses coupées et sauvegarde en panne = réussite gardée sur la tablette puis renvoyée à l’ouverture suivante ; série connue du serveur seul = compte repris ; mémoire à jour = aucune écriture");
+
+    /* ----- 7 ter. fiabilité : lecture en panne, exercice donné injouable, plage, plan changé pendant une pause, exemple, écran quitté ----- */
+    /* a) la progression n’a pas pu être lue au démarrage : rien n’est montré, rien n’est écrit, la vraie mémoire du serveur reste intacte */
+    const RICH = { faits: { v: 1, intro: { c10: 1, dbl: 1, moi: 1 }, u: { fc1: { r: 3, ok: 2, t: 900, okT: 900, rev: 1, due: Date.now() + 5 * 864e5, rate: 30 }, fd1: { r: 1, ok: 1, t: 800, okT: 800, rev: 0 } },
+      f: { "c:0": { n: 3, ok: 3, h: "111", t: 900 }, "c:3": { n: 3, ok: 2, h: "101", t: 900 }, "d:7": { n: 1, ok: 0, h: "0", t: 800 } } }, place: SEED.place };
+    phone = await fresh(); p = await page(phone, "labo-calcul-test.html", SIMPLE("ce1"), RICH, { "addition:fc1": { r: 3, q: 24, c: 22, ok: 2 }, "addition:fd1": { r: 1, q: 8, c: 7, ok: 1 } }, { progressFail: 1 });
+    await sleep(900); L = await lab(p);
+    assert.equal(await p.locator(".fj-home, .fj-side").count(), 0, "lecture en panne : les faits ne sont pas montrés pendant cette visite");
+    assert.doesNotMatch(await text(p), /Je montre ce que je sais/, "lecture en panne : le positionnement n’est pas reposé");
+    assert.deepEqual(L.faits, RICH.faits, "lecture en panne : la mémoire du serveur n’est pas écrasée"); assert.equal(L.saves, 0, "aucune écriture");
+    assert.equal(await p.evaluate(() => localStorage.getItem("zoo_faits:s1")), null, "rien n’est gardé sur la tablette non plus");
+    assert.deepEqual(p.errs, []); await p.close();
+    p = await page(phone, "labo-calcul-test.html", SIMPLE("ce1"), RICH, { "addition:fc1": { r: 3, q: 24, c: 22, ok: 2 }, "addition:fd1": { r: 1, q: 8, c: 7, ok: 1 } });
+    await sleep(600); L = await lab(p);
+    assert.match(await text(p), /Ma mission : les faits numériques/); assert.deepEqual(L.faits, RICH.faits, "visite suivante : tout est là, rien n’est réécrit");
+    assert.deepEqual(p.errs, []); await p.close();
+    /* b) exercice donné que l’élève ne peut pas jouer (étape du CE2 pour un élève de CE1) : jamais une autre étape sous son nom */
+    const GIVE = u => ({ faits: { students: { s1: { on: true, lv: "ce1", given: { u, ts: Date.now() - 1000 } } } } });
+    phone = await fresh(); p = await page(phone, "labo-calcul-test.html", GIVE("fd3"), SEED);
+    t = await text(p);
+    assert.doesNotMatch(t, /Exercice donné par ton enseignant/, "étape hors de sa plage : pas annoncée comme exercice donné");
+    assert.match(t, /Ma mission : les faits numériques/, "dans son parcours : la série du jour est proposée normalement");
+    assert.notEqual(await p.evaluate(() => document.querySelector(".fj-home .home-next").getAttribute("data-fj")), "fd3");
+    assert.deepEqual(p.errs, []); await p.close();
+    phone = await fresh(); p = await page(phone, "labo-calcul-test.html", { faits: { students: { s1: { lv: "ce1", given: { u: "fd3", ts: Date.now() - 1000 } } } } }, SEED);
+    assert.equal(await p.locator(".fj-home, .fj-side").count(), 0, "seul un exercice injouable est donné : la mission de maths n’est pas détournée");
+    assert.deepEqual(p.errs, []); await p.close();
+    phone = await fresh(); p = await page(phone, "labo-calcul-test.html", GIVE("fd2"), SEED);
+    assert.match(await text(p), /Exercice donné par ton enseignant/); assert.equal(await p.evaluate(() => document.querySelector(".fj-home .home-next").getAttribute("data-fj")), "fd2", "étape jouable : c’est bien elle qui est proposée");
+    assert.deepEqual(p.errs, []); await p.close();
+    /* c) plage générale « jusqu’au CE2 », élève de CP : un plafond, pas un niveau imposé */
+    phone = await fresh(); p = await page(phone, "labo-calcul-test.html", { faits: { gen: { on: true, lv: "ce2" } } }, { faits: { v: 1, intro: {}, u: {}, f: {} } });
+    assert.match(await text(p), /Ma mission : les faits numériques/);
+    assert.deepEqual(await p.evaluate(() => Array.from(document.querySelectorAll("[data-fj]")).map(x => x.getAttribute("data-fj")).sort()), ["fc1", "fd1"], "élève de CP : compléments et doubles du CP seulement, ni CE2 ni moitiés");
+    assert.match(await text(p), /sur 3 étapes/, "les trois étapes du CP (les moitiés s’ouvriront après les doubles), aucune du CE1 ni du CE2");
+    assert.deepEqual(p.errs, []); await p.close();
+    /* d) test en pause, puis l’enseignant retire tous les doubles du CP : à la reprise le test repart sur le plan du jour, sans rester figé */
+    phone = await fresh(); p = await page(phone, "labo-calcul-test.html", SIMPLE("ce1"));
+    await click(p, ".home-next"); await sleep(700);
+    for (let i = 0; i < 4; i++) assert.ok(await answer(p, () => true));
+    for (let i = 0; i < 3; i++) assert.ok(await answer(p, () => false));   /* doubles du CE1 ratés : la remontée vers les doubles du CP se prépare */
+    await click(p, ".exo-quit"); await sleep(400);
+    assert.ok(await p.evaluate(() => !!JSON.parse(localStorage.getItem("zoo_faits:s1")).place.st), "test en pause gardé sur la tablette");
+    await p.close();
+    const cut = SIMPLE("ce1"); cut.faits = { gen: { off: {} } }; F.UNIT.fd1.facts.forEach(f => { cut.faits.gen.off[f] = 1; });
+    p = await page(phone, "labo-calcul-test.html", cut);
+    assert.match(await text(p), /Je continue/);
+    await click(p, ".home-next"); await sleep(700);
+    assert.match(await text(p), /Question 1/, "plan changé pendant la pause : le test repart du début");
+    nq = 0; while (await answer(p, u => u === "fc1")) { nq++; if (nq > 40) throw new Error("positionnement sans fin"); }
+    await saved(p); L = await lab(p);
+    assert.equal(nq, 16); assert.deepEqual(Object.keys(L.place.res.fam).sort(), ["fc1", "fd2", "fm1", "fm2"], "l’étape vidée (doubles du CP) n’est jamais posée"); assert.equal(L.place.res.sure, true);
+    assert.deepEqual(p.errs, []); await p.close();
+    /* e) « ❓ Revoir l’exemple » ne montre jamais la réponse de la question en cours ; écran quitté juste après une réponse : rien ne se redessine */
+    phone = await fresh(); p = await page(phone, "labo-calcul-test.html", SIMPLE("ce1"), SEED);
+    await click(p, ".fj-home .home-next"); await sleep(700);
+    let sawAlt = 0, sawStd = 0;
+    for (let i = 0; i < 8; i++) {
+      const cur = await p.evaluate(() => Number(document.querySelector(".fj-target").textContent.replace(/[^\d]/g, "")));
+      if ((cur === 3 || cur === 7) ? !sawAlt : !sawStd) {
+        await click(p, ".fj-help"); await sleep(300);
+        const ex = await p.evaluate(() => ({ show: Number(document.querySelector(".fj-intro .fj-target").textContent.replace(/[^\d]/g, "")), ex: document.querySelector(".fj-intro .fj-ex").textContent }));
+        if (cur === 3 || cur === 7) { assert.equal(ex.show, 4, "question sur 3 et 7 : l’exemple montre une autre paire"); assert.match(ex.ex, /4 et 6/); sawAlt++; }
+        else { assert.equal(ex.show, 3); assert.match(ex.ex, /3 et 7/); sawStd++; }
+        await click(p, ".fj-intro .go-next"); await sleep(300);
+      }
+      await bubble(p, 0);
+    }
+    assert.ok(sawAlt === 1 && sawStd === 1, "les deux exemples ont été vus");
+    await toEnd(p); L = await lab(p); assert.equal(L.sent[0].p_level, "fc1"); assert.equal(L.sent[0].p_correct, 8);
+    await click(p, ".fj-end .secondary"); await sleep(700);   /* Rejouer : question 1, bonne bulle, puis « Arrêter » aussitôt */
+    const g0 = await p.evaluate(() => { const t = document.querySelector(".fj-target"), n = Number(t.textContent.replace(/[^\d]/g, "")); return 10 - n; });
+    await p.evaluate(g => { document.querySelector('.fj-choice[data-n="' + g + '"]').click(); document.querySelector(".exo-quit").click(); }, g0);
+    await sleep(1900);
+    assert.equal(await p.locator(".fj-card.exo").count(), 0, "écran quitté : la question suivante ne se dessine pas par-dessus l’accueil");
+    assert.match(await text(p), /Ma mission/);
+    assert.deepEqual(p.errs, []); await p.close();
+    ok("fiabilité : lecture en panne = rien montré ni écrit, mémoire intacte ; exercice donné injouable jamais présenté sous un autre contenu ; plage = plafond ; plan changé pendant une pause = test repris du début ; l’exemple ne donne pas la réponse ; rien ne se redessine après « Arrêter »");
 
     /* ----- 8. Expert : rien sans attribution ; exercice ponctuel ; dans le parcours ----- */
     phone = await fresh(); p = await page(phone, "labo-calcul-test.html");

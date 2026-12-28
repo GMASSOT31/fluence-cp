@@ -99,6 +99,7 @@ const FIX = { gs: [], progress: { p0: {
     A.deepEqual(g.fam, { moi: false }); A.equal(g.lv, "ce1"); A.equal(g.order, "fixe"); A.deepEqual(g.ord, ["dbl", "c10", "moi"]); A.equal(g.n, 9); A.equal(g.need, 1); A.equal(g.diag, 5); A.equal(g.reward, false); A.equal(g.on, true);
     let eff = F.scope(FA(await p.set()), "c1", "p0");
     A.ok(!F.units(eff, "ce2").some(u => u.fam === "moi"), "famille éteinte : plus proposée"); A.ok(!F.units(eff, F.level(eff, "ce2")).some(u => u.lv === "ce2"), "plage : rien au-delà du CE1");
+    A.equal(F.level(eff, "cp"), "cp", "plage « jusqu’au CE1 » : un plafond, un élève de CP reste au CP"); A.equal(await p.locator("[data-fz-lv]").inputValue(), "ce1", "la plage réglée est réaffichée");
     /* réglage d’une classe : la famille éteinte en général est rallumée pour elle seule */
     const cid = await p.evaluate(() => window.__auth.classes[0].id);
     await p.locator("[data-fz-scope]").selectOption("c:" + cid);
@@ -225,10 +226,20 @@ const FIX = { gs: [], progress: { p0: {
     A.equal(F.active(FA(await p.set()), {}, "c1", "p0", FIX.progress.p0.faits), "given");
     await p.locator('[data-fz-suivi="p0"] [data-fz-ungive]').click();
     await p.until(() => !window.__auth.zooSettings.settings.faits.students.p0.given);
+    /* on ne peut donner que ce que l’élève peut jouer ; un exercice devenu injouable (niveau baissé ensuite) est signalé, jamais laissé « en attente » sans fin */
+    A.deepEqual(await p.locator('[data-fz-suivi="p0"] [data-fz-give-pick] option').evaluateAll(l => l.map(o => o.value)), ["auto", "fc1", "fd1", "fm1", "fd2", "fm2"], "élève au CE1 : aucune étape du CE2 à donner");
+    await p.locator('[data-fz-suivi="p0"] [data-fz-give-pick]').selectOption("fd2"); await p.locator('[data-fz-suivi="p0"] [data-fz-give]').click();
+    await p.until(() => (window.__auth.zooSettings.settings.faits.students.p0.given || {}).u === "fd2");
+    await p.locator('[data-fz-suivi="p0"] [data-fz-level]').selectOption("cp");
+    await p.until(() => window.__auth.zooSettings.settings.faits.students.p0.lv === "cp");
+    A.match(await p.locator('[data-fz-suivi="p0"] .fz-given').innerText(), /pas proposé à cet élève pour le moment/);
+    await p.locator('[data-fz-suivi="p0"] [data-fz-ungive]').click();
+    await p.until(() => !window.__auth.zooSettings.settings.faits.students.p0.given);
+    A.deepEqual(await p.locator('[data-fz-suivi="p0"] [data-fz-give-pick] option').evaluateAll(l => l.map(o => o.value)), ["auto", "fc1", "fd1", "fm1"], "élève au CP qui a réussi des doubles : étapes du CP seulement");
     A.equal(F.active(FA(await p.set()), {}, "c1", "p0", FIX.progress.p0.faits), "path");
     await p.locator('[data-fz-suivi="p0"] [data-fz-redo]').click();
     await p.until(() => window.__auth.zooSettings.settings.faits.students.p0.redo > 0);
-    A.equal(F.diagDue(FIX.progress.p0.place.faits, F.scope(FA(await p.set()), "c1", "p0"), FIX.progress.p0.faits), true, "réévaluer : le positionnement est reproposé à l’élève");
+    A.equal(F.diagDue(FIX.progress.p0.place.faits, F.scope(FA(await p.set()), "c1", "p0"), FIX.progress.p0.faits, "path"), true, "réévaluer : le positionnement est reproposé à l’élève");
     await p.locator('[data-fz-suivi="p0"] [data-fz-level]').selectOption("ce2");
     await p.until(() => window.__auth.zooSettings.settings.faits.students.p0.lv === "ce2");
     st = await p.set(); A.deepEqual(st.tracks || {}, base.tracks || {}); A.deepEqual(st.paths, base.paths); A.deepEqual(st.assign, base.assign);
@@ -251,6 +262,12 @@ const FIX = { gs: [], progress: { p0: {
     await p.locator('.teacher-nav [data-tab="pedagogie"]').evaluate(x => x.click());
     await p.locator(".pb-kid", { hasText: "Amine" }).first().click();
     let cp = p.locator('[data-fz-suivi="p2"]'); await cp.waitFor();
+    /* les faits ne sont plus donnés à l’élève : « refaire » n’est pas proposé (il ne verrait jamais le test), ni « Refaire le positionnement » */
+    A.deepEqual(await cp.locator("[data-fz-bilan] [data-fz-dec]").evaluateAll(l => l.map(x => x.dataset.fzDec)), ["keep"]); A.equal(await cp.locator("[data-fz-redo]").count(), 0);
+    A.match(await cp.locator("[data-fz-bilan]").innerText(), /ne sont plus donnés à cet élève/);
+    await cp.locator('[data-fz-path="off"]').click();
+    await p.until(() => { const f = (window.__auth.zooSettings.settings || {}).faits; return f && f.students && f.students.p2 && f.students.p2.on === true; });
+    cp = p.locator('[data-fz-suivi="p2"]');
     let pb = cp.locator("[data-fz-bilan]");
     A.equal(await pb.getAttribute("data-fz-partial"), "1", "bilan marqué partiel"); A.equal(await pb.getAttribute("data-fz-bilan"), "pending");
     A.match(await pb.locator("h4").innerText(), /bilan partiel, à refaire/);
@@ -262,13 +279,13 @@ const FIX = { gs: [], progress: { p0: {
     A.deepEqual(await pb.locator("[data-fz-dec]").evaluateAll(l => l.map(x => x.dataset.fzDec)), ["redo", "keep"], "deux choix seulement : refaire, ou garder le niveau");
     A.equal(await pb.locator('[data-fz-dec="redo"]').evaluate(x => x.classList.contains("primary")), true, "« refaire » est mis en avant");
     A.equal(await p.evaluate(() => { const I = window.ZooFaitsTeacher.info("p2", "c1", window.__carteFixture.progress.p2); return [I.partial, I.bil.prop, I.bil.to, window.ZooFaitsTeacher.decide(I, "up"), window.ZooFaitsTeacher.decide(I, "down")].join(); }), "true,keep,ce1,false,false", "monter / descendre refusés même par un appel direct");
-    A.equal(FA(await p.set()).students.p2, undefined, "rien n’est écrit avant le choix");
+    A.deepEqual(FA(await p.set()).students.p2, { on: true }, "rien n’est écrit avant le choix (à part la mise dans le parcours)");
     await cp.evaluate(x => x.scrollIntoView({ block: "start" })); await p.evaluate(() => window.scrollBy(0, -150)); await shot(p, "expert-02-bilan-partiel");
     await pb.locator('[data-fz-dec="redo"]').click();
     await p.until(() => { const f = (window.__auth.zooSettings.settings || {}).faits; return f && f.students && f.students.p2 && f.students.p2.redo > 0; });
     let s2 = await p.set();
     A.equal(s2.faits.students.p2.lv, undefined, "refaire : le niveau des faits n’est pas touché"); A.equal(s2.faits.students.p2.dec, undefined);
-    A.equal(F.diagDue(FIX2.progress.p2.place.faits, F.scope(FA(s2), "c1", "p2"), FIX2.progress.p2.faits), true, "le positionnement est reposé à l’élève");
+    A.equal(F.diagDue(FIX2.progress.p2.place.faits, F.scope(FA(s2), "c1", "p2"), FIX2.progress.p2.faits, "path"), true, "le positionnement est reposé à l’élève");
     cp = p.locator('[data-fz-suivi="p2"]');
     A.match(await cp.locator("[data-fz-bilan] .fz-done").innerText(), /redemandé/); A.equal(await cp.locator("[data-fz-bilan] [data-fz-dec]").count(), 0, "déjà redemandé : plus de bouton");
     /* mode Simple : même bilan, signal « à refaire », aucun changement de palier proposé */

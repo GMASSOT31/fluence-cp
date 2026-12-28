@@ -177,7 +177,11 @@ part = "5 positionnement par familles";
   eq(F.choices(mem, cfg, "ce1", NOW).filter(function (c) { return c.p < 6; }).map(function (c) { return c.id; }), ["fc1", "fm1", "fd2"], "le palier passé n’est plus proposé");
   var sm = F.summary(mem, cfg, "ce1", NOW); eq([sm.total, sm.ok, sm.light, sm.tested], [5, 0, 1, 2], "résumé : passé par le test = teinte claire");
   /* à refaire : jamais commencé, test en cours, ou redemandé par l’enseignant */
-  eq([F.diagDue(null, cfg, null), F.diagDue({ res: { ts: 5 } }, cfg, null), F.diagDue({ res: { ts: 5 } }, { redo: 9 }, null), F.diagDue({ st: {} }, cfg, null), F.diagDue(null, cfg, { u: { fc1: { r: 1 } } })], [true, false, true, true, false], "positionnement à faire");
+  /* la règle que suit l’écran de l’élève : d’office en Simple seulement (jamais fait, rien de joué), sinon test en cours ou redemandé */
+  eq([F.diagDue(null, cfg, null, "simple"), F.diagDue(null, cfg, null, "path"), F.diagDue(null, cfg, null, "given"), F.diagDue({ res: { ts: 5 } }, cfg, null, "simple"), F.diagDue({ res: { ts: 5 } }, { redo: 9 }, null, "path"),
+    F.diagDue({ st: {} }, cfg, null, "path"), F.diagDue(null, cfg, { u: { fc1: { r: 1 } } }, "simple"), F.diagDue(null, { redo: 9 }, null, "path")], [true, false, false, false, true, true, false, true], "positionnement à faire");
+  /* horloges : le résultat note la demande à laquelle il répond ; tablette en avance ou en retard, la demande suivante est bien vue, la même n’est pas reposée */
+  eq([F.redoDue({ ts: 99999, redo: 9 }, { redo: 20 }), F.redoDue({ ts: 1, redo: 20 }, { redo: 20 }), F.redoDue({ ts: 30 }, { redo: 20 }), F.redoDue({ ts: 10 }, { redo: 20 }), F.redoDue({ ts: 10, redo: 0 }, {})], [true, false, false, true, false], "redemande du positionnement et horloges");
 })();
 
 part = "6 résumé enseignant";
@@ -333,5 +337,85 @@ part = "9 séries : première réponse, deux séries distinctes, compte du serve
   ok(JSON.stringify(F.adopt(mem, cfg, "zz", 5, 5, NOW)) === JSON.stringify(F.progressClean(mem)), "unité inconnue ignorée");
 })();
 
-console.log(fails ? "✗ " + fails + " échec(s)" : "✓ moteur des faits numériques : 9 parties");
+part = "10 fiabilité : plafond de plage, exercice donné, révisions, sens des compléments, horloges";
+(function () {
+  var cfg, mem, lv, c, k, r, list, seen;
+  /* « Plage : jusqu’au … » (général ou classe) = un plafond, jamais un niveau imposé : il ne fait pas monter un élève */
+  cfg = F.scope({ gen: { lv: "ce2" } }, "c1", "s1");
+  eq([F.level(cfg, "cp"), F.level(cfg, "ce1"), F.level(cfg, "cm1"), F.level(cfg, "gs")], ["cp", "ce1", "ce2", "cp"], "plafond général au CE2");
+  lv = F.level(cfg, "cp");
+  ok(!F.units(cfg, lv).some(function (u) { return u.lv !== "cp"; }), "élève de CP, plage « jusqu’au CE2 » : seulement les étapes du CP");
+  eq(F.diagPlan(cfg, lv, null).first, ["fc1", "fd1"], "élève de CP, plage « jusqu’au CE2 » : ni moitiés ni étapes du CE2 au positionnement");
+  ok(!F.choices(null, cfg, lv, NOW).some(function (x) { return x.fam === "moi"; }), "le partage en deux n’est pas tenu pour compris à cause de la plage");
+  cfg = F.scope({ gen: { lv: "ce2" }, classes: { c1: { lv: "ce1" } } }, "c1", "s1");
+  eq([F.level(cfg, "cp"), F.level(cfg, "ce2"), F.level(cfg, "6e")], ["cp", "ce1", "ce1"], "plafond de la classe (CP-CE1 réglée « jusqu’au CE1 ») : les CP restent au CP");
+  cfg = F.scope({ gen: { lv: "cp" }, students: { s1: { lv: "ce2" } } }, "c1", "s1");
+  eq([F.level(cfg, "ce1"), cfg.cap, cfg.lv], ["ce2", "cp", "ce2"], "le niveau réglé pour l’élève (fiche, décision) gagne sur le plafond");
+  eq(F.level(F.scope({ gen: { lv: "cp" } }, "c1", "s1"), "ce2"), "cp", "plafond plus bas que le niveau : appliqué");
+
+  /* exercice ponctuel : jouable ou non ; jamais présenté sous un autre contenu */
+  cfg = F.scope({ students: { s1: { given: { u: "fd3", ts: 50 } } } }, "c1", "s1");
+  eq([F.givenPending(F.progressClean(null), cfg), F.givenLive(null, cfg, "ce1", NOW), F.givenLive(null, cfg, "ce2", NOW)], [true, false, true], "étape du CE2 donnée : pas jouable par un élève de CE1, jouable au CE2 (l’exercice donné ouvre l’étape)");
+  ok(F.pick(null, cfg, "ce2", NOW).id === "fd3", "jouable : l’exercice donné passe en tête");
+  ok(F.pick(null, cfg, "ce1", NOW).id !== "fd3", "pas jouable : ce n’est jamais l’étape proposée");
+  cfg = F.scope({ students: { s1: { given: { u: "fm1", ts: 50 } } } }, "c1", "s1");
+  eq([F.givenLive(null, cfg, "cp", NOW), F.givenLive(null, cfg, "ce1", NOW)], [false, true], "moitiés données : pas jouables au CP tant que le partage n’est pas compris");
+  eq(F.givable(null, F.scope({}, "c1", "s1"), "cp").map(function (u) { return u.id; }), ["fc1", "fd1"], "étapes qu’on peut donner à un élève de CP");
+  eq(F.givable(null, F.scope({ students: { s1: { notions: { partage: true } } } }, "c1", "s1"), "cp").map(function (u) { return u.id; }), ["fc1", "fd1", "fm1"], "CP, partage compris : les moitiés peuvent être données");
+  eq(F.givable(null, F.scope({ gen: { fam: { dbl: false } } }, "c1", "s1"), "ce1").map(function (u) { return u.id; }), ["fc1", "fm1", "fm2"], "famille éteinte : pas donnable");
+  cfg = F.scope({ students: { s1: { given: { u: "auto", ts: 50 } } } }, "c1", "s1");
+  ok(F.givenLive(null, cfg, "cp", NOW), "« le Zoo choisit » : jouable tant qu’il reste une série à proposer");
+  /* horloges : la réussite note l’exercice auquel elle répond */
+  mem = F.record(null, cfg, "fc1", [], true, 10);   /* tablette très en retard (heure 10, exercice donné à 50) */
+  eq([mem.given.g, F.givenPending(mem, cfg)], [50, false], "tablette en retard : l’exercice réussi n’est plus en attente");
+  cfg = F.scope({ students: { s1: { given: { u: "auto", ts: 60 } } } }, "c1", "s1");
+  mem.given.ts = 999999;   /* tablette très en avance */
+  ok(F.givenPending(mem, cfg), "tablette en avance : un nouvel exercice donné est bien en attente");
+  ok(!F.givenPending(F.progressClean({ given: { ts: 70 } }), cfg) && F.givenPending(F.progressClean({ given: { ts: 55 } }), cfg), "ancienne mémoire sans repère : comparée par son heure");
+
+  /* nombre de séries exigées abaissé après coup : l’étape devient « apprise » ET sa révision reste programmée */
+  cfg = F.scope({ gen: { need: 3 } }, "", ""); mem = F.record(null, cfg, "fc1", [], true, NOW); mem = F.record(mem, cfg, "fc1", [], true, NOW + 1000);
+  ok(!mem.u.fc1.due && F.unitState(mem, cfg, "fc1", NOW + 2000) === "work", "trois séries exigées : deux réussites = en cours, pas d’échéance");
+  cfg = F.scope({ gen: { need: 2 } }, "", "");
+  eq([F.unitState(mem, cfg, "fc1", NOW + 2000), F.unitState(mem, cfg, "fc1", NOW + 1000 + 4 * DAY + 1)], ["ok", "due"], "exigence abaissée à deux : apprise, puis révision due 4 jours après la dernière réussite");
+  ok(F.pick(mem, cfg, "cp", NOW + 5 * DAY).id === "fc1", "la révision est bien proposée");
+
+  /* plan personnalisé : le prérequis fragile passe avant le palier du dessus, même après une série ratée */
+  cfg = F.scope({ students: { s1: { plan: ["fd1", "fd2"] } } }, "c1", "s1");
+  mem = F.record(null, cfg, "fd1", [{ f: "d:7", ok: false }], false, NOW);
+  eq(F.pick(mem, cfg, "ce1", NOW + 1000).id, "fd1", "plan fd1 + fd2, fd1 raté : fd1 encore proposé d’abord");
+  mem = F.record(mem, cfg, "fd1", [], true, NOW + 2000); mem = F.record(mem, cfg, "fd1", [], true, NOW + 3000);
+  eq(F.pick(mem, cfg, "ce1", NOW + 4000).id, "fd2", "fd1 validé : fd2 passe");
+
+  /* compléments à 10 : les deux sens sont travaillés même dans une série courte ; au second passage, l’autre sens */
+  cfg = F.scope({ gen: { n: 5 } }, "", ""); seen = { a: 0, b: 0 };
+  for (k = 1; k <= 60; k++) F.series(null, cfg, "fc1", 5, rng(k)).forEach(function (it) { seen[it.flip ? "b" : "a"]++; });
+  ok(seen.a > 60 && seen.b > 60, "série de 5 : les deux sens apparaissent (" + seen.a + " / " + seen.b + ")");
+  for (k = 1; k <= 30; k++) {
+    list = F.series(null, F.scope({}, "", ""), "fc1", 12, rng(k)); r = {};
+    list.forEach(function (it, i) { if (r[it.f] == null) r[it.f] = it.flip; else ok(r[it.f] !== it.flip, "second passage dans l’autre sens : " + it.f); ok(!i || list[i - 1].f !== it.f, "jamais deux fois de suite le même fait"); });
+    eq(Object.keys(r).length, 6, "les six paires sont posées");
+  }
+  F.series(null, cfg, "fd1", 8, rng(3)).forEach(function (it) { var q = F.question(it.f, rng(1), null); ok(q.ans === 2 * q.show, "doubles : question inchangée"); });
+
+  /* compte du serveur repris : la mémoire corrigée devient la plus récente (elle sera rangée une fois, puis plus rien à corriger) */
+  mem = F.record(null, F.scope({}, "", ""), "fc1", [], true, NOW);
+  c = F.adopt(mem, F.scope({}, "", ""), "fc1", 2, 2, NOW + 5000);
+  eq([c.u.fc1.ok, c.u.fc1.t], [2, NOW + 5000], "reprise : heure de la mémoire avancée");
+  ok(JSON.stringify(F.adopt(c, F.scope({}, "", ""), "fc1", 2, 2, NOW + 9000)) === JSON.stringify(c), "rien à reprendre ensuite : mémoire inchangée");
+
+  /* bilan : « le palier d’avant est en place » n’est dit que s’il a été testé acquis */
+  c = F.scope({}, "", "");
+  r = F.bilan({ sure: true, why: "ok", q: 8, dk: 0, fam: { fc1: { n: 4, ok: 0, st: "f" }, fd1: { n: 4, ok: 1, st: "f" } }, left: [] }, c, "cp");
+  ok(r.prop === "keep" && !/palier d’avant/.test(r.why), "élève de CP, tout fragile : aucune phrase sur un palier d’avant (" + r.why + ")");
+  r = F.bilan({ sure: true, why: "ok", q: 12, dk: 0, fam: { fc1: { n: 4, ok: 1, st: "f" }, fd2: { n: 4, ok: 4, st: "a" }, fm2: { n: 4, ok: 4, st: "a" } }, left: [] }, c, "ce1");
+  ok(r.prop === "keep" && !/palier d’avant/.test(r.why), "CE1, seuls les compléments fragiles : le palier d’avant n’a pas été testé, rien n’est affirmé");
+  r = F.bilan({ sure: true, why: "ok", q: 16, dk: 0, fam: { fc1: { n: 4, ok: 4, st: "a" }, fd2: { n: 4, ok: 1, st: "f" }, fd1: { n: 4, ok: 4, st: "a" }, fm2: { n: 4, ok: 4, st: "a" } }, left: [] }, c, "ce1");
+  ok(r.prop === "keep" && /palier d’avant qui ont été testés sont en place/.test(r.why), "prérequis testé acquis : dit, et seulement pour ce qui a été testé");
+
+  /* état de test abîmé : nettoyé sans erreur */
+  eq([P.famClean({ v: 1, mode: "fam", units: { fc1: {} }, first: "fc1" }), P.famClean({ v: 1, mode: "fam", units: { fc1: {} }, first: { 0: "fc1" } }), P.famClean({ v: 1, mode: "fam", units: [], first: ["fc1"] })], [null, null, null], "état abîmé refusé");
+})();
+
+console.log(fails ? "✗ " + fails + " échec(s)" : "✓ moteur des faits numériques : 10 parties");
 process.exit(fails ? 1 : 0);

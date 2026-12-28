@@ -145,7 +145,7 @@
       var n = lab.pendingCredits; lab.pendingCredits = 0; lab.realWallet.credits += n; lab.version++; return { claimed: n, credits: lab.realWallet.credits, version: lab.version };
     },
     student_session_profile: function () { needStudent(); return { student_id: lab.sid || "s1", class_id: lab.cid || "c1", nickname: lab.nick || (/[?&]name=(\w+)/.test(q) ? RegExp.$1 : "Léa") }; },
-    student_get_progress_v2: function () { needStudent(); return { progress: Object.assign({}, lab.doc, { coins: lab.realWallet.coins, credits: lab.realWallet.credits }), version: lab.version, mode: lab.mode === "home" ? "home" : "class" }; },
+    student_get_progress_v2: function () { needStudent(); if (lab.progressFail > 0) { lab.progressFail--; throw { message: "Failed to fetch" }; } return { progress: Object.assign({}, lab.doc, { coins: lab.realWallet.coins, credits: lab.realWallet.credits }), version: lab.version, mode: lab.mode === "home" ? "home" : "class" }; },
     /* comme le vrai : tout le document d'un bloc, refusé si la version a changé ; à la maison, seule la copie d'entraînement est écrite (sans les clés du portefeuille) */
     student_save_progress_v2: function (a) {
       needStudent(); lab.saves++;

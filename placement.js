@@ -70,8 +70,8 @@
   function famStart(cfg) {
     cfg = cfg || {};
     var units = {}, first = [];
-    (cfg.units || []).slice(0, 60).forEach(function (u) { if (u && typeof u.id === "string" && u.id.length < 24) units[u.id] = { prev: typeof u.prev === "string" ? u.prev : null, next: typeof u.next === "string" ? u.next : null }; });
-    (cfg.first || []).forEach(function (id) { if (units[id] && first.indexOf(id) < 0) first.push(id); });
+    (Array.isArray(cfg.units) ? cfg.units : []).slice(0, 60).forEach(function (u) { if (u && typeof u.id === "string" && u.id.length < 24) units[u.id] = { prev: typeof u.prev === "string" ? u.prev : null, next: typeof u.next === "string" ? u.next : null }; });
+    (Array.isArray(cfg.first) ? cfg.first : []).forEach(function (id) { if (units[id] && first.indexOf(id) < 0) first.push(id); });
     var s = { v: 1, mode: "fam", per: int(cfg.per, 2, 6, 4), maxQ: int(cfg.maxQ, 4, 60, 40), maxMs: int(cfg.maxMs, 30000, 900000, 300000), units: units, first: first.slice(),
       queue: first.slice(1), cur: first.length ? first[0] : null, k: 0, r: {}, q: 0, ms: 0, dk: 0, up: false, done: !first.length, why: first.length ? "" : "vide" };
     return s;
