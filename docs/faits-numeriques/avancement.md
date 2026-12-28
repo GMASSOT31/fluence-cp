@@ -94,6 +94,13 @@ Demande : fiabiliser avant la rentrée, sans fonction nouvelle. Une relecture in
 | 18 | Le Zoo et la fiche n’appliquaient pas la même règle pour « doit passer le positionnement » ; heures de la tablette et de l’enseignant comparées entre elles. | Une seule règle (`F.diagDue`, `F.redoDue`) ; le résultat et la réussite notent la demande à laquelle ils répondent (`res.redo`, `given.g`). | `test_faits_moteur` 5, 10 |
 | 19 | Mode Maison / hors classe : la mémoire des faits pouvait être réécrite à l’ouverture ; un élève de GS était annoncé « dans le parcours » ; « Refaire le positionnement » proposé à un élève qui n’a plus les faits ; Boutique ouverte pendant un envoi. | Rien n’est repris ni écrit à la maison ; GS jamais annoncé ; bouton seulement si les faits sont donnés ; la Boutique attend la fin de l’envoi (`FJ.idle`). | `test_faits` 9, `test_faits_enseignant` 5 bis |
 
+Deux corrections de plus, venues de la coordination avec #636 et #634 (28/12/2026) :
+
+| # | Défaut constaté | Correction | Essai |
+|---|---|---|---|
+| 20 | Série de faits finie, « Jouer » ou « Boutique » touché aussitôt : le cadre pouvait charger la progression pendant l’envoi de la mémoire des faits, puis croire à une « progression modifiée ailleurs ». | Le cadre attend la fin de l’envoi (4 s au plus) ; l’envoi est compté parmi les envois en cours de la page. Tient seul et avec #636. | `test_faits_cadre` (8) |
+| 21 | Roue crantée de l’index : même clé que le lot Homophones pour ouvrir une page de réglages (réunion silencieusement fausse). | Clé propre aux faits (`plan.faits`). | `test_faits_enseignant` 3, copie réunie |
+
 **Audit demandé (point 3 de la demande) : ce qui a été trouvé conforme, sans changement.** Deux séries réussies **distinctes** valident une étape (une seule ne suffit pas, une série ratée entre les deux ne retire rien, le positionnement ne compte jamais comme une série). Récompenses du Zoo coupées : ni roue ni pièce, la réussite reste comptée. Récompenses des faits coupées : rien n’est envoyé au serveur, la réussite reste dans la mémoire des faits. Mode Maison, hors classe, GS : aucune série de faits.
 
 **Règles laissées telles quelles, à arbitrer** (aucune règle de métier n’a été changée sans décision) : lignes 15 à 23 du tableau « Décisions à confirmer », en particulier la durée du test (18) et la proposition « descendre » sur un profil mixte (17).
@@ -107,7 +114,7 @@ Demande : fiabiliser avant la rentrée, sans fonction nouvelle. Une relecture in
 
 ## Fichiers
 
-`calcul/faits.js` (`ZooFaits`, règles pures, ES5), `calcul/faits-jeu.js` (`ZooFaitsJeu`, écrans élève, ES5), `calcul/faits.css`, `calcul/faits-enseignant.js` (`ZooFaitsTeacher` : page de réglages, carte de la fiche, bilan), `calcul/faits-enseignant.css`, `placement.js` v4 (mode par famille), `calcul/engine.js` v29, `labo-calcul.html`, `zoo-connecte.html` (transport de `faits`, porte Maths), `catalogue-registre.js` v12, `catalogue-enseignant.js` v45, `mode-simple.js` v9, `mode-simple.css` v4, `pedagogie.js` v127, `enseignants.html`, `labo-switch.js`.
+`calcul/faits.js` v3 (`ZooFaits`, règles pures, ES5), `calcul/faits-jeu.js` v3 (`ZooFaitsJeu`, écrans élève, ES5), `calcul/faits.css`, `calcul/faits-enseignant.js` v3 (`ZooFaitsTeacher` : page de réglages, carte de la fiche, bilan), `calcul/faits-enseignant.css`, `placement.js` v4 (mode par famille), `calcul/engine.js` v29, `labo-calcul.html`, `zoo-connecte.html` (transport de `faits`, porte Maths), `catalogue-registre.js` v12, `catalogue-enseignant.js` v45, `mode-simple.js` v9, `mode-simple.css` v4, `pedagogie.js` v127, `enseignants.html`, `labo-switch.js`.
 
 ## Essais
 
@@ -116,6 +123,7 @@ python3 tools/build_test_pages.py
 node tools/test_faits_moteur.js        # 10 parties : référentiel, ordre partiel, séries, validation, révisions, bilan, plan du test, bilan partiel, première réponse, fiabilité
 node tools/test_faits.js               # 15 : point d’entrée élève (CAPTURES=dossier pour les images)
 node tools/test_faits_enseignant.js    # 9 : Catalogue, réglages, Simple, positionnement, fiche Expert, bilan partiel, notion, téléphone
+node tools/test_faits_cadre.js         # 8 : série finie puis Jouer / Boutique aussitôt (page et cadre sur le même faux serveur)
 node tools/test_placement_moteur.js    # mode par échelle inchangé + mode par famille
 ```
 
@@ -188,14 +196,58 @@ Captures : [captures/](captures/) (téléphone 375 × 667, tablette 1024 × 768,
 - Test de 5 minutes pour 12 à 28 questions : un élève lent peut finir en bilan partiel plusieurs fois (décision 18).
 - Un test partiel n’est pas repris là où il s’est arrêté : il est refait en entier, à la demande de l’enseignant.
 - Aucun délai imposé entre les deux séries réussies qui valident une étape (elles peuvent être faites le même jour en Simple ; en Expert « dans le parcours », une série par jour).
+- « Jouer » / « Boutique » : si l’envoi de la mémoire des faits ne répond pas (réseau coupé), le cadre s’ouvre quand même après 4 s (8 s avec #636) ; un envoi qui aboutirait ensuite, cadre ouvert, ferait afficher « Progression modifiée ailleurs » dans le cadre. La série reste gardée sur la tablette et repart à l’ouverture suivante.
 - Rien n’est publié : `main`, la base et la production sont intacts.
 
-## Conflits attendus avec la PR #634 (Homophones, non fusionnée, non touchée)
+## Réunion avec #634 (Homophones) et #636 (audit A01, A02) : conflits et plan
 
-Simulation faite le 27/12/2026 dans une copie jetable (le correctif de #634 tel que lu ce jour-là, posé sur cette branche ; #634 n’a pas été touchée) :
+Les trois PR sont en brouillon et partent de `main`. **Ni #634 ni #636 n’ont été modifiées** : tout ce qui suit a été fait dans des copies jetables, jamais poussées, supprimées ensuite. Versions lues le 28/12/2026 : #634 `2923377`, #636 `217408e`, `main` `0ed0cb9`.
 
-- **Conflits à régler à la main (6 fichiers)** : `CLAUDE.md`, `catalogue-enseignant.js`, `enseignants.html` (scripts chargés et numéros de version), `mode-simple.js` (niveaux CE2, CM1, CM2 et liste des apprentissages : mêmes identifiants et mêmes noms des deux côtés, choisis pour que la réunion soit simple), `tools/README.md`, `zoo-connecte.html`.
-- **Réunis sans conflit** : `catalogue-registre.js`, `labo-calcul.html`, `mode-simple.css`, `pedagogie.js`, `tools/test_catalogue.js`, `tools/build_test_pages.py`.
-- À surveiller même sans conflit : les décomptes de `tools/test_catalogue.js` et la référence `tools/fixtures/catalogue-reference.json` (modifiée ici pour le module « faits » seulement), à relancer après la réunion.
+### #634 Homophones : six fichiers en conflit
 
-La seconde des deux PR fusionnée devra reprendre `main` : garder les deux ajouts, un seul jeu de niveaux, les numéros de version les plus hauts, puis relancer `test_catalogue`, `test_mode_simple`, `test_faits_enseignant` et les essais des homophones.
+| Fichier | Zone | Résolution (garder les deux ajouts) |
+|---|---|---|
+| `CLAUDE.md` | 1 | Garder les deux paragraphes (Homophones, Faits numériques), l’un après l’autre. |
+| `catalogue-enseignant.js` | 1 | Une seule suite de pages dans l’ordre : `homo`, puis index, module, `faits`, accueil. |
+| `enseignants.html` | 4 | Balises des deux lots ; `mode-simple.js` passe à v10 ; au chargement des réglages garder `window.pedaHomo = …` **et** `window.pedaFaits = …` ; dans `collectSettings` garder `faits: faitsOut()` **et** `homo: …` ; `labo-switch.js` : garder le numéro le plus haut (v82, celui d’ici). |
+| `mode-simple.js` | 2 | Niveaux : prendre la ligne de #634 (mêmes identifiants, libellé « Cours élémentaire 1 ») ; colonnes : la condition doit tenir compte de `G.opt` (faits) **et** de `G.id === "homophones"`, puis `data-cols`. |
+| `tools/README.md` | 1 | Garder les lignes des deux lots. |
+| `zoo-connecte.html` | 1 | Portes de l’accueil : `any`, `P.fr` et `P.math` avec `g.homophones` **et** `g.faits`. |
+
+Réunis sans conflit : `catalogue-registre.js`, `labo-calcul.html`, `mode-simple.css`, `pedagogie.js`, `tools/test_catalogue.js`, `tools/build_test_pages.py`, et les fichiers ajoutés par chaque lot.
+
+**Deux points que Git ne signale pas** (trouvés en lançant les essais dans la copie réunie) :
+- **Roue crantée de l’index.** Les deux lots ouvraient leur page de réglages par la même clé (`plan.page`) : réunies sans conflit, les deux lignes se suivaient et celle de #634 passait la première, si bien que ⚙ sur « Moitiés » ouvrait la page des faits sans la famille. Corrigé **ici** : les faits utilisent leur propre clé (`plan.faits`), les deux lots ne se gênent plus. Rien à faire à la réunion.
+- **Essai de #634 à mettre à jour à la réunion** : `test_homophones_enseignant` T7 attend que les homophones soient le seul apprentissage du CE2, du CM1 et du CM2. Avec les faits, la liste attendue doit recevoir `"faits:ce1,ce2,cm1,cm2"`. C’est une attente d’essai, pas un défaut : les deux apprentissages sont proposés à ces niveaux. À faire par la seconde PR fusionnée (non fait ici : #634 n’est pas touchée).
+
+### #636 (A01 faux retard des GS, A02 « Jouer » sans « Progression modifiée ailleurs ») : un fichier en conflit
+
+| Fichier | Zone | Résolution |
+|---|---|---|
+| `enseignants.html` | 1 | La ligne des balises : garder celle de cette branche et monter `pedagogie.js` au-dessus des deux numéros (voir plus bas). |
+
+`labo-calcul.html`, `pedagogie.js`, `zoo-connecte.html`, `tools/README.md` se réunissent sans conflit. C’est voulu pour `labo-calcul.html` : l’attente des faits est posée dans `zooFrame` (ouverture du cadre), pas sur la ligne `zooFrameSoon` que #636 réécrit.
+
+**A02 et les faits numériques.** #636 fait attendre le cadre de « Jouer » / « Boutique » tant qu’un envoi de la page est en route (`claiming`, relevé de session, cadeaux), et interdit à la page d’écrire tant que le cadre est ouvert. L’envoi de la mémoire des faits (`flush` de `calcul/faits-jeu.js`) n’était pas dans cette liste : une série finie puis « Jouer » touché aussitôt pouvait faire lire au cadre une progression déjà dépassée (« Progression modifiée ailleurs »). Corrigé **sur cette branche seulement**, de deux façons qui tiennent seules ou ensemble :
+- l’envoi des faits est compté dans `claiming` (`C.hold`) : avec #636, son attente le couvre sans rien changer ; sur `main`, cadeaux et relevé de session attendent déjà ce compteur ;
+- `zooFrame` attend lui-même la fin de l’envoi (`FJ.busy`, `FJ.idle`, 4 s au plus après le départ de l’envoi) : vrai même sans #636.
+Pendant que le cadre est ouvert, les faits n’écrivent rien (aucune série ne peut finir, le chargement est passé). Le cadre transporte `progress.faits` et `progress.place.faits` tels quels.
+
+### Numéros de version à remonter après la réunion
+
+Les lots ont pris les mêmes numéros pour des contenus différents (un navigateur garderait l’ancien fichier) : `pedagogie.js` v127 ici et dans #634, v128 dans #636 → **v129** ; `catalogue-enseignant.js` v45 des deux côtés → v46 ; `catalogue-registre.js` v12 → v13 ; `mode-simple.css` v4 → v5 ; `mode-simple.js` v9 ici, v8 dans #634 → v10 ; `exo-data.js` : v24 (seul #634 le modifie).
+
+### Ordre conseillé et essais à relancer
+
+1. Fusionner #636 d’abord (petit, corrige un défaut en ligne), puis reprendre `main` ici : un conflit, une ligne.
+2. Puis #634 ou #635 ; la seconde reprend `main` avec le tableau ci-dessus.
+3. Relancer : `test_faits_moteur`, `test_faits`, `test_faits_enseignant`, `test_faits_cadre`, `test_calcul_cadre_jeux`, `test_gs_classe_mixte`, les quatre `test_homophones*`, `test_catalogue`, `test_catalogue_domaines`, `test_catalogue_index`, `test_hors_classe_catalogue`, `test_mode_simple`, `test_mode_simple_fiche`, `test_portes_eleve`, `test_recette_simple_expert`, `test_sessions`, `test_multiplication`.
+
+### Résultats des copies jetables (28/12/2026)
+
+| Copie | Contenu | Suites lancées | Résultat |
+|---|---|---|---|
+| A | cette branche + #636 | 16 : `test_faits_cadre`, `test_calcul_cadre_jeux`, `test_faits`, `test_faits_enseignant`, `test_faits_moteur`, `test_gs_classe_mixte`, `test_sessions`, `test_multiplication`, `test_mode_simple`, `test_portes_eleve`, `test_mode_maison_calcul`, `test_positionnement_maths`, `test_cahier_maths`, `test_doigts`, `test_cadeau_eleve`, `test_placement_moteur` | **16 sur 16** |
+| B | cette branche + #634 + #636 | 24 : les mêmes sans `test_cahier_maths`, `test_doigts`, `test_cadeau_eleve`, plus les quatre `test_homophones*`, `test_catalogue`, `test_catalogue_domaines`, `test_catalogue_index`, `test_hors_classe_catalogue`, `test_mode_simple_fiche`, `test_recette_simple_expert`, `test_recette_integrale` | 22 sur 24 au premier passage ; **24 sur 24** une fois les deux points ci-dessus réglés (clé `plan.faits`, liste attendue de T7) |
+
+Dans les deux copies, « série de faits finie puis Jouer / Boutique touché aussitôt » (`test_faits_cadre`, 8 vérifications) et l’essai de #636 (`test_calcul_cadre_jeux`) passent ensemble : le cadre s’ouvre après l’envoi, aucun enregistrement refusé depuis son ouverture, mémoire des faits et positionnement intacts, pièces et parties ni perdues ni doublées, série suivante enregistrée. Avec #636, l’attente sans réponse du réseau est de 8 s (celle de #636) au lieu de 4 s.

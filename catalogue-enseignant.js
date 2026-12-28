@@ -1101,7 +1101,7 @@
     if (!E || !T || !hasCalc() || !T.moduleOpen) return { off: "Les réglages de maths s’affichent pour les comptes qui ont le Zoo de Calcul." };
     function mo(label, view, act, sid) { return { label: label, go: function () { T.moduleOpen(view, act, sid); } }; }
     if (!cref) return { links: [mo("Progression de GS en maths", "prog-gs")] };
-    if (cref.indexOf("faits:") === 0) return window.ZooFaitsTeacher ? { page: "faits", fam: cref.slice(6) } : { off: "Les réglages des faits numériques ne sont pas chargés sur cette page." };
+    if (cref.indexOf("faits:") === 0) return window.ZooFaitsTeacher ? { faits: cref.slice(6) } : { off: "Les réglages des faits numériques ne sont pas chargés sur cette page." };
     if (cref.indexOf("echecs:") === 0) return { links: [ixTile("Régler « J’apprends les échecs »", "echecs")] };
     if (E.MULT && cref === E.MULT.act) return { links: [ixTile("Régler « Apprendre les tables de multiplication »", "mult")] };
     if (cref === "doigts") return { text: "En GS, l’activité fait partie du parcours des nombres : elle s’allume, se règle (nombre de questions, étapes « d’un coup d’œil ») et s’éteint dans la progression de GS. Au CP, rien à régler : elle s’ajoute par le « + » du parcours de maths.", links: [mo("Progression de GS en maths", "prog-gs")] };
@@ -1118,7 +1118,7 @@
   function ixGear(e, plan) {
     var a = R.ACTIVITIES[e.id], spec = ixSpecifics(e);
     if (plan.edit) { editDialog({ id: e.id, title: e.title }, null, ixScopeText(spec)); return; }
-    if (plan.page) { go({ page: plan.page, m: "faits", b: 0, s: 0, fam: plan.fam || "" }); return; }   /* page de réglages dans le Catalogue (faits numériques) */
+    if (plan.faits != null) { go({ page: "faits", m: "faits", b: 0, s: 0, fam: plan.faits }); return; }   /* page de réglages des faits numériques, ouverte sur la famille de l’activité */
     modal("Réglages généraux de « " + e.title + " »", function (d, close) {
       d.dataset.catIxGear = e.id;
       d.append(el("p", "cat-note cat-scope", "Ce sont vos réglages généraux : ils valent pour toutes vos classes, avant tout réglage particulier du parcours d’une classe ou d’un élève."));
