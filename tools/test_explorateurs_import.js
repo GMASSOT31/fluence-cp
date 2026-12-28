@@ -1,0 +1,30 @@
+/* Les Explorateurs : lecture d’un export du mode Photographe et d’une carte privée (explorateurs/import-prive.js), sans navigateur.
+   Tout est inventé : fiches et images fabriquées ici, carte de la « Ville des essais » renommée. node tools/test_explorateurs_import.js */
+const A = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), zlib = require("node:zlib");
+require("../explorateurs/formes.js"); require("../explorateurs/moteur.js");
+const I = require("../explorateurs/import-prive.js"), X = globalThis.ZooExplo, carte = { id: "famille-essai", limites: [-100, -100, 100, 100] };
+let n = 0; function ok(t) { n++; console.log("OK " + t); }
+const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("image inventée")]);
+const fiche = (id, o) => Object.assign({ id, createdAt: "2026-01-01T10:00:00Z", map: "famille-essai", mapRevision: 1, pointVue: { jeu: [1, 2], gpsApprox: { latitude: 1.234567, longitude: 7.654321 }, rue: "Rue Inventée" }, objet: { jeu: [11, 2], gpsApprox: { latitude: 1.2, longitude: 7.6 }, rue: "Rue Inventée", buildingIndex: 3 }, angleDegres: 1, note: "La fontaine" }, o);
+function zip(l) { const loc = [], cen = []; let o = 0; l.forEach(([nom, d, c]) => { c = c || {}; d = Buffer.from(d); const nb = Buffer.from(nom), z = c.deflate ? zlib.deflateRawSync(d) : d, h = Buffer.alloc(30), k = Buffer.alloc(46), crc = c.crc != null ? c.crc : I.crc32(d), t = c.taille != null ? c.taille : d.length, met = c.deflate ? 8 : 0;
+  h.writeUInt32LE(0x04034b50); h.writeUInt16LE(met, 8); h.writeUInt32LE(crc, 14); h.writeUInt32LE(z.length, 18); h.writeUInt32LE(t, 22); h.writeUInt16LE(nb.length, 26);
+  k.writeUInt32LE(0x02014b50); k.writeUInt16LE(c.chiffre ? 1 : 0, 8); k.writeUInt16LE(met, 10); k.writeUInt32LE(crc, 16); k.writeUInt32LE(z.length, 20); k.writeUInt32LE(t, 24); k.writeUInt16LE(nb.length, 28); k.writeUInt32LE(o, 42); loc.push(h, nb, z); cen.push(k, nb); o += 30 + nb.length + z.length; });
+  const c = Buffer.concat(cen), f = Buffer.alloc(22); f.writeUInt32LE(0x06054b50); f.writeUInt16LE(l.length, 8); f.writeUInt16LE(l.length, 10); f.writeUInt32LE(c.length, 12); f.writeUInt32LE(o, 16); return new Uint8Array(Buffer.concat(loc.concat(c, f))); }
+const rep = (id, o, im, c) => [["repere-" + id + "/coordonnees.json", JSON.stringify(fiche(id, o)), c], ["repere-" + id + "/photo.jpg", im || JPEG, c]];
+(async () => {
+  let r = await I.photos(zip([...rep("a1"), ...rep("b2", { note: "x".repeat(300) + "\u0000" })]), carte); A.equal(r.bonnes.length, 2); A.equal(r.ecartees.length, 0);
+  A.deepEqual(Object.keys(r.bonnes[0]).sort(), ["angle", "id", "jpeg", "note", "objet", "vue"]); A.equal(r.bonnes[0].angle, 90, "angle recalculé, vers l’est"); A.equal(r.bonnes[1].note.length, 120); A.doesNotMatch(JSON.stringify(Object.assign({}, r.bonnes[0], { jpeg: 0 })), /gps|latitude|Rue|1\.23|2026/);
+  ok("export d’origine : photos et points repris sans ressaisie ; ni GPS, ni rue, ni date ne sont gardés");
+  r = await I.photos(zip([...rep("a1", {}, null, { deflate: true }).map(x => ["Archive/" + x[0], x[1], x[2]]), ["__MACOSX/._x", "x"], ["Archive/.DS_Store", "x"], ["lisez-moi.txt", "x"]]), carte); A.equal(r.bonnes.length, 1); A.equal(r.autres, 1);
+  ok("archive refaite par un ordinateur (dossier, compression, fichiers cachés) : lue aussi");
+  r = await I.photos(zip([...rep("ok"), ...rep("autre", { map: "paris" }), ...rep("loin", { objet: { jeu: [900, 0] } }), ...rep("txt", { pointVue: { jeu: ["1", 2] } }), ...rep("png", {}, Buffer.from("\x89PNG")), ...rep("crc", {}, null, { crc: 1 }), ["repere-seul/photo.jpg", JPEG], ["repere-vide/coordonnees.json", "{"], ["repere-vide/photo.jpg", JPEG], ["repere-bombe/coordonnees.json", Buffer.alloc(5e6), { deflate: true, taille: 300 }], ["repere-bombe/photo.jpg", JPEG], ["repere-id/coordonnees.json", JSON.stringify(fiche("different"))], ["repere-id/photo.jpg", JPEG]]), carte);
+  A.deepEqual(r.bonnes.map(b => b.id), ["ok"]); const R = Object.fromEntries(r.ecartees.map(e => [e.id, e.raison])); A.equal(Object.keys(R).length, 9); A.match(R.autre, /autre carte/); A.match(R.loin, /en dehors/); A.match(R.txt, /en dehors/); A.match(R.png, /JPEG/); A.match(R.crc, /abîmé/); A.match(R.seul, /fiche absente/); A.match(R.vide, /illisible/); A.match(R.bombe, /taille annoncée fausse/); A.match(R.id, /illisible/);
+  ok("photo d’une autre carte, hors du plan, abîmée, incomplète ou piégée : écartée avec sa raison, les bonnes restent");
+  r = await I.photos(zip(rep("v", { map: "ancien-nom" })), carte, "ancien-nom"); A.equal(r.bonnes.length, 1);
+  const non = async (z, re) => A.rejects(I.photos(z, carte), re); await non(new Uint8Array(10), /ZIP/); await non(zip([["../x", "x"]]), /anormal/); await non(zip([["/etc/x", "x"]]), /anormal/); await non(zip([["a.txt", "x"]]), /Aucune photo/); await non(zip([...rep("a"), ...rep("a")]), /anormal/); await non(zip(rep("a", {}, null, { chiffre: true })), /mot de passe/); await non(zip([...rep("a")]).slice(40), /abîmée|illisible/); await non(zip([].concat(...Array.from({ length: 201 }, (_, i) => rep("n" + i)))), /Trop de photos/);
+  ok("archive tronquée, chiffrée, trop grande ou aux noms anormaux : refusée en entier");
+  const E = JSON.parse(fs.readFileSync(path.join(__dirname, "../explorateurs/cartes/essai/carte.json"), "utf8")), va = o => I.carte(JSON.stringify(Object.assign({}, E, { id: "famille-essai" }, o)), X);
+  A.ok(va({}).parties >= 1); for (const [o, re] of [[{ id: "paris" }, /déjà/], [{ id: "Pas Propre" }, /identifiant/], [{ titre: "" }, /titre/], [{ limites: [0, 0, 0, 0] }, /limites/], [{ missions: { cachettes: [] } }, /jouable/], [{ voies: null, batiments: null }, /éléments/], [{ source: { attribution: "x", lien: "javascript:alert(1)" } }, /https/]]) A.throws(() => va(o), re); A.throws(() => I.carte("{", X), /pas une carte/);
+  ok("carte : jouable par le vrai moteur, identifiant et liens vérifiés ; sinon refus en clair");
+  console.log(n + " parties réussies");
+})().catch(e => { console.error(e); process.exitCode = 1; });

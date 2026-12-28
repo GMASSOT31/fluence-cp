@@ -3090,14 +3090,16 @@ document.querySelectorAll("[data-sub-btn]").forEach(button=>button.onclick=()=>{
 let exploHad=false,exploCartes=null;
 function exploClean(v){const out={cartes:{}},c=v&&typeof v==="object"&&v.cartes&&typeof v.cartes==="object"?v.cartes:{};Object.keys(c).slice(0,12).forEach(id=>{const k=c[id]&&Array.isArray(c[id].classes)?[...new Set(c[id].classes.filter(x=>typeof x==="string"&&x.length<80))].slice(0,60):[];if(/^[a-z0-9][a-z0-9-]{0,39}$/.test(id)&&k.length)out.cartes[id]={classes:k}});return out}
 window.pedaExplo=exploClean(null);
+/* record personnel de l’élève, carte par carte (millièmes) ; l’ancien record, toutes cartes mêlées et sans limite de temps, n’est plus affiché */
+function exploBest(h){const c=h&&h.cartes&&typeof h.cartes==="object"?h.cartes:{},noms={paris:"Paris",buffon:"Quartier Buffon"},l=Object.keys(c).filter(k=>c[k]&&c[k].best>0&&noms[k.split(":")[0]]).map(k=>noms[k.split(":")[0]]+" "+(c[k].best/1000).toFixed(1).replace(".",",")+" s");return l.length?l.join(", "):"non défini"}
 async function renderExplo(){
  const box=$("exploBox");if(!box||!currentUser)return;
  if(!exploCartes){try{const r=await fetch("explorateurs/cartes/index.json",{cache:"no-cache"});exploCartes=((await r.json()).cartes||[]).filter(c=>!c.essai)}catch(e){exploCartes=null;box.textContent="La liste des cartes n’a pas pu être chargée. Réessayez dans un instant.";return}}
  const mk=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
  box.replaceChildren();
- const how=mk("p","muted","Vos élèves le trouvent dans la salle de jeux, comme les autres jeux : il se débloque avec des pièces et se joue avec une partie. Le meilleur temps de l’élève est gardé ; il n’y a pas encore de record de classe pour ce jeu.");
+ const how=mk("p","muted","Vos élèves le trouvent dans la salle de jeux, comme les autres jeux : il se débloque avec des pièces et se joue avec une partie. Une partie dure 2 minutes ; le meilleur temps est gardé, carte par carte.");
  const row=mk("div","row"),tryBtn=mk("button","secondary","▶ Essayer le jeu");tryBtn.type="button";tryBtn.onclick=()=>window.open("explorateurs/index.html","_blank","noopener");row.append(tryBtn);
- if(currentRole==="admin"){const ph=mk("button","secondary","📸 Mode Photographe (adulte)");ph.type="button";ph.onclick=()=>window.open("explorateurs/photographe.html","_blank");row.append(ph)}
+ if(currentRole==="admin"){const ph=mk("button","secondary","📸 Mode Photographe (adulte)");ph.type="button";ph.onclick=()=>window.open("explorateurs/photographe.html","_blank");row.append(ph);const cp=mk("button","secondary","🔒 Carte privée");cp.type="button";cp.onclick=()=>window.open("explorateurs/carte-privee.html","_blank");row.append(cp)}
  box.append(how,row,mk("h3","","Cartes"));
  const mine=allClasses.filter(c=>c.teacher_id===currentUser.id&&!c.ghosted_at);
  exploCartes.forEach(c=>{
@@ -3395,7 +3397,7 @@ function studentDetail(s,row,after){
    {const c=pcard("🎮 Jeux","pd-games"),played=games.reduce((n,[,h])=>n+(h&&typeof h==="object"?(Number(h.n)>0?Number(h.n):(h.best!=null?1:0)):0),0);
     const big=mk("div","pd-big",String(played));big.append(mk("small",null," "+pl(played,"partie jouée","parties jouées")));
     c.append(big,mk("div","pd-note",games.length+" "+pl(games.length,"jeu essayé","jeux essayés")));
-    more(c,games.map(([g,h])=>(GAME_NAMES[g]||g)+" : "+((h&&Number(h.n))||0)+" "+pl((h&&Number(h.n))||0,"partie","parties")+" · record "+(h&&h.best!=null?h.best:"non défini")));grid.append(c)}
+    more(c,games.map(([g,h])=>(GAME_NAMES[g]||g)+" : "+((h&&Number(h.n))||0)+" "+pl((h&&Number(h.n))||0,"partie","parties")+" · record "+(g==="explo"?exploBest(h):h&&h.best!=null?h.best:"non défini")));grid.append(c)}
    details.append(grid,mk("div","pd-foot","En chiffres :"),summary,mk("div","pd-foot","Une médaille 🏅 ou une étoile ⭐ = un son lu à un niveau (syllabes, mots ou texte)."),mk("div","pd-foot",row?"Dernière sauvegarde : "+new Date(row.updated_at).toLocaleString("fr-FR"):"Aucune progression enregistrée sur le Zoo connecté."));
    /* Cadeaux (pièces, parties) : bouton 🎁 « Offrir une récompense » à côté du prénom de la fiche (giftStudent) */
    return details;

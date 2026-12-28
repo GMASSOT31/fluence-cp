@@ -1,46 +1,70 @@
-# Les Explorateurs — carte privée : ce qui est prêt, ce qui ne l’est pas
+# Les Explorateurs — carte privée
 
-**Aucune carte privée n’existe dans le Zoo.** Ce lot prépare seulement la façon de la protéger. Les repères réels d’une
-famille restent dans le prototype privé de Gabriel, hors du dépôt, hors du site, hors de la base.
+**État (27/12/2026) : le mécanisme est écrit et essayé avec des données inventées. Il n’est PAS activé, et aucune carte privée
+n’existe dans le Zoo.** Les repères réels d’une famille restent dans le prototype privé de Gabriel, hors du dépôt, du site et de la base.
 
 ## La règle
 
-Cacher un bouton ou garder une adresse secrète n’est pas une protection. Un fichier posé sur le site est lisible par qui
-connaît son adresse, et le dépôt est public. Une carte privée ne peut donc jamais être un fichier du site : son contenu ne
-doit sortir que du serveur, après vérification de la personne.
+Un fichier posé sur le site est lisible par qui connaît son adresse, et le dépôt est public. Une carte privée n’est donc jamais un fichier
+du site : elle ne sort que du serveur, après vérification de la personne.
 
-## Ce que fait déjà le jeu
+## Trois verrous, tous fermés aujourd’hui
 
-- `explorateurs/acces.js` refuse toute carte qui n’est pas explicitement permise. Une carte `privee`, ou absente du
-  registre, n’est jamais lue comme un fichier : sans fournisseur serveur (`ctx.serveur`), c’est un refus. Aucun fournisseur
-  n’est branché dans ce lot.
-- Le registre du site ne contient aucune carte privée, et aucun fichier de carte privée n’existe (vérifié par l’essai).
-- Le jeu ne garde rien dans le navigateur : ni cache, ni stockage (vérifié par l’essai). Le site n’a pas de cache hors ligne.
+1. **La base** : la proposition SQL n’est pas appliquée. Une fois appliquée, son interrupteur (`app_settings.explo_prive`) est éteint.
+2. **La fonction serveur** qui signe les adresses des photos n’est pas déployée.
+3. **Le Zoo des élèves** : `EXPLO_PRIVE` (`zoo-connecte.html`) est faux ; rien n’est demandé au serveur. L’allumer demande une modification du code.
 
-## La proposition côté serveur (non appliquée)
+Forcer le troisième depuis un navigateur ne donne rien : le serveur refuse sans son interrupteur **et** sans autorisation nominative.
 
-Fichier : [acces-prive-proposition.sql](acces-prive-proposition.sql). Il n’est **pas** dans `supabase/migrations/` : rien
-ne doit l’appliquer sans un accord séparé de Gabriel.
+## Comment cela marche
 
-- Le contenu d’une carte privée vit dans une table que personne ne peut lire directement (aucune règle d’accès : tout est refusé).
-- Il ne sort que par `student_explo_map(jeton, carte)`, qui exige une session d’élève valide, un élève non suspendu et une
-  autorisation **nominative**.
-- L’autorisation est donnée élève par élève par l’administrateur (`admin_explo_grant`) et se retire avec effet immédiat
-  (`admin_explo_revoke`). Un enseignant ordinaire ne peut ni déposer, ni autoriser, ni lister.
-- Tous les refus se ressemblent (carte inconnue, élève non autorisé, autorisation retirée, session expirée, faux jeton) :
-  on ne peut pas deviner qu’une carte existe.
-- `student_explo_maps(jeton)` ne donne que des titres, jamais le contenu.
+| Étape | Où | Contrôle |
+|---|---|---|
+| Vérifier la carte et l’export des photos | `explorateurs/carte-privee.html` (administrateur, bouton « 🔒 Carte privée » de Réglages généraux › Les Explorateurs), `import-prive.js` | Sur l’appareil, sans envoi. Marche déjà aujourd’hui |
+| Déposer | même écran | Fermé tant que le serveur est absent ou éteint |
+| Ranger la carte et les points | tables sans aucun droit de lecture | propriétaire seulement, par fonctions |
+| Ranger les images | espace de stockage **privé** `explorateurs-prive`, noms tirés au hasard | seul l’administrateur propriétaire dépose, lit, supprime |
+| Autoriser | case par élève ; pas de bouton « toute la classe » | personne au départ ; retrait immédiat |
+| Jouer | le Zoo demande la carte avec la session de l’élève et la passe à la fenêtre du jeu | `student_explo_map` ; même réponse vide pour tous les refus |
+| Voir une photo | adresse signée de 120 secondes ([fonction](acces-prive-fonction.mjs)) | mêmes contrôles, à chaque demande |
 
-Essai : `sh tools/sql/run_explorateurs_acces.sh` (base PostgreSQL locale jetable, carte et élèves inventés) : 5 contrôles.
+Dans le jeu, la photo prise le plus près du repère (25 unités au plus) remplace le radar pendant la dernière mission. Toucher pour agrandir.
 
-## Ce qu’il reste à concevoir avant toute donnée réelle
+**Rien ne reste** : ni cache du navigateur (`no-store`), ni stockage local, ni nom de carte dans une adresse, la sauvegarde de l’élève,
+un record ou la console. Le site n’a pas de cache hors ligne. L’import retire les coordonnées GPS, les noms de rue, les dates et les
+données cachées des images : ils ne quittent jamais l’appareil.
 
-1. **Brancher le jeu** : le Zoo, qui détient la session de l’élève, demanderait la carte au serveur et la passerait à la
-   fenêtre du jeu. Non écrit.
-2. **Les photos de repères** : un espace de stockage privé, avec des adresses temporaires délivrées après le même contrôle.
-   Non conçu. D’ici là, aucune photo.
-3. **L’écran de l’administrateur** pour déposer la carte et choisir les élèves. Non écrit.
-4. **Qui peut voir la carte** : la proposition autorise des élèves nommés. À confirmer : faut-il aussi un accès adulte ?
-5. **Une recette de bout en bout** sur une base d’essai, puis l’accord de Gabriel, avant d’appliquer quoi que ce soit.
+Un autre administrateur ne voit pas la carte, ni même qu’elle existe.
 
-Tant que ces points ne sont pas faits, vérifiés et validés par Gabriel, la carte familiale reste en dehors du Zoo.
+## Limites honnêtes
+
+- Une adresse de photo déjà donnée marche jusqu’à la fin de ses 120 secondes, même si l’autorisation est retirée entre-temps.
+- Une carte déjà ouverte reste à l’écran jusqu’à la fermeture du jeu. Un élève autorisé peut faire une capture d’écran.
+- Qui possède le compte technique Supabase du projet peut tout lire : c’est vrai de toutes les données du Zoo.
+- L’écran propose les élèves des classes de l’administrateur seulement.
+- **La signature a été essayée avec un faux service.** Le vrai doit être vérifié sur un projet d’essai avant toute activation.
+
+## Pour reprendre les photos existantes, sans ressaisie
+
+À faire sur **l’appareil et dans le navigateur qui ont servi à photographier**. Les photos sont rangées dans ce navigateur
+(IndexedDB) : elles ne se trouvent nulle part ailleurs et disparaissent si l’on efface les données du site.
+
+1. Ouvrir le mode Photographe d’origine › « 📁 Archives » › « ⬇ Exporter toutes les photos ». Garder le fichier `Explorateurs-photos-….zip` en lieu sûr.
+   C’est à faire dès maintenant : c’est la seule copie.
+2. Récupérer aussi le **fichier de la carte** (`carte.json`, format décrit dans la [passation](avancement.md)).
+3. Ouvrir « 🔒 Carte privée » et choisir les deux fichiers. L’écran dit ce qui est utilisable ; rien n’est envoyé.
+
+Le prototype privé n’a pas été consulté : si son export n’a pas ce format (`repere-<id>/coordonnees.json` + `photo.jpg`), l’écran le dira,
+et il faudra une petite conversion. Si la carte a changé de nom, un bouton permet de confirmer que c’est la même.
+
+## Avant d’activer (chaque point demande l’accord de Gabriel)
+
+1. Vérifier ses fichiers dans l’écran, sans envoi.
+2. Essayer tout le circuit sur un **projet Supabase d’essai**, avec des données inventées : SQL, déploiement de la fonction
+   (`verify_jwt` désactivé, car l’élève n’a pas de compte Supabase : la fonction contrôle elle-même son jeton), vraie signature, expiration, retrait.
+3. Appliquer [la proposition SQL](acces-prive-proposition.sql) comme une migration, puis déployer la fonction.
+4. Allumer l’interrupteur de la base, déposer la carte, n’autoriser que les élèves voulus, puis allumer `EXPLO_PRIVE`.
+
+Retour arrière : [acces-prive-retour-arriere.sql](acces-prive-retour-arriere.sql) (refuse de s’exécuter s’il reste une image). Pour tout couper en un instant : éteindre l’interrupteur de la base.
+
+Essais : `sh tools/sql/run_explorateurs_acces.sh`, `node tools/test_explorateurs_import.js`, `node tools/test_explorateurs_prive.js`.

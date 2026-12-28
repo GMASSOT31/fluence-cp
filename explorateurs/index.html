@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Les Explorateurs · Zoo des savoirs</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="explorateurs.css?v=1">
+<link rel="stylesheet" href="explorateurs.css?v=2">
 </head>
 <body>
 <div id="ex-monde"></div>
@@ -17,9 +17,10 @@
       <h1 id="ex-but">Les Explorateurs</h1>
       <p id="ex-ou"></p>
       <div class="ex-points"><i class="ex-pip"></i><i class="ex-pip"></i><i class="ex-pip"></i><span id="ex-compte">0 / 3 au Zoo</span></div>
-      <div class="ex-outils"><button type="button" id="ex-voix" aria-label="Écouter la consigne">🔊</button><button type="button" id="ex-pause" aria-label="Pause">⏸</button></div>
+      <div class="ex-outils"><div class="ex-chrono" id="ex-chrono" role="timer" aria-label="Temps restant"><span aria-hidden="true">⏱</span> <b id="ex-chrono-t">02:00</b><i><u id="ex-chrono-b"></u></i></div><button type="button" id="ex-voix" aria-label="Écouter la consigne">🔊</button><button type="button" id="ex-pause" aria-label="Pause">⏸</button></div>
     </div>
     <div class="ex-radar" id="ex-radar" role="button" tabindex="0" aria-label="Radar : toucher pour agrandir ou réduire"><canvas id="ex-plan" width="360" height="360"></canvas><strong>N ↑</strong><small>Radar</small></div>
+    <button type="button" id="ex-photo" class="ex-photo" aria-label="Photo du repère : toucher pour agrandir ou réduire" hidden><img alt=""></button>
   </div>
   <div class="ex-rue" id="ex-rue"></div>
   <div class="ex-bas">
@@ -48,7 +49,8 @@
     <div class="ex-sur">Zoo des savoirs · Salle de jeux</div>
     <h2>Les Explorateurs</h2>
     <p id="ex-lieu"></p>
-    <p>Trois animaux se sont échappés ! Glisse ton pouce pour marcher, suis le radar et ramène-les au Zoo.</p>
+    <p>Trois animaux se sont échappés ! Tu as <strong>2 minutes</strong> pour les ramener au Zoo. Glisse ton pouce pour marcher et suis le radar.</p>
+    <p id="ex-record" class="ex-record" hidden></p>
     <button type="button" class="ex-gros" id="ex-jouer" disabled>Chargement de la carte…</button>
     <small id="ex-mention">Rues réelles d’après OpenStreetMap, décor stylisé.</small>
   </div>
@@ -64,6 +66,7 @@
   <div class="ex-carte">
     <div class="ex-icone">⏸</div>
     <h2>Pause</h2>
+    <p>Le chrono continue : <strong id="ex-pause-reste" class="ex-reste">02:00</strong></p>
     <button type="button" class="ex-gros" id="ex-reprendre">▶ Je continue</button>
     <button type="button" class="ex-second" id="ex-quitter">Quitter la partie</button>
   </div>
@@ -77,6 +80,15 @@
     <button type="button" class="ex-gros" id="ex-continuer">Continuer</button>
   </div>
 </div>
+<div id="ex-perdu" class="ex-voile" hidden>
+  <div class="ex-carte">
+    <div class="ex-icone">⏰</div>
+    <h2>Temps écoulé</h2>
+    <p id="ex-perdu-n"></p>
+    <button type="button" class="ex-gros" id="ex-rejouer">↻ Je recommence</button>
+    <button type="button" class="ex-second" id="ex-partir">Quitter</button>
+  </div>
+</div>
 <div id="ex-erreur" class="ex-voile" hidden>
   <div class="ex-carte">
     <div class="ex-icone">🧭</div>
@@ -87,11 +99,11 @@
 </div>
 
 <script src="formes.js?v=1"></script>
-<script src="moteur.js?v=1"></script>
+<script src="moteur.js?v=2"></script>
 <script src="rendu-canvas.js?v=1"></script>
-<script src="acces.js?v=1"></script>
-<script src="jeu.js?v=1"></script>
-<script src="page.js?v=1"></script>
+<script src="acces.js?v=2"></script>
+<script src="jeu.js?v=2"></script>
+<script src="page.js?v=3"></script>
 <script nomodule>window.ZooExplo3DEchec = true;</script>
 <script type="module" src="rendu-3d.js?v=1" onerror="window.ZooExplo3DEchec=true;if(window.ZooExplo3DPret)window.ZooExplo3DPret()"></script>
 </body>

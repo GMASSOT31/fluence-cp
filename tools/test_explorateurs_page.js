@@ -42,8 +42,9 @@ const boite = (p, s) => p.locator(s).boundingBox();
         A.equal(await p.locator("#ex-vue-" + v).getAttribute("aria-pressed"), "true");
         const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, w: innerWidth, h: innerHeight, y: scrollY, vue: ZooExploPartie.E.vue, cv: !!document.querySelector("#ex-monde canvas") }));
         A.ok(m.sw <= m.w && m.sh <= m.h && m.y === 0, nom + " " + v + " : la page ne défile pas (" + m.sw + "×" + m.sh + ")"); A.equal(m.vue, v); A.ok(m.cv);
-        const J = await boite(p, "#ex-manette"), R = await boite(p, "#ex-radar"), Pz = await boite(p, "#ex-pause"), C = await boite(p, "#ex-credit");
-        for (const [q, B] of [["joystick", J], ["radar", R], ["pause", Pz], ["crédit", C]]) A.ok(B && B.x >= 0 && B.y >= 0 && B.x + B.width <= w + .5 && B.y + B.height <= h + .5, nom + " " + v + " : " + q + " entier à l’écran");
+        const J = await boite(p, "#ex-manette"), R = await boite(p, "#ex-radar"), Pz = await boite(p, "#ex-pause"), C = await boite(p, "#ex-credit"), T = await boite(p, "#ex-chrono");
+        A.match(await p.locator("#ex-chrono-t").textContent(), /^0[012]:[0-5]\d$/); A.ok(T.x + T.width <= R.x && T.y + T.height <= J.y, nom + " " + v + " : le chrono ne touche ni le radar ni le joystick");
+        for (const [q, B] of [["joystick", J], ["radar", R], ["pause", Pz], ["crédit", C], ["chrono", T]]) A.ok(B && B.x >= 0 && B.y >= 0 && B.x + B.width <= w + .5 && B.y + B.height <= h + .5, nom + " " + v + " : " + q + " entier à l’écran");
         A.ok(J.width >= 110 && Pz.width >= 44 && Pz.height >= 44, nom + " : joystick et pause assez grands");
         for (const k of ["haut", "trois", "yeux"]) { const V = await boite(p, "#ex-vue-" + k); A.ok(V.x >= 0 && V.x + V.width <= w + .5 && V.y + V.height <= h + .5 && V.height >= 44, nom + " : bouton de vue " + k + " entier, 44 px"); A.ok(V.x >= J.x + J.width || V.y >= J.y + J.height || V.y + V.height <= J.y || V.x + V.width <= J.x, nom + " : bouton de vue hors du joystick"); }
         if (CAP && (w === 375 || w === 768 || w === 1024)) await p.screenshot({ path: path.join(CAP, "paris-" + nom.replace(/ /g, "-").toLowerCase() + "-" + v + ".png") });
@@ -79,7 +80,7 @@ const boite = (p, s) => p.locator(s).boundingBox();
       A.ok(av > 1 && cote < 1.2, "vue des yeux : doigt en haut = devant (" + av.toFixed(1) + ")");
       /* pause pendant la marche, perte de la fenêtre : arrêt ; reprise sans mouvement fantôme */
       await p.evaluate(() => ZooExploPartie.pause(true)); A.equal(await p.locator("#ex-pause-ecran").isVisible(), true); await immobile("arrêt en pause");
-      await doigt("touchEnd", [[cx, cy - 60, 4]]); const t0 = await p.evaluate(() => ZooExploPartie.E.t); await p.waitForTimeout(400); A.equal(await p.evaluate(() => ZooExploPartie.E.t), t0, "le temps ne compte pas en pause");
+      await doigt("touchEnd", [[cx, cy - 60, 4]]); const t0 = await p.evaluate(() => ZooExploPartie.ecoule()); await p.waitForTimeout(400); A.ok(await p.evaluate(() => ZooExploPartie.ecoule()) >= t0 + 390, "le chrono continue en pause : aucun avantage");
       await p.locator("#ex-reprendre").click(); await immobile("pas de mouvement fantôme à la reprise");
       await p.evaluate(() => { ZooExploPartie.entre(1, 0); window.dispatchEvent(new Event("blur")); }); await immobile("arrêt quand la fenêtre perd la main");
       /* ni zoom ni défilement : la page l’interdit et le geste « pincer » est ignoré */
