@@ -1,8 +1,10 @@
 # « Je distingue les homophones » — passation
 
-**État (27/12/2026)** : **PR #634 en brouillon à valider, rien de publié, aucune migration, aucune écriture en production.** Essais dans Chromium seulement (WebKit absent de l’environnement, aucun appareil réel : à essayer sur une vraie tablette et un vrai iPhone). Comptes et élèves fictifs uniquement (faux serveurs de `tools/`).
+**État (28/12/2026)** : **PR #634 en brouillon à valider, rien de publié, aucune migration, aucune écriture en production.** Essais dans Chromium seulement (WebKit absent de l’environnement, aucun appareil réel : à essayer sur une vraie tablette et un vrai iPhone). Comptes et élèves fictifs uniquement (faux serveurs de `tools/`).
 
 **Correctif de recette (27/12/2026, même PR #634, demandé après la reprise validée)** : (1) le diagnostic ne compte plus jamais comme une série réussie : même après un 4 sur 4, il faut les deux séries réellement réussies (ou le nombre réglé) ; le 4 sur 4 fait seulement passer l’astuce ; (2) « 🔊 Écouter la phrase » sur chaque question, diagnostic compris : la voix de l’appareil lit la phrase, le mot à trouver est remplacé par un silence, jamais dit ni épelé. Détail au § 4, choix à valider au § 10.
+
+**Consolidation (28/12/2026, même PR #634, toujours en brouillon)** : (1) phrases « ses / ces » et « tout / tous » réécrites pour que le contexte impose une seule réponse (identifiants, équilibre, 19 familles et 456 phrases inchangés) ; (2) astuces précisées (met, m’est, c’est, s’est, ses, tout, tous, mais) et libellés de l’élève simplifiés ; (3) seconde relecture indépendante des 456 phrases ; (4) essais ajoutés : deux séries distinctes, aperçu sans récompense ni écriture, démo isolée ; (5) `main` (#633) fusionné dans la branche ; (6) recette intégrale comparée à `main` et simulation des trois PR #634, #635, #636 dans une copie jetable : § 13. Les arbitrages pédagogiques en attente (§ 10) ne sont pas touchés.
 
 Demande : cahier des charges « Je distingue les homophones » et maquette validée (référence visuelle seulement : les boutons « Autre famille », « Démarrer le diagnostic », la liste « Mes familles » et le menu de vues étaient des contrôles de démonstration et ne sont pas dans l’interface de l’élève ; 10 questions et 19 familles comme au cahier des charges).
 
@@ -117,9 +119,9 @@ Le même modèle de données sert dans les quatre cas. Sans aucun réglage d’h
 ```
 python3 tools/build_test_pages.py
 node tools/test_homophones_banque.js        # 8 cas : 19 familles, 456 phrases, structure, équilibre, unicité, identifiants
-node tools/test_homophones_moteur.js        # 14 cas : réglages, héritage, banque, diagnostic (jamais une série réussie), 80 % × 2 séries, révisions (horloge de test), choix automatique, phrase à écouter sur les 456 phrases
-node tools/test_homophones.js               # 15 cas : écran de l’élève (ordinateur, 375 et 320 px), « Écouter la phrase » (fausse voix), diagnostic parfait puis 1re et 2e série
-node tools/test_homophones_enseignant.js    # 11 cas : index, aperçu, réglages, mode Simple, exercice donné, parcours, suivi, téléphone
+node tools/test_homophones_moteur.js        # 15 cas : réglages, héritage, banque, diagnostic (jamais une série réussie), 80 % × 2 séries distinctes, révisions (horloge de test), choix automatique, phrase à écouter sur les 456 phrases
+node tools/test_homophones.js               # 16 cas : écran de l’élève (ordinateur, 375 et 320 px), « Écouter la phrase » (fausse voix), diagnostic parfait puis 1re et 2e série, démo sans homophones
+node tools/test_homophones_enseignant.js    # 11 cas : index, aperçu (série gagnée sans récompense ni écriture), réglages, mode Simple, exercice donné, parcours, suivi, téléphone
 python3 tools/check_syntax.py
 ```
 
@@ -127,13 +129,17 @@ python3 tools/check_syntax.py
 
 ## 10. Décisions attendues de Gabriel
 
-1. **Relecture de la banque** (456 phrases, astuces) avant toute publication. Relecture ciblée du 27/12/2026 (456 phrases relues une à une : ambiguïtés, fautes, astuces, écoute) : aucune faute de français, aucune bonne réponse fausse ; **rien n’a été changé dans la banque**, les points ci-dessous sont à arbitrer :
-   - « ses / ces » : « Lina a rangé __ affaires. » (exemple du cahier des charges), « Il lace __ chaussures. », « Mamie cherche __ lunettes. », « Tom prête __ billes à son copain. » : « ces » est grammatical si l’on montre l’objet. Proposition : parenté ou corps (« Tom ressemble à __ parents. », « Mamie ferme __ yeux. »). « __ deux livres sont à toi. » : « ses » possible ; proposition « __ deux livres-là sont à toi. »
-   - « tout / tous » : « Nous partons __ ensemble. » (« tout ensemble » existe, vieilli) ; proposition « Mes amis sont __ venus. »
-   - Astuce de « c’est » (« On peut dire « cela est » ») : sonne faux sur « __ l’heure de partir. » ; ajouter « ou, à la forme négative, « ce n’est pas » » ?
-   - Règle de « met » : préciser « avec il, elle ou on » ?
-   - Textes élève jugés un peu adultes : « Tu sembles déjà bien savoir. », « Presque ! On va consolider. », « … et ce sera acquis. » ; « Indice : » suivi d’une astuce qui commence par « Il… ».
-   - Écoute : « CE2 » (« Ma sœur __ en classe de CE2. ») et « plus » après un trou (« Il __ a plus de lait. ») peuvent être mal dits par certaines voix : à écouter sur tablette.
+1. **Relecture de la banque par Gabriel** (456 phrases, astuces) avant toute publication. Deux relectures indépendantes ont été faites (27 et 28/12/2026, 456 phrases relues une à une, chacune essayée avec toutes les autres formes de sa famille) : aucune faute de français, aucune bonne réponse fausse. **Corrigé le 28/12/2026** :
+   - « ses / ces » : toute phrase en « ses » parle du corps, de la famille ou dit « propres » (ses-ces:1 « Lina a rangé __ propres affaires, pas celles de son frère. », :2 « Le bébé ouvre __ petits yeux. », :3 « Mamie embrasse __ petits-enfants. », :5 « Tom ressemble beaucoup à __ parents, surtout à sa mère. ») ; toute phrase en « ces » montre (ses-ces:11 « __ deux livres-là sont à toi. »). L’exemple du cahier « Lina a rangé ses affaires. » reste dans les exemples de l’astuce (réponse montrée). Contrôlé par l’essai B8.
+   - « tout / tous » : tout-tous:22 « Mes amis sont __ venus. »
+   - Astuces : « met » (« C’est le verbe mettre : on peut dire « mettra ». Le sujet est il, elle, on ou un nom. » ; « mettait » sonnait comme « m’était »), « m’est » (« lui est »), « c’est » (« ce n’est pas » ; « cela est » sonnait faux sur quatre phrases et reste dans la règle), « s’est » (« je me suis »), « ses » (« son » ou « sa » au singulier), « tout » et « tous », « mais » (« pourtant »), « + » remplacé par « et », « -ci » et « préposition » dits simplement ; règles « avec il, elle, on ou un nom ».
+   - Libellés de l’élève : « Touche le bon mot. », « Si tu ne sais pas, essaie quand même. », « Tu le sais déjà bien. », « Presque ! On va s’entraîner un peu. », « … et c’est gagné. », « Tu sais maintenant bien écrire « … ». », après une erreur « Pas tout à fait. Rappel pour « et » : on peut dire « et puis ». Vérifie, puis essaie encore. », au deuxième essai « Indice : le mot est devant un verbe… ».
+   **Laissé en l’état, à trancher par Gabriel** :
+   - « Regarde __ nuages ! » (exemple du cahier) et « Tu vois __ oiseaux, là-haut ? » : « ses » demanderait un possesseur que la phrase n’a pas ; un « -là » les verrouillerait tout à fait.
+   - « Merci pour __ ! » : « Merci pour tous » existe, mais rare.
+   - Au deuxième essai, l’indice de quelques familles cite le mot (« d’on ne sait où », « j’ai tout compris ») : c’est une aide forte, après deux erreurs, à l’entraînement seulement.
+   - Écoute, à entendre sur tablette : « plus » après un trou (on-ont:11 et 15, ni-ny:14, 15, 19, 20 : la voix peut dire le « s »), « est » en tête de morceau (ou-ou:14, quel-quelle:13 et 20, tout-tous:3, quand-quant:13), « CE2 » (et-est:17) ; famille é / er / ait : le verbe entier n’est pas dit.
+   - Affichage : l’espace devant ? ! : ; est une espace ordinaire (un signe peut passer seul à la ligne sur un écran très étroit).
 2. Récompense : 2 pièces et un tour de roue par série réussie (comme « J’infère ») : convient-il ?
 3. Mode Simple avec la lecture : une série d’homophones **par jour** avant la lecture : convient-il ?
 4. Faut-il proposer l’activité hors classe ?
