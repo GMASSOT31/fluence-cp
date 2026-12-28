@@ -188,7 +188,7 @@
     if (run.m === "train") row.appendChild(btn("secondary hm-hear", "🔊 Réécouter l’astuce", function () { hearStop(); c.speak(tipSay(fam)); }));
     row.appendChild(btn("secondary hm-stop", "Arrêter", quit));
     card.appendChild(row); b.appendChild(card);
-    if (i === 0 || R.resumed === undefined) { R.resumed = false; c.speak(run.m === "diag" ? "Tu vas montrer ce que tu sais. " + SAY_Q + " Si tu ne sais pas, choisis ce que tu penses." : run.m === "train" ? SAY_Q : "Cette fois, tu réponds sans aide. " + SAY_Q); }
+    if (i === 0 || R.resumed === undefined) { R.resumed = false; c.speak(run.m === "diag" ? "Tu vas montrer ce que tu sais. " + SAY_Q + " Si tu ne sais pas, essaie quand même." : run.m === "train" ? SAY_Q : "Cette fois, tu réponds sans aide. " + SAY_Q); }
   }
   function onKey(e) {
     var R = J.run, k = e.key, n;
@@ -238,7 +238,7 @@
     if (c.sfx) c.sfxBad();
     if (mode === "train") {                                              /* on reste sur la phrase : conseil, puis on réessaie */
       var wrong = fam.forms[a];
-      var tip = R.errs === 1 ? "Pas tout à fait. Avec « " + H.formLabel(wrong) + " » : " + lower(wrong.tip) + " Essaie encore." : "Indice : " + lower(right.tip) + " Essaie encore.";
+      var tip = R.errs === 1 ? "Pas tout à fait. « " + H.formLabel(wrong) + " » : " + lower(wrong.tip) + " Essaie encore." : "Indice : " + hint(right.tip) + " Essaie encore.";
       feedback("hm-warn", "💡 " + tip);
       c.speak(H.plain(tip));
       return;
@@ -251,9 +251,11 @@
     later(question, WAIT.shown);
   }
   function lower(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+  /* l’indice ne nomme pas le mot à trouver : « Il est devant un verbe… » se lit « le mot est devant un verbe… » */
+  function hint(t) { return lower(t).replace(/^il /, "le mot "); }
 
   /* ---------- Bilan ---------- */
-  var DIAG_MSG = { confirm: "Tu sembles déjà bien savoir.", consol: "Presque ! On va consolider.", work: "On va s’entraîner ensemble." };
+  var DIAG_MSG = { confirm: "Tu le sais déjà bien.", consol: "Presque ! On va s’entraîner un peu.", work: "On va s’entraîner ensemble." };
   function end() {
     var c = X(), R = J.run, sid = R.sid, mode = R.run.m, res, out, b = body(), card, row;
     clear();
@@ -279,7 +281,7 @@
       card.appendChild(c.el("p", "hm-score", f.ok + " sur " + f.n));
       card.appendChild(c.el("p", "instruction", f.st === "ok" && f.was !== "ok" ? "✓ Tu sais maintenant distinguer « " + f.name + " »." :
         f.st === "ok" ? "Révision réussie : tu n’as rien oublié." :
-        res.win ? (left > 1 ? "Série réussie ! Encore " + left + " séries réussies et ce sera acquis." : "Série réussie ! Encore une série réussie sans aide et ce sera acquis.") :
+        res.win ? (left > 1 ? "Série réussie ! Encore " + left + " séries à réussir et c’est gagné." : "Série réussie ! Encore une série à réussir sans aide et c’est gagné.") :
         mode === "train" ? "Tu progresses. On reprendra cette astuce bientôt." : "On va revoir cette astuce ensemble."));
       if (out.gained) c.coinBox(card, out.gained);
       if (out.wheel) card.appendChild(c.el("p", "instruction", "🎡 Tu as gagné un tour de roue !"));

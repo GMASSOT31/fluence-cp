@@ -81,7 +81,7 @@
       rule: "« a », c’est le verbe avoir. « à » est un petit mot qui ne change jamais.",
       forms: [
         { w: "a", tip: "On peut dire « avait »." },
-        { w: "à", tip: "On ne peut pas dire « avait » : c’est un petit mot invariable (une préposition)." }],
+        { w: "à", tip: "On ne peut pas dire « avait » : c’est un petit mot qui ne change jamais." }],
       ex: [[0, "Zoé __ un chat."], [1, "Elle va __ la piscine."]],
       items: [
         [1, 0, 1, "Zoé __ un chat."],
@@ -143,11 +143,11 @@
         [24, 2, 1, "Mes cousines __ un petit chien."]] },
 
     { id: "mes-mais", name: "mes / mais / met / m’est", lvl: "CE2",
-      rule: "« mes » est devant un nom : c’est à moi. « mais » relie deux idées qui s’opposent. « met », c’est le verbe mettre. « m’est », c’est « me » et « est ».",
+      rule: "« mes » est devant un nom : c’est à moi. « mais » relie deux idées qui s’opposent. « met », c’est le verbe mettre, avec il, elle ou on. « m’est », c’est « me » et « est ».",
       forms: [
         { w: "mes", tip: "On peut dire « tes »." },
         { w: "mais", tip: "On peut dire « cependant »." },
-        { w: "met", tip: "On peut dire « mettait »." },
+        { w: "met", tip: "On peut dire « mettait » : le sujet est il, elle, on ou un nom." },
         { w: "m’est", tip: "On peut dire « m’était »." }],
       ex: [[0, "Je lave __ baskets."], [1, "Il fait froid, __ je sors."], [2, "Elle __ son bonnet."], [3, "Ce nom __ familier."]],
       items: [
@@ -213,21 +213,21 @@
       forms: [
         { w: "ses", tip: "On peut dire « mes » : c’est à lui, à elle." },
         { w: "ces", tip: "On montre : au singulier, on dirait « ce » ou « cette »." },
-        { w: "c’est", tip: "On peut dire « cela est »." },
+        { w: "c’est", tip: "On peut dire « cela est » ou « ce n’est pas »." },
         { w: "s’est", tip: "On peut dire « s’était » ; avec « je », on dirait « je me suis »." }],
       ex: [[0, "Lina a rangé __ affaires."], [1, "Regarde __ nuages !"], [2, "__ amusant."], [3, "Il __ trompé."]],
       items: [
-        [1, 0, 1, "Lina a rangé __ affaires."],
-        [2, 0, 1, "Il lace __ chaussures."],
-        [3, 0, 1, "Mamie cherche __ lunettes."],
+        [1, 0, 1, "Lina a rangé __ propres affaires, pas celles de son frère."],
+        [2, 0, 1, "Le bébé ouvre __ petits yeux."],
+        [3, 0, 1, "Mamie met __ lunettes sur son nez."],
         [4, 0, 1, "Le chat lèche __ pattes."],
-        [5, 0, 2, "Tom prête __ billes à son copain."],
+        [5, 0, 2, "Tom ressemble beaucoup à __ deux frères."],
         [6, 0, 1, "Elle brosse __ cheveux."],
         [7, 1, 1, "Regarde __ nuages !"],
         [8, 1, 1, "À qui sont __ gants ?"],
         [9, 1, 1, "J’adore __ gâteaux-là."],
         [10, 1, 2, "Tu vois __ oiseaux, là-haut ?"],
-        [11, 1, 2, "__ deux livres sont à toi."],
+        [11, 1, 2, "__ deux livres-là sont à toi."],
         [12, 1, 2, "Combien coûtent __ bonbons-là ?"],
         [13, 2, 1, "__ amusant."],
         [14, 2, 1, "__ mon anniversaire aujourd’hui."],
@@ -311,7 +311,7 @@
       rule: "« la » est devant un nom ou devant un verbe. « là » indique un endroit. « l’a », c’est « le » ou « la » et le verbe avoir.",
       forms: [
         { w: "la", tip: "Devant un nom, on peut dire « une » ; devant un verbe, on peut dire « le »." },
-        { w: "là", tip: "On peut dire « ici » ; après un trait d’union (ce jour-là), on peut dire « -ci »." },
+        { w: "là", tip: "On peut dire « ici ». Après un trait d’union, on peut dire « ci » : ce jour-là, ce jour-ci." },
         { w: "l’a", tip: "On peut dire « l’avait »." }],
       ex: [[0, "__ porte est ouverte."], [1, "Pose-le __."], [2, "Sa clé, il __ retrouvée."]],
       items: [
@@ -344,7 +344,7 @@
       rule: "« dont » complète le nom qui est juste avant. « d’on », c’est « de » et « on » : il est rare. « donc » annonce une conséquence.",
       forms: [
         { w: "dont", tip: "Il complète le nom placé juste avant : « le livre dont je parle », c’est « je parle de ce livre »." },
-        { w: "d’on", tip: "C’est « de » + « on » : presque toujours dans « d’on ne sait où », « d’on ne sait qui », « d’on ne sait quoi »." },
+        { w: "d’on", tip: "C’est « de » et « on » : presque toujours dans « d’on ne sait où », « d’on ne sait qui », « d’on ne sait quoi »." },
         { w: "donc", tip: "On peut dire « alors »." }],
       ex: [[0, "Voici le livre __ je parle."], [1, "Il revient __ ne sait où."], [2, "Il est tard, __ je rentre."]],
       items: [
@@ -409,7 +409,7 @@
       rule: "« ni » relie deux mots dans une phrase négative : il va avec « ne ». « n’y », c’est « ne » et « y », devant un verbe.",
       forms: [
         { w: "ni", tip: "Il relie deux choses dans une phrase négative : « ni l’un ni l’autre »." },
-        { w: "n’y", tip: "C’est « ne » + « y » devant un verbe : sans la négation, il resterait « y » (« il y va »)." }],
+        { w: "n’y", tip: "C’est « ne » et « y » devant un verbe : sans la négation, il resterait « y » (« il y va »)." }],
       ex: [[0, "Je ne veux __ pommes ni poires."], [1, "La route est fermée : il __ va pas."]],
       items: [
         [1, 0, 1, "Je ne veux __ pommes ni poires."],
@@ -571,7 +571,7 @@
       rule: "« tout » veut dire « en entier » ou « toutes les choses ». « tous » est au pluriel.",
       forms: [
         { w: "tout", tip: "Il est seul (« j’ai tout compris ») ou devant un nom masculin singulier (« tout le gâteau »)." },
-        { w: "tous", tip: "Il est devant un nom masculin pluriel (« tous les jours ») ou il veut dire « tous ensemble »." }],
+        { w: "tous", tip: "Il est devant un nom masculin pluriel (« tous les jours ») ou il parle de plusieurs personnes ou de plusieurs choses (« ils sont tous là »)." }],
       ex: [[0, "J’ai __ compris !"], [1, "Nous jouons __ les samedis."]],
       items: [
         [1, 0, 1, "J’ai __ compris !"],
@@ -595,14 +595,14 @@
         [19, 1, 2, "__ les oiseaux se sont envolés."],
         [20, 1, 1, "J’ai rangé __ mes livres."],
         [21, 1, 2, "__ ces dessins sont jolis."],
-        [22, 1, 2, "Nous partons __ ensemble."],
+        [22, 1, 2, "Mes amis sont __ venus."],
         [23, 1, 1, "__ les soirs, papa lit une histoire."],
         [24, 1, 2, "__ les enfants aiment jouer."]] },
 
     { id: "quand-quant", name: "qu’en / quand / quant", lvl: "CM2",
       rule: "« qu’en », c’est « que » et « en ». « quand » parle du moment. « quant » est toujours suivi de « à », « au » ou « aux ».",
       forms: [
-        { w: "qu’en", tip: "C’est « que » + « en ». Avec « ne », on enlève « ne » et on dit « seulement en ». Dans une question, « qu’en penses-tu ? » veut dire « que penses-tu de cela ? »." },
+        { w: "qu’en", tip: "C’est « que » et « en ». Avec « ne », on enlève « ne » et on dit « seulement en ». Dans une question, « qu’en penses-tu ? » veut dire « que penses-tu de cela ? »." },
         { w: "quand", tip: "On peut dire « lorsque » ; dans une question, « à quel moment »." },
         { w: "quant", tip: "Il est suivi de « à », « au » ou « aux » : « quant à… », c’est « en ce qui concerne… »." }],
       ex: [[0, "Je ne voyage __ été."], [1, "__ reviendras-tu ?"], [2, "__ à toi, je t’écoute."]],

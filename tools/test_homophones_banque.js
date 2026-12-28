@@ -39,7 +39,7 @@ const CAHIER = [
   ["on-ont", "Demain, __ partira tôt.", "on"], ["on-ont", "__ a jamais vu ce film.", "on n’"], ["on-ont", "Mes voisins __ deux vélos.", "ont"],
   ["mes-mais", "Je lave __ baskets.", "mes"], ["mes-mais", "Il fait froid, __ je sors.", "mais"], ["mes-mais", "Elle __ son bonnet.", "met"], ["mes-mais", "Ce nom __ familier.", "m’est"],
   ["ou-ou", "Thé __ chocolat ?", "ou"], ["ou-ou", "__ vas-tu ?", "où"],
-  ["ses-ces", "Lina a rangé __ affaires.", "ses"], ["ses-ces", "Regarde __ nuages !", "ces"], ["ses-ces", "__ amusant.", "c’est"], ["ses-ces", "Il __ trompé.", "s’est"],
+  ["ses-ces", "Lina a rangé __ affaires.", "ses", "ex"], ["ses-ces", "Regarde __ nuages !", "ces"], ["ses-ces", "__ amusant.", "c’est"], ["ses-ces", "Il __ trompé.", "s’est"],
   ["ce-se", "__ chien aboie.", "ce"], ["ce-se", "Il __ coiffe.", "se"],
   ["e-er", "Il a termin__ son dessin.", "é"], ["e-er", "Il veut termin__ son dessin.", "er"], ["e-er", "Il termin__ son dessin chaque soir.", "ait"],
   ["la-la", "__ porte est ouverte.", "la"], ["la-la", "Pose-le __.", "là"], ["la-la", "Sa clé, il __ retrouvée.", "l’a"],
@@ -147,10 +147,23 @@ cas("B7", "phrase complétée bien écrite ; apostrophes typographiques", () => 
 });
 cas("B8", "les exemples du cahier des charges sont dans la banque", () => {
   CAHIER.forEach(c => {
-    const f = F.find(x => x.id === c[0]), r = f.items.find(x => x[3] === c[1]);
+    const f = F.find(x => x.id === c[0]);
+    if (c[3] === "ex") {   // gardé comme exemple (réponse montrée) ; la question a reçu un contexte qui impose la réponse
+      const e = f.ex.find(x => x[1] === c[1]);
+      assert.ok(e, c[0] + " : exemple « " + c[1] + " » absent");
+      assert.equal(f.forms[e[0]].w, c[2], c[1]);
+      return;
+    }
+    const r = f.items.find(x => x[3] === c[1]);
     assert.ok(r, c[0] + " : « " + c[1] + " » absent");
     assert.equal(f.forms[r[1]].w, c[2], c[1]);
   });
+  // « ses / ces » : toute phrase en « ses » parle du corps, de la famille ou dit « propres » ; toute phrase en « ces » montre (-là, là-haut, Regarde, À qui)
+  const sc = F.find(x => x.id === "ses-ces");
+  sc.items.filter(r => r[1] === 0).forEach(r => assert.match(r[3], /propres|yeux|nez|pattes|cheveux|frères/, "ses-ces:" + r[0] + " : possession pas imposée : " + r[3]));
+  sc.items.filter(r => r[1] === 1).forEach(r => assert.match(r[3], /-là|là-haut|Regarde|À qui/, "ses-ces:" + r[0] + " : désignation pas imposée : " + r[3]));
+  assert.equal(sc.items.find(r => r[0] === 1)[3], "Lina a rangé __ propres affaires, pas celles de son frère.");
+  assert.equal(F.find(x => x.id === "tout-tous").items.find(r => r[0] === 22)[3], "Mes amis sont __ venus.");
 });
 console.log(fails ? "\n" + fails + " ÉCHEC(S) sur " + n + " cas" : "\nTOUT EST BON : " + n + " cas");
 process.exit(fails ? 1 : 0);
