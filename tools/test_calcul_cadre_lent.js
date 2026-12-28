@@ -4,6 +4,7 @@
    Usage (depuis la racine) : python3 tools/build_test_pages.py && node tools/test_calcul_cadre_lent.js [lot…]   (SITE=dossier : essayer une autre version) */
 var path = require("path"), cp = require("child_process"), pw = require("playwright");
 var SITE = process.env.SITE || path.join(__dirname, "test-site"), PORT = Number(process.env.PORT) || 8811, BASE = "http://127.0.0.1:" + PORT + "/", bad = 0;
+var MODULE = require("fs").existsSync(path.join(SITE, "calcul/faits-jeu.js"));   /* faits numériques (PR #635) présents dans la version essayée ? */
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function ok(c, t) { if (!c) bad++; console.log((c ? "OK    " : "ÉCHEC ") + t); }
 
@@ -252,6 +253,58 @@ var LOTS = {
     var p2 = await ouvre(b); await toucher(p2, "jeux"); var f2 = await pret(p2); await regle(p2, { de: "cadre", nom: SAVE, fois: 9, avant: 600000 }); await gagne(f2, "q2"); await sleep(850); var t1 = Date.now(); await p2.evaluate(function () { document.getElementById("btn-logout").click(); });
     while (!/eleve\.html/.test(p2.url()) && Date.now() - t1 < 9000) await sleep(100);
     ok(/eleve\.html/.test(p2.url()) && Date.now() - t1 < 7500, "réseau durablement coupé : la déconnexion se fait quand même (" + (Date.now() - t1) + " ms)"); await p2.context().close();
+  },
+  /* 8 bis. le doute est levé par un AUTRE envoi que celui qui s’est perdu : le perdu repart quand même avant l’ouverture */
+  reste: async function (b) {
+    var p = await enRoute(b, "positionnement", { coupe: 900, perdu: true }), f, s, w0 = (await etat(p)).wallet; await sleep(1000); await regle(p, { de: "page", nom: SAVE, fois: 1, coupe: 0, perdu: true }); await regle(p, { de: "page", nom: SAVE, fois: 9, avant: 900 });
+    await p.evaluate(function () { var o = Date.now.bind(Date); window.ZooSession.now = function () { return o() + 4 * 60000; }; document.dispatchEvent(new Event("pointerdown")); });   /* relevé de session à envoyer aussi */
+    await toucher(p, "jeux"); f = await pret(p, 14000); s = await etat(p); ok(!!f && ENVOIS.positionnement.vu(s) && !s.j.some(function (x) { return x.de === "page" && x.cadreOuvert; }), "positionnement perdu deux fois pendant que le relevé de session passe : rangé avant l’ouverture"); if (f) await suite(p, f, "positionnement perdu deux fois", ENVOIS.positionnement, w0); await p.context().close();
+  },
+  /* 8 ter. faits numériques (module calcul/faits-jeu.js de la PR #635, absent tant qu’elle n’est pas réunie) : le contrat seul, avec un faux module.
+     flush() = « range ce qui ne l’est pas encore » : sans danger s’il n’y a rien ; jamais appelé à la maison ; une panne chez lui ne bloque pas les jeux */
+  faitscontrat: async function (b) {
+    var faux = function (casse) { return "window.__flush = 0; Object.defineProperty(window, 'ZooFaitsJeu', { configurable: true, get: function () { return window.__fjm; }, set: function () {} }); window.__fjm = { init: function () { return null; }, flush: function () { window.__flush++; window.__flushV = __lab.version; " + (casse ? "throw new Error('panne');" : "") + " } };"; };
+    var n = function (p) { return p.evaluate(function () { return window.__flush; }); };
+    if (MODULE) { ok(true, "module réel présent : voir le lot faits"); return; }
+    var p = await ouvre(b), f; await toucher(p, "jeux"); f = await pret(p); ok(!!f && !p.errs.length, "sans le module : le cadre s’ouvre, aucune erreur"); await p.context().close();
+    p = await ouvre(b, "", faux()); ok(await n(p) === 0, "module présent : rien à l’arrivée"); await toucher(p, "jeux"); f = await pret(p); ok(!!f && await n(p) === 1, "ouverture : ce qui reste est envoyé une fois avant le cadre"); await p.context().close();
+    p = await ouvre(b, "", faux()); await regle(p, { de: "page", nom: SAVE, fois: 1, coupe: 900, perdu: true }); await ENVOIS.session.part(p); await toucher(p, "jeux"); f = await pret(p, 12000); ok(!!f && await n(p) === 1 && await p.evaluate(function () { return window.__flushV; }) > 1, "envoi incertain : envoyé une fois le doute levé, avant le cadre (" + await n(p) + ")"); await p.context().close();
+    p = await ouvre(b, "", faux(true)); await toucher(p, "jeux"); f = await pret(p); ok(!!f && !p.errs.length, "module en panne : le cadre s’ouvre quand même"); await p.context().close();
+    p = await ouvre(b, "labo-calcul-test.html?tk=jetonLent&maison=1", faux()); await toucher(p, "jeux"); await sleep(1500); ok(await n(p) === 0 && !p.errs.length, "Mode Maison : jamais appelé"); await p.context().close();
+  },
+  /* 8 quater. avec le vrai module : une série de faits gardée sur la tablette mais pas sur le serveur est rangée AVANT l’ouverture du cadre */
+  faits: async function (b) {
+    if (!MODULE) { console.log("      (calcul/faits-jeu.js absent de cette version : lot sans objet)"); return; }
+    var LOCAL = function () { if (!sessionStorage.getItem("fait")) { sessionStorage.setItem("fait", "1"); localStorage.setItem("zoo_faits:s1", JSON.stringify({ mem: { v: 1, intro: { c10: 1 }, f: { "c:3": { n: 1, ok: 1, h: "1", t: 1700000000000 } }, u: { fc1: { r: 1, ok: 1, t: 1700000000000, okT: 1700000000000, rev: 0 } } }, place: null })); } };
+    var part = function (r, url) { return ouvre(b, url, "(" + LOCAL + ")(); window.__regles = " + JSON.stringify((r || []).map(function (x) { return Object.assign({ de: "page", nom: SAVE, fois: 1 }, x); })) + ";"); };
+    var u = function (s) { var x = s.doc.faits && s.doc.faits.u && s.doc.faits.u.fc1; return x ? x.r + "/" + x.ok : "0/0"; }, p, f, s, r, pages = function (s) { return s.j.filter(function (x) { return x.de === "page" && x.nom === SAVE && !x.refus; }).length; };
+    var porte = function (p) { return p.evaluate(function () { window.__porte(); return new Promise(function (r) { setTimeout(function () { r(window.__fantomes.join()); }, 300); }); }); };
+    var bon = async function (nom, attente) {
+      var f = await pret(p, attente || 14000), s = await etat(p); ok(!!f, nom + " : le cadre s’ouvre"); if (!f) return null;
+      ok(u(s) === "1/1", nom + " : la série est sur le serveur à l’ouverture, une seule fois (" + u(s) + ")"); ok(!s.j.some(function (x) { return x.de === "page" && x.cadreOuvert && !x.refus; }), nom + " : la page n’a rien écrit, cadre ouvert"); return f;
+    };
+    var fin = async function (f, nom) { if (!f) return; await gagne(f, "f1"); await sleep(1500); var s = await etat(p); ok(!(await bloque(p)) && combien(s.doc, "f1") === 1 && u(s) === "1/1" && !p.errs.length, nom + " : ni faux conflit, ni gain perdu, ni série comptée deux fois"); };
+    var lot = process.env.FAITS || "";
+    if (!lot || lot === "a") {
+      p = await part([{ perdu: true }]); await toucher(p, "jeux"); await sleep(5000); s = await etat(p); ok(!s.cadre && !!s.carte, "20 s sans réponse : carte d’attente, cadre fermé"); await sortir(p); await sleep(500); ok((await etat(p)).home || await p.locator(".home-next").count() > 0, "20 s sans réponse : la mission reste accessible"); await toucher(p, "jeux");
+      f = await bon("20 s sans réponse puis retour du réseau", 32000); await fin(f, "20 s sans réponse"); await p.context().close();
+    }
+    if (!lot || lot === "b") {
+      p = await part([{ coupe: 900, porte: true }]); await toucher(p, "boutique"); f = await bon("réseau coupé puis revenu"); r = await porte(p); ok(/SYNC_CONFLICT/.test(r), "l’envoi d’avant, arrivé après l’ouverture, est refusé (" + r + ")"); await fin(f, "réseau coupé"); if (f) { await p.evaluate(function () { __lab.version++; }); await gagne(f, "vrai"); await sleep(1800); ok(await bloque(p), "vrai autre appareil : toujours signalé"); } await p.context().close();
+      p = await part([{ coupe: 900, avant: 2500 }]); await toucher(p, "jeux"); f = await bon("envoi arrivé en retard, avant le renvoi"); await fin(f, "arrivé en retard"); await p.context().close();
+    }
+    if (!lot || lot === "c") {
+      p = await part([{ coupe: 900, perdu: true }, { coupe: 900, perdu: true }, { coupe: 900, perdu: true }]); await toucher(p, "jeux"); f = await bon("plusieurs essais coupés de suite", 25000); await fin(f, "plusieurs essais"); await p.context().close();
+      p = await part([{ refus: "Progression invalide" }]); await sleep(300); await toucher(p, "jeux"); f = await bon("échec net du serveur (aucun doute), puis ouverture"); await fin(f, "échec net"); await p.context().close();
+      p = await part([{ refus: "Progression invalide" }, { coupe: 0, perdu: true }]); await sleep(300); await toucher(p, "jeux"); f = await bon("l’envoi fait juste avant d’ouvrir se perd à son tour"); await fin(f, "dernier envoi perdu"); await p.context().close();
+      p = await part([{ coupe: 900, perdu: true }]); await sleep(1200); await ENVOIS.session.part(p); await sleep(1200); await toucher(p, "jeux"); f = await bon("doute déjà levé par un autre envoi, puis ouverture"); await fin(f, "doute levé ailleurs"); await p.context().close();
+    }
+    if (!lot || lot === "d") {
+      p = await part([{ refus: "Progression invalide", fois: 99 }]); await toucher(p, "jeux"); f = await pret(p, 14000); s = await etat(p); ok(!!f && u(s) === "0/0" && await p.evaluate(function () { return JSON.parse(localStorage.getItem("zoo_faits:s1")).mem.u.fc1.r; }) === 1, "serveur qui refuse toujours : le cadre s’ouvre, la série reste sur la tablette"); await p.context().close();
+      p = await part([]); await sleep(500); var n0 = pages(await etat(p)); await toucher(p, "jeux"); f = await pret(p); s = await etat(p); ok(!!f && u(s) === "1/1" && pages(s) === n0, "tout est déjà rangé : aucune écriture de plus à l’ouverture"); await sortir(p); await sleep(700); await toucher(p, "boutique"); f = await pret(p); s = await etat(p); ok(!!f && u(s) === "1/1" && pages(s) === n0, "réouverture : toujours aucune écriture de plus (" + !!f + ", " + n0 + " → " + pages(s) + ")"); await p.context().close();
+      p = await part([], "labo-calcul-test.html?tk=jetonLent&maison=1"); await toucher(p, "jeux"); await sleep(2500); s = await etat(p); ok(pages(s) === 0 && u(s) === "0/0" && !p.errs.length, "Mode Maison : rien n’est écrit"); await p.context().close();
+      p = await part([{ coupe: 900, perdu: true, fois: 999 }]); await regle(p, { de: "page", nom: "student_get_progress_v2", fois: 999, coupe: 100, perdu: true }); await toucher(p, "jeux"); await sleep(5500); var t0 = Date.now(); await p.evaluate(function () { document.getElementById("btn-logout").click(); }); while (!/eleve\.html/.test(p.url()) && Date.now() - t0 < 9000) await sleep(100); ok(/eleve\.html/.test(p.url()) && Date.now() - t0 < 7500, "réseau toujours coupé : la déconnexion se fait (" + (Date.now() - t0) + " ms)"); await p.context().close();
+    }
   },
   /* 9. téléphone : la carte tient à l’écran */
   mobile: async function (b) {

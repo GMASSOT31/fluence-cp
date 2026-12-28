@@ -71,6 +71,12 @@ Lot autorisé par Gabriel le 19/12/2026. Aucune migration, rien appliqué à la 
   - Réseau coupé longtemps : la carte dit « Le réseau ne répond pas. Je ne sais pas encore si tout est enregistré », propose la mission ou « Réessayer »,
     et le cadre reste fermé. Aucune carte ne promet que tout est gardé.
   - Aucune borne de durée n’est démontrable : le dépôt n’en fixe pas, et un délai d’exécution de la base ne dirait rien du temps passé dans le réseau.
+- **Dernier passage avant d’ouvrir** (28/12/2026) : ce qui n’est encore que sur la tablette part avant que le cadre lise la progression. Sans lui, l’envoi perdu
+  restait sur la tablette quand un AUTRE envoi levait le doute : le cadre s’ouvrait sans conflit, mais la série (faits numériques) ou le positionnement
+  n’était pas encore sur le serveur. Le passage est refait après chaque doute ; un refus net du serveur n’empêche pas d’ouvrir.
+  - Faits numériques (`calcul/faits-jeu.js`, PR #635) : `faitsFlush` appelle `window.ZooFaitsJeu.flush()` si le module est là. Contrat attendu : relit d’abord,
+    n’écrit que ce qui manque, avec contrôle de version, se compte dans `claiming` (`hold`), ne renvoie rien d’attendu. Rien en Mode Maison ni hors classe.
+    Coût : une lecture de plus à chaque ouverture quand le module est présent ; aucune écriture si tout est déjà rangé.
 - **Sortie vers la mission** : immédiate. Si un gain est encore en route (sauvegarde, score, cadeau, achat), le cadre passe derrière l’écran, muet, et
   finit d’envoyer (`frameLeave`, `window.ZooCadre` ; 60 s au plus) ; les lectures et écritures de la page attendent leur tour dans `rpc`, sinon elles feraient refuser ce gain.
 - **Déconnexion, fin de session, « 📖 Français »** : on attend le dernier gain, 6 s au plus (`frameEnd`).

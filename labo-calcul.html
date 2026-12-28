@@ -975,6 +975,13 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
      puis barriere relit la version. Si elle n’a pas bougé (rien à renvoyer), elle renvoie la progression telle qu’elle vient d’être lue : acceptée, la version
      avance et l’envoi en retard ne peut plus passer. Jamais à la maison (la copie d’entraînement serait écrasée) : là, le doute reste. */
   function leveDoute() { plFlush(); multFlush(); sessFlush(barriere); }
+  /* mémoire des faits numériques, si leur module est là (calcul/faits-jeu.js) : son flush relit le serveur, n’écrit que ce qui manque, avec contrôle de version, et compte
+     parmi nos envois en cours. Rien à la maison ni hors classe ; un module absent, ancien ou en panne n’empêche jamais d’ouvrir la Boutique et les Jeux. */
+  function faitsFlush() {
+    var m = window.ZooFaitsJeu;
+    if (previewMode || S.home || S.out || !m || typeof m.flush !== "function") return;
+    try { m.flush(); } catch (e) {}
+  }
   function barriere() {
     claiming++;
     rpc("student_get_progress_v2", { p_token: token }).then(function (r) {
@@ -985,12 +992,16 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   var frameTry = 0;
   function zooFrameSoon(box, v) {
-    var my = ++frameTry, t0 = Date.now(), verif = 0, card = null;
+    var my = ++frameTry, t0 = Date.now(), verif = 0, card = null, douteux = false, passe = false;
     function retry() { if (envoiEnCours()) return false; verif = 0; return true; }
     multFlush();
     (function wait() {
       if (my !== frameTry || view !== v || $("zoo-frame") || R) return;
       var occ = envoiEnCours();
+      if (doute !== null) { douteux = true; passe = false; }
+      /* dernier passage avant d’ouvrir : ce qui n’est encore que sur la tablette part avant que le cadre lise la progression. Refait après chaque doute : la version a pu
+         avancer par un autre envoi que celui qui s’est perdu. Un refus net du serveur n’empêche pas d’ouvrir (la tablette garde sa copie). */
+      else if (!occ && !passe) { passe = true; if (douteux) { plFlush(); multFlush(); } faitsFlush(); occ = envoiEnCours(); }
       if (!occ && doute !== null && Date.now() - verif > 4000) { verif = Date.now(); leveDoute(); occ = true; }
       if (!occ && doute === null) { if (card && card.parentNode) card.parentNode.removeChild(card); zooFrame(box, v); return; }
       if (!card && Date.now() - t0 > 4000) card = waitCard(box, v, retry);
