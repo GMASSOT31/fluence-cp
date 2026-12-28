@@ -458,7 +458,30 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
   }
-  function rpc(name, args) { return client.rpc(name, args).then(function (r) { if (r.error) throw r.error; return r.data; }); }
+  /* Appels du serveur. Pour les fonctions qui lisent ou écrivent la progression partagée avec la Boutique et les Jeux (une ligne, un numéro de version) :
+     - tant qu’un cadre quitté finit d’envoyer son dernier gain (fond), ils attendent leur tour : écrits avant lui, ils feraient refuser ce gain ;
+     - sans réponse après 20 s, ou réseau coupé, l’envoi est « incertain » : il peut encore arriver au serveur. doute = la version qu’il portait ;
+       il n’y a plus de doute dès qu’on lit une version plus récente (un envoi en retard serait alors refusé). Rien n’est renvoyé d’ici. */
+  var PROG = /^student_(get_progress_v2|save_progress_v2|claim_coins|claim_credits)$/, doute = null, douteAt = 0, fond = null, fondSuite = [];
+  function rpc(name, args) {
+    if (!PROG.test(name)) return client.rpc(name, args).then(function (r) { if (r.error) throw r.error; return r.data; });
+    if (fond) return new Promise(function (go) { fondSuite.push(go); }).then(function () { return rpc(name, args); });
+    return new Promise(function (oui, non) {
+      var fini = false, tm = setTimeout(function () { ko({ message: "Pas de réponse du serveur" }); }, 20000);
+      function ko(e) {
+        if (fini) return; fini = true; clearTimeout(tm);
+        var sur = e && (e.code || (e.status && e.status < 500) || /SYNC_CONFLICT/.test(String(e.message || "")));   /* le serveur a répondu non : aucun doute */
+        if (!sur && args && args.p_version != null) { doute = Math.max(doute === null ? 0 : doute, Number(args.p_version) || 0); douteAt = Date.now(); }
+        non(e);
+      }
+      client.rpc(name, args).then(function (r) {
+        if (r.error) { ko(r.error); return; }
+        if (fini) return; fini = true; clearTimeout(tm);
+        if (doute !== null && r.data && Number(r.data.version) > doute) doute = null;
+        oui(r.data);
+      }, ko);
+    });
+  }
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.floor(s.length / 2)]; }
   function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2800); }
   function say(text) { V.speak(text); }
@@ -903,7 +926,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* Parcours en cours : ÉCOUTER (violet), Addition (orange) ou Soustraction (rose) ; il change dès que l'élève entre dans une activité */
   function setPath(a) { document.body.setAttribute("data-path", a); }
   function goTo(v, wheelIntro) {
-    if ($("zoo-frame")) { frameLeave(function () { goTo(v, wheelIntro); }); return; }   /* sortie de la boutique ou des jeux : la dernière sauvegarde du cadre part d’abord */
+    if ($("zoo-frame")) frameLeave();   /* sortie de la boutique ou des jeux : tout de suite ; un dernier gain en route finit de partir en arrière-plan */
     if (previewExercise) { V.stop(); if (previewExercise.act !== "gs") { startRound(previewExercise.act,previewExercise.id); return; } if (v !== "gs") { GSC.start(previewExercise.key ? null : previewExercise.id, previewExercise.key); return; } }
     if (S.out && v !== "home" && v !== "horsjeu" && !(v === "gs" && GSC && GSC._run())) v = "home";   /* hors classe : parcours, cartes, progression, roue, jeux et boutique en pause (liens directs compris) */
     if (GSC && v !== "gs") GSC.stop();
@@ -942,27 +965,89 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   /* Un seul enregistreur à la fois : le cadre charge la progression de l’élève et l’enregistre lui-même (version gardée dans le cadre). Tant qu’il est ouvert,
      cette page n’écrit donc plus rien dans la progression (relevé de session, cadeaux), sinon le cadre croirait à une « progression modifiée ailleurs ».
-     Il ne s’ouvre qu’une fois nos envois finis (8 s au plus) ; à la sortie, sa sauvegarde en attente part d’abord, puis cette page reprend ses envois. */
+     Il ne s’ouvre JAMAIS tant qu’un de nos envois est en route ou incertain (réseau lent) : après 4 s, une carte d’attente prend sa place, la mission reste
+     accessible, et le cadre s’ouvre tout seul quand c’est fini. */
   function frameOn() { return !!$("zoo-frame") || view === "boutique" || view === "jeux" || view === "horsjeu"; }
+  function envoiEnCours() { return !!fond || multBusy || sessBusy || plBusy || giftsBusy || claiming > 0; }
+  /* envoi incertain (sans réponse) : ce qui n’est pas arrivé repart par ses fonctions habituelles, qui relisent d’abord le serveur (rien n’est compté deux fois),
+     puis on relit la version : rpc lève le doute */
+  function leveDoute() { plFlush(); multFlush(); sessFlush(function () { rpc("student_get_progress_v2", { p_token: token }).catch(function () {}); }); }
+  var frameTry = 0;
   function zooFrameSoon(box, v) {
-    var t0 = Date.now();
-    multFlush(function wait() {
-      if (view !== v || $("zoo-frame") || R) return;
-      if ((sessBusy || plBusy || giftsBusy || claiming > 0) && Date.now() - t0 < 8000) { setTimeout(wait, 100); return; }
-      zooFrame(box, v);
-    });
+    var my = ++frameTry, t0 = Date.now(), verif = 0, card = null;
+    function retry() { if (envoiEnCours()) return false; verif = 0; return true; }
+    multFlush();
+    (function wait() {
+      if (my !== frameTry || view !== v || $("zoo-frame") || R) return;
+      var occ = envoiEnCours();
+      if (doute !== null && Date.now() - douteAt > 60000) doute = null;   /* une minute après la coupure, plus rien ne peut arriver en retard */
+      if (!occ && doute !== null && Date.now() - verif > 4000) { verif = Date.now(); leveDoute(); occ = true; }
+      if (!occ && doute === null) { if (card && card.parentNode) card.parentNode.removeChild(card); zooFrame(box, v); return; }
+      if (!card && Date.now() - t0 > 4000) card = waitCard(box, v, retry);
+      setTimeout(wait, 100);
+    })();
   }
-  /* ferme le cadre puis appelle next : tout de suite si rien n’attend, sinon après sa sauvegarde (2,5 s au plus : sans réseau, on sort quand même) */
-  var frameNext = null;
-  function frameLeave(next) {
-    var f = $("zoo-frame"), k = null, waiting = !!frameNext; frameNext = next;   /* deux touchers : le dernier choix gagne */
-    if (waiting) return;
-    function end() { var n = frameNext; frameNext = null; if (f && f.parentNode) f.parentNode.removeChild(f); document.body.classList.remove("zoo-playing"); if (n) n(); }
-    try { k = f && f.contentWindow.ZooCadre; } catch (e) {}
-    if (!k || !k.pending()) { end(); return; }
-    var done = false, once = function () { if (!done) { done = true; end(); } };
-    setTimeout(once, 2500); k.settle().then(once, once);
+  /* mêmes mots et mêmes classes que la carte d’attente des faits numériques (calcul/faits-jeu.js, PR #635) : une seule carte pour l’élève */
+  function waitCard(box, v, retry) {
+    var what = v === "boutique" ? "La boutique" : "La salle de jeux", quoi = fond ? "Ta partie" : "Ta série", msg = el("p", "muted fj-wait-msg", "");
+    var card = el("div", "card fj-wait frame-wait"), b = el("button", "secondary big-btn fj-retry", "🔄 Réessayer"); b.type = "button";
+    card.setAttribute("role", "status");
+    card.appendChild(el("h2", "", "⏳ " + quoi + " s’enregistre encore…"));
+    card.appendChild(el("p", "", what + " s’ouvrira dès que c’est fini." + (fond ? "" : " Ton travail est gardé : rien n’est perdu.")));
+    b.addEventListener("click", function () { msg.textContent = retry() ? "Je réessaie…" : "Pas encore… Tu peux attendre ici, ou continuer ta mission et revenir plus tard."; });
+    card.appendChild(b); card.appendChild(msg); box.appendChild(card);
+    say(quoi + " s’enregistre encore. Tu peux attendre ici, ou continuer ta mission.");
+    return card;
   }
+  /* Sortie du cadre. Rien en attente : il est retiré. Un gain encore en route (réseau lent) : l’élève sort tout de suite, le cadre passe derrière l’écran, muet,
+     le temps de finir ; nos envois patientent (rpc) et la Boutique et les Jeux aussi (carte d’attente). 60 s au plus : au-delà, le réseau est coupé, on le dit. */
+  function cadreDe(f) { try { return f && f.contentWindow.ZooCadre || null; } catch (e) { return null; } }
+  function cadreOccupe() { var k = cadreDe($("zoo-frame")); return !!fond || !!(k && k.pending()); }
+  function frameLeave() {
+    var f = $("zoo-frame"), k = cadreDe(f), box = $("view"), neuf, t0 = Date.now();
+    document.body.classList.remove("zoo-playing");
+    if (!k || !k.pending()) { f.parentNode.removeChild(f); return; }
+    /* un cadre déplacé dans la page se recharge : c’est l’ancien écran qui reste, caché, et un écran neuf qui prend sa place */
+    neuf = el("section"); neuf.id = "view"; neuf.setAttribute("aria-live", "polite");
+    box.id = "view-fond"; f.id = "zoo-frame-fond"; f.tabIndex = -1; box.removeAttribute("aria-live"); box.setAttribute("aria-hidden", "true");
+    box.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+    box.parentNode.insertBefore(neuf, box);
+    fond = f; k.leave();
+    (function suit() {
+      var k2 = cadreDe(f), occ = !!k2 && k2.pending(), tard = Date.now() - t0 > 60000, conflit = !occ && !!k2 && k2.conflict();
+      if (occ && !tard) { setTimeout(suit, 150); return; }
+      if (occ) { doute = Math.max(doute === null ? 0 : doute, k2.version()); douteAt = Date.now(); }
+      box.parentNode.removeChild(box); fond = null;
+      var l = fondSuite; fondSuite = []; l.forEach(function (go) { go(); });
+      if (conflit) horsSerie(function () { conflitAilleurs(); });
+      else if (occ) horsSerie(function () { toast("⚠️ Pas de connexion : ta dernière partie n’est peut-être pas enregistrée."); });
+    })();
+  }
+  function horsSerie(f) { if (R || PL) setTimeout(function () { horsSerie(f); }, 500); else f(); }   /* jamais au milieu d’une série */
+  /* le dernier gain a été refusé parce que l’élève a joué sur un AUTRE appareil : dit ici, puisque le cadre n’est plus à l’écran */
+  function conflitAilleurs() {
+    if ($("sync-warning")) return;
+    var ov = el("div", "home-welcome"), card = el("div", "home-welcome-card"), row = el("div", "row"), b = el("button", "primary big-btn", "Recharger mon Zoo"); b.type = "button";
+    ov.id = "sync-warning"; ov.setAttribute("role", "alertdialog"); ov.setAttribute("aria-label", "Progression modifiée ailleurs");
+    card.appendChild(el("h2", "", "⚠️ Progression modifiée ailleurs"));
+    card.appendChild(el("p", "", "Ton Zoo a été enregistré depuis un autre appareil. Ta dernière partie n’a pas pu être ajoutée."));
+    b.addEventListener("click", function () { location.reload(); });
+    row.appendChild(b); card.appendChild(row); ov.appendChild(card); document.body.appendChild(ov); b.focus();
+  }
+  /* la page va se fermer (déconnexion, fin de session, passage au français) : on attend le dernier gain ; l’appelant fixe la limite */
+  function frameEnd(next) {
+    var f = $("zoo-frame"), k = cadreDe(f);
+    if (!f) { if (fond) fondSuite.push(next); else next(); return; }
+    if (k && k.pending()) k.leave();
+    (function wait() { if (f.parentNode && k && k.pending()) { setTimeout(wait, 100); return; } if (f.parentNode) f.parentNode.removeChild(f); document.body.classList.remove("zoo-playing"); next(); })();
+  }
+  document.addEventListener("click", function (ev) {
+    var a = ev.target && ev.target.closest && ev.target.closest("a[href]"), gone = false;
+    if (!a || a.target === "_blank" || /^#/.test(a.getAttribute("href")) || !cadreOccupe()) return;
+    ev.preventDefault(); toast("Ta partie s’enregistre…");
+    function go() { if (!gone) { gone = true; location.href = a.href; } }
+    setTimeout(go, 6000); frameEnd(go);
+  }, true);
   /* Le cadre occupe la hauteur visible (sous le bandeau, au-dessus de la barre du bas) : les fenêtres du Zoo (achat, résultats, cadeau) restent ainsi à l'écran */
   function fitFrame() {
     var f = $("zoo-frame"); if (!f || document.body.classList.contains("zoo-playing")) return;
@@ -971,12 +1056,12 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   }
   window.addEventListener("resize", fitFrame);
   window.addEventListener("message", function (ev) {
-    var f = $("zoo-frame"), d = ev.data;
+    var f = $("zoo-frame") || fond, d = ev.data;
     if (ev.origin !== location.origin || !f || ev.source !== f.contentWindow || !d || d.zooEmbed !== 1) return;
     if (typeof d.outCredits === "number" && S.outx) S.outx.credits = d.outCredits;
     if (typeof d.coins === "number" && typeof d.credits === "number") { S.coins = d.coins; S.credits = d.credits; renderPanels(); }
     if (typeof d.avatarStyle === "string") renderAvatarStyle(d.avatarStyle);
-    if (typeof d.playing === "boolean") { document.body.classList.toggle("zoo-playing", d.playing); if (!d.playing) fitFrame(); }
+    if (typeof d.playing === "boolean" && f !== fond) { document.body.classList.toggle("zoo-playing", d.playing); if (!d.playing) fitFrame(); }
   });
 
   /* ===== Accueil : une seule prochaine action bien visible, consigne lue à voix haute ===== */
@@ -2430,13 +2515,14 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var gone = false, t0 = Date.now();
     function go() { if (gone) return; gone = true; try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html?vers=calcul&m=" + reason; }
     setTimeout(go, 6000);
-    frameLeave(function wait() { if (claiming > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 200); return; } multFlush(function () { sessFlush(go); }); });
+    frameEnd(function wait() { if (claiming > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 200); return; } multFlush(function () { sessFlush(go); }); });
   }
   function logout() {
     var gone = false;
     function go() { if (gone) return; gone = true; try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html"; }
     if (!window.ZooSession || !ZooSession.record() || previewMode) { go(); return; }
-    ZooSession.finish(); setTimeout(go, 3000); frameLeave(function () { sessFlush(go); });   /* session terminée : relevé envoyé (3 s au plus) */
+    if (cadreOccupe()) toast("Ta partie s’enregistre…");
+    ZooSession.finish(); setTimeout(go, cadreOccupe() ? 6000 : 3000); frameEnd(function () { sessFlush(go); });   /* session terminée : relevé envoyé (3 s au plus ; 6 s si un gain des jeux est encore en route) */
   }
   $("btn-logout").addEventListener("click", logout); $("me-logout").addEventListener("click", logout);
   /* Changer son code secret : ancien code, nouveau code deux fois ; le serveur vérifie tout (student_change_pin, comme dans le Zoo de Lecture) */

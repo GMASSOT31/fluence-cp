@@ -2699,12 +2699,14 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       if(response.error)throw response.error;
       cloudVersion=Number(response.data);
       cloudStatus("☁️ Sauvegardé");
-      sent=true;
+      sent=true;cadrePerdu=null;
     } catch(e) {
       if(String(e.message||"").includes("SYNC_CONFLICT")){
-        showSyncConflict(snapshot);
+        if(await cadreRetrouve()){sent=true;cloudDirty=true;}
+        else showSyncConflict(snapshot);
       }else{
         cloudDirty=true;
+        if(window.ZooCadre)cadrePerdu={v:cloudVersion,envois:(cadrePerdu&&cadrePerdu.v===cloudVersion?cadrePerdu.envois:[]).concat([cadreTexte(snapshot)]).slice(-6)};
         cloudStatus("⚠️ Hors ligne, nouvelle tentative");
         if(typeof toast==="function")toast("Sauvegarde serveur impossible. Vérifie ta connexion.");
       }
@@ -2713,6 +2715,24 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       /* envoi réussi : une sauvegarde demandée entre-temps part aussitôt ; envoi raté : nouvel essai plus tard */
       if(cloudDirty&&!cloudConflict){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudFlush,sent?150:2500);}
     }
+  }
+  /* Cadre du Zoo de Calcul seulement : une sauvegarde arrivée au serveur, mais dont la réponse s’est perdue (réseau lent), fait refuser la suivante.
+     Ce n’est pas un autre appareil si le serveur garde EXACTEMENT ce que ce cadre venait d’envoyer, une version plus loin : on repart de là.
+     Au moindre écart, l’avertissement habituel. */
+  var cadrePerdu = null, cadreQuitte = false, scoresEnRoute = 0;
+  function cadreTexte(o) {
+    if (Array.isArray(o)) return "[" + o.map(function (x) { return x === undefined ? "null" : cadreTexte(x); }).join() + "]";
+    if (o && typeof o === "object") return "{" + Object.keys(o).filter(function (k) { return o[k] !== undefined; }).sort().map(function (k) { return JSON.stringify(k) + ":" + cadreTexte(o[k]); }).join() + "}";
+    return JSON.stringify(o);
+  }
+  async function cadreRetrouve() {
+    var p = cadrePerdu; cadrePerdu = null;
+    if (!p || p.v !== cloudVersion) return false;
+    try {
+      var r = await cloudClient.rpc("student_get_progress_v2", { p_token: cloudToken });
+      if (r.error || !r.data || r.data.mode === "home" || Number(r.data.version) !== p.v + 1 || p.envois.indexOf(cadreTexte(r.data.progress)) < 0) return false;
+      cloudVersion = p.v + 1; return true;
+    } catch (e) { return false; }
   }
   function showSyncConflict(snapshot) {
     if(cloudConflict||document.getElementById("sync-warning"))return;
@@ -2760,7 +2780,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   /* Cadeau du maître(sse) : pièces en attente sur le serveur, récupérées ici sans conflit de sauvegarde */
   var giftsChecking = false, giftsChecked = 0;
   async function claimGifts(force) {
-    if(HOME||!cloudToken||!cloudStudentId||cloudConflict||giftsChecking||arcadePurchase||(!force&&Date.now()-giftsChecked<10000))return;
+    if(HOME||cadreQuitte||!cloudToken||!cloudStudentId||cloudConflict||giftsChecking||arcadePurchase||(!force&&Date.now()-giftsChecked<10000))return;
     giftsChecking=true;giftsChecked=Date.now();
     try{
       if(!(await cloudSettle()))return;
@@ -4685,7 +4705,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       showScoreResult(sid, area, id, value, { record: rh.record, first: rh.first, prev: rh.prev, abs: false, gain: 0, prevAbs: null, obj: false, home: true }, extra);
       return;
     }
-    if (cloudMode) { finishScoreCloud(sid, area, id, value, obj, extra); return; }
+    if (cloudMode) { var fin = function () { scoresEnRoute--; }; scoresEnRoute++; finishScoreCloud(sid, area, id, value, obj, extra).then(fin, fin); return; }
     var g = gameInfo(id), prevAbs = absRecord(id);
     var res = recordScore(sid, id, value);
     var abs = res.record && prevAbs !== null && betterThan(g, value, prevAbs.value);
@@ -11144,7 +11164,12 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     }
   }
   /* Dans le cadre du Zoo de Calcul (boutique, jeux) : la page attend notre dernière sauvegarde avant de fermer le cadre (frameLeave de labo-calcul.html) */
-  if (/[?&]integre=1(&|$)/.test(location.search)) window.ZooCadre = { pending: function () { return !cloudConflict && (cloudBusy || cloudDirty); }, settle: cloudSettle };
+  /* pending = quelque chose est encore en route vers le serveur (sauvegarde, score, cadeau, achat d’un jeu) ou un refus est en cours de vérification ;
+     leave = l’élève est sorti : plus de jeu, de musique ni de nouvelle demande, on finit seulement d’envoyer */
+  if (/[?&]integre=1(&|$)/.test(location.search)) window.ZooCadre = {
+    pending: function () { return cloudConflict ? !document.getElementById("sync-warning") : cloudBusy || cloudDirty || giftsChecking || scoresEnRoute > 0 || !!arcadePurchase; },
+    leave: function () { cadreQuitte = true; try { stopEverything(); Music.sync("home"); } catch (e) {} cloudSettle(); },
+    conflict: function () { return cloudConflict; }, version: function () { return cloudVersion; } };
   /* Démo sans compte : quelques commandes pour la visite guidée (demo-tour.js), seulement avec ?demo */
   if (window.ZOO_DEMO) window.zooDemoApp = {
     goTo: function (v) { goTo(v); },

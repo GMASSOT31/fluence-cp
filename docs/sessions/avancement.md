@@ -56,11 +56,22 @@ Lot autorisé par Gabriel le 19/12/2026. Aucune migration, rien appliqué à la 
 - **Défaut** : après 3 minutes d’activité, la page du Calcul enregistrait le relevé de session alors que le cadre des jeux gardait l’ancienne
   version de la progression : la sauvegarde suivante du cadre était refusée et l’élève voyait « Progression modifiée ailleurs ».
 - **Règle : un seul enregistreur à la fois.** `frameOn()` de labo-calcul.html : cadre ouvert (ou en train de s’ouvrir) = la page n’enregistre
-  ni relevé ni cadeau (le cadre joint déjà le relevé à ses propres sauvegardes et reprend les cadeaux). Le cadre ne s’ouvre qu’une fois les
-  envois de la page finis (`zooFrameSoon`, 8 s au plus).
-- **Sortie** (« Mon étape suivante », menus, « Me déconnecter », fin de session) : `frameLeave` attend la sauvegarde en attente du cadre
-  (`window.ZooCadre` de zoo-connecte.html, 2,5 s au plus), ferme le cadre, puis la page reprend ses envois.
-- Un vrai changement sur un autre appareil est toujours signalé.
-- Limites : cadre qui ne répond pas ou sans réseau = sortie quand même, son dernier changement non envoyé est perdu (comme avant) ; quitter la page
-  par « 📖 Français », recharger ou fermer l’onglet n’attend pas le cadre (inchangé). Chromium seulement, à refaire sur une vraie tablette.
-- Essai : `node tools/test_calcul_cadre_jeux.js` (page et cadre sur le même faux serveur ; `SITE=dossier` pour une autre version).
+  ni relevé ni cadeau (le cadre joint déjà le relevé à ses propres sauvegardes et reprend les cadeaux).
+- **Ouverture (complété le 28/12/2026, réseau lent)** : le cadre ne s’ouvre **jamais** tant qu’un envoi de la page est en route (relevé de session,
+  cadeaux, tables, positionnement) ou incertain. Avant, il s’ouvrait quand même après 8 s et une réponse tardive créait un faux conflit.
+  Après 4 s : carte « Ta série s’enregistre encore… » avec « Réessayer » ; « Mon étape suivante » reste accessible ; le cadre s’ouvre tout seul à la fin
+  (`zooFrameSoon`, `waitCard`, mêmes classes `.fj-wait` que la carte des faits numériques de #635 : une seule carte après réunion).
+- **Envoi incertain** : sans réponse après 20 s, ou réseau coupé, il peut encore arriver au serveur. `rpc` retient la version qu’il portait (`doute`) ;
+  `leveDoute` relance les envois habituels, qui relisent d’abord le serveur ; dès que la version a avancé, l’envoi en retard serait refusé : plus de
+  risque, ni de double. Un refus net du serveur n’est pas un doute.
+- **Sortie vers la mission** : immédiate. Si un gain est encore en route (sauvegarde, score, cadeau, achat), le cadre passe derrière l’écran, muet, et
+  finit d’envoyer (`frameLeave`, `window.ZooCadre` ; 60 s au plus) ; les lectures et écritures de la page attendent leur tour dans `rpc`, sinon elles feraient refuser ce gain.
+- **Déconnexion, fin de session, « 📖 Français »** : on attend le dernier gain, 6 s au plus (`frameEnd`).
+- **Réponse perdue dans le cadre** : si le serveur garde exactement ce que le cadre venait d’envoyer, une version plus loin, il repart de là
+  (`cadreRetrouve`, cadre seulement). Au moindre écart, l’avertissement habituel.
+- Un vrai changement sur un autre appareil est toujours signalé, aussi sur l’accueil si le cadre finissait d’envoyer (`conflitAilleurs`).
+- **Limites** : réseau coupé plus de 60 s après la sortie (ou plus de 6 s à la déconnexion), page rechargée ou onglet fermé : le dernier gain non envoyé est
+  perdu ; dans le premier cas un message le dit. Le garder vraiment demanderait une file rangée sur la tablette, comme celle des tables : à décider.
+  Dans le cadre, un score ou un cadeau enregistré dont la réponse se perd peut encore donner l’avertissement à tort (le gain, lui, est sur le serveur).
+  Chromium seulement, à refaire sur une vraie tablette.
+- Essais : `node tools/test_calcul_cadre_jeux.js` et `node tools/test_calcul_cadre_lent.js` (page et cadre sur le même faux serveur ; `SITE=dossier` pour une autre version).
