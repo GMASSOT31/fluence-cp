@@ -11143,6 +11143,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       location.replace("eleve.html");
     }
   }
+  /* Dans le cadre du Zoo de Calcul (boutique, jeux) : la page attend notre dernière sauvegarde avant de fermer le cadre (frameLeave de labo-calcul.html) */
+  if (/[?&]integre=1(&|$)/.test(location.search)) window.ZooCadre = { pending: function () { return !cloudConflict && (cloudBusy || cloudDirty); }, settle: cloudSettle };
   /* Démo sans compte : quelques commandes pour la visite guidée (demo-tour.js), seulement avec ?demo */
   if (window.ZOO_DEMO) window.zooDemoApp = {
     goTo: function (v) { goTo(v); },

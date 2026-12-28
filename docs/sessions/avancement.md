@@ -50,3 +50,17 @@ Lot autorisé par Gabriel le 19/12/2026. Aucune migration, rien appliqué à la 
 
 - `python3 tools/build_test_pages.py && node tools/test_sessions.js` : horloge accélérée (`ZooSession.now`), élèves fictifs,
   aucun réseau ; options des faux serveurs : `?tk=` (jeton fictif), `?sessmax=10`, `enseignants-test.html?…&sessions=1`.
+
+## « Jouer » et « Boutique » ouverts dans le Zoo de Calcul (28/12/2026, audit A02, PR en brouillon, rien de publié, sans migration)
+
+- **Défaut** : après 3 minutes d’activité, la page du Calcul enregistrait le relevé de session alors que le cadre des jeux gardait l’ancienne
+  version de la progression : la sauvegarde suivante du cadre était refusée et l’élève voyait « Progression modifiée ailleurs ».
+- **Règle : un seul enregistreur à la fois.** `frameOn()` de labo-calcul.html : cadre ouvert (ou en train de s’ouvrir) = la page n’enregistre
+  ni relevé ni cadeau (le cadre joint déjà le relevé à ses propres sauvegardes et reprend les cadeaux). Le cadre ne s’ouvre qu’une fois les
+  envois de la page finis (`zooFrameSoon`, 8 s au plus).
+- **Sortie** (« Mon étape suivante », menus, « Me déconnecter », fin de session) : `frameLeave` attend la sauvegarde en attente du cadre
+  (`window.ZooCadre` de zoo-connecte.html, 2,5 s au plus), ferme le cadre, puis la page reprend ses envois.
+- Un vrai changement sur un autre appareil est toujours signalé.
+- Limites : cadre qui ne répond pas ou sans réseau = sortie quand même, son dernier changement non envoyé est perdu (comme avant) ; quitter la page
+  par « 📖 Français », recharger ou fermer l’onglet n’attend pas le cadre (inchangé). Chromium seulement, à refaire sur une vraie tablette.
+- Essai : `node tools/test_calcul_cadre_jeux.js` (page et cadre sur le même faux serveur ; `SITE=dossier` pour une autre version).

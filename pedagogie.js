@@ -209,9 +209,18 @@
       fluChecks: fluChecks, legacyFlu: legacyFlu, gifts: gifts, recs: recs.length, recTabs: recs.map(function (x) { return Number(x.tab) || 0; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; }), curSent: curSent, secs: secs, exercises: exercises, successes: successes, series: series, idle: idle, flu: flu, conf: st.conf && typeof st.conf === "object" ? st.conf : {}, measured: Object.keys(days).length > 0,
       allo: window.pedaAllo.indexOf(s.id) >= 0, asgs: assignmentsOf(s.id), asg: currentAssignment(s.id, p.remed), remed: p.remed && typeof p.remed === "object" ? p.remed : null };
   }
+  /* Élève du milieu : parmi les élèves de CP seulement. Un élève de GS n’apprend pas les sons du CP : jamais « en retard » ni « en avance » sur eux ;
+     sa couleur vient de son parcours des lettres (même règle que classify de calcul/enseignant.js). */
   function classify(rows) {
-    var med = median(rows.map(function (r) { return r.nValid; }));
+    var med = median(rows.filter(function (r) { return trackOf(r.s.id) !== "gs"; }).map(function (r) { return r.nValid; }));
     rows.forEach(function (r) {
+      if (trackOf(r.s.id) === "gs") {
+        var g = null; try { g = gsSum(r); } catch (e) {}
+        var gst = g ? g.sm.status : "";
+        r.late = r.ahead = false; r.inactive = r.idle === null || r.idle >= INACTIVE_DAYS; r.gsHelp = gst === "difficulte";
+        r.color = r.inactive ? "idle" : (r.gsHelp || r.blocked ? "red" : (gst === "maitrise" ? "green" : "yellow"));
+        return;
+      }
       r.late = med - r.nValid >= LATE; r.ahead = r.nValid - med >= AHEAD;
       r.inactive = r.idle === null || r.idle >= INACTIVE_DAYS;
       r.color = r.inactive ? "idle" : (r.late || r.blocked ? "red" : (r.ahead ? "green" : "yellow"));
@@ -1018,6 +1027,7 @@
     var a = [], cf = topConf(r);
     if (r.recs) a.push(["rec", "🎧 lecture à écouter" + (r.recTabs.length ? " · tablette " + r.recTabs.join(", ") : ""), "Une lecture enregistrée attend votre écoute"]);
     if (r.blocked && !r.inactive) a.push(["block", "⚠️ bloqué sur « " + soundName(r.cur.id) + " »", "Beaucoup d’erreurs, ou plusieurs lectures sans réussite"]);
+    if (r.gsHelp && !r.inactive) a.push(["block", "⚠️ en difficulté dans les lettres", "Parcours GS : plusieurs séries sans réussite sur l’étape en cours"]);
     if (r.calc && r.calc.stuck && !r.calc.inactive) a.push(["cblock", "⚠️ bloqué en calcul", r.calc.stuck]);
     if (r.fluChecks.length || r.legacyFlu) a.push(["flu", "⚡ fluence à mesurer", "Une lecture d’une minute est à mesurer ou à vérifier"]);
     if (r.gifts.length) a.push(["gift", "🎁 " + plur(r.gifts.length, "cadeau à remettre", "cadeaux à remettre"), "Acheté dans la boutique du Zoo"]);
@@ -3247,6 +3257,7 @@
     fluItems(r, own, false).forEach(function (li) { items.append(li); });
     if (r.legacyFlu) item("⚡ " + legacyFluLabel(r), "pb-now-warn");
     if (r.blocked && r.cur) item("⚠️ Bloqué sur le son « " + soundName(r.cur.id) + " »", "pb-now-warn");
+    if (r.gsHelp && !r.inactive) item("⚠️ En difficulté dans les lettres : plusieurs séries sans réussite sur l’étape en cours", "pb-now-warn");
     if (kc && kc.stuck && !kc.inactive) item("⚠️ Bloqué en calcul : " + kc.stuck, "pb-now-warn");
     if (conf.length) item("🔀 Confond « " + conf[0][0].replace(" / ", " » et « ") + " »");
     (r.asgs || []).forEach(function (a) { item("🎯 " + asgLabel(a) + " · " + asgStatusText(a, r.remed), asgState(a, r.remed).ok ? "pb-now-ok" : null); });

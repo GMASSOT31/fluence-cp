@@ -97,5 +97,8 @@ Puis ouvrir dans le navigateur :
 - `test_explorateurs_sans_webgl.js` : le même vieil iPad simulé dans Chromium (WebGL refusé, puis module 3D illisible). `window.__exploGarde = true` : le faux serveur se souvient d’un chargement à l’autre.
 - Détail : `docs/explorateurs/avancement.md`.
 
+## Audit du 28/12/2026 (A01, A02)
+- `test_gs_classe_mixte.js` : classe GS-CP dans Ma classe ; `test_calcul_cadre_jeux.js` : « Jouer » ouvert dans le Calcul, page et cadre sur le même faux serveur. `SITE=dossier` : essayer une autre version (ex. `main`).
+
 ## Icônes d’installation (`img/icon-*.png`, `img/apple-touch-icon.png`)
 Hibou violet et or sans le texte « Zoo de Lecture » (17/12/2026). Pour les refaire : `python3 -I tools/icones/fabriquer_icones.py tools/icones/source-hibou-avec-texte-512.png img` (la source est l’ancienne icône avec texte ; le script recompose le fond, puis recentre le hibou ; maskable dans la zone sûre de 80 %).

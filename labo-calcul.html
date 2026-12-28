@@ -903,6 +903,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
   /* Parcours en cours : ÉCOUTER (violet), Addition (orange) ou Soustraction (rose) ; il change dès que l'élève entre dans une activité */
   function setPath(a) { document.body.setAttribute("data-path", a); }
   function goTo(v, wheelIntro) {
+    if ($("zoo-frame")) { frameLeave(function () { goTo(v, wheelIntro); }); return; }   /* sortie de la boutique ou des jeux : la dernière sauvegarde du cadre part d’abord */
     if (previewExercise) { V.stop(); if (previewExercise.act !== "gs") { startRound(previewExercise.act,previewExercise.id); return; } if (v !== "gs") { GSC.start(previewExercise.key ? null : previewExercise.id, previewExercise.key); return; } }
     if (S.out && v !== "home" && v !== "horsjeu" && !(v === "gs" && GSC && GSC._run())) v = "home";   /* hors classe : parcours, cartes, progression, roue, jeux et boutique en pause (liens directs compris) */
     if (GSC && v !== "gs") GSC.stop();
@@ -939,8 +940,29 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     openAvatarInFrame = false;
     document.body.classList.add("zoo-view"); box.appendChild(f); fitFrame();
   }
-  /* Le cadre charge la progression de l’élève : il attend la fin d’un envoi de la mémoire des tables (sinon le Zoo du cadre croirait à une « progression modifiée ailleurs ») */
-  function zooFrameSoon(box, v) { multFlush(function () { if (view === v && !$("zoo-frame") && !R) zooFrame(box, v); }); }
+  /* Un seul enregistreur à la fois : le cadre charge la progression de l’élève et l’enregistre lui-même (version gardée dans le cadre). Tant qu’il est ouvert,
+     cette page n’écrit donc plus rien dans la progression (relevé de session, cadeaux), sinon le cadre croirait à une « progression modifiée ailleurs ».
+     Il ne s’ouvre qu’une fois nos envois finis (8 s au plus) ; à la sortie, sa sauvegarde en attente part d’abord, puis cette page reprend ses envois. */
+  function frameOn() { return !!$("zoo-frame") || view === "boutique" || view === "jeux" || view === "horsjeu"; }
+  function zooFrameSoon(box, v) {
+    var t0 = Date.now();
+    multFlush(function wait() {
+      if (view !== v || $("zoo-frame") || R) return;
+      if ((sessBusy || plBusy || giftsBusy || claiming > 0) && Date.now() - t0 < 8000) { setTimeout(wait, 100); return; }
+      zooFrame(box, v);
+    });
+  }
+  /* ferme le cadre puis appelle next : tout de suite si rien n’attend, sinon après sa sauvegarde (2,5 s au plus : sans réseau, on sort quand même) */
+  var frameNext = null;
+  function frameLeave(next) {
+    var f = $("zoo-frame"), k = null, waiting = !!frameNext; frameNext = next;   /* deux touchers : le dernier choix gagne */
+    if (waiting) return;
+    function end() { var n = frameNext; frameNext = null; if (f && f.parentNode) f.parentNode.removeChild(f); document.body.classList.remove("zoo-playing"); if (n) n(); }
+    try { k = f && f.contentWindow.ZooCadre; } catch (e) {}
+    if (!k || !k.pending()) { end(); return; }
+    var done = false, once = function () { if (!done) { done = true; end(); } };
+    setTimeout(once, 2500); k.settle().then(once, once);
+  }
   /* Le cadre occupe la hauteur visible (sous le bandeau, au-dessus de la barre du bas) : les fenêtres du Zoo (achat, résultats, cadeau) restent ainsi à l'écran */
   function fitFrame() {
     var f = $("zoo-frame"); if (!f || document.body.classList.contains("zoo-playing")) return;
@@ -1985,7 +2007,7 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     var row = el("div", "row"); row.appendChild(say); row.appendChild(go); card.appendChild(row); ov.appendChild(card); document.body.appendChild(ov);
   }
   function claimGifts(force) {
-    modeCheck(); if (S.home) return;   /* à la maison, les cadeaux attendent le retour en classe */
+    modeCheck(); if (S.home || frameOn()) return;   /* boutique et jeux ouverts : le cadre reprend lui-même les cadeaux ; à la maison, les cadeaux attendent le retour en classe */
     if (S.noReward !== false) return;   /* récompenses désactivées par l’enseignant (ou réglages pas encore lus) : rien n’est réclamé ni annoncé ; les pièces attendent sur le serveur que la case soit recochée */
     if (!token || giftsBusy || claiming || (!force && Date.now() - giftsAt < 10000)) return;
     giftsBusy = true; giftsAt = Date.now();
@@ -2402,19 +2424,19 @@ body.mode-student #zoo-top-stats .zoo-top-stat.wallet-raised{display:flex}
     }
     attempt();
   }
-  setInterval(function () { var rec = window.ZooSession && ZooSession.record(); if (rec && !document.hidden && !R && !multBusy && !claiming && rec.l - SESS_SENT >= 180000) sessFlush(); }, 30000);
+  setInterval(function () { var rec = window.ZooSession && ZooSession.record(); if (rec && !document.hidden && !R && !frameOn() && !multBusy && !claiming && rec.l - SESS_SENT >= 180000) sessFlush(); }, 30000);
   /* fin de session automatique : les séries en cours d’envoi et la mémoire des tables partent d’abord (6 s au plus) */
   function sessLeave(reason) {
     var gone = false, t0 = Date.now();
     function go() { if (gone) return; gone = true; try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html?vers=calcul&m=" + reason; }
     setTimeout(go, 6000);
-    (function wait() { if (claiming > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 200); return; } multFlush(function () { sessFlush(go); }); })();
+    frameLeave(function wait() { if (claiming > 0 && Date.now() - t0 < 4000) { setTimeout(wait, 200); return; } multFlush(function () { sessFlush(go); }); });
   }
   function logout() {
     var gone = false;
     function go() { if (gone) return; gone = true; try { sessionStorage.removeItem("zoo_student_token"); sessionStorage.removeItem("zoo_student_name"); } catch (e) {} location.href = "eleve.html"; }
     if (!window.ZooSession || !ZooSession.record() || previewMode) { go(); return; }
-    ZooSession.finish(); setTimeout(go, 3000); sessFlush(go);   /* session terminée : relevé envoyé (3 s au plus) */
+    ZooSession.finish(); setTimeout(go, 3000); frameLeave(function () { sessFlush(go); });   /* session terminée : relevé envoyé (3 s au plus) */
   }
   $("btn-logout").addEventListener("click", logout); $("me-logout").addEventListener("click", logout);
   /* Changer son code secret : ancien code, nouveau code deux fois ; le serveur vérifie tout (student_change_pin, comme dans le Zoo de Lecture) */
