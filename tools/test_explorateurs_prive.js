@@ -21,7 +21,7 @@ const FAUX = `(function(){var S=window.__S={actif:!!window.__actif,cartes:{},pho
 (async () => {
   const srv = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]); let b;
   try {
-    await once(srv.stdout, "data"); if (CAP) fs.mkdirSync(CAP, { recursive: true });
+    await require("./serveur_essai").pret(srv, port); if (CAP) fs.mkdirSync(CAP, { recursive: true });
     b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
     /* une image JPEG unie avec une fausse donnée cachée (EXIF), pour vérifier qu’elle disparaît */
     const t0 = await b.newPage(), brut = Buffer.from(await t0.evaluate(() => { const c = document.createElement("canvas"); c.width = 1600; c.height = 900; const g = c.getContext("2d"); g.fillStyle = "#7a9"; g.fillRect(0, 0, 1600, 900); g.fillStyle = "#c63"; g.fillRect(500, 200, 600, 700); return c.toDataURL("image/jpeg", .8).split(",")[1]; }), "base64"); await t0.close();

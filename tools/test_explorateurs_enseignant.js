@@ -23,7 +23,7 @@ const reglage = p => p.evaluate(() => (window.__auth.zooSettings && window.__aut
 (async () => {
   const srv = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]); let b;
   try {
-    await once(srv.stdout, "data");
+    await require("./serveur_essai").pret(srv, port);
     b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 
     /* 1. enseignant ordinaire, registre du site */

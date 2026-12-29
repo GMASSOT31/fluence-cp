@@ -6,7 +6,7 @@ const port = 8841, base = "http://127.0.0.1:" + port + "/";
 const server = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
 let b;
 try {
- await once(server.stdout, "data");
+ await require("./serveur_essai").pret(server, port);
  b = await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM,args:["--no-sandbox"]} : {});
  for (const track of ["cp", "gs"]) {
  const p=await b.newPage({viewport:{width:375,height:720},hasTouch:true,isMobile:true,reducedMotion:"reduce"});p.setDefaultTimeout(7500);

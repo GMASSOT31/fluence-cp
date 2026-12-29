@@ -23,7 +23,7 @@ A.equal(list[2].occupied[36],"cible"); A.equal(list[4].steps,2); A.equal(list[4]
   const server=spawn("python3",["-u","-m","http.server",port,"--bind","127.0.0.1","--directory",path.join(__dirname,"test-site")]);
   let browser;
   try {
-    await once(server.stdout,"data");
+    await require("./serveur_essai").pret(server, port);
     browser=await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : {});
     async function open(query,width,teacher,settings){
       const p=await browser.newPage({viewport:{width,height:width===375?667:768},colorScheme:"dark",reducedMotion:"reduce"});
@@ -39,10 +39,15 @@ A.equal(list[2].occupied[36],"cible"); A.equal(list[4].steps,2); A.equal(list[4]
       return p;
     }
     const t=await open("?role=teacher&teacher=1&pedago=1",375,true);
+    await t.waitForFunction(()=>window.CalcTeacher&&CalcTeacher.modulesReady());
     await t.locator('[data-tab="reglages"]').evaluate(el=>el.click());
-    
-    await t.locator('#pedaCatalogue [data-cat-legacy="math-contenu"]').click();   /* depuis #590 : raccourci « Contenu des exercices » des maths du Catalogue (les anciennes portes sont cachées) */
-    await t.getByRole("option",{name:title}).click();
+    /* depuis #594, l’accueil du Catalogue n’a plus de bloc de maths : le contenu d’une étape des échecs s’ouvre depuis sa fiche
+       (module › étape › « Modifier le contenu de cette étape »), une fois le module Calcul chargé ; l’éditeur arrive sur cette étape */
+    await t.locator('#pedaCatalogue [data-cat-module="echecs"]').click();
+    await t.locator("#pedaCatalogue .cat-step",{hasText:"Je relève les défis du pion"}).click();
+    await t.locator('#pedaCatalogue [data-cat-math-step="echecs:traversee"]').click();
+    A.equal(await t.locator("dialog[open]").count(),0,"téléphone : la fiche d’étape (fenêtre modale) ne reste pas ouverte derrière l’éditeur, sinon plus rien ne répond au doigt");
+    A.equal(await t.getByRole("option",{name:title}).getAttribute("aria-selected"),"true","l’éditeur s’ouvre sur l’étape choisie dans le Catalogue");
     const area=t.getByRole("textbox",{name:"Situations d’échecs"});
     await area.fill("A2 -> A4"); await t.getByRole("button",{name:"Enregistrer les situations"}).click();
     await t.getByText(/Ligne 1 :/).waitFor();

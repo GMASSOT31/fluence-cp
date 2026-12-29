@@ -266,6 +266,9 @@ update public.lab_calc_settings set settings = '{"pass":70,"levels":{"nombres":[
 \ir ../../supabase/migrations/20261116_labo_ordre_etapes.sql
 select pg_temp.expect((select settings from public.lab_calc_settings where teacher_id = 'cccccccc-0000-0000-0000-000000000003') = '{"pass":70,"levels":{"nombres":["n1","n2","n9","n10"],"addition":["a1","a8"]}}'::jsonb, 'anciens réglages remis dans l''ordre des étapes, le reste intact');
 
+-- la roue contrôlée ci-dessous est celle de 20261118 (lot « pièces » ou « parties », champ kind) : cette migration manquait à l’essai. Elle est rejouée ici,
+-- après le contrôle n° 7 : elle ajoute une colonne à student_progress, ce qui changerait l’empreinte de ce contrôle sans toucher aux données.
+\ir ../../supabase/migrations/20261118_labo_roue_identique.sql
 -- ===== Roue de la 2e étoile (migration 20261117) =====
 reset role;
 update public.app_settings set value = '{"enabled": true, "shared_wallet": false}' where key = 'lab_calcul';

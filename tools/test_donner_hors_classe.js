@@ -158,7 +158,8 @@ var dlgText = function (p) { return p.locator(".hc-give").innerText().then(funct
     await t.locator(".pb-kid", { hasText: "Amine" }).first().click(); await t.locator("[data-hc-student]").waitFor(); await sleep(500);
     await t.locator("[data-hc-student] .hc-out-tog").click(); await sleep(200);
     var fiche = (await t.locator("[data-hc-student]").innerText()).replace(/\s+/g, " ");
-    ok(/J’entends/.test(fiche) && /J’écoute/.test(fiche) && /2 sur|0 sur 2|0 sur 3/.test(fiche) && /Pas encore fait/.test(fiche), "fiche d’Amine : les exercices donnés en groupe apparaissent dans sa vignette « Hors classe » (" + fiche.slice(0, 160) + ")");
+    /* titres du registre (depuis #616) : « J’entends un son dans un mot » (phono) et « J’associe ce que j’entends à son écriture » (listen, l’ancien « J’écoute ») */
+    ok(/J’entends un son dans un mot/.test(fiche) && /J’associe ce que j’entends à son écriture/.test(fiche) && /2 sur|0 sur 2|0 sur 3/.test(fiche) && /Pas encore fait/.test(fiche), "fiche d’Amine : les exercices donnés en groupe apparaissent dans sa vignette « Hors classe » (" + fiche.slice(0, 420) + ")");
     ok((await t.evaluate(function () { return JSON.stringify([window.__auth.zooSettings && window.__auth.zooSettings.settings, window.__lab ? window.__lab.assignments : null]); })) === before, "exercices de classe (français et maths), réglages et récompenses : inchangés");
     ok((await dump(t)).gains.length === 0, "aucun gain créé par l’attribution");
     ok(t.errs.length === 0, "enseignant : aucune erreur (" + t.errs.join(" | ") + ")");

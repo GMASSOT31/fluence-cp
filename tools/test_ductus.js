@@ -7,7 +7,7 @@ const log=t=>console.log("OK   "+t);
  const srv=spawn("python3",["-u","-m","http.server",port,"--bind","127.0.0.1","--directory",SHOT]);
  let b;
  try{
-  await once(srv.stdout,"data");b=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+  await require("./serveur_essai").pret(srv, port);b=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
   /* ---------- Zoo élève ---------- */
   async function zoo(query,o={}){
    const ctx=await b.newContext({viewport:o.phone?{width:375,height:667}:{width:1280,height:800},hasTouch:!!o.phone,isMobile:!!o.phone,reducedMotion:o.anim?"no-preference":"reduce"});

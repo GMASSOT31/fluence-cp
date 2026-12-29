@@ -87,7 +87,7 @@ const goHome = async p => { await p.evaluate(() => { const b = document.querySel
   const server = spawn("python3", ["-u", "-m", "http.server", String(PORT), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   let browser;
   try {
-    await once(server.stdout, "data");
+    await require("./serveur_essai").pret(server, PORT);
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
     const tablet = await browser.newContext({ viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" });
 

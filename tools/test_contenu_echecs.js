@@ -18,7 +18,7 @@ const port = 8794, url = "http://127.0.0.1:" + port;
   const srv = spawn("python3", ["-u","-m","http.server",port,"--bind","127.0.0.1","--directory",path.join(__dirname,"test-site")]);
   let browser;
   try {
-    await once(srv.stdout, "data");
+    await require("./serveur_essai").pret(srv, port);
     browser = await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : {});
     async function open(query, teacher, fixture) {
       const p = await browser.newPage({viewport:{width:375,height:667}, reducedMotion:"reduce"});
@@ -35,10 +35,15 @@ const port = 8794, url = "http://127.0.0.1:" + port;
       return p;
     }
     const t = await open("?role=teacher&teacher=1&pedago=1", true);
+    await t.waitForFunction(()=>window.CalcTeacher&&CalcTeacher.modulesReady());
     await t.locator('[data-tab="reglages"]').evaluate(el=>el.click());
-    
-    await t.locator('#pedaCatalogue [data-cat-legacy="math-contenu"]').click();   /* depuis #590 : raccourci « Contenu des exercices » des maths du Catalogue (les anciennes portes sont cachées) */
-    await t.getByRole("option",{name:"Se repérer sur l’échiquier"}).click();
+    /* depuis #594, l’accueil du Catalogue n’a plus de bloc de maths : le contenu d’une étape des échecs s’ouvre depuis sa fiche
+       (module › étape › « Modifier le contenu de cette étape »), une fois le module Calcul chargé ; l’éditeur arrive sur cette étape */
+    await t.locator('#pedaCatalogue [data-cat-module="echecs"]').click();
+    await t.locator("#pedaCatalogue .cat-step",{hasText:"Je me repère sur l’échiquier"}).click();
+    await t.locator('#pedaCatalogue [data-cat-math-step="echecs:reperage"]').click();
+    A.equal(await t.locator("dialog[open]").count(),0,"téléphone : la fiche d’étape (fenêtre modale) ne reste pas ouverte derrière l’éditeur, sinon plus rien ne répond au doigt");
+    A.equal(await t.getByRole("option",{name:"Se repérer sur l’échiquier"}).getAttribute("aria-selected"),"true","l’éditeur s’ouvre sur l’étape choisie dans le Catalogue");
     const area = t.getByRole("textbox",{name:"Situations d’échecs"});
     const save = t.getByRole("button",{name:"Enregistrer les situations"});
     const cases = ["A1","B2","D4","E5","H8"];

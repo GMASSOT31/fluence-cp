@@ -8,7 +8,7 @@ const shot = async (p, name, o) => { if (SHOTS) { fs.mkdirSync(SHOTS, {recursive
 const DAY = d => new Date("2027-01-" + d + "T09:00:00");
 
 (async () => {
-  const srv = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
+  const srv = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]); require("./serveur_essai").suivre(srv);   /* lire le journal du serveur : sinon il se fige quand le tuyau est plein */
   await sleep(800);
   const b = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
   try {

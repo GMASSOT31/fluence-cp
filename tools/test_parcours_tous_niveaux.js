@@ -10,7 +10,7 @@ const port = 8794, url = "http://127.0.0.1:" + port;
   const server = spawn("python3", ["-u", "-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   let browser;
   try {
-    await once(server.stdout, "data");
+    await require("./serveur_essai").pret(server, port);
     browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
     const page = await browser.newPage({ viewport: { width: 375, height: 667 }, reducedMotion: "reduce" });
     await page.route("**/*", r => r.request().url().startsWith(url + "/") ? r.continue() : r.abort());

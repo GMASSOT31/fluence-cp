@@ -1,5 +1,5 @@
 /* Essais du lionceau de l’accueil élève (« Le petit rugissement raté »).
-   Préparer : python3 tools/build_test_pages.py ; python3 -m http.server 8766 --bind 127.0.0.1 --directory tools/test-site
+   Préparer : python3 tools/build_test_pages.py (le serveur local du port 8766 est lancé par l’essai s’il ne tourne pas déjà)
    Lancer   : node tools/test_lionceau.js */
 const { chromium, devices } = require("playwright");
 const BASE = "http://127.0.0.1:8766/zoo-test.html";
@@ -18,6 +18,7 @@ const st = page => page.evaluate(() => ({ cub: !!document.querySelector(".cub"),
   home: !document.getElementById("v-home").hidden, focus: document.activeElement ? document.activeElement.tagName : "", mem: localStorage.getItem("zoo_lionceau") || "" }));
 
 (async () => {
+  await require("./serveur_essai").lancer(8766);   /* le faux site local est lancé par l’essai s’il ne répond pas déjà */
   const browser = await chromium.launch();
   let ctx, t, s;
 

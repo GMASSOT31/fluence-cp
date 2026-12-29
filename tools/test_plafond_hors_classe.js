@@ -5,6 +5,8 @@
 var path = require("path"), cp = require("child_process"), pw = require("playwright");
 var ROOT = path.join(__dirname, ".."), PORT = 8794, BASE = "http://127.0.0.1:" + PORT + "/", bad = 0, n = 0, SHOTS = process.env.SHOTS;
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+/* depuis #616, l’enseignant lit partout le titre du registre : l’activité d’écoute (type « listen », « J’écoute » pour l’élève) s’appelle ainsi */
+var LISTEN = /^\S* ?J’associe ce que j’entends à son écriture$/;
 function ok(c, t) { n++; if (!c) bad++; console.log((c ? "OK    " : "ÉCHEC ") + t); }
 var shot = async function (p, name) { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + ".png"), fullPage: false }); };
 async function page(ctx, url, wait) {
@@ -171,7 +173,7 @@ var dlg = function (p) { return p.locator(".hc-give").innerText().then(function 
     await t.setViewportSize({ width: 1280, height: 900 });
     await preset(t, LU, 9, "l"); await preset(t, IN, 10, "i");
     await openGive(t);
-    var ex = await pickText(t, "Activité", /J’écoute/); await sleep(150);
+    var ex = await pickText(t, "Activité", LISTEN); await sleep(150);
     await t.locator(".hc-give-next").click(); await sleep(1000);
     var g = await dlg(t);
     ok(/Limite de 10 atteinte \(2\) : Amine, Inaya/.test(g), "récapitulatif à 10 (« " + ex + " ») : « Limite de 10 atteinte (2) : Amine, Inaya »");
@@ -183,7 +185,7 @@ var dlg = function (p) { return p.locator(".hc-give").innerText().then(function 
     await t.locator(".hc-give-close").click(); await sleep(300);
     await openMode(t); await capSel(t).selectOption("20"); await sleep(400); await closeMode(t);
     await openGive(t);
-    await pickText(t, "Activité", /J’écoute/); await sleep(150);
+    await pickText(t, "Activité", LISTEN); await sleep(150);
     await t.locator(".hc-give-next").click(); await sleep(1000);
     g = await dlg(t);
     ok(!/Limite de/.test(g) && /Recevront \(2\) : Amine, Inaya/.test(g) && /Déjà présent \(12\)/.test(g), "à 20 : plus personne à la limite ; Amine et Inaya recevront, les 12 autres l’ont déjà (pas de doublon)");

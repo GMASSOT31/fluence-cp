@@ -8,6 +8,9 @@ const SITE = path.join(__dirname, "test-site"), CAP = process.env.CAPTURES || ""
 const FORMATS = { "iphone-se": [375, 667], "iphone": [390, 844], "iphone-paysage": [844, 390], "ipad": [820, 1180], "ipad-paysage": [1180, 820] }, VIEUX = { "vieil-ipad": [768, 1024], "vieil-ipad-paysage": [1024, 768] };
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 let n = 0; function ok(t) { n++; console.log("OK " + t); }
+/* moteur absent : le dire clairement (avant : « fetch failed, ECONNREFUSED ») ; l’essai ÉCHOUE toujours dans ce cas, il n’est jamais sauté */
+{ const manque = ["WebKitWebDriver", "xvfb-run"].filter(c => require("node:child_process").spawnSync("sh", ["-c", "command -v " + c]).status !== 0).concat(fs.existsSync(BIN) ? [] : [BIN]);
+  if (manque.length) { console.error("ÉCHEC : WebKit n’est pas installé sur cette machine (" + manque.join(", ") + " introuvable).\nInstaller : apt-get update && apt-get install -y webkit2gtk-driver libwebkit2gtk-4.1-0 xvfb   (ou MOTEUR=chemin de MiniBrowser)"); process.exit(1); } }
 /* posé en tête de chaque page : erreurs, horloge que l’essai peut avancer, sons et voix notés */
 const TETE = "<script>(" + function () {
   var T = window.top; T.__err = T.__err || []; T.__audio = T.__audio || { sons: [], voix: [], coupe: 0 }; T.__saut = T.__saut || 0;

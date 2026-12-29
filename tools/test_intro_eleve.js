@@ -1,10 +1,10 @@
 /* python3 tools/build_test_pages.py
-   python3 -m http.server 8765 --bind 127.0.0.1 --directory tools/test-site
-   node tools/test_intro_eleve.js */
+   node tools/test_intro_eleve.js   (le serveur local du port 8765 est lancé par l’essai s’il ne tourne pas déjà) */
 const assert = require("node:assert/strict");
 const { chromium, devices } = require("playwright");
 const base = "http://127.0.0.1:8765/";
 (async function () {
+  await require("./serveur_essai").lancer(8765);   /* le faux site local est lancé par l’essai s’il ne répond pas déjà */
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined});
   const newPage = async (options) => {
     const ctx = await browser.newContext({viewport:{width:1024,height:768}, ...options});

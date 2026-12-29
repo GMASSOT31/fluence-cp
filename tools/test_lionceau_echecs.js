@@ -9,7 +9,7 @@ const port = 8796, url = "http://127.0.0.1:" + port;
   const server = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   let browser;
   try {
-    await once(server.stdout, "data");
+    await require("./serveur_essai").pret(server, port);
     browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
     for (const width of [375, 768]) {
       const page = await browser.newPage({ viewport: { width, height: width === 375 ? 667 : 1024 }, reducedMotion: "reduce" });

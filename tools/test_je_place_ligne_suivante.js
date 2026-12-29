@@ -44,7 +44,7 @@ function initScript({ voice, standalone }) {
   const srv = spawn("python3", ["-u", "-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   let browser;
   try {
-    await once(srv.stdout, "data");
+    await require("./serveur_essai").pret(srv, port);
     browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
     async function open(opts) {
       const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: false, userAgent: IPAD12 });

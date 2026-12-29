@@ -9,7 +9,7 @@ const HORLOGE = () => { window.__saut = window === top ? +sessionStorage.getItem
 (async () => {
   const srv = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]); let b;
   try {
-    await once(srv.stdout, "data"); if (CAP) fs.mkdirSync(CAP, { recursive: true });
+    await require("./serveur_essai").pret(srv, port); if (CAP) fs.mkdirSync(CAP, { recursive: true });
     b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
     async function ouvre(o) {
       o = o || {};

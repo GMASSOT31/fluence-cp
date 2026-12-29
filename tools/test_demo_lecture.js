@@ -183,7 +183,7 @@ tests['jeux et navigation'] = async () => {
 
 (async () => {
   const srv = spawn('python3', ['-u', '-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', path.join(__dirname, '..')], { stdio: ['ignore', 'pipe', 'ignore'] });
-  await once(srv.stdout, 'data');
+  await require("./serveur_essai").pret(srv, port);
   let bad = 0;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
