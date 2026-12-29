@@ -3,7 +3,8 @@
    aucune copie de données, aucun moteur à part. Le mode Expert n’est pas modifié : il est seulement caché par body.mode-simple.
    Réglages du compte (teacher_zoo_settings.settings, enregistrés par enseignants.html › collectSettings) :
      settings.ui     = {mode:"simple"|"expert"}                       dernier mode choisi (aussi gardé sur le navigateur : zoo_mode_<compte>)
-     settings.simple = {level:{élève:"gs"|"cp"|"ce1"}, goals:{élève:{lettres|lire|nombres|calcul: date}}}
+     settings.simple = {level:{élève:"gs"|"cp"|"ce1"|"ce2"|"cm1"|"cm2"}, goals:{élève:{lettres|lire|nombres|calcul|homophones: date}}}
+     (CE2, CM1, CM2 et « Apprendre les homophones », du CE1 au CM2 : 27/12/2026, docs/homophones ; aucun autre contenu n’est proposé au-delà du CE1)
    Le niveau est un repère de départ. Les parcours restent ceux du Zoo : l’attribution règle settings.tracks comme le fait la fiche Expert.
    Pont : window.ZooSimpleCtx() d’enseignants.html. */
 (function () {
@@ -12,10 +13,16 @@
   var GOALS = [
     { id: "lettres", dom: "fr", ico: "🔤", name: "Découvrir les lettres", short: "Lettres", levels: ["gs", "cp", "ce1"] },
     { id: "lire", dom: "fr", ico: "📖", name: "Apprendre à lire", short: "Lecture", levels: ["gs", "cp", "ce1"] },
+    /* « Je distingue les homophones » (homophones.js) : du CE1 au CM2, seul ou avec d’autres apprentissages ; ne lance pas le parcours de lecture du CP */
+    { id: "homophones", dom: "fr", ico: "📝", name: "Apprendre les homophones", short: "Homophones", levels: ["ce1", "ce2", "cm1", "cm2"] },
     { id: "nombres", dom: "math", ico: "🔢", name: "Découvrir les nombres", short: "Compter", levels: ["gs", "cp", "ce1"] },
-    { id: "calcul", dom: "math", ico: "➕", name: "Apprendre à calculer", short: "Calcul", levels: ["cp", "ce1"] }
+    { id: "calcul", dom: "math", ico: "➕", name: "Apprendre à calculer", short: "Calcul", levels: ["cp", "ce1"] },
+    /* Faits numériques (27/12/2026) : proposés du CE1 au CM2 ; au CP seulement en remédiation (fiche, positionnement) ou en Expert. opt = colonne affichée seulement si un élève l’a. */
+    { id: "faits", dom: "math", ico: "🫧", name: "Apprendre des faits numériques", short: "Faits", levels: ["ce1", "ce2", "cm1", "cm2"], opt: true }
   ];
-  var LEVELS = [{ id: "gs", name: "GS", sub: "Grande section" }, { id: "cp", name: "CP", sub: "Cours préparatoire" }, { id: "ce1", name: "CE1", sub: "Cours élémentaire" }];
+  var LEVELS = [{ id: "gs", name: "GS", sub: "Grande section" }, { id: "cp", name: "CP", sub: "Cours préparatoire" }, { id: "ce1", name: "CE1", sub: "Cours élémentaire" },
+    { id: "ce2", name: "CE2", sub: "Cours élémentaire 2" }, { id: "cm1", name: "CM1", sub: "Cours moyen 1" }, { id: "cm2", name: "CM2", sub: "Cours moyen 2" }];
+  var LEVEL_IDS = LEVELS.map(function (L) { return L.id; });
   var CLASS_NAME = "Mes élèves";
   /* Comptes créés à partir de cette date : mode Simple à la première ouverture. À régler au jour de la publication du lot. */
   var SINCE = "2026-12-24T00:00:00Z";
@@ -46,7 +53,7 @@
       });
       if (Object.keys(o).length) out.start[k] = o;
     });
-    if (isObj(v.level)) Object.keys(v.level).slice(0, 500).forEach(function (k) { var x = v.level[k]; if (k.length < 80 && (x === "gs" || x === "cp" || x === "ce1")) out.level[k] = x; });
+    if (isObj(v.level)) Object.keys(v.level).slice(0, 500).forEach(function (k) { var x = v.level[k]; if (k.length < 80 && LEVEL_IDS.indexOf(x) >= 0) out.level[k] = x; });
     if (isObj(v.goals)) Object.keys(v.goals).slice(0, 500).forEach(function (k) {
       var g = v.goals[k], o = {};
       if (k.length >= 80 || !isObj(g)) return;
@@ -174,10 +181,17 @@
   function placeRes(sid, gid) { var x = D.rows[sid], p = x && x.r.p, r = p && isObj(p.place) && isObj(p.place[gid]) ? p.place[gid].res : null; return isObj(r) && typeof r.id === "string" ? r : null; }
   var CALC_ACTS = { addition: 1, soustraction: 1 };
   function mKey(gid, st) { return gid === "nombres" ? st.key.split(":")[1] : st.key; }
+  /* faits numériques : réglages, mémoire et positionnement de l’élève (calcul/faits-enseignant.js) ; null tant que rien n’est chargé */
+  function faitsInfo(sid) {
+    var T = window.ZooFaitsTeacher, C = ctx(), st = C && C.allStudents.filter(function (z) { return z.id === sid; })[0], row = D.map[sid];
+    if (!T || !st) return null;
+    try { return T.info(sid, st.class_id, (row && row.progress) || {}); } catch (e) { return null; }
+  }
   /* apprentissages affichés : ceux attribués ; pour un élève réglé en mode Expert (aucun apprentissage choisi ici), ceux de son parcours réel */
   function shown(sid) {
-    var g = goalsOf(sid), ids = GOALS.map(function (G) { return G.id; }).filter(function (id) { return g[id]; });
-    if (ids.length) return { ids: ids, derived: false };
+    var g = goalsOf(sid), ids = GOALS.map(function (G) { return G.id; }).filter(function (id) { return g[id]; }), fx = !g.faits && faitsInfo(sid);
+    if (fx && (fx.mode || fx.res)) ids.push("faits");   /* donnés en Expert (parcours, exercice, positionnement) : visibles ici aussi */
+    if (ids.length) return { ids: ids, derived: !Object.keys(g).length };
     var x = D.rows[sid], k = D.calc && D.calc[sid], out = [];
     if (x) { if (trackOf(sid, "lecture") === "gs") out.push("lettres"); else if (x.r.idle !== null) out.push("lire"); }
     if (k && k.started) { out.push("nombres"); if (!k.gs) out.push("calcul"); }
@@ -187,6 +201,16 @@
   function stat(sid, gid) {
     var x = D.rows[sid], k = D.calc && D.calc[sid], o = { id: gid, G: goal(gid), total: 0, done: 0, light: 0, cur: 0, label: "", lock: "", flags: [], ready: false };
     var res = placeRes(sid, gid), manual = false;
+    if (gid === "faits") {   /* une barre : étapes apprises (+ étapes passées par le positionnement) ; « −1 / +1 » = un palier des faits, jamais le niveau de classe */
+      var fi = faitsInfo(sid), ZF = window.ZooFaits; if (!fi || !ZF) { o.lock = "Faits numériques : chargement…"; return o; }
+      o.faits = fi; o.ready = D.key !== null; o.total = fi.sum.total; o.done = fi.sum.ok; o.light = fi.sum.light; o.cur = Math.min(o.total, o.done + o.light); o.rank = ZF.rank(fi.lv);
+      o.label = "niveau " + ZF.LEVEL_NAMES[fi.lv] + (fi.sum.next ? " · " + ZF.FAM[ZF.UNIT[fi.sum.next].fam].short + " : " + ZF.UNIT[fi.sum.next].label : o.total ? " · tout est appris" : "");
+      if (fi.pending && fi.partial) { if (!fi.redo) o.flags.push({ t: "confirm", text: "Positionnement des faits numériques incomplet : bilan partiel, à refaire." }); }
+      else if (fi.pending) o.flags.push({ t: "confirm", text: "Positionnement des faits numériques terminé : une décision vous attend (maintenir, monter ou descendre)." });
+      else if (fi.sum.work && fi.sum.fragile.length >= 4) o.flags.push({ t: "info", text: fi.sum.fragile.length + " faits encore fragiles : ils reviennent d’eux-mêmes dans ses séries." });
+      o.pct = o.total ? Math.min(100, Math.round((o.done + o.light) * 100 / o.total)) : 0;
+      return o;
+    }
     if (gid === "lettres") {
       var gs = x && x.gs; if (!gs || !gs.sm || !gs.sm.total) { o.lock = trackOf(sid, "lecture") === "gs" ? "Les lettres se règlent dans la fiche Expert." : "Les lettres se travaillent sur le parcours de GS : cet élève suit la lecture du CP."; return o; }
       /* la barre compte les paliers validés ; « −1 / +1 » déplace d’une étape (un groupe de lettres), par le placement manuel existant de la fiche Expert */
@@ -200,6 +224,13 @@
         o.label = gs.sm.item ? gs.D.stepLabel(gs.sm.item.step, gs.sm.item.comp) : "Terminé";
         o.lock = "En GS, le point de reprise se règle dans la fiche Expert (Son parcours).";
       }
+    } else if (gid === "homophones") {
+      /* 19 familles indépendantes : la barre compte les familles acquises ; pas de point de reprise à déplacer (le Zoo choisit la famille) */
+      var Hh = window.ZooHomo; if (!Hh || !x) return o;
+      var hp = Hh.progressClean(x.r.p && x.r.p.homo), hs = Hh.summary(hp, Hh.scope(window.pedaHomo, x.r.s.class_id, sid), Date.now());
+      o.ready = true; o.total = hs.total; o.done = hs.ok; o.cur = Math.min(hs.ok, hs.total);
+      o.label = !Hh.started(hp) ? "diagnostic à faire" : hs.due ? "révision à faire" : hs.ok >= hs.total ? "Terminé" : hs.tested + " " + (hs.tested > 1 ? "familles testées" : "famille testée") + ", " + hs.work + " à travailler";
+      o.lock = "Les familles d’homophones sont indépendantes : il n’y a pas d’étape à avancer ou à reculer. Le Zoo choisit la famille à chaque passage ; le détail est dans la fiche Expert.";
     } else if (gid === "lire") {
       if (!x) return o;
       var r = x.r, order = window.ZooPeda.soundsOrder().map(function (z) { return z.id; }), lim = res ? order.indexOf(res.id) : -1;
@@ -241,6 +272,7 @@
   }
   function flagsOf(sid) { var out = []; shown(sid).ids.forEach(function (g) { stat(sid, g).flags.forEach(function (f) { out.push({ t: f.t, text: f.text, g: g }); }); }); return out; }
   function canMove(o, d) {
+    if (o.id === "faits") return !!o.faits && o.ready && (d > 0 ? o.rank < window.ZooFaits.LEVELS.length - 1 : o.rank > 0);
     if (!o.ready || o.lock || !o.total) return false;
     return d > 0 ? o.cur < o.total - 1 : o.cur > 0;
   }
@@ -250,7 +282,11 @@
   function move(C, sid, gid, d) {
     var o = stat(sid, gid), now = Date.now(), t = o.cur + d, who = (C.allStudents.filter(function (z) { return z.id === sid; })[0] || {}).nickname || "L’élève", msg = "";
     if (!canMove(o, d) || !C.ready) return;
-    if (gid === "lettres") {
+    if (gid === "faits") {   /* un palier de faits en plus ou en moins : rien n’est validé ni effacé ; son niveau et ses autres apprentissages ne changent pas */
+      var ZF = window.ZooFaits, to = ZF.LEVELS[o.rank + d], PF = window.pedaFaits = window.pedaFaits || { gen: {}, classes: {}, students: {} };
+      PF.students = PF.students || {}; PF.students[sid] = PF.students[sid] || {}; PF.students[sid].lv = to;
+      msg = who + " apprend maintenant les faits jusqu’au " + ZF.LEVEL_NAMES[to] + (to === "cp" && d < 0 ? " (remédiation)" : "") + ". Son niveau et ses autres apprentissages ne changent pas.";
+    } else if (gid === "lettres") {
       var G = o.groups && o.groups[t]; if (!G || !window.ZooPeda.simpleGsPlace(sid, G.id)) return;
       msg = d > 0 ? who + " reprend à l’étape " + (t + 1) + " (" + G.label + "). L’étape d’avant est passée, sans être validée."
         : who + " reprend à l’étape " + (t + 1) + " (" + G.label + ")." + (G.done ? " Elle est à refaire ; ses réussites restent enregistrées." : "");
@@ -341,7 +377,10 @@
     }
     var wrap = el("div", "sm-card sm-tablewrap"), tb = el("table", "sm-table"), thead = el("thead"), tr = el("tr");
     var th0 = el("th", null, "Élève"); th0.scope = "col"; tr.append(th0);
-    GOALS.forEach(function (G) { var th = el("th", null, G.short); th.scope = "col"; th.title = G.name; tr.append(th); });
+    /* colonnes « Homophones » et « Faits » seulement si un élève de la liste a cet apprentissage */
+    var COLS = GOALS.filter(function (G) { return !(G.opt || G.id === "homophones") || ks.some(function (z) { return shown(z.id).ids.indexOf(G.id) >= 0; }); });
+    tb.setAttribute("data-cols", String(COLS.length));
+    COLS.forEach(function (G) { var th = el("th", null, G.short); th.scope = "col"; th.title = G.name; tr.append(th); });
     thead.append(tr); tb.append(thead);
     var tbody = el("tbody");
     var anyFlag = false;
@@ -352,7 +391,7 @@
       if (fl.length) { anyFlag = true; var w = el("span", "sm-flag", fl[0].t === "help" ? "À aider" : "À confirmer"); w.title = fl.map(function (f) { return f.text; }).join("\n"); nb.append(w); }
       nb.setAttribute("aria-label", st.nickname + ", " + levelName(levelOf(st.id)) + (fl.length ? ", " + (fl[0].t === "help" ? "à aider" : "départ à confirmer") : "") + " : ouvrir sa fiche");
       td.append(nb); r.append(td);
-      GOALS.forEach(function (G) {
+      COLS.forEach(function (G) {
         var c = el("td");
         if (sh.ids.indexOf(G.id) >= 0) {
           var o = stat(st.id, G.id);
@@ -421,7 +460,15 @@
         if (o.lock && o.ready) card.append(el("p", "sm-grow-note", o.lock));
         /* « Calculer » sans « Compter » : la mission de maths de l’élève passe quand même par les nombres (une seule mission par matière) : on le dit */
         if (gid === "calcul" && o.ready && !goalsOf(sid).nombres && Object.keys(goalsOf(sid)).length) card.append(el("p", "sm-grow-note sm-note-nb", "Sa mission de maths passe aussi par les nombres. Pour les suivre ici, ajoutez « Découvrir les nombres » avec « + »."));
+        if (gid === "faits" && o.faits) {   /* bilan du positionnement et décision (maintenir / monter / descendre), puis rappel de la portée */
+          var fb = window.ZooFaitsTeacher.decision(sid, st.class_id, (D.map[sid] && D.map[sid].progress) || {}, true, function () { C.queueSave("simpleSave"); render(); say("✓ Enregistré. Son niveau et ses autres apprentissages ne changent pas."); });
+          if (fb) card.append(fb);
+          else if (o.faits.going) card.append(el("p", "sm-grow-note", "🧭 Positionnement commencé, pas encore terminé."));
+          else if (o.faits.redo || (o.faits.mode === "simple" && !o.faits.sum.started)) card.append(el("p", "sm-grow-note", "🧭 " + st.nickname + " commencera par un petit positionnement (3 minutes, sans aide ni récompense)."));
+          card.append(el("p", "sm-grow-note", "« −1 / +1 » change le palier des faits (CP à 6e), pas son niveau."));
+        }
         o.flags.forEach(function (f) {
+          if (gid === "faits" && f.t === "confirm") return;   /* la décision est juste au-dessus */
           var n = el("p", "sm-grow-flag sm-f-" + f.t, (f.t === "help" ? "🟠 " : f.t === "top" ? "⭐ " : f.t === "info" ? "ℹ️ " : "🟠 ") + f.text);
           if (f.t !== "help" && f.t !== "info") n.append(document.createTextNode(" "), btn("sm-link", "C’est bon", function () { confirmStart(C, sid, gid); }));
           card.append(n);
@@ -571,7 +618,7 @@
         var b = btn("sm-goal sm-g-" + G.id + (on ? " on" : ""), null, function () { W.goals[G.id] = !W.goals[G.id]; go("wiz"); });
         b.setAttribute("data-goal", G.id); b.setAttribute("aria-pressed", on ? "true" : "false"); b.disabled = !ok || offMath;
         b.append(el("span", "sm-goal-ico", G.ico), el("strong", null, G.name));
-        if (!ok) b.append(el("span", "sm-goal-why", "À partir du CP"));
+        if (!ok) b.append(el("span", "sm-goal-why", LEVEL_IDS.indexOf(W.level) < LEVEL_IDS.indexOf(G.levels[0]) ? "À partir du " + levelName(G.levels[0]) : "Jusqu’au " + levelName(G.levels[G.levels.length - 1])));
         else if (offMath) b.append(el("span", "sm-goal-why", "Maths pas encore ouvertes sur ce compte"));
         else b.append(el("span", "sm-check", on ? "✓" : ""));
         grid.append(b);
