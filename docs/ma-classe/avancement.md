@@ -132,7 +132,7 @@ Aucune régression mesurée, rien de modifié. Repères pour la prochaine fois :
 - Menu « ⋯ » : s’il déborde à gauche de l’écran (téléphone), il s’ouvre vers la droite (`fit` de `moreMenu`).
 - Essai : `node tools/test_cadeau_eleve.js` (faux serveur, 1300 et 375 px, admin et enseignant).
 
-## Classe GS-CP : plus de faux retard (28/12/2026, audit A01, PR en brouillon, rien de publié, sans migration)
+## Classe GS-CP : plus de faux retard (28/12/2026, audit A01, PR #636 publiée le 29/12/2026 avec l’accord de Gabriel (« ship it »), par la fusion commune de la PR #634, sans migration)
 - Avant : `classify` de pedagogie.js comparait les élèves de GS aux sons du CP (rouge, « 🐢 en retard sur la classe ») et leurs zéros faisaient baisser l’élève du milieu, ce qui cachait de vrais retards de CP.
 - Maintenant : élève du milieu calculé sur les CP seuls ; un GS n’est ni « en retard » ni « en avance » sur les sons ; sa couleur vient de son parcours des lettres (`gsSum`, même règle que Ma classe du Calcul) : en difficulté (aide en cours ou séries ratées) = rouge, avec « ⚠️ en difficulté dans les lettres » sur la carte et dans « À régler » ; parcours terminé = vert ; sinon jaune. « Pas venu » et « bloqué sur un son » (ses propres erreurs) inchangés. Filtres inchangés.
 - Essai : `node tools/test_gs_classe_mixte.js`.

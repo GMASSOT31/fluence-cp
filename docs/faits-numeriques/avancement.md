@@ -1,6 +1,6 @@
 # Faits numériques — passation
 
-**État au 28/12/2026 : PR #635 en brouillon à valider. Rien n’est publié, aucune migration, aucune écriture en base, aucun élève réel.**
+**État au 29/12/2026 : PR #635 publiée le 29/12/2026 avec l’accord de Gabriel (« ship it »), par la fusion commune de la PR #634 (avec les homophones et l’audit A01 / A02). Aucune migration, aucune écriture en base pendant les essais, aucun élève réel ; essai sur un vrai iPad à faire.** Depuis l’intégration, la carte d’attente de « Jouer » et de la « Boutique » est celle de la page (audit A02) : elle ne promet plus « rien n’est perdu » ; l’ancienne carte de `calcul/faits-jeu.js` (`wait`) n’est plus atteinte (à retirer plus tard) et l’essai `test_faits_cadre.js` contrôle la carte commune.
 Essais sur faux serveurs et comptes fictifs, dans Chromium seulement (aucun vrai iPhone, iPad ni Safari).
 
 **Fiabilisation du 28/12/2026 (aucune fonction nouvelle)** : positionnement qui respecte la notion « partage en deux » à tout niveau, bilan partiel quand le test n’est pas fiable, première réponse gardée même après « ❓ Revoir l’exemple », progrès conservés quand une sauvegarde manque. Détail : [Fiabilisation](#fiabilisation-du-28122026).

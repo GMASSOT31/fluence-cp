@@ -51,7 +51,7 @@ Lot autorisé par Gabriel le 19/12/2026. Aucune migration, rien appliqué à la 
 - `python3 tools/build_test_pages.py && node tools/test_sessions.js` : horloge accélérée (`ZooSession.now`), élèves fictifs,
   aucun réseau ; options des faux serveurs : `?tk=` (jeton fictif), `?sessmax=10`, `enseignants-test.html?…&sessions=1`.
 
-## « Jouer » et « Boutique » ouverts dans le Zoo de Calcul (28/12/2026, audit A02, PR en brouillon, rien de publié, sans migration)
+## « Jouer » et « Boutique » ouverts dans le Zoo de Calcul (28/12/2026, audit A02, PR #636 publiée le 29/12/2026 avec l’accord de Gabriel (« ship it »), par la fusion commune de la PR #634, sans migration)
 
 - **Défaut** : après 3 minutes d’activité, la page du Calcul enregistrait le relevé de session alors que le cadre des jeux gardait l’ancienne
   version de la progression : la sauvegarde suivante du cadre était refusée et l’élève voyait « Progression modifiée ailleurs ».
