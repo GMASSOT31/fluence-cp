@@ -958,6 +958,14 @@
         return { path: "labo-calcul.html", payload: p };
       }); };
       var steps = function (list) { return { label: "Étape", list: function () { return list.map(function (x) { return { v: x.id, label: x.label }; }); } }; };
+      /* faits numériques : une étape par palier de la famille, avec les réglages du compte (familles, faits retirés, nombre de questions) */
+      if (cref && cref.indexOf("faits:") === 0) {
+        var ZF = window.ZooFaits, fam = cref.slice(6), fus = ZF ? ZF.UNITS.filter(function (u) { return u.fam === fam && ZF.activeFacts(ZF.scope(window.pedaFaits, "", ""), u.id).length; }) : [];
+        if (!fus.length) return { off: "Pas d’aperçu : tous les faits de cette famille sont retirés." };
+        return { note: "La découverte animée puis une série, comme pour un élève. Rien n’est enregistré.",
+          picks: [{ label: "Palier", list: function () { return fus.map(function (u) { return { v: u.id, label: ZF.LEVEL_NAMES[u.lv] + " · " + u.label }; }); } }],
+          run: function (v) { return calcRun("faits", v[0], { faits: ixCopy(ZF.clean(window.pedaFaits)) }); } };
+      }
       /* « Je reconnais un nombre sur les doigts » : une seule identité pour la GS (étapes du parcours des nombres) et le début du CP (étapes de CalcEngine) */
       if (cref === "doigts") {
         var DG = window.ZooGSData, gcal = function () { return ixCopy((window.pedaGsCfg && window.pedaGsCfg.calcul) || {}); };
@@ -1093,6 +1101,7 @@
     if (!E || !T || !hasCalc() || !T.moduleOpen) return { off: "Les réglages de maths s’affichent pour les comptes qui ont le Zoo de Calcul." };
     function mo(label, view, act, sid) { return { label: label, go: function () { T.moduleOpen(view, act, sid); } }; }
     if (!cref) return { links: [mo("Progression de GS en maths", "prog-gs")] };
+    if (cref.indexOf("faits:") === 0) return window.ZooFaitsTeacher ? { faits: cref.slice(6) } : { off: "Les réglages des faits numériques ne sont pas chargés sur cette page." };
     if (cref.indexOf("echecs:") === 0) return { links: [ixTile("Régler « J’apprends les échecs »", "echecs")] };
     if (E.MULT && cref === E.MULT.act) return { links: [ixTile("Régler « Apprendre les tables de multiplication »", "mult")] };
     if (cref === "doigts") return { text: "En GS, l’activité fait partie du parcours des nombres : elle s’allume, se règle (nombre de questions, étapes « d’un coup d’œil ») et s’éteint dans la progression de GS. Au CP, rien à régler : elle s’ajoute par le « + » du parcours de maths.", links: [mo("Progression de GS en maths", "prog-gs")] };
@@ -1109,6 +1118,7 @@
   function ixGear(e, plan) {
     var a = R.ACTIVITIES[e.id], spec = ixSpecifics(e);
     if (plan.edit) { editDialog({ id: e.id, title: e.title }, null, ixScopeText(spec)); return; }
+    if (plan.faits != null) { go({ page: "faits", m: "faits", b: 0, s: 0, fam: plan.faits }); return; }   /* page de réglages des faits numériques, ouverte sur la famille de l’activité */
     modal("Réglages généraux de « " + e.title + " »", function (d, close) {
       d.dataset.catIxGear = e.id;
       d.append(el("p", "cat-note cat-scope", "Ce sont vos réglages généraux : ils valent pour toutes vos classes, avant tout réglage particulier du parcours d’une classe ou d’un élève."));
@@ -1279,6 +1289,10 @@
     if (act === "nombres") {
       x.shortcut("Progressions GS, CP et CE1", function () { window.CalcTeacher.moduleOpen("prog-" + (branch.level || "cp")); }, "math-prog");
     }
+    if (act === "faits" && window.ZooFaitsTeacher) {   /* page de réglages dans le Catalogue : « ← Retour » revient à cette fiche */
+      var fb = btn("⚙️ Régler les faits numériques", "cat-chip", function () { go({ page: "faits", m: "faits", b: 0, s: 0, fam: "" }); }); fb.dataset.catLegacy = "faits"; x.row.append(fb);
+      x.shortcut("Critères de réussite communs", function () { window.CalcTeacher.moduleOpen("crit", "addition", E.LEVELS.addition[0].id); }, "math-crit");
+    }
     /* Les trois activités historiques partagent les mêmes critères. Les échecs et les tables ont leurs propres règles. */
     if (act !== "nombres" && act !== "addition" && act !== "soustraction") return;
     var steps = [];
@@ -1325,6 +1339,7 @@
      kind : "real" | "info" | "future". Les textes disent le moteur réel et le chemin qui existe déjà ; rien n’est inventé. */
   var PILOT = "Pilotage › fiche de l’élève", LOOP_FR = "Pilotage › « Pilotage du parcours FRANÇAIS » (classe) ou la fiche d’un élève › « Changer son parcours »";
   var NATURE = {
+    "faits.associations": "Les trois activités sont jouables. Elles ne sont dans aucun parcours par défaut : on les donne en mode Simple (apprentissage « Apprendre des faits numériques »), dans la fiche d’un élève (exercice ponctuel ou parcours) ou à toute une classe par « ⚙️ Régler les faits numériques ». Chaque famille garde sa propre progression.",
     "lettres": "Cette liste de référence n’est pas un réglage : la liste réelle de chaque groupe s’affiche quand vos réglages sont chargés.",
     "graphisme.gestes-et-motifs": "Activité disponible, hors parcours : elle se donne à un élève dans " + PILOT + " › « Insérer un exercice » › « Je trace des motifs ». Les trois entrées décrivent ses motifs ; il n’y a pas d’ordre à régler ici.",
     "sons.compter-les-syllabes": "Niveaux propres à l’activité, dans un ordre fixe : l’élève les suit là où il en est. Sa place, le nombre de mots et le seuil se règlent dans la liste de chaque groupe de « Je découvre les lettres · GS ».",
@@ -1626,6 +1641,15 @@
     }
   }
 
+  /* ---------- réglages des faits numériques (calcul/faits-enseignant.js) : familles, faits, plage, ordre, séries, récompenses ---------- */
+  function drawFaits(root) {
+    var m = R.module("faits"), box = el("div");
+    root.append(crumbs("Catalogue › Maths › " + m.title + " › Réglages"), intro("RÉGLAGES", "Faits numériques", "Compléments à 10, doubles, moitiés : ce que vos élèves apprennent, dans quel ordre et à quel rythme."));
+    if (!hasCalc()) { root.append(el("p", "cat-note", IX_NOCALC)); root.append(foot()); return; }
+    window.ZooFaitsTeacher.page(box, { fam: state.fam || "", openModule: function (id) { open(id); } });
+    root.append(box, foot());
+  }
+
   /* ---------- dessin ---------- */
   function draw(moved, stepChanged) {
     host = document.getElementById("pedaCatalogue"); home = document.getElementById("pedaHome");
@@ -1633,7 +1657,7 @@
     if (!R || !R.MODULES) { host.hidden = true; showContent(host); home.classList.remove("cat-on", "cat-detail"); return; }
     try {
       var root = document.createDocumentFragment();
-      if (state.page === "index") drawIndex(root); else if (state.page === "module") drawModule(root, stepChanged); else drawHome(root);
+      if (state.page === "index") drawIndex(root); else if (state.page === "module") drawModule(root, stepChanged); else if (state.page === "faits" && window.ZooFaitsTeacher) drawFaits(root); else drawHome(root);
       showContent(host, root);
       host.hidden = false; home.classList.add("cat-on"); home.classList.toggle("cat-detail", state.page !== "home");
       host.dataset.catPage = state.page;

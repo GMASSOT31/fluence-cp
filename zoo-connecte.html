@@ -2439,6 +2439,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     tracks: {},   /* parcours choisi par l’enseignant (settings.tracks) : { lecture: "gs"|"cp" } — jamais enregistré dans la progression */
     gsCfg: null,   /* réglages GS de l’enseignant (settings.gs) */
     xact: {}, xactCfg: null,   /* « J’entends le début / la fin » : { debut:{lv, loop, tries}, fin:{…} } par élève ; réglages de l’enseignant */
+    faits: {},   /* faits numériques du Zoo de Calcul (calcul/faits.js) : mémoire de l’élève, seulement transportée ici (jamais lue ni modifiée) */
     mult: {},   /* tables de multiplication du Zoo de Calcul (puzzle de Pythagore) : mémoire de l’élève, seulement transportée ici (jamais lue ni modifiée) */
     place: {},   /* positionnements des modes Simple et Expert (progress.place) : « lire » écrit ici, « nombres » et « calcul » écrits par le Zoo de Calcul et gardés tels quels */
     posit: {}, positAsg: {},   /* positionnement autonome en décodage : passations par élève (progress.posit) ; attribution de l’enseignant (settings.posit) */
@@ -2652,6 +2653,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       posit:data.posit[sid]&&data.posit[sid].runs.length?data.posit[sid]:undefined,
       xact:data.xact[sid]||undefined,
       mult:data.mult[sid]||undefined,
+      faits:(data.faits||{})[sid]||undefined,
       place:data.place[sid]||undefined,
       gs:data.gs[sid]||{},
       compr:data.compr[sid]||{},
@@ -3151,9 +3153,9 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function porteSet(on) { porteMem = !!on; try { if (on) sessionStorage.setItem("zoo_porte", porteTag()); else sessionStorage.removeItem("zoo_porte"); } catch (e) {} }
   function porteState(sid) {
     if (!cloudToken || previewMode || window.ZOO_DEMO || ses.role !== "student" || /[?&]integre=1(&|$)/.test(location.search)) return null;
-    var g = simpleGoals[sid] || {}, any = !!(g.lettres || g.lire || g.nombres || g.calcul), calc = calcOK();
+    var g = simpleGoals[sid] || {}, any = !!(g.lettres || g.lire || g.nombres || g.calcul || g.faits), calc = calcOK();
     if (!calc && !any) return null;
-    var P = { fr: any ? !!(g.lettres || g.lire) : true, math: calc && (any ? !!(g.nombres || g.calcul) : true) };
+    var P = { fr: any ? !!(g.lettres || g.lire) : true, math: calc && (any ? !!(g.nombres || g.calcul || g.faits) : true) };   /* g.faits : « Apprendre des faits numériques » (Zoo de Calcul) */
     try { document.body.classList[P.math ? "remove" : "add"]("zp-nomath"); } catch (e) {}   /* porte fermée : la bascule du bandeau ne mène pas non plus aux maths */
     return P;
   }
@@ -11068,6 +11070,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       data.posit={};data.posit[st.student_id]=ZooPosit.progClean(p.posit);
       data.xact={};data.xact[st.student_id]=ZooExo.xaProgClean(p.xact);data.xactCfg=ZooExo.xaCfgClean(teacherSettings.xact);
       data.place={};if(p.place&&typeof p.place==="object"&&!Array.isArray(p.place))data.place[st.student_id]=p.place;
+      data.faits={};if(p.faits&&typeof p.faits==="object"&&!Array.isArray(p.faits))data.faits[st.student_id]=p.faits;   /* faits numériques, écrits par le Zoo de Calcul : gardés tels quels */
       data.mult={};if(p.mult&&typeof p.mult==="object"&&!Array.isArray(p.mult))data.mult[st.student_id]=p.mult;   /* écrite par le Zoo de Calcul : gardée telle quelle à chaque sauvegarde */
       data.gs={};if(window.ZooGS)data.gs[st.student_id]=ZooGS.clean(p.gs);
       data.tracks={};{var trk=teacherSettings.tracks&&typeof teacherSettings.tracks==="object"?teacherSettings.tracks[st.student_id]:null;if(trk&&typeof trk==="object")data.tracks[st.student_id]={lecture:trk.lecture==="gs"?"gs":"cp"};}
@@ -11406,6 +11409,6 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 })();
 </script>
 <script src="labo-config.js?v=1" defer></script>
-<script src="labo-switch.js?v=38" defer></script>
+<script src="labo-switch.js?v=39" defer></script>
 </body>
 </html>

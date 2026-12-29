@@ -228,12 +228,15 @@
     return out;
   }
   /* activité et niveau tels que le serveur les range, et retour */
-  function wire(act, id) { return { activity: act === MULT_ACT || WIRED[act] ? "addition" : act, level: id }; }
+  function wire(act, id) { return { activity: act === MULT_ACT || WIRED[act] || act === FAITS_ACT ? "addition" : act, level: id }; }
+  /* faits numériques (calcul/faits.js, 27/12/2026) : une unité (fc1, fd1…) est rangée par le serveur comme une étape d’addition ; hors des parcours (pathFor) */
+  var FAITS_ACT = "faits";
   /* activités du cahier de maths (cubes, voisin, dizaines) : rangées elles aussi sous « addition », identifiants « qc… », « qv… », « qd… » */
   var WIRED = { cubes: "c", voisin: "v", dizaines: "d", doigts: "g" }, UNWIRED = { c: "cubes", v: "voisin", d: "dizaines", g: "doigts" };
   function unwire(activity, level) {
     var m = activity === "addition" ? /^q([cvdg])\d/.exec(String(level)) : null;
     if (m) return { act: UNWIRED[m[1]], id: String(level) };
+    if (activity === "addition" && /^f[cdm]\d$/.test(String(level))) return { act: FAITS_ACT, id: String(level) };
     return activity === "addition" && /^x\d/.test(String(level)) ? { act: MULT_ACT, id: String(level) } : { act: activity, id: level };
   }
   function clientKey(key) { var s = String(key), i = s.indexOf(":"), u; if (i < 0) return s; u = unwire(s.slice(0, i), s.slice(i + 1)); return u.act + ":" + u.id; }
@@ -1078,6 +1081,7 @@
     for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     if (activity === "nombres") for (i = 0; i < CE1_NOMBRES.length; i++) if (CE1_NOMBRES[i].id === id) return CE1_NOMBRES[i];
     if (activity === MULT_ACT) return MULT_BY_ID[id] || null;
+    if (activity === FAITS_ACT) { var fu = root.ZooFaits && root.ZooFaits.UNIT[id]; return fu ? { id: id, label: fu.label, faits: true } : null; }
     list = XLEVELS[activity] || [];
     for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;

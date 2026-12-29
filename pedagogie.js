@@ -3217,6 +3217,8 @@
       main.append(ma);
     }
     else if (calcOn()) { var m0 = card("➕ Maths", "pas encore de résultats"); m0.body.append(levelPick(r, "calcul")); main.append(m0); }
+    /* ----- Faits numériques (calcul/faits-enseignant.js, 27/12/2026) : attribution ponctuelle ou dans le parcours, positionnement, suivi par famille ----- */
+    if (window.ZooFaitsTeacher && calcOn() && trackOf(r.s.id, "calcul") !== "gs") { try { main.append(window.ZooFaitsTeacher.suivi(r, { own: !!own || C.currentRole === "admin", redraw: again })); } catch (eF) { if (window.console) console.warn("faits numériques", eF); } }
     /* ----- colonne de droite : les deux actions ----- */
     function big(cls, ico, title, sub) { var b = mk("button", "pb-c1big " + cls); b.type = "button"; var t = mk("span", "pb-c1bt", title); if (sub) t.append(mk("small", null, sub)); b.append(mk("span", "pb-c1bi", ico), t); return b; }
     if (own) {

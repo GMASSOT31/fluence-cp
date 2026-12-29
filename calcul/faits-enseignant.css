@@ -1,0 +1,78 @@
+/* Faits numériques, côté enseignant (calcul/faits-enseignant.js) : page de réglages du Catalogue et bloc de la fiche élève */
+.fz-page{display:block;max-width:980px}
+/* la page vit dans le Catalogue (fond anthracite, texte clair) : panneaux sombres comme les fiches du Catalogue */
+.fz-sec{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.fz-sec h3{margin:0 0 4px;font-size:1.05rem;color:#e6c88c}
+.fz-sec .cat-note{margin:2px 0 8px}
+.fz-sec select{max-width:100%;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid #cfc8b8;background:#fff;color:#222;font:inherit}
+.fz-reset{margin-left:8px}
+.fz-check{display:flex;align-items:center;min-height:44px;margin:2px 0;cursor:pointer}
+.fz-check input{width:20px;height:20px;margin:0 8px 0 0;flex:none}
+.fz-famcard{border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(255,255,255,.03)}
+.fz-famcard.off{opacity:.62}
+.fz-famhead{display:flex;flex-wrap:wrap;align-items:center}
+.fz-famhead b{margin-right:auto;font-size:1.02rem;padding-right:10px}
+.fz-famhead .fz-check{margin:0 10px 0 0}
+.fz-famhead .cat-chip{margin:3px 0 3px 6px}
+.fz-ubox{border-top:1px dashed rgba(255,255,255,.2);margin-top:8px;padding-top:8px}
+.fz-uhead{display:flex;flex-wrap:wrap;align-items:center}
+.fz-uhead b{margin-right:10px}
+.fz-uhead .cat-note{margin:0 auto 0 0}
+.fz-facts{display:flex;flex-wrap:wrap;margin:6px -3px 0}
+.fz-factchip{margin:3px;min-height:40px;padding:6px 10px;border-radius:999px;border:1px solid #9fc4e8;background:#eaf4fd;color:#16324a;font:inherit;font-size:.92rem;cursor:pointer}
+#pedaCatalogue .fz-factchip{background:#eaf4fd;color:#16324a}   /* plus précis que la règle des boutons du Catalogue */
+#pedaCatalogue .fz-factchip.off{background:transparent;border-color:rgba(255,255,255,.28);color:#a9a295;text-decoration:line-through}
+.fz-num{display:flex;flex-wrap:wrap;align-items:center;margin:8px 0}
+.fz-num>span:first-child{margin-right:12px}
+.fz-step{display:inline-flex;align-items:center;white-space:nowrap}
+.fz-step b{min-width:34px;text-align:center;font-size:1.1rem}
+.fz-step .cat-chip{min-width:44px;min-height:44px}
+.fz-num small{flex:1 1 100%;margin-top:2px}
+.fz-ref{display:flex;flex-wrap:wrap;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.12)}
+.fz-ref:first-of-type{border-top:0}
+.fz-ref b{margin-right:8px}
+.fz-ref small{flex:1 1 100%;margin-top:2px;color:#cfc8ba}
+.fz-num small{color:#cfc8ba}
+.fz-ref .cat-chip{margin-top:6px}
+.fz-tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:600;margin:2px 6px 2px 0;background:#eee;color:#444}
+.fz-tag.ok{background:#dff3e4;color:#17603a}
+.fz-tag.ko{background:#fde4dc;color:#93310f}
+.fz-tag.info{background:#e3ecfb;color:#234a8c}
+.fz-tag.wait{background:#f1ede2;color:#6d6656}
+/* fiche élève */
+.fz-card .fz-actions{display:flex;flex-wrap:wrap;align-items:center;margin:8px -4px}
+.fz-card .fz-actions>*{margin:4px}
+.fz-actions button{min-height:44px}
+.fz-give{display:inline-flex;flex-wrap:wrap;align-items:center}
+.fz-give select,.fz-level select{min-height:44px;max-width:100%;padding:6px 8px;border-radius:10px;border:1px solid #cfc8b8;background:#fff;font:inherit;margin-right:6px}
+.fz-level{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0;min-height:44px}
+.fz-level input{width:20px;height:20px;margin-right:8px}
+.fz-given{margin:6px 0;font-weight:600}
+.fz-bilan{border:1px solid #e3d6b2;background:#fffaf0;border-radius:12px;padding:10px 12px;margin:8px 0}
+.fz-bilan h4{margin:0 0 6px;font-size:.98rem}
+.fz-brow{display:flex;flex-wrap:wrap;align-items:center;margin:4px 0}
+.fz-brow b{margin-right:8px;min-width:150px}
+.fz-why{margin:8px 0 4px;font-weight:600}
+.fz-done{margin:6px 0 0;color:#17603a;font-weight:600}
+.fz-why.fz-warn{background:#fff4d6;color:#6b4a00;border:1px solid #e9cf86;border-radius:10px;padding:8px 10px;font-weight:600}
+.fz-bilan.fz-partial{border-style:dashed}
+.fz-small{font-size:.85rem;margin:4px 0 0}
+.fz-bilan .fz-actions{display:flex;flex-wrap:wrap;margin:6px -4px}
+.fz-bilan .fz-actions button{margin:4px;min-height:44px}
+.fz-fams{margin-top:10px}
+.fz-fam{border-top:1px solid #efeae0;padding:8px 0}
+.fz-fam>b{display:block;margin-bottom:4px}
+.fz-unit{display:flex;flex-wrap:wrap;align-items:baseline;padding:3px 0 3px 10px;border-left:4px solid #d9d2c2;margin:3px 0}
+.fz-unit.fz-ok,.fz-unit.fz-done{border-left-color:#3aa35f}
+.fz-unit.fz-due{border-left-color:#e0a11b}
+.fz-unit.fz-work{border-left-color:#e8623a}
+.fz-unit.fz-skip,.fz-unit.fz-seen{border-left-color:#9fc4e8}
+.fz-ulv{font-weight:700;min-width:44px;margin-right:6px}
+.fz-ust{flex:1 1 200px}
+.fz-frag{flex:1 1 100%;color:#93310f;font-size:.9rem;margin-top:2px}
+@media (max-width:600px){
+  .fz-sec{padding:12px}
+  .fz-sec select,.fz-give select,.fz-level select{width:100%;min-width:0;box-sizing:border-box}   /* un menu ne peut pas élargir la page (libellé long) */
+  .fz-famhead b{flex:1 1 100%;margin-bottom:4px}
+  .fz-brow b{min-width:0;flex:1 1 100%}
+}

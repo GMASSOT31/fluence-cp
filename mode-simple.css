@@ -61,12 +61,12 @@ body.teacher-mode.mode-simple #space{display:none!important}
 #simpleSpace .sm-lv{margin-left:7px;font-size:.72rem;font-weight:800;color:#5b6474;background:#eef1f5;border-radius:8px;padding:2px 6px;flex:0 0 auto}
 #simpleSpace .sm-none{color:#b3bbc7}
 #simpleSpace .sm-dot{display:inline-block;width:44px;max-width:80%;height:9px;border-radius:9px;background:#7ab68e}
-#simpleSpace .sm-dot.sm-g-lire{background:#9d8fd0}#simpleSpace .sm-dot.sm-g-nombres{background:#6aa9c9}#simpleSpace .sm-dot.sm-g-calcul{background:#e5ad55}
+#simpleSpace .sm-dot.sm-g-lire{background:#9d8fd0}#simpleSpace .sm-dot.sm-g-nombres{background:#6aa9c9}#simpleSpace .sm-dot.sm-g-calcul{background:#e5ad55}#simpleSpace .sm-dot.sm-g-faits{background:#e58aa8}
 
 /* Progrès (lot 3) : pourcentage + barre ; teinte claire = étapes passées par le test de positionnement */
 #simpleSpace .sm-pct{display:block;font-weight:800;font-size:.98rem;color:#1d2433;line-height:1.2}
 #simpleSpace .sm-bar{position:relative;display:block;height:8px;border-radius:8px;background:#e9edf2;overflow:hidden;margin:4px auto 0;width:86%;max-width:120px;color:#7ab68e}
-#simpleSpace .sm-bar.sm-g-lire{color:#9d8fd0}#simpleSpace .sm-bar.sm-g-nombres{color:#6aa9c9}#simpleSpace .sm-bar.sm-g-calcul{color:#e5ad55}
+#simpleSpace .sm-bar.sm-g-lire{color:#9d8fd0}#simpleSpace .sm-bar.sm-g-nombres{color:#6aa9c9}#simpleSpace .sm-bar.sm-g-calcul{color:#e5ad55}#simpleSpace .sm-bar.sm-g-faits{color:#e58aa8}
 #simpleSpace .sm-bar-light,#simpleSpace .sm-bar-fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:currentColor}
 #simpleSpace .sm-bar-light{opacity:.38}
 #simpleSpace .sm-flag{flex:1 0 100%;margin:3px 0 0 42px;font-size:.78rem;font-weight:800;color:#9a5b00;text-align:left}
@@ -133,9 +133,8 @@ body.teacher-mode.mode-simple #space{display:none!important}
 #simpleSpace .sm-seats{color:#5b6474;margin:10px 0 0}
 #simpleSpace .sm-err{margin:8px 0 0}
 #simpleSpace .sm-more.hidden{display:none}
-#simpleSpace .sm-levels{display:flex}
-#simpleSpace .sm-level{flex:1 1 0;min-width:0;background:#fff;border:2px solid #dfe5ec;border-radius:20px;padding:26px 6px;text-align:center;color:#1d2433}
-#simpleSpace .sm-level+.sm-level{margin-left:10px}
+#simpleSpace .sm-levels{display:flex;flex-wrap:wrap;margin:-5px}
+#simpleSpace .sm-level{flex:1 1 28%;min-width:0;margin:5px;background:#fff;border:2px solid #dfe5ec;border-radius:20px;padding:20px 6px;text-align:center;color:#1d2433}
 #simpleSpace .sm-level strong{display:block;font-size:1.9rem}
 #simpleSpace .sm-level span{display:block;color:#5b6474;font-size:.85rem;margin-top:4px}
 #simpleSpace .sm-level.on{border-color:#17804f;background:#edf7f1}
@@ -189,3 +188,12 @@ body.teacher-mode.mode-simple #space{display:none!important}
 #simpleSpace .sm-fresh .sm-refresh{margin-right:12px}
 #simpleSpace .sm-fresh .sm-refresh:disabled{color:#8a93a3;text-decoration:none}
 #simpleSpace .sm-f-info{color:#5b6474}
+
+/* Faits numériques (27/12/2026) : cinquième colonne seulement si un élève les apprend ; bilan du positionnement dans la fiche */
+#simpleSpace .sm-table[data-cols="5"] thead th:first-child{width:30%}
+#simpleSpace .sm-goalrows .fz-bilan{margin:6px 14px 10px}
+@media (max-width:600px){
+ #simpleSpace .sm-table[data-cols="5"] thead th{font-size:.66rem;padding-left:1px;padding-right:1px}
+ #simpleSpace .sm-table[data-cols="5"] thead th:first-child{width:32%}
+ #simpleSpace .sm-table[data-cols="5"] .sm-pct{font-size:.78rem}
+}
