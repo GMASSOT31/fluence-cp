@@ -10,7 +10,7 @@ const levels = ["placement", "tour", "fou", "dame", "roi", "pion", "cavalier"];
   const server = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   let browser;
   try {
-    await once(server.stdout, "data");
+    await require("./serveur_essai").pret(server, port);
     browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
     async function exercise(level, width, assigned) {
       const page = await browser.newPage({ viewport: { width, height: width === 375 ? 667 : 768 }, colorScheme: "dark", reducedMotion: "reduce" });

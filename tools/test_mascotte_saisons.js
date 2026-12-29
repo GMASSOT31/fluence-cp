@@ -1,10 +1,11 @@
 /* Faux serveurs uniquement. python3 tools/build_test_pages.py
-   python3 -m http.server 8768 --bind 127.0.0.1 --directory tools/test-site
-   CHROMIUM_EXECUTABLE=/chemin/vers/chromium node tools/test_mascotte_saisons.js */
+   node tools/test_mascotte_saisons.js   (le serveur local du port 8768 est lancé par l’essai s’il ne tourne pas déjà ;
+   CHROMIUM_EXECUTABLE=/chemin/vers/chromium reste possible) */
 const assert=require("node:assert/strict");
 const { chromium, devices } = require("playwright");
 const base="http://127.0.0.1:8768/";
 (async()=>{
+ await require("./serveur_essai").lancer(8768);   /* le faux site local est lancé par l’essai s’il ne répond pas déjà */
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,args:["--no-sandbox"]});
  try{
   const ctx=await browser.newContext({...devices["iPhone SE"],viewport:{width:375,height:667}, reducedMotion:"reduce"});

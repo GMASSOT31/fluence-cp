@@ -53,7 +53,7 @@ function ok(label) { checks++; console.log("  ✓ " + label); }
   const server = spawn("python3", ["-u", "-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   let browser;
   try {
-    await once(server.stdout, "data");
+    await require("./serveur_essai").pret(server, port);
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
     const fixture = { gs: ["p3"], progress: { p0: progAt(6) } };
 

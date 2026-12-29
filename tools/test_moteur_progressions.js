@@ -139,7 +139,7 @@ const lv = ok => ({ r: Math.max(1, ok), ok, q: 10, c: 9 });
   const server = spawn("python3", ["-u", "-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")], { stdio: ["ignore", "pipe", "ignore"] });
   let browser;
   try {
-    await once(server.stdout, "data");
+    await require("./serveur_essai").pret(server, port);
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
     const local = p => { p.out = []; return p.route("**/*", r => { const u = r.request().url(); if (u.startsWith(url + "/")) return r.continue(); if (/supabase\.co/.test(u)) p.out.push(u); return r.abort(); }); };
 

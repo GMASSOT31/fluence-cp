@@ -4,6 +4,20 @@
    (zoo-test.html?classe=c1, labo-calcul-test.html?classe=c1) voient donc la même classe.
    Horloge simulée : FauxMode.setNow("2026-12-07T10:00") (heure de Paris) ; FauxMode.setNow(null) = heure réelle.
    FauxMode.reset() efface tout. */
+/* Garde-fou des pages d’essai : aucun appel « fetch » à la base du vrai serveur (…supabase.co/rest/…) ne quitte la page.
+   Le Zoo élève d’essai en tentait un (labo-switch.js › lab_my_access, avec le jeton fictif) dès qu’un essai ne bloquait pas lui-même
+   le réseau. L’appel échoue ici comme une coupure de réseau (ce que voyaient déjà les essais qui bloquent tout) et il est noté dans
+   window.__dehors. Les faux serveurs (fake-labo-fetch.js…) qui répondent à la place du serveur passent avant ce garde-fou. */
+(function () {
+  var real = window.fetch;
+  if (typeof real !== "function") return;
+  window.__dehors = [];
+  window.fetch = function (input) {
+    var u = String(input && input.url ? input.url : input);
+    if (/^https?:\/\/[^\/]*supabase\.co\/rest\//.test(u)) { window.__dehors.push(u.split("?")[0]); return Promise.reject(new TypeError("Page d’essai : aucun appel au vrai serveur")); }
+    return real.apply(this, arguments);
+  };
+})();
 (function () {
   var KEY = "zoo_faux_mode", TZ = "Europe/Paris";
   function load() { try { var d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && typeof d === "object" && d.classes) return d; } catch (e) {} return { classes: {}, now: null }; }

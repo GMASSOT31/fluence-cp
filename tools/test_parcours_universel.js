@@ -99,7 +99,7 @@ const J = v => JSON.parse(JSON.stringify(v));
   const server = spawn("python3", ["-u", "-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")], { stdio: ["ignore", "pipe", "ignore"] });   /* journal du serveur ignoré : sinon son tuyau se remplit et il se fige */
   let browser;
   try {
-    await once(server.stdout, "data");
+    await require("./serveur_essai").pret(server, port);
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
     /* tout accès hors de 127.0.0.1 est coupé ; les tentatives vers le serveur de données sont notées (il ne doit y en avoir aucune) */
     const local = p => { p.out = []; return p.route("**/*", r => { const u = r.request().url(); if (u.startsWith(url + "/")) return r.continue(); if (/supabase\.co/.test(u)) p.out.push(u); return r.abort(); }); };

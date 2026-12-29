@@ -44,7 +44,7 @@ const storeSnap = fr => fr.evaluate(async () => ({ls: JSON.stringify(Object.entr
 
 (async () => {
   const srv = spawn("python3", ["-u", "-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
-  await once(srv.stdout, "data").catch(() => {}); await new Promise(r => setTimeout(r, 400));
+  await require("./serveur_essai").pret(srv, port); await new Promise(r => setTimeout(r, 400));
   const b = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
   try {
     async function page(query, w, legacy) {

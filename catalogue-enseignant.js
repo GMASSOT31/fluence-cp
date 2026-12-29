@@ -1634,6 +1634,9 @@
     var target = calcContent(m, s);
     if (target) {
       var contentLink = btn("Modifier le contenu de cette étape", "cat-chip cat-cmd", function () {
+        /* téléphone : l’étape est dans une fenêtre modale ; restée ouverte derrière l’éditeur, elle rendait toute la page insensible au doigt.
+           Redessiner la fiche du module la retire de la page, comme sa fermeture (rien d’autre ne change : module et étape gardés). */
+        if (host && host.querySelector(".cat-step-sheet[open]")) { state.picked = false; draw(); }
         window.CalcTeacher.moduleOpen("contenu", target.act, target.id);
       });
       contentLink.dataset.catMathStep = target.act + ":" + target.id;

@@ -26,7 +26,7 @@ const boite = (p, s) => p.locator(s).boundingBox();
 (async () => {
   const srv = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]); let b;
   try {
-    await once(srv.stdout, "data");
+    await require("./serveur_essai").pret(srv, port);
     b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
     if (CAP) fs.mkdirSync(CAP, { recursive: true });
 

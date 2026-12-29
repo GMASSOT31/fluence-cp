@@ -151,12 +151,22 @@ function ok15(ok) { return ok ? 1050 : 1650; }
     /* T03, T04, T12, T13, T14 : espace enseignant */
     var e = await page(b, "enseignants-test.html?teacher=1&pedago=1&gs=1", { ctx: { viewport: { width: 1200, height: 900 } }, wait: 2500 });
     var before = await e.evaluate(function () { return JSON.stringify(window.pedaTracks); });
-    await e.evaluate(function () { var d = document.querySelector(".pb-bulk"); if (d) d.open = true; });
-    var kids = await e.evaluate(function () { var ls = [].slice.call(document.querySelectorAll(".pb-bulk-kid")); ls.slice(0, 2).forEach(function (l) { var c = l.querySelector("input"); c.checked = true; c.dispatchEvent(new Event("change")); }); return ls.slice(0, 2).map(function (l) { return l.querySelector(".pb-kname").textContent; }); });
-    await clickText(e, ".pb-bulk button", "Passer 2 élèves"); await sleep(200); await clickText(e, ".pb-bulk button", "Oui, appliquer"); await sleep(600);
+    /* T03 : le bloc à cocher « Changer le niveau de parcours de certains élèves » n’est plus sur l’accueil de Ma classe (Ma classe « tour de contrôle »).
+       L’enseignant change le niveau de plusieurs élèves par Ma classe › « Pilotage du parcours FRANÇAIS » › « Niveau du parcours », élève par élève :
+       même critère, par ce chemin (les 2 premiers élèves de CP ; chacun passe en GS, rien d’autre ne bouge, le réglage part au serveur) */
+    await e.locator(".pb-view", { hasText: "Pilotage du parcours FRANÇAIS" }).click(); await sleep(600);
+    await e.locator('[data-path-view="niveau"]').click(); await sleep(400);
+    var kids = await e.evaluate(function () { return [].slice.call(document.querySelectorAll("#pathBody .prog-kid")).filter(function (r) { return r.querySelector('.pb-trk[aria-pressed="true"]').textContent === "CP"; }).slice(0, 2).map(function (r) { return r.querySelector("strong").textContent; }); });
+    for (var ki = 0; ki < kids.length; ki++) {
+      await e.locator("#pathBody .prog-kid").filter({ has: e.locator("strong", { hasText: new RegExp("^" + kids[ki] + "$") }) }).locator(".pb-trk", { hasText: /^GS$/ }).click(); await sleep(300);
+    }
+    await sleep(1500);
     var afterT = await e.evaluate(function () { return window.pedaTracks; }), ids = await e.evaluate(function (names) { var C = window.ZooPedaCtx(); return C.allStudents.filter(function (s) { return names.indexOf(s.nickname) >= 0; }).map(function (s) { return s.id; }); }, kids);
+    var sentT = await e.evaluate(function () { return (window.__auth.zooSettings && window.__auth.zooSettings.settings && window.__auth.zooSettings.settings.tracks) || {}; });
+    var shownT = await e.evaluate(function (names) { return [].slice.call(document.querySelectorAll("#pathBody .prog-kid")).filter(function (r) { return names.indexOf(r.querySelector("strong").textContent) >= 0; }).map(function (r) { return r.querySelector('.pb-trk[aria-pressed="true"]').textContent; }).join(); }, kids);
     var others = Object.keys(JSON.parse(before)).filter(function (k) { return ids.indexOf(k) < 0; }).every(function (k) { return JSON.stringify(JSON.parse(before)[k]) === JSON.stringify(afterT[k]); });
-    rec("T03", ids.length === 2 && ids.every(function (id) { return afterT[id] && afterT[id].lecture === "gs"; }) && others, "changement collectif : seuls les 2 élèves cochés passent en GS, les autres ne changent pas");
+    rec("T03", kids.length === 2 && ids.length === 2 && ids.every(function (id) { return afterT[id] && afterT[id].lecture === "gs" && sentT[id] && sentT[id].lecture === "gs"; }) && shownT === "GS,GS" && others,
+      "changement de niveau de plusieurs élèves (Pilotage du parcours FRANÇAIS › Niveau du parcours) : seuls les 2 élèves choisis (" + kids.join(", ") + ") passent en GS, les autres ne changent pas, le réglage est enregistré");
     /* T04 : CP → GS → CP depuis la fiche : seul le réglage change, la progression n'est jamais touchée */
     var r4 = await e.evaluate(function () {
       var C = window.ZooPedaCtx(), st = C.allStudents.filter(function (s) { return s.teacher_id === C.currentUser.id; })[0], prog = JSON.stringify(window.ZooPeda.state.rows ? (window.ZooPeda.state.rows.filter(function (r) { return r.s.id === st.id; })[0] || {}).p : null);
@@ -186,8 +196,14 @@ function ok15(ok) { return ok ? 1050 : 1650; }
     rec("T12", r12, "toiles GS (lecture et calcul) : seulement les activités proposées par l’enseignant");
     /* T13 : réglages GS du calcul modifiés puis valeurs recommandées */
     var c = await page(b, "enseignants-test.html?role=teacher&teacher=1&pedago=1&gs=1", { ctx: { viewport: { width: 1200, height: 900 } }, teacherCalc: true, wait: 2500 });
-    await c.evaluate(function () { document.querySelector('[data-tab="calc-reglages"]').click(); }); await sleep(800);
-    await c.evaluate(function () { [].slice.call(document.querySelectorAll("#calcSettings .peda-door")).filter(function (x) { return /Progressions/.test(x.textContent); })[0].click(); [].slice.call(document.querySelectorAll("#calcSettings .prog-tabs button")).filter(function (x) { return /Parcours de GS/.test(x.textContent); })[0].click(); }); await sleep(300);
+    /* l’ancien onglet « Pédagogie du Calcul » ([data-tab="calc-reglages"]) a été retiré avec la page Pédagogie unique : les réglages GS du calcul
+       s’ouvrent par Catalogue › Apprendre la numération › « Progressions GS, CP et CE1 » (volet « Parcours de GS »), une fois le module Calcul chargé */
+    await c.waitForFunction(function () { return window.CalcTeacher && window.CalcTeacher.modulesReady(); });
+    await c.locator('[data-tab="reglages"]').click(); await sleep(400);
+    await c.locator('#pedaCatalogue [data-cat-module="nombres"]').click(); await sleep(300);
+    await c.locator('#pedaCatalogue [data-cat-legacy="math-prog"]').click(); await sleep(800);
+    var gsTab = await c.evaluate(function () { var t = [].slice.call(document.querySelectorAll("#calcSettings .prog-tabs button")).filter(function (x) { return /Parcours de GS/.test(x.textContent); })[0]; return !!t && t.getAttribute("aria-pressed") === "true" && !!t.offsetParent; });
+    if (!gsTab) throw new Error("T13 : « Progressions GS, CP et CE1 » n’ouvre pas le volet « Parcours de GS »");
     await c.evaluate(function () { var i = document.querySelector('#calcSettings .gs-set input[aria-label="Séries d’affilée"]'); i.value = 3; i.dispatchEvent(new Event("change")); }); await sleep(1500);
     var mod = await c.evaluate(function () { return window.__auth.zooSettings.settings.gs.calcul.chiffres.series; });
     await clickText(c, "#calcSettings .gs-set button", "Valeurs recommandées"); await sleep(1500);

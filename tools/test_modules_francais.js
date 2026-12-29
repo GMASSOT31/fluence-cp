@@ -10,7 +10,7 @@ const port = 8882, url = "http://127.0.0.1:" + port + "/";
   const srv = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   let browser;
   try {
-    await once(srv.stdout, "data");
+    await require("./serveur_essai").pret(srv, port);
     browser = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
     for (const width of [375, 1024]) {
       const p = await browser.newPage({viewport: {width, height: 768}, reducedMotion: "reduce"});
@@ -77,7 +77,12 @@ const port = 8882, url = "http://127.0.0.1:" + port + "/";
       await cat.getByRole("button", {name: "Français", exact: true}).click();
       await cat.getByLabel("Rechercher une activité").fill("graphies proches");
       A.equal(await cat.locator(".cat-row").count(), 1);
-      A.match(await cat.locator(".cat-row").innerText(), /non prévue par défaut/);
+      /* depuis #622, l’index a une ligne par activité : la mention ne se déplie qu’au toucher de ❓ */
+      const row = cat.locator(".cat-row"), help = row.locator("[data-cat-ix-help]"), fold = row.locator(".cat-ix-fold");
+      A.equal(await help.getAttribute("aria-expanded"), "false"); A.equal(await fold.isVisible(), false, "mention repliée tant que ❓ n’est pas touché");
+      await help.click();
+      A.equal(await help.getAttribute("aria-expanded"), "true"); A.equal(await fold.isVisible(), true);
+      A.match(await fold.innerText(), /Activité complémentaire · non prévue par défaut/);
       A.equal(await snap(), initial, "aucune écriture à la consultation ou à l’aperçu");
       A.deepEqual(errors, []);
       await p.close();

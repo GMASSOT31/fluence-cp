@@ -6,7 +6,7 @@ const port = 8000 + (process.pid % 700) + 100, url = "http://127.0.0.1:" + port 
 (async () => {
   const srv = spawn("python3", ["-u", "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", process.env.SITE || path.join(__dirname, "test-site")]); let b;
   try {
-    await once(srv.stdout, "data"); b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+    await require("./serveur_essai").pret(srv, port); b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
     const tout = await Promise.all(["", "&maison=1"].map(async mode => {
       const p = await b.newPage({ reducedMotion: "reduce" }), errors = [], out = {}; p.on("pageerror", e => errors.push(e.message)); await p.route("**/*", r => r.request().url().startsWith(url) ? r.continue() : r.abort());
       await p.goto(url + "zoo-test.html?sanscadeau=1" + mode); await p.waitForFunction(() => window.__t && document.querySelector(".go-next, .porte")); await p.waitForTimeout(700);

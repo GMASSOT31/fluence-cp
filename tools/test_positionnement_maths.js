@@ -59,7 +59,7 @@ async function answer(p, knows) {
 async function runTest(p, knows, max) { let n = 0; while (await answer(p, knows)) { if (++n > (max || 25)) throw new Error("test trop long"); } return n; }
 
 (async () => {
-  const server = spawn("python3", ["-u", "-m", "http.server", String(PORT), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
+  const server = spawn("python3", ["-u", "-m", "http.server", String(PORT), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]); require("./serveur_essai").suivre(server);   /* lire le journal du serveur : sinon il se fige quand le tuyau est plein */
   await sleep(700);
   const browser = await chromium.launch();
   try {

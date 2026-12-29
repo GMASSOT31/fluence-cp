@@ -1,10 +1,11 @@
 /* python3 tools/build_test_pages.py
-   python3 -m http.server 8774 --bind 127.0.0.1 --directory tools/test-site
-   CHROMIUM=/tmp/chromium node tools/test_safari_touch.js */
+   node tools/test_safari_touch.js   (le serveur local du port 8774 est lancé par l’essai s’il ne tourne pas déjà ;
+   CHROMIUM=/chemin/vers/chromium et ZOO_TEST_URL=adresse d’un autre faux site restent possibles) */
 const assert = require("node:assert/strict");
 const { chromium, devices } = require("playwright");
 const base = process.env.ZOO_TEST_URL || "http://127.0.0.1:8774/";
 (async () => {
+  if (!process.env.ZOO_TEST_URL) await require("./serveur_essai").lancer(8774);   /* le faux site local est lancé par l’essai s’il ne répond pas déjà */
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined});
   try {
     for (const mobile of [true,false]) {

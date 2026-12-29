@@ -6,7 +6,7 @@ const port=8891, url="http://127.0.0.1:"+port+"/";
  const srv=spawn("python3",["-u","-m","http.server",port,"--bind","127.0.0.1","--directory",path.join(__dirname,"test-site")]);
  let b;
  try {
-  await once(srv.stdout,"data"); b=await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : {});
+  await require("./serveur_essai").pret(srv, port); b=await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : {});
   for(const w of [320,375,430,768,1024]){
   const p=await b.newPage({viewport:{width:w,height:820},hasTouch:true,reducedMotion:"reduce"}), errors=[];
   p.on("pageerror",e=>errors.push(e.message));

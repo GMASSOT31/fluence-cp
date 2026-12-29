@@ -1,5 +1,5 @@
 /* Essais de l'introduction cinématique (espace enseignant).
-   Préparer : python3 tools/build_test_pages.py ; python3 -m http.server 8766 --bind 127.0.0.1 --directory tools/test-site
+   Préparer : python3 tools/build_test_pages.py (le serveur local du port 8766 est lancé par l’essai s’il ne tourne pas déjà)
    Lancer   : node tools/test_intro.js */
 const { chromium, devices } = require("playwright");
 const BASE = "http://127.0.0.1:8766/";
@@ -38,6 +38,7 @@ const seenOf = st => { const k = Object.keys(st.store.acc || {}); return k.lengt
 const films = page => { const l = []; page.on("request", r => { if (/intro\/.*\.(mp4|webm)/.test(r.url())) l.push(r.url()); }); return l; };
 
 (async () => {
+  await require("./serveur_essai").lancer(8766);   /* le faux site local est lancé par l’essai s’il ne répond pas déjà */
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--autoplay-policy=no-user-gesture-required"] });
   let t, s, reqs;
 

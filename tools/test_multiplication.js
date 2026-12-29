@@ -65,7 +65,7 @@ function model() {
   const server = spawn("python3", ["-u", "-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")], { stdio: ["ignore", "pipe", "ignore"] });
   let browser;
   try {
-    await once(server.stdout, "data");
+    await require("./serveur_essai").pret(server, port);
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
     const local = p => { p.out = []; return p.route("**/*", r => { const u = r.request().url(); if (u.startsWith(url + "/")) return r.continue(); p.out.push(r.request().method() + " " + u); return r.abort(); }); };   /* rien ne sort du site de test (tout appel extérieur est coupé et noté) */
     const shot = async (p, name) => { if (shots) await p.screenshot({ path: path.join(shots, name + ".png"), fullPage: false }); };

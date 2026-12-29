@@ -86,7 +86,7 @@ const log = T => T.evaluate(() => (window.__lab.assignLog || []).slice());
   const server = spawn("python3", ["-u", "-m", "http.server", String(PORT), "--bind", "127.0.0.1", "--directory", path.join(__dirname, "test-site")]);
   let browser;
   try {
-    await once(server.stdout, "data");
+    await require("./serveur_essai").pret(server, PORT);
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
     const desk = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
     const tablet = await browser.newContext({ viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" });
