@@ -1950,6 +1950,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
 <script src="progressions.js?v=1"></script>
 <script src="diagnostic-lecture.js?v=1"></script>
 <script src="session-eleve.js?v=1"></script>
+<script src="garde.js?v=1"></script>
 <script src="inferences.js?v=4"></script>
 <script src="homophones-banque.js?v=1"></script>
 <script src="homophones.js?v=1"></script>
@@ -2698,35 +2699,56 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     cloudStatus("☁️ Sauvegarde en attente");
     clearTimeout(cloudTimer);
     cloudTimer=setTimeout(cloudFlush,700);
+    gardeSale=true;if(gardeOn){clearTimeout(gardeTimer);gardeTimer=setTimeout(gardeEcrit,200);}
   }
+  /* Envoi raté ou qui traîne : copie chiffrée sur l’appareil (garde.js), pour ne rien perdre si l’application est fermée ;
+     effacée dès que le serveur a tout reçu. Jamais à la maison ni dans la démo. */
+  var gardeOn=false,gardeSale=false,gardeTimer=null,gardeVol=null;
+  function gardeEcrit(){
+    clearTimeout(gardeTimer);gardeSale=false;
+    if(!gardeOn||!window.ZooGarde||window.ZOO_DEMO||HOME||cloudConflict||!cloudStudentId)return;
+    var env=cadrePerdu&&cadrePerdu.v===cloudVersion?cadrePerdu.envois:[];
+    ZooGarde.progression(cloudStudentId,cloudVersion,cloudSnapshot(),gardeVol?env.concat([cadreEmpreinte(gardeVol)]):env);
+  }
+  function gardeFin(){if(!gardeOn)return;clearTimeout(gardeTimer);gardeOn=false;if(window.ZooGarde&&!window.ZOO_DEMO&&cloudStudentId)ZooGarde.oublie(cloudStudentId);}
   async function cloudFlush() {
     if(cloudBusy||!cloudDirty||!cloudStudentId||cloudConflict)return;
     cloudBusy=true;cloudDirty=false;
-    var snapshot=cloudSnapshot(),sent=false;
+    var snapshot=cloudSnapshot(),sent=false,limite=null;
+    gardeVol=snapshot;
+    var traine=setTimeout(function(){gardeOn=true;gardeEcrit();},1500);
     try {
-      var response=await cloudClient.rpc("student_save_progress_v2",{p_token:cloudToken,p_progress:snapshot,p_version:cloudVersion});
+      var response=await Promise.race([
+        cloudClient.rpc("student_save_progress_v2",{p_token:cloudToken,p_progress:snapshot,p_version:cloudVersion}),
+        new Promise(function(r){limite=setTimeout(function(){r({error:{message:"Pas de réponse du serveur"}});},20000);})]);
       if(response.error)throw response.error;
       cloudVersion=Number(response.data);
       cloudStatus("☁️ Sauvegardé");
-      sent=true;cadrePerdu=null;
+      sent=true;cadrePerdu=null;gardeVol=null;
+      if(cloudDirty)gardeEcrit();else gardeFin();
     } catch(e) {
+      gardeVol=null;
       if(String(e.message||"").includes("SYNC_CONFLICT")){
         if(await cadreRetrouve()){sent=true;cloudDirty=true;}
         else showSyncConflict(snapshot);
       }else{
         cloudDirty=true;
-        if(window.ZooCadre)cadrePerdu={v:cloudVersion,envois:(cadrePerdu&&cadrePerdu.v===cloudVersion?cadrePerdu.envois:[]).concat([cadreTexte(snapshot)]).slice(-6)};
+        var env=cadrePerdu&&cadrePerdu.v===cloudVersion?cadrePerdu.envois:[];
+        env.push(cadreEmpreinte(snapshot));if(env.length>400)env.splice(200,1);   /* longue coupure : les premiers et les derniers envois restent connus */
+        cadrePerdu={v:cloudVersion,envois:env};
+        if(!gardeOn||gardeSale||navigator.onLine!==false){gardeOn=true;gardeEcrit();}   /* coupure franche et rien de nouveau : la copie est déjà bonne */
         cloudStatus("⚠️ Hors ligne, nouvelle tentative");
         if(typeof toast==="function")toast("Sauvegarde serveur impossible. Vérifie ta connexion.");
       }
     } finally {
+      clearTimeout(traine);clearTimeout(limite);
       cloudBusy=false;
       /* envoi réussi : une sauvegarde demandée entre-temps part aussitôt ; envoi raté : nouvel essai plus tard */
       if(cloudDirty&&!cloudConflict){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudFlush,sent?150:2500);}
     }
   }
-  /* Cadre du Zoo de Calcul seulement : une sauvegarde arrivée au serveur, mais dont la réponse s’est perdue (réseau lent), fait refuser la suivante.
-     Ce n’est pas un autre appareil si le serveur garde EXACTEMENT ce que ce cadre venait d’envoyer, une version plus loin : on repart de là.
+  /* Une sauvegarde arrivée au serveur, mais dont la réponse s’est perdue (réseau lent), fait refuser la suivante.
+     Ce n’est pas un autre appareil si le serveur garde EXACTEMENT ce que cette page venait d’envoyer, une version plus loin : on repart de là.
      Au moindre écart, l’avertissement habituel. */
   var cadrePerdu = null, cadreQuitte = false, scoresEnRoute = 0;
   function cadreTexte(o) {
@@ -2734,12 +2756,18 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
     if (o && typeof o === "object") return "{" + Object.keys(o).filter(function (k) { return o[k] !== undefined; }).sort().map(function (k) { return JSON.stringify(k) + ":" + cadreTexte(o[k]); }).join() + "}";
     return JSON.stringify(o);
   }
+  /* même calcul que ZooGarde.empreinte (garde.js), qui reconnaît ces envois après une réouverture */
+  function cadreEmpreinte(o) {
+    var t = cadreTexte(o), a = 0x811c9dc5, b = 0x01000193, i, c;
+    for (i = 0; i < t.length; i++) { c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b ^ c, 2246822519) >>> 0; }
+    return t.length + "." + a.toString(36) + "." + b.toString(36);
+  }
   async function cadreRetrouve() {
     var p = cadrePerdu; cadrePerdu = null;
     if (!p || p.v !== cloudVersion) return false;
     try {
       var r = await cloudClient.rpc("student_get_progress_v2", { p_token: cloudToken });
-      if (r.error || !r.data || r.data.mode === "home" || Number(r.data.version) !== p.v + 1 || p.envois.indexOf(cadreTexte(r.data.progress)) < 0) return false;
+      if (r.error || !r.data || r.data.mode === "home" || Number(r.data.version) !== p.v + 1 || p.envois.indexOf(cadreEmpreinte(r.data.progress)) < 0) return false;
       cloudVersion = p.v + 1; return true;
     } catch (e) { return false; }
   }
@@ -2758,6 +2786,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   function syncWarning(snapshot) {
     if(document.getElementById("sync-warning"))return;
     cloudStatus("⚠️ Synchronisation interrompue");
+    gardeOn=true;gardeFin();   /* l’élève est prévenu : le serveur gagne, rien n’est renvoyé plus tard */
     try{sessionStorage.setItem("zoo_conflict_backup",JSON.stringify(snapshot));}catch(ignored){}
     var warning=document.createElement("div");warning.id="sync-warning";warning.style.cssText="position:fixed;top: 0; right: 0; bottom: 0; left: 0;background:#15102bcb;z-index:100000;display:grid;place-items:center;padding:20px";
     warning.innerHTML='<div style="max-width:460px;background:white;color:#242044;border-radius:20px;padding:28px;font:16px system-ui;line-height:1.5"><h2>⚠️ Progression modifiée ailleurs</h2><p>Ton Zoo a été enregistré depuis un autre appareil. Pour ne pas écraser tes résultats, la sauvegarde est arrêtée.</p><p>Recharge les données récentes pour continuer. Les changements de cet onglet non enregistrés risquent de ne pas apparaître.</p><button id="sync-reload" style="padding:13px 18px;border:0;border-radius:10px;background:#7046ce;color:white;font-weight:bold;cursor:pointer">Recharger mon Zoo</button></div>';
@@ -11178,6 +11207,8 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
   async function bootCloud(){
     if(!cloudToken){location.replace("eleve.html?m=session");return;}
     try {
+      /* travail resté sur l’appareil après une coupure : renvoyé avant de lire la progression (pas dans le cadre du Zoo de Calcul, qui l’a déjà fait) */
+      var garde=window.ZooGarde&&!window.ZOO_DEMO&&!/[?&]integre=1(&|$)/.test(location.search)?await ZooGarde.reprise(cloudClient,cloudToken):null;
       var result=await cloudClient.rpc("student_get_progress_v2",{p_token:cloudToken});
       if(result.error)throw result.error;
       var profile=await cloudClient.rpc("student_session_profile",{p_token:cloudToken});
@@ -11234,6 +11265,7 @@ html.booting body::after { content: "🐾 Chargement de ton Zoo…"; position: f
       bar.id="cloud-status";bar.className="cs-ok";bar.style.cssText="position:fixed;bottom:10px;left:10px;z-index:9999;background:#372465;color:white;border-radius:12px;padding:8px 12px;font:13px system-ui;box-shadow:0 3px 12px #0005";
       bar.append(document.createTextNode("☁️ Connecté(e) · "+st.nickname));cloudStatusNode=bar;bar.dataset.nickname=st.nickname;
       refreshClassRecords(true);claimGifts(true);
+      if(garde&&ZooGarde.message(garde))toast(ZooGarde.message(garde));
       var link=document.createElement("a");link.href="eleve.html";link.textContent=" · Déconnexion";link.style.color="#ffe37c";link.onclick=function(ev){ev.preventDefault();logout()};bar.append(link);
       ["btn-pin-left","bn-pin","me-pin"].forEach(function(id){var pb=document.getElementById(id);if(pb){pb.hidden=data.pinChange===false;pb.onclick=openPinDialog;}});
       if(data.pinChange!==false){var key=document.createElement("button");key.type="button";key.id="btn-pin";key.textContent="🔑";key.title="Changer mon code secret";key.setAttribute("aria-label","Changer mon code secret");key.style.cssText="margin-left:8px;border:0;border-radius:8px;background:rgba(255,255,255,.18);color:#fff;font-size:15px;line-height:1;padding:3px 8px;cursor:pointer";key.onclick=openPinDialog;bar.append(key);}document.body.append(bar);
