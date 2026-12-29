@@ -1,7 +1,7 @@
 # Recette générale : audit des suites qui échouaient sur `main` (29/12/2026)
 
 Lot de consolidation avant la rentrée, parti de `main` après #634 / #635 / #636 (`e36306e`), branche `claude/audit-suites-main`.
-**PR en brouillon à valider : rien n’est fusionné ni publié. Aucune migration, aucune écriture en base, aucun vrai compte : faux serveurs et données inventées seulement.**
+**PR #638 en brouillon à valider : rien n’est fusionné ni publié. Aucune migration, aucune écriture en base, aucun vrai compte : faux serveurs et données inventées seulement.**
 Hors périmètre, non touchés : réseau, sauvegarde, Homophones, Faits numériques. Le jeu des Explorateurs (`explorateurs/`) n’est pas modifié ; seule la ligne de démarrage du serveur de ses essais l’est.
 
 ## 1. Résultat
