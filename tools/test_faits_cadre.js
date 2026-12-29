@@ -182,7 +182,10 @@ async function serie(p) {
       await sleep(Math.max(0, 9500 - (Date.now() - t0)));   /* plus de 8 s après le toucher : l’envoi n’a toujours pas répondu */
       s = await etat(p);
       assert.equal(s.cadre, false, "plus de 8 s sans réponse : le cadre n’est toujours pas ouvert"); assert.equal(s.vol, 1, "l’envoi est toujours en route"); assert.equal(s.j.length, 0);
-      assert.match(await p.locator(".fj-wait").innerText(), /Ta série s’enregistre encore/); assert.match(await p.locator(".fj-wait").innerText(), /rien n’est perdu/);
+      assert.match(await p.locator(".fj-wait").innerText(), /Ta série s’enregistre encore/); /* depuis l’intégration avec l’audit A02 (#636), c’est la carte commune de la page qui s’affiche : elle ne promet plus « rien n’est perdu » tant que le serveur
+         n’a pas répondu. La garantie réelle (série gardée sur la tablette) est contrôlée plus bas, par l’état et non par le texte. */
+      assert.equal(await p.locator(".fj-wait").count(), 1, "une seule carte d’attente"); assert.equal(await p.locator(".fj-wait.frame-wait").count(), 1, "la carte commune de la page");
+      assert.ok(!/rien n’est perdu|est gardé/.test(await p.locator(".fj-wait").innerText()), "la carte ne promet rien tant que le serveur n’a pas répondu");
       assert.equal(await p.locator(".next-bar .go-next").count(), 1, "le retour à la mission reste proposé"); assert.equal(await p.locator("#sync-warning").count(), 0);
       await p.locator(".fj-wait .fj-retry").click(); await sleep(300);
       assert.equal((await etat(p)).cadre, false, "« Réessayer » pendant l’envoi : toujours pas de cadre"); assert.match(await p.locator(".fj-wait-msg").innerText(), /Pas encore/);
