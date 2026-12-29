@@ -3,7 +3,8 @@
    aucune copie de données, aucun moteur à part. Le mode Expert n’est pas modifié : il est seulement caché par body.mode-simple.
    Réglages du compte (teacher_zoo_settings.settings, enregistrés par enseignants.html › collectSettings) :
      settings.ui     = {mode:"simple"|"expert"}                       dernier mode choisi (aussi gardé sur le navigateur : zoo_mode_<compte>)
-     settings.simple = {level:{élève:"gs"|"cp"|"ce1"}, goals:{élève:{lettres|lire|nombres|calcul: date}}}
+     settings.simple = {level:{élève:"gs"|"cp"|"ce1"|"ce2"|"cm1"|"cm2"}, goals:{élève:{lettres|lire|nombres|calcul|homophones: date}}}
+     (CE2, CM1, CM2 et « Apprendre les homophones », du CE1 au CM2 : 27/12/2026, docs/homophones ; aucun autre contenu n’est proposé au-delà du CE1)
    Le niveau est un repère de départ. Les parcours restent ceux du Zoo : l’attribution règle settings.tracks comme le fait la fiche Expert.
    Pont : window.ZooSimpleCtx() d’enseignants.html. */
 (function () {
@@ -12,6 +13,8 @@
   var GOALS = [
     { id: "lettres", dom: "fr", ico: "🔤", name: "Découvrir les lettres", short: "Lettres", levels: ["gs", "cp", "ce1"] },
     { id: "lire", dom: "fr", ico: "📖", name: "Apprendre à lire", short: "Lecture", levels: ["gs", "cp", "ce1"] },
+    /* « Je distingue les homophones » (homophones.js) : du CE1 au CM2, seul ou avec d’autres apprentissages ; ne lance pas le parcours de lecture du CP */
+    { id: "homophones", dom: "fr", ico: "📝", name: "Apprendre les homophones", short: "Homophones", levels: ["ce1", "ce2", "cm1", "cm2"] },
     { id: "nombres", dom: "math", ico: "🔢", name: "Découvrir les nombres", short: "Compter", levels: ["gs", "cp", "ce1"] },
     { id: "calcul", dom: "math", ico: "➕", name: "Apprendre à calculer", short: "Calcul", levels: ["cp", "ce1"] },
     /* Faits numériques (27/12/2026) : proposés du CE1 au CM2 ; au CP seulement en remédiation (fiche, positionnement) ou en Expert. opt = colonne affichée seulement si un élève l’a. */
@@ -221,6 +224,13 @@
         o.label = gs.sm.item ? gs.D.stepLabel(gs.sm.item.step, gs.sm.item.comp) : "Terminé";
         o.lock = "En GS, le point de reprise se règle dans la fiche Expert (Son parcours).";
       }
+    } else if (gid === "homophones") {
+      /* 19 familles indépendantes : la barre compte les familles acquises ; pas de point de reprise à déplacer (le Zoo choisit la famille) */
+      var Hh = window.ZooHomo; if (!Hh || !x) return o;
+      var hp = Hh.progressClean(x.r.p && x.r.p.homo), hs = Hh.summary(hp, Hh.scope(window.pedaHomo, x.r.s.class_id, sid), Date.now());
+      o.ready = true; o.total = hs.total; o.done = hs.ok; o.cur = Math.min(hs.ok, hs.total);
+      o.label = !Hh.started(hp) ? "diagnostic à faire" : hs.due ? "révision à faire" : hs.ok >= hs.total ? "Terminé" : hs.tested + " " + (hs.tested > 1 ? "familles testées" : "famille testée") + ", " + hs.work + " à travailler";
+      o.lock = "Les familles d’homophones sont indépendantes : il n’y a pas d’étape à avancer ou à reculer. Le Zoo choisit la famille à chaque passage ; le détail est dans la fiche Expert.";
     } else if (gid === "lire") {
       if (!x) return o;
       var r = x.r, order = window.ZooPeda.soundsOrder().map(function (z) { return z.id; }), lim = res ? order.indexOf(res.id) : -1;
@@ -367,7 +377,8 @@
     }
     var wrap = el("div", "sm-card sm-tablewrap"), tb = el("table", "sm-table"), thead = el("thead"), tr = el("tr");
     var th0 = el("th", null, "Élève"); th0.scope = "col"; tr.append(th0);
-    var COLS = GOALS.filter(function (G) { return !G.opt || ks.some(function (z) { return shown(z.id).ids.indexOf(G.id) >= 0; }); });   /* colonne « Faits » seulement si un élève les apprend */
+    /* colonnes « Homophones » et « Faits » seulement si un élève de la liste a cet apprentissage */
+    var COLS = GOALS.filter(function (G) { return !(G.opt || G.id === "homophones") || ks.some(function (z) { return shown(z.id).ids.indexOf(G.id) >= 0; }); });
     tb.setAttribute("data-cols", String(COLS.length));
     COLS.forEach(function (G) { var th = el("th", null, G.short); th.scope = "col"; th.title = G.name; tr.append(th); });
     thead.append(tr); tb.append(thead);

@@ -91,11 +91,13 @@ async function playRound(p) {
     var la = await acts(t);
     var reg = await t.evaluate(function () {
       var X = window.ZooExo, E = window.CalcEngine;
-      return { lecture: X.PATH_ACTS.concat(X.PATH_EXTRA).map(function (a) { return a === "vocab" ? "vocabulaire" : a; }).concat(["tiles"]), xacts: Object.keys(X.XACTS),
+      return { lecture: X.PATH_ACTS.concat(X.PATH_EXTRA).filter(function (a) { return a !== "homo"; }).map(function (a) { return a === "vocab" ? "vocabulaire" : a; }).concat(["tiles"]), xacts: Object.keys(X.XACTS),
         calcul: E.PATH_ACTS.concat(E.PATH_EXTRA), gsLecture: window.ZooGSData.COMPS.lecture.map(function (c) { return c.id; }), gsCalcul: window.ZooGSData.calcPath(window.ZooGSData.calcConfig(window.pedaGsCfg)).length,
         ce1: E.CE1.nombres.length, chess: E.XLEVELS.echecs.length };
     });
     ok(reg.lecture.every(function (a) { return la.indexOf(a) >= 0; }), "Français : toutes les activités du parcours (ZooExo.PATH_ACTS + PATH_EXTRA) et les Tuiles sont proposées (" + la.join(", ") + ")");
+    /* « Je distingue les homophones » : pas hors classe pour le moment (limite écrite dans docs/homophones/avancement.md) ; le jour où elle y entre, retirer ce contrôle et le filtre ci-dessus */
+    ok(la.indexOf("homo") < 0, "Français : « Je distingue les homophones » n’est pas proposée hors classe (limite connue)");
     ok(la.indexOf("gs") >= 0 && la.indexOf("infer") >= 0 && la.indexOf("debut") >= 0 && la.indexOf("fin") >= 0 && la.indexOf("ductus") >= 0, "Français : J’infère, J’entends le début / la fin, Ductus et les lettres de GS y sont");
     await pick(t, "Activité", "gs");
     ok(JSON.stringify(await options(t, "Activité des lettres")) === JSON.stringify(reg.gsLecture) && (await options(t, "Palier")).length >= 2, "lettres de GS : les six activités de ZooGSData, puis le palier précis");

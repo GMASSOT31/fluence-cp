@@ -138,6 +138,10 @@ body.teacher-mode.mode-simple #space{display:none!important}
 #simpleSpace .sm-level strong{display:block;font-size:1.9rem}
 #simpleSpace .sm-level span{display:block;color:#5b6474;font-size:.85rem;margin-top:4px}
 #simpleSpace .sm-level.on{border-color:#17804f;background:#edf7f1}
+/* six niveaux (GS à CM2) : deux rangées de trois */
+#simpleSpace .sm-levels{flex-wrap:wrap;margin:-5px}
+#simpleSpace .sm-level,#simpleSpace .sm-level+.sm-level{flex:1 1 28%;margin:5px;padding:20px 6px}
+#simpleSpace .sm-dot.sm-g-homophones{background:#714acb}#simpleSpace .sm-bar.sm-g-homophones{color:#714acb}
 #simpleSpace .sm-dom h3{margin:14px 2px 8px;font-size:1.05rem;color:#4a5567}
 #simpleSpace .sm-goals{display:flex}
 #simpleSpace .sm-goal{position:relative;flex:1 1 0;min-width:0;background:#fff;border:2px solid #dfe5ec;border-radius:20px;padding:18px 10px 16px;text-align:center;color:#1d2433}

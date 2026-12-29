@@ -37,6 +37,8 @@
   one("lec.debut", "J’entends le début", { lecture: ["debut"], gs: ["debut"] });
   one("lec.fin", "J’entends la fin", { lecture: ["fin"], gs: ["fin"] });
   one("lec.ductus", "Je trace la ou les lettres", { lecture: ["ductus"], gs: ["ductus"] });
+  /* Orthographe (27/12/2026) : une seule activité, 19 familles d’homophones indépendantes (homophones.js) ; hors des modules, dans l’Index */
+  one("ort.homophones", "Je distingue les homophones", { lecture: ["homo"] });
   one("lec.graphies", "Je distingue des graphies proches", { lecture: ["tuiles"], gs: ["tuiles"] });
   one("lec.revision", "Je révise", { gs: ["lettres"] });
   map("Je révise mes lettres", "lec.revision");   /* ancien intitulé (avant le 25/12/2026) : même activité, même identifiant */
@@ -297,11 +299,11 @@
   /* Domaines d’affichage : indépendants des réglages et de l’ordre des missions. */
   var DOMAINS = {
     phonologie: "Phonologie", lettres: "Lettres et tracé", decodage: "Décodage", encodage: "Encodage",
-    oral: "Compréhension orale", ecrit: "Compréhension écrite", evaluation: "Évaluations et positionnement",
+    oral: "Compréhension orale", ecrit: "Compréhension écrite", orthographe: "Orthographe", evaluation: "Évaluations et positionnement",
     numeration: "Numération", calcul: "Calcul", problemes: "Résolution de problèmes", echecs: "Échecs", maths: "Mathématiques"
   };
   var DOMAIN_ORDER = {
-    "Français": ["phonologie", "lettres", "decodage", "encodage", "oral", "ecrit", "evaluation"],
+    "Français": ["phonologie", "lettres", "decodage", "encodage", "oral", "ecrit", "orthographe", "evaluation"],
     "Mathématiques": ["numeration", "calcul", "problemes"]
   };
   var DOMAIN_IDS = {}, GS_DOMAINS = { maths: "maths" };
@@ -319,6 +321,7 @@
   addDomain("encodage", "lec.write lec.listen lec.decomp");
   addDomain("oral", "lec.vocab lec.indices lec.infer");
   addDomain("ecrit", "lec.compr");
+  addDomain("orthographe", "ort.homophones");
   addDomain("evaluation", "gs.positionnement");
   addDomain("numeration", "cal.nombres gs.ccomp.ordre gs.ccomp.denombre gs.collections gs.ccomp.collec gs.doigts cal.compare cal.chiffre cal.cubes cal.voisin cal.dizaines cal.place");
   addDomain("calcul", "cal.surcompte cal.addition cal.trois-termes cal.soustraction cal.complements cal.doubles cal.moities cal.partition cal.quotition cal.mult cal.mult-bilan");
@@ -389,7 +392,7 @@
       });
     });
     [T.L, "Je distingue des graphies proches", "Je révise", "Je connais l’ordre alphabétique",
-      "Je range les lettres dans l’ordre", "Je distingue les sons proches"].forEach(function (t) {
+      "Je range les lettres dans l’ordre", "Je distingue les sons proches", "Je distingue les homophones"].forEach(function (t) {
       if (!found[t]) { found[t] = { title: t, id: BY_TITLE[t].id, where: {}, order: [] }; order.push(t); }
     });
     return order.map(function (t) { var f = found[t]; return { title: f.title, id: f.id,
@@ -419,6 +422,7 @@
     "lec.compr": "Sans la voix, l’élève lit des mots qu’il sait déchiffrer et associe chacun à son image.",
     "lec.vocab": "L’élève découvre les mots d’un imagier (image et mot dit), puis retrouve l’image du mot entendu.",
     "lec.decomp": "L’élève entend un mot, compte ses syllabes, puis les sons de chaque syllabe, et choisit une lettre pour chaque son.",
+    "ort.homophones": "L’élève complète une phrase à trou avec le bon mot (et / est, a / à, son / sont…) : une astuce, un entraînement, puis une série sans aide. 19 familles indépendantes, du CE1 au CM2.",
     "lec.infer": "L’élève écoute une courte histoire et une question, puis choisit la bonne réponse parmi trois réponses illustrées.",
     "lec.indices": "L’élève écoute une phrase et touche l’image qui lui correspond. Ce sont les phrases du thème « Comprendre la phrase » de « J’infère ».",
     "lec.debut": "L’élève entend un mot, puis touche, parmi quatre images, celle dont le mot commence par le même son. Au dernier niveau, il touche la lettre du début.",
